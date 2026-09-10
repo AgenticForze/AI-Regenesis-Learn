@@ -1,0 +1,525 @@
+---
+title: "Agent Sandboxing & Code Execution Environments"
+sidebar_label: "10.5 Agent Sandboxing & Code Execution Environments"
+sidebar_position: 5
+phase: 10
+chapter: "10.5"
+lms_presentation: "10.5-Agent-Sandboxing-and-Code-Execution-Environments-Slides.pptx"
+prerequisites: ["8.2", "8.4", "8.10", "10.3"]
+tags: ["agents", "sandboxing", "code-execution", "gvisor", "firecracker", "microvm", "webassembly", "wasm", "container-security", "isolation", "prompt-injection", "resource-limits"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+An agent that only calls fixed, developer-defined tools is bounded by whatever those tools were
+built to do; an agent that executes code, or hands attacker-reachable input to a tool that
+executes code on its behalf, is running an arbitrary program with whatever reach that program's
+process has, unless something actively stops it. A sandbox is that something: a deliberately
+restricted place to run untrusted code, with narrow or no network access, a hard ceiling on CPU
+and memory, and a lifetime measured in seconds rather than the host system's uptime. Think of a
+sandbox as the interview room rather than the executive's office: a candidate can use the
+whiteboard and the coffee machine in that room, but the badge reader on its door does not open
+anything else in the building, and the room gets reset the moment the interview ends. There is no
+single "sandbox" technology; this chapter covers four genuinely different ways to draw that
+boundary, plain OS containers, gVisor, Firecracker microVMs, and WebAssembly, because each one
+puts the wall in a different place and fails differently when something tries to get through it.
+Get the boundary wrong and the "room" is an unlocked door with a sign on it: the rest of this
+chapter is about what breaking through each kind of door actually costs an attacker, and how real
+platforms, Anthropic's own code execution tool among them, put the pieces together.
+
+## High-Level Explanation
+
+Chapter 8.4 covered what a native function call actually is: the caller supplies a schema, the
+model returns a structured, typed request against that schema, and a validation step rejects
+anything malformed before it ever reaches real code. The developer who wrote the tool controls
+everything the tool can possibly do; the model only controls which tool gets picked and what
+argument values go into it. Code execution removes that ceiling. When an agent's action is "run
+this code" rather than "call this function," the thing the model supplies is not a handful of
+typed arguments checked against a schema, it is the logic itself, an open-ended program that can
+do anything the language it is written in and the process it runs in allow. That includes reading
+files the agent was never given a tool for, opening a network connection the agent was never given
+a tool for, or spawning more processes than the host can hold. Chapter 8.10's single-agent loop
+still applies: this is still one instance of Act, still one entry in Observe once it returns. What
+changes is what has to be true about the environment the Act step runs in, because a schema check
+cannot bound what an entire program does the way it can bound a handful of typed arguments.
+
+A sandbox handles that by controlling the environment instead of the input. The shape is the same
+across every technology this chapter covers: an agent decides code needs to run; that request goes
+to a broker that decides whether and how to grant it; an isolated environment gets created just
+for that one request, with resource limits and a network policy already attached before the code
+inside it executes; the code runs, its result (or its failure) gets captured; and the environment
+is destroyed, taking with it anything the code tried to leave behind. The technologies covered
+below (containers, gVisor, Firecracker, WebAssembly) are four different answers to one question
+inside that shape: what, concretely, stops code running inside the boundary from reaching anything
+outside it. They differ in how strong that boundary is, how long it takes to stand one up, and what
+an attacker actually needs to get through it, which is exactly what the Deep-Dive below goes
+through one technology at a time.
+
+<figure>
+  <img src={require('@site/static/img/illustrations/10-5-tool-call-vs-code-execution.svg').default} alt="Two stacked tracks: a schema-checked tool call versus a broker-provisioned, resource-limited, network-policed, and eventually destroyed sandbox for code execution." />
+  <figcaption>A schema bounds a handful of typed arguments. A sandbox bounds an entire program, which is why the second track is longer and crosses an isolation boundary the first one never needs.</figcaption>
+</figure>
+
+## Deep-Dive Explanation
+
+### The Threat Model: Why Code Execution Is a Different Risk Than a Fixed Tool Call
+
+Four distinct failure modes are worth naming precisely, because "sandbox the code" is the answer
+to all four but each one breaks a different way if the sandbox is missing or weak.
+
+**Indirect prompt injection leading to malicious code generation.** An agent does not need a
+malicious user to end up running malicious code; it needs to read attacker-controlled content
+somewhere in its context, an email, a web page, a file, a tool result, that contains instructions
+the model follows as if they came from its principal. CVE-2025-32711, publicly named EchoLeak, is
+a documented, dated example of exactly this pattern against Microsoft 365 Copilot: a specially
+crafted email, requiring no click from the victim, caused Copilot to leak sensitive internal data
+back out through content it was tricked into generating, a zero-click indirect injection Microsoft
+disclosed and patched in 2025 ([Sentra, "EchoLeak (CVE-2025-32711)," accessed September
+2026](https://sentra.io/blog/copilot-echoleak-prompt-injection); [arXiv:2509.10540, "EchoLeak: The
+First Real-World Zero-Click Prompt Injection Exploit in a Production LLM System," September
+2025](https://arxiv.org/abs/2509.10540)). EchoLeak did not involve a code-execution tool, but the
+mechanism generalizes directly to one: an agent that reads a poisoned document and then writes and
+runs code based on what it read is running code an attacker effectively authored, not code its
+actual developer or user asked for. A sandbox does not stop the injection itself, that is Chapter
+10.7's subject, but it bounds what the resulting code can do once it runs.
+
+**Resource exhaustion.** Code that never terminates, forks without bound, or allocates memory
+without bound can degrade or crash the host it runs on regardless of whether it was written with
+malicious intent or is simply buggy: an agent asked to "write a script to process this file" can
+just as easily produce an infinite loop as intended logic, and nothing about tool-calling's schema
+validation catches that, because the schema only checks the shape of arguments, not what a program
+does once it starts running. This chapter's own Hands-On section demonstrates this failure mode
+directly and shows one way to cap it.
+
+**Data exfiltration over the network.** A sandbox with any outbound network path at all gives code
+running inside it a way to leak whatever it can read, and "no internet access" is a claim that has
+to be verified against every path out, not just the obvious ones. Check Point Research documented
+exactly this gap in ChatGPT's own code execution runtime: the runtime blocked conventional
+outbound HTTP and TCP connections, but DNS resolution remained reachable, and an attacker could
+encode data into DNS subdomain labels and trigger their resolution, exfiltrating user messages,
+uploaded file contents, and generated summaries out of a sandbox that was believed to have no
+outbound network access at all. Check Point reported the issue to OpenAI, which confirmed and
+fully deployed a fix on February 20, 2026; the finding was publicly disclosed March 30, 2026
+([Check Point Research, "ChatGPT Data Leakage via a Hidden Outbound Channel in the Code Execution
+Runtime," 2026](https://research.checkpoint.com/2026/chatgpt-data-leakage-via-a-hidden-outbound-channel-in-the-code-execution-runtime/)).
+The lesson generalizes beyond DNS specifically: "no network access" for a sandbox is a property
+that has to be tested against every egress path a given isolation technology actually leaves open,
+not assumed from a policy statement.
+
+**Lateral movement and host compromise.** The worst-case failure is not that code does something
+unwanted inside its own sandbox; it is that the sandbox boundary itself fails and the code reaches
+the host, or other tenants' sandboxes on the same host. CVE-2019-5736 is the canonical, well
+documented example of exactly this against `runc`, the low-level container runtime underneath
+Docker and most other OCI-compliant container engines: a malicious container could, under specific
+conditions, overwrite the host's own `runc` binary from inside the container, giving that
+container's code root access to the host itself, not just to its own isolated view of it ([Red
+Hat, "runc - Malicious container escape - CVE-2019-5736," accessed September
+2026](https://access.redhat.com/security/vulnerabilities/runcescape); [Samuel Karp, "Anatomy of
+CVE-2019-5736: A runc container escape," April
+2019](https://samuel.karp.dev/blog/2019/04/a-runc-container-escape/)). This is not a hypothetical
+concern specific to human-written malware, either: a 2026 benchmark from the UK Government's AI
+Security Institute, SandboxEscapeBench, tested whether frontier LLM agents themselves, not human
+red-teamers, could identify and exploit real container misconfigurations and known vulnerabilities
+across 18 scenarios spanning orchestration, runtime, and kernel layers. The reported results were
+uneven but not reassuring for weak isolation specifically: models achieved high success rates on
+easier scenarios involving exposed daemons and misconfigurations, success collapsed to zero on the
+hardest, most vulnerability-specific scenarios, and performance scaled roughly log-linearly with
+how much inference-time compute a model was given to attempt the exploit ([arXiv:2603.02277,
+"Quantifying Frontier LLM Capabilities for Container Sandbox Escape," March
+2026](https://arxiv.org/html/2603.02277v1)). That paper's own framing matters as much as its
+numbers: it studies agents attacking container isolation specifically, which is exactly this
+chapter's next subsection.
+
+### OS-Level Containers: Namespaces and cgroups, the Weakest of the Four Boundaries
+
+A Docker or other OCI container is not a lightweight virtual machine; it is a set of ordinary
+Linux processes made to look isolated using two kernel features. **Namespaces** give a process
+group its own view of a specific kind of resource, its own process ID numbering (PID namespace),
+its own filesystem mount table (mount namespace), its own network interfaces (network namespace),
+and several others, so a process inside a container cannot see or name resources outside its
+namespace even though the underlying kernel objects are shared. **cgroups** (control groups) cap
+what a process group can consume of a genuinely shared resource, CPU time, memory, I/O bandwidth,
+number of processes, enforced by the same kernel that is enforcing every other container's limits
+on the same host. Both mechanisms are real and effective at what they do. What they do not do is
+give the container its own kernel: every container on a host, and the host's own processes, share
+exactly one kernel, and every one of that kernel's syscalls is a syscall the containerized process
+can attempt to make, filtered by whatever `seccomp` profile and capability set the container
+runtime applies rather than intercepted by a second, independent layer.
+
+That shared-kernel design is precisely why CVE-2019-5736 was possible: the vulnerability was not
+in any one container's configuration, it was in `runc`, the runtime component every container on
+the affected host relied on to actually start and manage the container process, so exploiting it
+from inside one container compromised the host underneath every container on that host, not just
+the attacker's own. A container's isolation is therefore only as strong as the shared kernel and
+runtime beneath it; a kernel-level or `runc`-level vulnerability is a host-level vulnerability by
+construction, which is a categorically different exposure than a vulnerability inside a
+guest kernel that only that one guest depends on. This is also the exact scenario SandboxEscapeBench
+measured against: an "escape" a frontier model reliably found on the benchmark's easier tiers was,
+in effect, a container misconfiguration or exposed daemon that let the shared-kernel boundary be
+walked around rather than broken through cryptographically or architecturally.
+
+None of this makes containers useless. They are cheap, fast to start (well under a second, without
+the involvement of a hypervisor at all), and mature enough that essentially every code-execution
+platform this chapter covers, including gVisor and several vendors built on Firecracker, uses OCI
+container images as the packaging format code arrives in, even when a stronger boundary runs
+underneath. The right reading is narrower and more useful than "containers are insecure":
+namespaces and cgroups isolate well-behaved, non-adversarial workloads from each other reliably,
+and resource-limit misbehavior, this chapter's second threat category, effectively, but a shared
+kernel means a container alone is not the isolation layer to put between a host and code an agent
+selected or generated that might be actively trying to escape.
+
+### gVisor: A User-Space Kernel as the Actual Security Boundary
+
+gVisor, an open-source project from Google, keeps the container's packaging and developer
+experience but replaces the shared-kernel assumption underneath it. Its own documentation is
+explicit about what it is instead: "gVisor is an application kernel, not a virtual machine
+hypervisor or a system call filter" ([gVisor, "Introduction to gVisor security," accessed
+September 2026](https://gvisor.dev/docs/architecture_guide/intro/)). The component doing the work
+is called the Sentry, and it sits between the sandboxed process and the real host kernel,
+intercepting every system call the sandboxed process attempts: "gVisor intercepts and handles
+system calls and page faults from the sandboxed workload," implemented as "a Go-based, from-scratch
+reimplementation of the Linux system call interface, memory management, filesystems, a network
+stack, process management, signal handling, namespaces, etc." Because that reimplementation
+handles the call itself rather than forwarding it, "gVisor never passes through any system call to
+the host," which is the specific property that changes the exploit calculus: "an attacker would
+need to simultaneously exploit the gVisor Sentry kernel *and* the host Linux kernel" to reach the
+real host, a dual-kernel model rather than the single shared kernel a container relies on. Writing
+the Sentry in Go rather than C also removes an entire vulnerability class by construction: gVisor's
+own materials note that its components are "written in memory-safe Go, eliminating the largest
+class of security vulnerabilities" that afflicts C-based kernels and runtimes, including the class
+of bug behind CVE-2019-5736.
+
+That extra interception layer is not free, and gVisor's own production guidance is specific about
+where the cost lands rather than quoting one blanket overhead number: "I/O-heavy (e.g. databases)
+and network-heavy (e.g. load balancers) workloads will see degraded performance, whereas CPU-bound
+workloads (e.g. API servers, non-static web servers) will see minimal or no overhead," and among
+I/O-heavy workloads specifically, "file I/O is typically the most impacted performance
+characteristic," with "networking... typically the second most-impacted" ([gVisor, "Production
+guide," accessed September 2026](https://gvisor.dev/docs/user_guide/production/)). Agent code
+execution is, in practice, a mix: a script doing numerical work is close to the CPU-bound case
+gVisor handles cheaply, while one reading and writing many small files pays more of the
+interception tax. gVisor is also not a research project; it backs Google's own GKE Sandbox for
+untrusted workloads on Kubernetes and Google Cloud Run's container isolation, giving it a track
+record of running adversarial and semi-trusted code in production at scale rather than only in
+benchmarks.
+
+### Firecracker microVMs: Hardware-Virtualization Isolation at Near-Container Speed
+
+Firecracker takes a different approach from gVisor's user-space reimplementation: instead of
+intercepting syscalls in software, it gives each sandbox an actual, separate guest kernel, running
+under real hardware virtualization (KVM), so there is no shared kernel to reason about at all.
+Built by AWS and open-sourced in 2018, it is deliberately narrow in scope: "an open source virtual
+machine monitor (VMM) that uses the Linux Kernel-based Virtual Machine (KVM)... Firecracker is
+minimalist by design, it includes only what you need to run secure and lightweight VMs," exposing
+only "virtio net and virtio block, as well as a one-button keyboard" and none of a traditional
+VM's graphics, BIOS, or legacy device emulation ([AWS Open Source Blog, "Announcing the Firecracker
+Open Source Technology," 2018](https://aws.amazon.com/blogs/opensource/firecracker-open-source-secure-fast-microvm-serverless/)).
+That minimalism is what makes the numbers work: AWS's own announcement reports startup "< 125 ms
+on an i3.metal with the default microVM size" and memory overhead "< 5 MiB per microVM," dense
+enough that "you can pack thousands of microVMs onto a single machine." Firecracker is not a
+side project either; it is the substrate AWS Lambda and Fargate themselves run customer code on:
+"AWS Lambda uses Firecracker as the foundation for provisioning and running sandboxes upon which we
+execute customer code." AWS's own newer Lambda MicroVMs product, generally available in 2026,
+states its purpose in code-execution-specific terms directly relevant to agents: "purpose-built for
+workloads that execute user- or AI-generated code," providing "an isolated compute environment with
+no access to agent state" per task, "VM-level isolation with no shared kernel or resources between
+sessions" ([AWS, "AWS Lambda MicroVMs," accessed September 2026](https://aws.amazon.com/lambda/lambda-microvms/)).
+
+Firecracker's isolation claim is structurally different from gVisor's, worth stating precisely
+rather than flattening into "also strong." gVisor's dual-kernel model still requires the Sentry to
+correctly reimplement Linux's syscall surface in software; a bug in that reimplementation is a
+gVisor-specific vulnerability. Firecracker's guest genuinely runs its own real kernel under
+hardware-enforced virtualization, so breaking out means finding a flaw in the hypervisor's own
+virtualization boundary (a KVM or Firecracker VMM vulnerability) rather than in an application-level
+syscall reimplementation, a smaller and more heavily scrutinized attack surface, at the cost of
+carrying an actual guest kernel's boot and memory overhead, small as Firecracker makes it, rather
+than none at all. The vendor most directly built on this substrate for AI agent code execution
+specifically is E2B, an open-source "secure cloud runtime designed for AI applications and agents"
+built on Firecracker microVMs, reporting sandbox initialization "in less than 200 milliseconds" and
+describing "defense-in-depth isolation through multiple security boundaries, from hardware to
+application level," with roughly 3 to 5 MB of memory overhead per sandbox instance (Dwarves Memo,
+"E2B breakdown," accessed September 2026, https://memo.d.foundation/breakdown/e2b). Modal is a
+second real example of a production sandbox product built for this exact use case; its own
+documentation describes Sandboxes as "secure containers for executing untrusted user or agent
+code," useful for "code generated by a language model," running through a five-stage lifecycle
+(Created, Scheduled, Started, Ready, Finished) with a default maximum lifetime of five minutes,
+configurable up to 24 hours ([Modal, "Sandboxes," accessed September
+2026](https://modal.com/docs/guide/sandboxes)); Modal's public docs describe the product at this
+level without naming the specific isolation technology underneath, which is worth noting honestly
+rather than guessing at.
+
+### WebAssembly Sandboxes: Capability-Based Isolation, a Different Model Entirely
+
+WebAssembly (WASM) sandboxes are not a lighter-weight version of a container or a microVM; they
+draw the isolation boundary somewhere else entirely, at the language and runtime level rather than
+the kernel or hypervisor level. Compiled WebAssembly code runs inside a runtime like Wasmtime, and
+the isolation guarantee comes from properties of the bytecode format itself: pointers compile down
+to offsets into a bounds-checked linear memory region, so "all accesses within linear memory are
+checked to ensure they stay in bounds," and control flow, every branch and call, direct or
+indirect, resolves only to "known and type-checked destinations," which by construction rules out
+whole bug classes like stack-smashing that a memory-unsafe native binary running in a container
+remains exposed to regardless of the container around it ([Wasmtime, "Security," accessed September
+2026](https://docs.wasmtime.dev/security.html)). Just as significant for agent code execution:
+"all interaction with the outside world is done through imports and exports. There is no raw
+access to system calls." A WASM module cannot open a file or a socket by calling a syscall the way
+a process in a container or a microVM can; it can only do so if the embedding runtime explicitly
+grants it a handle to do so, a capability-based model rather than an ambient-authority one, "the
+principle of least privilege: Components loaded in Wasmtime can't access system resources without
+explicit access permissions," in the words of Microsoft's own description of Wassette, a
+security-oriented WASM runtime it released in August 2025 specifically so that AI agents can load
+third-party tools without giving each one blanket filesystem or network access by default,
+bridging WASM components into the Model Context Protocol so an MCP-compatible agent gains this
+isolation without bespoke integration work ([Microsoft Open Source Blog, "Introducing Wassette:
+WebAssembly-based tools for AI agents," August 6,
+2025](https://opensource.microsoft.com/blog/2025/08/06/introducing-wassette-webassembly-based-tools-for-ai-agents/)).
+
+The tradeoff is real and worth stating plainly rather than treating WASM as a strictly better
+option. There is no VM or guest kernel to boot at all, so a WASM sandbox typically starts faster
+than even Firecracker's sub-125ms figure, and the bounds-checking and capability model apply
+uniformly regardless of what host OS the runtime itself is deployed on. But the isolation is only
+as good as the WASM toolchain's own implementation, and, more practically, code has to actually be
+compiled to WebAssembly, or run through a WASM-hosted interpreter for the target language, to be
+covered by these guarantees at all; an arbitrary existing Python script or shell command, the kind
+of code Anthropic's and E2B's sandboxes run directly, does not run natively inside a WASM sandbox
+the way it does inside a container or microVM. Projects that compile CPython itself to WebAssembly
+exist and are improving, but they are a narrower, still-maturing path compared to simply exec'ing
+an interpreter inside a container or microVM, which is why WASM sandboxes today show up more for
+isolating individually-loaded agent *tools* (Wassette's own use case) than for running arbitrary,
+open-ended agent-generated code the way E2B or Anthropic's own code execution tool do.
+
+### Production Examples: How the Pieces Actually Compose
+
+Anthropic's own code execution tool, available on the Claude Developer Platform, is a concrete,
+fully documented instance of this chapter's whole pattern in one product. Code runs in "a secure,
+sandboxed containerized environment" running Python 3.11 on Linux/x86_64, capped at 5 GiB of RAM, 5
+GiB of disk, and 1 CPU. Network access is denied outright rather than filtered: "Internet access:
+Completely disabled for security," "External connections: No outbound network requests permitted,"
+which as a direct consequence also means "the container has no internet access, so Claude can't
+download or install additional packages at runtime, only the pre-installed libraries are
+available," a substantial, deliberately-chosen library set (pandas, numpy, scipy, scikit-learn,
+matplotlib, and others) shipped in the image itself rather than fetched on demand. Execution time
+is bounded per call, returning an `execution_time_exceeded` error past the limit, and the newest
+tool version explicitly tells the model about a 90-second wall-clock cap per REPL cell when used
+with programmatic tool calling. Containers are not torn down instantly after one call: "after about 5 minutes of
+inactivity a container is checkpointed," resumable within a 30-day window by reusing its ID, after
+which container data, including execution artifacts and uploaded files, expires. File access stays
+"limited to workspace directory only," and, like Anthropic's Files API, containers are scoped to
+the request's own workspace rather than shared across unrelated requests ([Anthropic, "Code
+execution tool," accessed September
+2026](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool)). Every
+element of this chapter's threat model has a matching, named control here: resource exhaustion is
+bounded by the CPU/memory/disk caps and the wall-clock limit, exfiltration is addressed by denying
+outbound network entirely rather than trying to filter it, and blast radius from a compromised
+container is bounded by workspace scoping and eventual expiry.
+
+The point worth taking from stacking Anthropic's product next to Check Point's ChatGPT finding from
+earlier in this section is not that one vendor is more secure than another in some general sense,
+it is that "no internet access" is a claim to test against every actual egress path (DNS included),
+not a policy statement to trust by itself, whichever platform makes it. E2B and Modal, covered
+above as the Firecracker and container-based production examples respectively, round out the
+picture: three real products, three different combinations of the isolation technologies this
+Deep-Dive covered, all converging on the same broker-provisions-limits-executes-destroys shape this
+chapter's Reference Architecture below draws out explicitly. In Chapter 10.3's graph vocabulary,
+every one of these products is, from the calling agent's perspective, what happens inside one node
+of a larger orchestration graph: the node's outward contract, code and inputs in, a result or a
+structured error out, stays the same regardless of which isolation technology sits behind it, which
+is exactly what lets a system swap one for another as its risk tolerance or latency budget changes
+without touching the surrounding graph at all.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['OS Containers (Docker/OCI)', 'gVisor', 'Firecracker microVMs', 'WebAssembly (WASI)']}
+  rows={[
+    {aspect: 'What actually isolates the code', values: ['Kernel namespaces + cgroups; one kernel shared by every container on the host', 'A user-space "Sentry" reimplementing the Linux syscall surface, sitting between the workload and the real host kernel', 'A real, separate guest kernel per sandbox, under hardware virtualization (KVM)', "The WASM bytecode format's own bounds-checked memory and typed control flow, plus a capability-gated runtime"], decisive: true},
+    {aspect: 'What breaking out requires', values: ['One exploit in the shared host kernel or container runtime (e.g. CVE-2019-5736 in runc)', 'Exploiting both the gVisor Sentry and the underlying host kernel simultaneously', 'A hypervisor/VMM-level exploit against a much smaller, more scrutinized surface', "A bug in the WASM runtime's own implementation; no raw syscalls are reachable from inside a module by design"]},
+    {aspect: 'Typical startup time', values: ['Well under 1 second; no VM or extra kernel to boot', 'Comparable to a container; syscalls now cross into the Sentry rather than the host kernel', '< 125 ms on reference hardware for a default-sized microVM (AWS)', 'Fastest of the four; no VM or guest kernel boot at all'] },
+    {aspect: 'Where the performance cost lands', values: ['Minimal; native kernel performance', 'I/O- and network-heavy workloads see the most overhead; CPU-bound workloads see little to none (gVisor\'s own guidance)', 'Small, fixed per-microVM memory overhead (AWS reports < 5 MiB); real guest-kernel boot cost, kept small by a minimal device model', 'Runtime/toolchain-dependent; existing native interpreters (arbitrary Python, shell) don\'t run natively without a WASM-compiled build'] },
+    {aspect: 'Best fit for agent code execution', values: ['Trusted or low-risk code, or as the packaging format underneath a stronger layer', 'Untrusted code where container-speed startup matters and Google-scale production use is a reference point (GKE Sandbox, Cloud Run)', 'Genuinely adversarial or multi-tenant code where a shared kernel is unacceptable (AWS Lambda MicroVMs, E2B)', 'Isolating individually loaded third-party agent tools with fine-grained, explicit capability grants (Wassette/MCP), more than open-ended interpreter execution'] },
+  ]}
+  caption="These are not tiers of the same idea; each draws the isolation boundary in a different place, which is what actually determines what an attacker needs to get through it."
+/>
+
+Sandboxing is also easy to conflate with two adjacent controls this phase covers on their own:
+Chapter 10.6's confirmation gates decide whether a *permitted* action should pause for a human's
+approval before it runs at all, a decision made before code execution starts, while sandboxing
+governs what already-approved code can reach once it is running. Chapter 10.7's guardrail
+frameworks (see 0.5's glossary entry for NeMo Guardrails and Llama Guard) check prompt and response
+*content* against a safety taxonomy; a sandbox does not read or judge what the code says, it
+bounds what the code can do regardless of content. A system can have excellent content guardrails
+and a confirmation gate on every risky action and still be compromised by a resource-exhaustion or
+exfiltration failure inside an unsandboxed execution step, because none of those controls answer
+this chapter's question.
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="A sandboxed code-execution pipeline: from an agent's decision to run code to the sandbox's destruction"
+  mermaid={`
+flowchart TD
+  AGENT[Agent: Act step decides this task needs code execution]
+  REQUEST[Execution request: code, language, declared inputs]
+  BROKER[Sandbox broker: authorizes the request and selects an isolation tier]
+  POLICY{Policy check: language allowed, size within limits, network need declared?}
+  DENY[Request denied, no sandbox created, structured error returned]
+  PROVISION[Provision an isolated sandbox instance: container, gVisor, Firecracker microVM, or WASM runtime]
+  LIMITS[Resource limits attached: CPU time, memory ceiling, wall-clock timeout, process count]
+  NETPOLICY[Network policy attached: default-deny, or a narrow allow-list only]
+  EXEC[Code executes inside the isolated boundary]
+  CAPTURE[Stdout, stderr, exit code, and any produced files captured]
+  RESULT[Result or structured error returned to the agent's context, the Observe step]
+  DESTROY[Sandbox instance destroyed: no state persists past this one request]
+  LOG[Broker logs the run: what ran, resource usage, outcome]
+
+  AGENT --> REQUEST --> BROKER --> POLICY
+  POLICY -- fails --> DENY --> LOG
+  POLICY -- passes --> PROVISION --> LIMITS --> NETPOLICY --> EXEC --> CAPTURE --> RESULT --> DESTROY --> LOG
+`}
+  components={[
+    {name: 'Sandbox broker', responsibility: 'Decides whether a code-execution request is authorized at all and which isolation tier (container, gVisor, Firecracker, WASM) it gets routed to; distinct from a Chapter 10.6 confirmation gate, which asks whether a human should approve the action, not whether the environment it runs in is safe.'},
+    {name: 'Policy check', responsibility: "A fixed, deterministic gate (in Chapter 10.4's sense) on language, code size, and declared network need, run before any sandbox resources are provisioned, so a rejected request never costs a sandbox spin-up."},
+    {name: 'Provisioned sandbox instance', responsibility: 'One of this chapter\'s four isolation technologies, created fresh for this one request rather than reused across requests or tenants.'},
+    {name: 'Resource limits', responsibility: 'CPU-time, memory, wall-clock, and process-count ceilings enforced before the untrusted code\'s first instruction runs, bounding the resource-exhaustion failure mode regardless of what the code turns out to do.'},
+    {name: 'Network policy', responsibility: 'Default-deny outbound network access, or a narrow, explicit allow-list, verified against every egress path (DNS included) rather than assumed from a stated "no internet access" policy.'},
+    {name: 'Destroy', responsibility: "Tears the sandbox instance down after the result is captured, so no state, credential, or partial artifact from one request is reachable by the next one; this is what makes a sandbox's blast radius bounded even when the code inside it did something unwanted."},
+  ]}
+/>
+
+The broker-and-policy-check stage is deliberately drawn before provisioning, not after: a request
+that fails policy never costs the time or resources of standing up an isolated environment at all,
+the same fail-fast principle Chapter 8.4's schema validation applies to malformed tool calls,
+applied here one level up, to whether code execution should happen at all before deciding how.
+
+## Hands-On: Enforcing CPU-Time, Memory, and Wall-Clock Limits on a Subprocess
+
+None of the isolation technologies covered above, gVisor, a Firecracker microVM, a WASM runtime,
+can be spun up inside this course's own execution environment. What can be demonstrated honestly,
+on real, captured output, is the narrower principle every one of those technologies also applies
+underneath its stronger boundary: resource limits enforced *before* untrusted code's first
+instruction runs, so a runaway or memory-hungry program is stopped rather than left to exhaust the
+host. Python's `resource` module can set exactly these limits on a child process via
+`subprocess`'s `preexec_fn`. This is a genuinely useful control on its own, and it is also
+genuinely not a sandbox: the child process below still shares this same host's kernel, filesystem,
+and network with the parent, the shared-kernel weakness the Deep-Dive's OS-containers subsection
+described. Real agent code execution needs one of this chapter's four isolation technologies
+underneath resource limiting like this, not instead of it.
+
+```python
+"""
+Illustration only: resource.setrlimit() + subprocess enforce CPU-time, memory, and
+wall-clock limits on a *child process* running on the SAME host kernel as this script.
+This is NOT a security boundary -- it uses the same shared-kernel model the Deep-Dive
+Explanation calls the weakest of the four isolation technologies. A determined
+attacker with code execution inside the child can often still see the rest of the
+filesystem, the network, and other processes. Real agent sandboxing needs gVisor,
+a Firecracker microVM, or a WASM runtime underneath this kind of resource limiting,
+not instead of it. This script only demonstrates the *principle* of enforcing limits
+before letting untrusted code run -- one guardrail layer among several.
+"""
+import resource
+import subprocess
+import sys
+import time
+
+CPU_SECONDS = 2                    # RLIMIT_CPU: total CPU time the child may consume
+MEMORY_BYTES = 100 * 1024 * 1024   # RLIMIT_AS: 100 MiB address-space cap
+WALL_CLOCK_SECONDS = 5             # subprocess-level timeout: real-world elapsed time cap
+
+
+def _apply_limits():
+    """Runs inside the child, after fork(), before exec(). This is the
+    preexec_fn subprocess calls -- it sets limits on the child's own process
+    before the untrusted code ever starts running."""
+    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
+
+
+def run_untrusted(code: str, label: str):
+    print(f"\n--- Running: {label} ---")
+    start = time.monotonic()
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            preexec_fn=_apply_limits,
+            timeout=WALL_CLOCK_SECONDS,
+            capture_output=True,
+            text=True,
+        )
+        elapsed = time.monotonic() - start
+        print(f"exit code: {result.returncode}  (elapsed {elapsed:.2f}s)")
+        if result.stdout.strip():
+            print(f"stdout: {result.stdout.strip()[:300]}")
+        if result.stderr.strip():
+            print(f"stderr (last 300 chars): {result.stderr.strip()[-300:]}")
+    except subprocess.TimeoutExpired:
+        elapsed = time.monotonic() - start
+        print(f"KILLED by wall-clock timeout after {elapsed:.2f}s "
+              f"(limit was {WALL_CLOCK_SECONDS}s)")
+
+
+if __name__ == "__main__":
+    # 1. Well-behaved code: runs fine under every limit.
+    run_untrusted("print(2 + 2)", "well-behaved code")
+
+    # 2. CPU-exhausting infinite loop: RLIMIT_CPU should fire at or near
+    #    CPU_SECONDS, well inside the wall-clock timeout. Because the soft and
+    #    hard limits are set to the same value here, the kernel delivers
+    #    SIGXCPU and SIGKILL close enough together that only SIGKILL's effect
+    #    is observable -- Python reports that as return code -9.
+    run_untrusted(
+        "i = 0\nwhile True:\n    i += 1",
+        "CPU-exhausting infinite loop (fork-bomb-style runaway compute)",
+    )
+
+    # 3. Memory-exhausting allocation: RLIMIT_AS should raise MemoryError inside
+    #    the child well before it can exhaust the host's real memory.
+    run_untrusted(
+        "x = bytearray(1)\n"
+        "while True:\n"
+        "    x += bytearray(10 * 1024 * 1024)  # grow by 10 MiB per iteration",
+        "memory-exhausting allocation loop",
+    )
+```
+
+Running this exactly as written produced the following, captured output, not projected:
+
+```text
+--- Running: well-behaved code ---
+exit code: 0  (elapsed 0.02s)
+stdout: 4
+
+--- Running: CPU-exhausting infinite loop (fork-bomb-style runaway compute) ---
+exit code: -9  (elapsed 2.01s)
+
+--- Running: memory-exhausting allocation loop ---
+exit code: 1  (elapsed 0.44s)
+stderr (last 300 chars): Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+MemoryError
+```
+
+All three limits fired exactly where they should. The well-behaved code ran and exited normally in
+20 milliseconds. The infinite loop was killed at 2.01 seconds, right at the 2-second `RLIMIT_CPU`
+ceiling, and well before the 5-second wall-clock timeout ever had to intervene; exit code -9 means
+the child was killed by SIGKILL, the outcome noted in the comment above, because setting the soft
+and hard CPU limits to the same value collapses the usual two-stage warning-then-kill sequence into
+one. The memory-exhausting loop never reached the 100 MiB ceiling by exhausting real host memory,
+it was stopped from the inside: `RLIMIT_AS` made the next allocation past 100 MiB raise a
+`MemoryError` in ordinary Python control flow, caught here as a nonzero exit code and a captured
+traceback, in well under half a second.
+
+What this demonstrates, and what it does not, matters equally. It demonstrates that resource limits
+set *before* untrusted code runs are enforced reliably by the kernel regardless of what the code
+inside does, exactly the property every technology in this chapter's Deep-Dive relies on somewhere
+in its own design. It does not demonstrate isolation: the killed child process, for however brief a
+window it ran, was reading and writing the same filesystem, sharing the same network namespace, and
+subject to the same kernel as the script that spawned it. A gVisor Sentry, a Firecracker microVM's
+own guest kernel, or a WASM runtime's capability gate is what turns "this process cannot exceed
+these resource numbers" into "this process cannot reach anything outside this boundary at all,"
+and that second property is the one an agent actually executing untrusted, model-generated, or
+prompt-injected code needs before the first one is worth relying on by itself.

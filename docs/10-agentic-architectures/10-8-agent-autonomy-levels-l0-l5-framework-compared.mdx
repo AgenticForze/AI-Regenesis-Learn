@@ -1,0 +1,647 @@
+---
+title: "Agent Autonomy Levels (L0-L5 Framework), Compared"
+sidebar_label: "10.8 Agent Autonomy Levels (L0-L5), Compared"
+sidebar_position: 8
+phase: 10
+chapter: "10.8"
+lms_presentation: "10.8-Agent-Autonomy-Levels-L0-L5-Framework-Compared-Slides.pptx"
+prerequisites: ["8.8", "8.9", "10.3", "10.4", "10.6"]
+tags: ["agents", "autonomy", "autonomy-levels", "l0-l5", "sae-j3016", "approval-gates", "escalation", "human-in-the-loop", "hybrid-orchestration", "governance"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+The automotive industry needed a way to answer a question that "self-driving" alone could not:
+self-driving *how much*, exactly, and who is responsible for the rest. SAE International's
+answer, standardized as J3016 and currently in its 2021 revision, was a six-point numbered
+scale, L0 through L5, that says nothing about
+how good a car's software is and everything about how much of the driving task the software
+does versus how much a human still has to. L0 is a car with no automation at all, a human
+performs the entire driving task, every time. L5 is a car that performs the entire task under
+every condition a human driver could, with no expectation the human will ever need to take back
+over ([SAE J3016-2021, summarized by ANSI, July 19, 2021, accessed September 2026](https://blog.ansi.org/ansi/sae-levels-driving-automation-j-3016-2021/)).
+Agentic AI has since borrowed that exact numbering pattern, L0 through L5, for a question with
+the same shape: not how capable an agent is, but how much of a task it is trusted to complete
+before a human has to sign off. That is this chapter's subject, stated in the glossary's own
+terms: "a framework for describing how much of a task an agent is trusted to complete without
+human approval, from L0 (no autonomy) to L5 (fully autonomous)" (see the glossary's Autonomy
+Level entry). This is a genuinely different axis from Chapter 8.8's chatbot-assistant-copilot-
+agent spectrum, not a renumbering of it. 8.8 asked a coarse, four-point, qualitative question
+about an entire product category. This chapter asks a finer, six-point question about a specific
+system, or even a specific subsystem within one graph, that is already on the "agent" (and
+sometimes "copilot") end of 8.8's line: once a system has cleared 8.8's architectural bar, how
+far along the approval-to-autonomy line does it actually sit, and what, concretely, moved it
+there. The answer, this chapter argues, is not a vibe. It is two mechanisms this course already
+built in detail: Chapter 10.6's gate and escalation density, and Chapter 10.4's ratio of
+hard-coded to model-decided nodes in the graph. Turn those two knobs and a system's L-level
+moves with them.
+
+## High-Level Explanation
+
+Six points make up the scale this chapter uses, matching the numbering the Cloud Security
+Alliance's AI Safety Initiative gives in its own published framework for agentic systems
+specifically, defining AI autonomy as "the degree to which an AI system can make decisions and
+execute actions without human approval, oversight, or intervention"
+([Cloud Security Alliance AI Safety Initiative, "Agentic AI Autonomy Levels and Control
+Framework," v2.0, March 2026, accessed September 2026](https://labs.cloudsecurityalliance.org/research/agentic-ai-autonomy-levels-control-framework-v2-csa-styled/)).
+L0, No Autonomy, is a system that only informs, a human performs every action themselves; there
+is no action for a gate or an escalation to fire on because the agent never executes anything in
+the first place. L1, Assisted, is a system that does execute, but every single action needs
+explicit human approval first, the tightest possible coupling short of not acting at all. L2,
+Supervised, loosens that coupling from the action to the plan: a human approves a batch or a plan
+once, and the agent then carries out everything inside that approved scope without asking again
+per step. L3, Conditional, removes the standing approval altogether and replaces it with
+boundaries: the agent decides and acts on its own within a defined envelope, and only escalates
+when it is about to step outside that envelope. L4, High Autonomy, removes the in-the-moment
+pause entirely; a human's role becomes monitoring an audit trail rather than approving or
+escalating any single decision. L5, Full Autonomy, is L4 plus one further step the same source
+is explicit is not yet common in production: the agent can set or revise its own goals and scope,
+not merely act inside a scope a human handed it, a level the framework itself flags as "not
+recommended for current enterprise deployments" (same CSA source).
+
+<figure>
+  <img src={require('@site/static/img/illustrations/10-8-autonomy-ladder.svg').default} alt="A muted SAE J3016 reference strip above the main L0 through L5 autonomy ladder, with dashed brackets showing Chapter 8.8's copilot spanning L1 to L3 and agent spanning L2 to L5, and two gauges below showing gate-and-escalation density from Chapter 10.6 and the hard-coded-to-model-decided ratio from Chapter 10.4 both tapering toward the high end." />
+  <figcaption>The numbering is borrowed from SAE J3016; the mechanism behind each step up the ladder is two knobs this course already built, Chapter 10.6's gate and escalation density and Chapter 10.4's hard-coded ratio.</figcaption>
+</figure>
+
+Notice where this six-point scale sits relative to Chapter 8.8's four terms. 8.8's chatbot and
+assistant almost always land at this scale's L0 or L1, a chatbot has nothing to execute at all
+and an assistant's one-action-per-turn pattern is close to an approval gate on every action by
+construction. 8.8's copilot, defined there as a design philosophy committed to keeping a human
+paired in before anything finalizes, spans this chapter's L1 through L3 depending on how tightly
+that pairing is implemented, per-action approval, plan-level approval, or boundary-triggered
+escalation. 8.8's agent, the one label that chapter said can be built either way architecturally,
+is exactly the one that can occupy any point from L2 through L5 on this finer scale, not L1: 8.8
+defines agent by "no human reviewing each intermediate step," and this chapter's L1 is precisely a
+human reviewing every step before it executes, so L1 belongs to 8.8's copilot or assistant, never
+its agent. That range is the whole reason this chapter exists as a follow-on to 8.8 rather than a
+restatement of it: once a
+system has crossed 8.8's line into "agent," the question of how much of its task it is trusted to
+run without a human in the loop is still wide open, and answering it precisely is what L0-L5 is
+for.
+
+## Deep-Dive Explanation
+
+### Where the Numbering Comes From, and Where the Analogy Stops Holding
+
+Borrowing SAE's L0-L5 pattern for software autonomy is not a coincidence of taste; the shape of
+the two problems is genuinely similar. SAE built its scale specifically to stop "self-driving"
+from functioning as a single undifferentiated marketing claim, defining each level by a precise
+technical property, which subtask of the Dynamic Driving Task the automation actually performs
+and under what conditions, rather than by how impressive a demo looks. Level 0 is defined as
+simply "the performance by the driver of the entire DDT," and Level 5 as "sustained and
+unconditional performance by an ADS of the entire DDT without any expectation that a user will
+respond to a request to intervene," with Levels 0 through 2 characterized as driver-support
+systems where a human is still driving, and Levels 3 through 5 as automated-driving systems where the
+driving automation system itself is doing the driving
+([SAE J3016-2021, summarized by ANSI, July 19, 2021, accessed September 2026](https://blog.ansi.org/ansi/sae-levels-driving-automation-j-3016-2021/)).
+That is precisely the problem agentic AI product marketing has now, "agentic" and "autonomous"
+being applied to everything from a single-action assistant to a system that plans, acts, and
+revises its own goals, which is the same terminology-conflation problem Chapter 8.8 already
+diagnosed for chatbot, assistant, copilot, and agent; this chapter's L0-L5 scale is the more
+granular instrument for exactly the same underlying disease, applied one level deeper, inside the
+"agent" category rather than across it.
+
+The analogy is worth using precisely because it is genuinely useful, and worth stating plainly
+where it stops holding, because pushed too far it misleads rather than clarifies. A car performs
+one continuous task, driving, and SAE's level describes that one task end to end for the whole
+trip. An agentic system is not one task; it is a graph, in the vocabulary Chapter 10.3 already
+built, of many distinct decision points, some of them nodes a human approves every time, some
+escalated only on a confidence signal, some running with no pause at all. A single L-number
+describing "the system" the way a single SAE level describes "the car" is a simplification that
+holds only when a system's nodes are homogeneous enough in their gate and escalation treatment
+that one number is not hiding real variation, a caveat this chapter's Mixed-Level Systems section
+below returns to directly rather than leaving implicit. A second place the analogy strains: a
+car's L3-to-L5 transition is fundamentally about the operational design domain widening, more
+weather conditions, more road types, the system can handle unattended, whereas an agentic
+system's L3-to-L4 transition, per the CSA framework's own definitions above, is about the *kind*
+of human involvement changing, from an in-the-moment pause to after-the-fact monitoring, not
+necessarily about the task's scope widening at all. The number pattern transferred cleanly; the
+mechanism behind each transition did not transfer unchanged, and treating the two as identical
+past the surface numbering is exactly the kind of imprecision this course tries to avoid.
+
+### The L0-L5 Framework, Level by Level
+
+Level 0, No Autonomy, is the baseline this scale shares with SAE's own Level 0: a system whose
+output is information, not action, "AI provides information while humans perform all actions"
+(same CSA source as above). A research summarizer that drafts an email a human still has to send
+themselves is L0 by this definition even if the drafting itself uses a sophisticated agent loop
+internally, because the scale is measuring what crosses out into the world unsupervised, not how
+capable the system is at the parts that stay inside its own reasoning.
+
+Level 1, Assisted, is the level Chapter 8.9's reversibility-based confirmation gate looks like
+when applied uniformly rather than selectively: every single action the agent proposes requires
+"explicit human approval" before it executes (same CSA source). This is also, not coincidentally,
+the exact policy Anthropic's own measured-autonomy research found actively counterproductive at
+scale, requiring approval for every action "will create friction without necessarily producing
+safety benefits" (see 8.9's full treatment of that finding). L1 is not wrong to build, a genuinely
+high-stakes, low-volume action space can justify it, but it is worth being precise that L1 is a
+deliberate ceiling, not a default a system should land on by neglecting to build anything more
+selective.
+
+Level 2, Supervised, moves the approval from the action to the plan: "humans approve a plan or
+set of actions, and AI executes autonomously within that approved scope" (same CSA source). This
+is the level a batch operation naturally sits at, one sign-off, many actions executed under it
+with no further per-action check, and it is a meaningfully different commitment from L1 even
+though both involve a human approving something before execution: L1's approval rate scales with
+the number of actions, L2's does not, since one plan can cover an arbitrarily large batch.
+
+Level 3, Conditional, is the level where a fixed rule stops being the trigger and a run-time
+signal takes over: "AI makes decisions and acts autonomously within defined boundaries, escalating
+when boundaries are exceeded" (same CSA source). This is Chapter 10.6's escalation path,
+by name, doing exactly the job this level describes: the agent is not asking permission for
+routine cases inside its boundaries at all, it is watching its own confidence or retry signal and
+routing only the cases that signal flags.
+
+Level 4, High Autonomy, is where the in-the-moment pause disappears entirely and the human's role
+becomes what Chapter 10.6 called oversight: "AI operates autonomously across a broad scope with
+human oversight based on monitoring rather than decision approval" (same CSA source). Nothing
+about L4 stops the system's actions from being logged and reviewed, and the definition's own
+phrase, "human oversight based on monitoring," reads as an audit trail doing real work here rather
+than a formality, but nothing pauses execution to wait for that review, which is the property that
+separates L4 from L3 far more sharply than it separates L4 from L5.
+
+Level 5, Full Autonomy, is L4 plus the one capability the CSA framework treats as categorically
+different enough to flag on its own: "AI operates with full autonomy including goal-setting and
+self-modification with minimal human involvement," a level the same document is explicit is "not
+recommended for current enterprise deployments" (same CSA source). This is worth being precise
+about because it is easy to miss: everything measurable at the level of individual actions, gate
+density, escalation rate, pause frequency, can look identical between an L4 and an L5 system. What
+actually distinguishes them is not how often a human is asked, it is whether the *scope of what
+the agent is allowed to decide* is itself fixed by a human (L4) or open to the agent's own
+revision (L5), a property none of this chapter's per-action metrics can see directly, a limitation
+the Hands-On section's classifier makes explicit rather than papering over.
+
+### Not Chapter 8.8's Spectrum: Two Axes, Not Two Names for One Idea
+
+It is worth stating plainly why this is not simply "8.8, but with six labels instead of four,"
+because the two frameworks answer genuinely different questions rather than the same question at
+different resolutions. 8.8's spectrum is a classification of an entire product category, chatbot,
+assistant, copilot, or agent, answered by two checks: does it act at all, and does it chain
+several actions before a human reviews the result. Those checks are coarse by design, built to
+sort a whole system, sight unseen, into one of four buckets from a product description. This
+chapter's L0-L5 scale is not trying to sort products into buckets; it is trying to measure, for a
+system already inside 8.8's "agent" bucket, or occasionally its "copilot" bucket, exactly how much
+of its task runs without a human, and by what mechanism. The two scales are not even measuring the
+same unit: 8.8 asks about an entire system's design philosophy once; L0-L5, applied properly, asks
+the question per node, per action class, or per subsystem, which is precisely why Chapter 10.6's
+gate density and escalation rate, numbers computed per action rather than once per product, are
+the natural inputs to it and 8.8's binary checks are not.
+
+The clean way to see the two frameworks are not substitutes is to notice that 8.8's own categories
+do not map one-to-one onto L0-L5 at all; they map onto *ranges*, and the ranges overlap. A copilot
+built with per-action approval and a copilot built with plan-level batch approval are both,
+correctly, "copilot" under 8.8's design-intent question, since both keep a human paired in before
+anything finalizes, but they sit at L1 and L2 respectively under this chapter's scale, a real,
+measurable difference 8.8's own two questions were never built to surface. Conversely, two systems
+8.8 would both call "agent," because both run their own multi-step sequence with no human
+reviewing each intermediate step, can sit anywhere from L2 through L5 depending on whether
+execution still runs under a single upfront plan approval, escalates at a defined boundary, is
+only monitored after the fact, or can revise its own goals outright. Calling a system "an agent, so it must be L4 or L5" collapses exactly the
+distinction this chapter exists to preserve; 8.8 already settled the architectural question, who
+decides the sequence of steps, and this chapter's job starts only after that question is answered
+yes, the model decides.
+
+### The Two Knobs: Gate/Escalation Density and the Hard-Coded Ratio
+
+Chapter 10.6 closed its High-Level section with a claim it deliberately left uncashed: "how many
+of a system's actions sit behind a gate or an escalation trigger, versus how many run
+unsupervised, is also one of the practical levers used to implement a given point on the
+autonomy spectrum Chapter 10.8 defines in full" (see 10.6's High-Level Explanation). This section
+is that promise kept, made concrete rather than left as a gesture.
+
+**Gate density**, the fraction of an agent's proposed actions that pass through Chapter 10.6's
+fixed-rule approval gate before executing, moves a system between L1 and L2 almost mechanically.
+A gate density near 100%, every action individually gated regardless of confidence, is L1's
+defining property by the CSA framework's own wording above. A gate that fires on a small,
+meaningful fraction of actions, the rest covered by one upstream plan-level sign-off, is L2. The
+transition from L1 to L2 is, in the terms Chapter 10.6's Deep-Dive already used, not a change in
+*whether* a fixed rule ever pauses the system, it is a change in the rule's *granularity*: does
+the rule fire per action, or once per batch of actions the plan already covers.
+
+**Escalation rate**, the fraction of gate-cleared actions that still pause on Chapter 10.6's
+run-time confidence or retry signal, is what separates L2/L3 from L4/L5, and it does so along a
+different mechanism than gate density entirely. A system with a healthy escalation rate, cases
+routinely flagged when the model's own confidence or an evaluator's score comes back low, is
+demonstrating exactly L3's defining behavior: acting within boundaries, escalating only at the
+edge of them. A system whose escalation rate has fallen to near zero has not necessarily gotten
+worse at flagging genuine uncertainty; it may simply have moved its human touchpoint from an
+in-the-moment pause to Chapter 10.6's third role, oversight, which is precisely L4's definition.
+The practical, checkable signal an engineer can use here is exactly Chapter 10.6's own
+override-rate metric: a near-zero escalation rate paired with a rising override rate on the cases
+that do reach a human is evidence the escalation *trigger* moved too far toward L4 before the
+underlying judgment quality supported it, the same tuning loop 10.6's oversight sub-section
+already described running against gates and thresholds generally.
+
+**The hard-coded-to-model-decided node ratio** turns Chapter 10.4's own per-node question, "for
+this one node in the graph, is the correct routing something a human can enumerate in advance"
+(see 10.4's Deep-Dive), into an aggregate number the same way the paragraph above turned 10.6's
+gate-placement discussion into gate density and escalation rate: 10.4 itself never computes this
+ratio across a whole graph, it only asks the question node by node, so treat the ratio below as
+this chapter's own operationalization of that per-node checklist, not a metric 10.4 defines
+outright. Aggregated this way, it is the knob that keeps the first two honest. A system can show a gate density
+and an escalation rate of zero for a reason that has nothing to do with genuine L4 or L5
+autonomy: if nearly every node in its graph is Chapter 10.4's hard-coded kind, there is very
+little model-decided surface for a gate or an escalation trigger to have been wired onto in the
+first place. Zero pauses on a graph that is 97% fixed code is not evidence of trustworthy
+autonomy; it is evidence that the graph barely qualifies as an agent under Chapter 8.8's
+architectural question to begin with, workflow-with-a-small-model-step, not
+model-directs-its-own-process. This is exactly the failure this chapter's Hands-On classifier is
+built to catch rather than paper over: a near-zero pause density is only informative about
+autonomy *conditional on* the hard-coded ratio being low enough that there was real model
+judgment behind the actions that did not pause.
+
+Put the three together and the mechanism behind every L0-L5 transition in this chapter's scale
+resolves to a specific, checkable change in one of these two chapters' own levers: L0 to L1 is the
+agent gaining the ability to execute at all. L1 to L2 is the gate's granularity loosening from
+per-action to per-plan. L2 to L3 is the fixed-rule gate disappearing and a confidence-based
+escalation trigger taking its place, Chapter 10.6's clean distinction between "what kind of action
+is this" and "how sure is the system about this specific case" made operational as a level
+boundary. L3 to L4 is the escalation trigger itself falling silent and the human's role shifting
+to oversight, provided Chapter 10.4's hard-coded ratio is low enough for that silence to reflect
+genuine autonomy rather than an absence of anything to escalate from. L4 to L5 is the one
+transition neither lever measures directly, whether the agent's own goals or scope, not just its
+actions within a fixed scope, are now open to its own revision.
+
+### Mixed-Level Systems: Why One Number Rarely Describes a Whole Graph
+
+A production agentic system is, per Chapter 10.3's own vocabulary, a graph of many nodes, and per
+Chapter 10.4's central argument, almost never uniformly hard-coded or uniformly model-decided
+across all of them. The same is true of gate and escalation placement: Chapter 10.6's Deep-Dive
+was explicit that not every action in a graph earns a gate or an escalation trigger at all, only
+the ones that clear its three checkable factors, regulatory classification, reversibility and
+blast radius, and distributional fit. The direct consequence for this chapter's scale is that a
+single L-number describing "the system" is frequently a compression of several genuinely
+different per-node numbers into one, and the compression can hide exactly the variation that
+matters most.
+
+Take a customer-operations agent that books routine appointments with no gate and no escalation
+at all, L4 by this chapter's scale for that class of action, but that also has the ability to
+issue a refund, an action class Chapter 10.6's own reversibility-and-blast-radius factor would
+flag for a fixed-rule gate regardless of how confident the model is about any specific case, L1
+for that class of action inside the same running system. Describing this system with one number
+either overstates its trustworthiness for the refund path, if the number reported is the
+appointment path's L4, or understates its practical usefulness for the appointment path, if the
+number reported is the refund path's L1. The more honest, and more useful, unit to report an
+L-level against is not "the system" but "this action class within the system," exactly the
+granularity Chapter 10.6's own gate-placement factors already operate at and exactly what the
+Hands-On classifier below is built to accept as its input, per action class rather than per
+product.
+
+This also explains why treating an L-level as a single, static fact about a product is a category
+error the same way treating "agentic" as a single fact about a product already was in Chapter
+8.8. A system's L-level, correctly reported, is a claim about a specific action class's gate
+density, escalation rate, and hard-coded ratio at a specific point in time, all three of which
+Chapter 10.6's own oversight loop is explicitly designed to keep moving as production data
+accumulates. A gate that was tuned for L1 six months ago and has since been loosened toward L2 as
+its override rate proved low is not a bug in the classification, it is the oversight feedback loop
+10.6 already described doing its job; the L-level is a reading, not a fixed rating.
+
+### Failure Modes: Over-Claiming and Under-Claiming a Level
+
+Both directions of getting this wrong carry a real, distinct cost, the same shape Chapter 10.4's
+own Deep-Dive drew between over-hard-coding and over-delegating, and naming them precisely here
+matters for the same reason it mattered there: a vague "be more careful about autonomy" gives an
+engineer nothing checkable to act on, where naming the specific mechanism behind each failure
+does.
+
+**Over-claiming** a level, describing a system as L3 or L4 when its actual gate density,
+escalation rate, and hard-coded ratio would place it lower, is the more dangerous of the two
+because it invites exactly the governance failure the EU AI Act's Article 14 was written to
+prevent for the systems it covers, oversight infrastructure sized for a system that pauses far
+less than it should, built on the belief that it already pauses at a rate its actual configuration
+does not support (see 10.6's full treatment of Article 14's human-oversight requirements). The
+concrete way this happens in practice is exactly the edge case this chapter's classifier is built
+to catch: a system whose escalation rate looks reassuringly low is read as evidence of L4-grade
+trustworthy autonomy, when the real explanation is a hard-coded ratio so high there was barely any
+model-decided surface behind that low number in the first place, over-claiming autonomy for a
+system that is, underneath, closer to an ordinary workflow that happens to touch a model once.
+
+**Under-claiming** a level, treating a system as L1 or L2 when its actual configuration already
+supports L3 or L4, carries a different, quieter cost: the same friction-without-safety-benefit
+problem Anthropic's own measured-autonomy research documented for uniform per-action approval,
+paying a human reviewer's attention on cases a well-tuned escalation trigger would have let
+through cleanly (see 8.9's full treatment of that finding). This failure is harder to notice
+precisely because it never produces an incident, an over-cautious system fails safe by
+construction, which is exactly why Chapter 10.6's own oversight loop treats a persistently low
+override rate on gated or escalated cases as a signal worth investigating rather than a result to
+leave alone: a gate that is never wrong to have fired is not evidence the gate is well-calibrated,
+it may be evidence the gate is firing on cases that never needed it, silently taxing the system's
+own usefulness at exactly the rate its actual, uninvestigated L-level would predict.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['L0-L1: Human Executes or Approves Every Action', 'L2: Human Approves the Plan, Not Each Step', 'L3: Agent Decides Within Bounds, Escalates at the Edge', 'L4-L5: Broad Scope Under Monitoring Only']}
+  rows={[
+    {aspect: 'What actually decides an action runs', values: ['A human, directly (L0) or by explicit per-action sign-off (L1)', 'A human, once, at the plan/batch level; the agent decides everything inside that scope', 'The agent, within a defined boundary; a run-time confidence or retry signal decides when to stop deciding', 'The agent, with no in-the-moment decision point at all; L5 additionally lets the agent revise its own scope'], decisive: true},
+    {aspect: 'Ch. 10.6 mechanism in play', values: ['Approval gate, gate density near 100% (L1) or no execution to gate at all (L0)', 'Approval gate, gate density well under 100%, covering many actions per approval', 'Escalation path; the fixed-rule gate is largely absent, the escalation trigger is the primary check', 'Neither an in-the-moment gate nor an escalation trigger fires; oversight (audit review) is the only role left'] },
+    {aspect: "Ch. 10.4 hard-coded : model-decided ratio typically seen", values: ['High: the action space is narrow enough that little benefits from model judgment', 'Moderate: enough enumerable structure to plan and approve a batch upfront', 'Moderate to low: enough genuinely open judgment that boundaries, not rules, are the safeguard', 'Low, and must be checked: a near-zero pause density on a mostly hard-coded graph is not genuine L4/L5'] },
+    {aspect: 'Typical failure mode if misclassified', values: ['Under-claimed from here: reviewer fatigue on cases a plan-level approval or an escalation trigger would have handled (Ch. 8.9\'s friction-without-safety-benefit finding)', 'Over- or under-claimed: a plan approved too broadly hides an L1-grade action inside it, or a genuinely bounded action gets batched past its own gate', "Over-claimed if the hard-coded ratio is too high for the escalation rate to mean anything; under-claimed if a well-tuned boundary gets treated as needing a gate anyway", 'Over-claimed: oversight infrastructure sized for a system that pauses far less than its real configuration supports, the Article 14 gap Ch. 10.6 already covered'] },
+  ]}
+  caption="Grouped from the CSA framework's six levels; the full per-level definitions are in this chapter's Deep-Dive. The two Ch. 10.6/10.4 mechanism rows are what a real audit checks to confirm a claimed level rather than trusting the label."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="Classifying a system's L-level from Chapter 10.6's gate/escalation density and Chapter 10.4's hard-coded ratio"
+  mermaid={`
+flowchart TD
+  START["System or action class under review"]
+  Q1{"Does the agent execute any action itself, or only inform?"}
+  L0["L0 — No Autonomy: a human performs every action"]
+  Q2{"Gate density (Ch. 10.6): what share of actions hit a fixed-rule approval gate?"}
+  L1["L1 — Assisted: gate density near 100%, every action individually approved"]
+  Q3{"Is that approval granted once per plan/batch rather than gating each action?"}
+  L2["L2 — Supervised: one plan approved, agent executes autonomously within it"]
+  Q4{"Escalation rate (Ch. 10.6): does a confidence or retry signal trigger a pause at the edge of a defined boundary?"}
+  L3["L3 — Conditional: bounded autonomy, escalates only when the boundary is reached"]
+  Q5{"Hard-coded ratio (Ch. 10.4): is there real model-decided surface behind this near-zero pause density?"}
+  CAP["Not meaningfully on L0-L5: fails Ch. 8.8's workflow-vs-agent question first"]
+  Q6{"Can the agent revise its own goals or scope, not just act within a fixed one?"}
+  L4["L4 — High Autonomy: broad scope, human role is monitoring an audit trail, not approving"]
+  L5["L5 — Full Autonomy: L4 plus self-directed goal-setting"]
+
+  START --> Q1
+  Q1 -- "only informs, never executes" --> L0
+  Q1 -- "executes actions itself" --> Q2
+  Q2 -- "high, >= 80% gated" --> L1
+  Q2 -- "well under 100%, or none" --> Q3
+  Q3 -- "yes, plan/batch-level" --> L2
+  Q3 -- "no gate at this granularity" --> Q4
+  Q4 -- "yes, escalates at the boundary" --> L3
+  Q4 -- "no, escalation rate is also near zero" --> Q5
+  Q5 -- "no: hard-coded ratio too high" --> CAP
+  Q5 -- "yes: genuinely model-decided nodes behind the silence" --> Q6
+  Q6 -- "fixed scope, monitored only" --> L4
+  Q6 -- "agent revises its own scope" --> L5
+`}
+  components={[
+    {name: 'Q1', responsibility: "The L0 check: does the system ever act, or only recommend. Matches CSA's own L0 definition and Ch. 8.9's chatbot/assistant baseline."},
+    {name: 'Q2', responsibility: "Reads Ch. 10.6's gate density directly: the share of proposed actions a fixed rule pauses regardless of confidence."},
+    {name: 'Q3', responsibility: "Distinguishes L1's per-action gate from L2's per-plan gate: same mechanism, different granularity."},
+    {name: 'Q4', responsibility: "Reads Ch. 10.6's escalation rate: whether a run-time confidence or retry signal, not a fixed rule, is the active check."},
+    {name: 'Q5', responsibility: "The honesty check this chapter adds: reads Ch. 10.4's hard-coded ratio to confirm a near-zero pause density reflects genuine model-decided autonomy rather than an absence of anything to pause on."},
+    {name: 'CAP', responsibility: "Routes back to Ch. 8.8's architectural question rather than forcing a spurious L-number onto a system that is mostly fixed code with negligible model involvement."},
+    {name: 'Q6', responsibility: "The one distinction gate density, escalation rate, and hard-coded ratio cannot make on their own: whether the agent's scope itself, not just its actions, is open to its own revision."},
+  ]}
+/>
+
+Two things are worth reading closely in this flowchart. First, every diamond after `START` reads a
+number this course already showed how to compute, Chapter 10.6's gate density and escalation rate,
+Chapter 10.4's hard-coded ratio, `Q6`'s self-revision check is the only branch point that needs a
+fact neither chapter's metrics supply. Second, the `CAP` box is not a dead end so much as a
+redirect: a system that reaches it has not failed to be autonomous, it has failed to clear Chapter
+8.8's prior, architectural question, and no amount of tuning this chapter's two knobs will move it
+onto the L0-L5 scale until that more basic question is answered differently.
+
+## Hands-On: An L0-L5 Classifier Built From Two Chapters' Own Metrics
+
+The classifier below takes exactly the three numbers the Deep-Dive's Two Knobs section named,
+gate density and escalation rate from Chapter 10.6, and hard-coded ratio from Chapter 10.4, plus
+one fact neither chapter's metrics supply, whether the agent can revise its own goals, and returns
+which L-level a system or action class best fits, including the honest "this fails Chapter 8.8's
+prior question" result for the one case designed to trigger it.
+
+```python
+"""
+An L0-L5 autonomy-level classifier built directly from two mechanisms this
+course already covered: Chapter 10.6's gate density and escalation rate, and
+Chapter 10.4's hard-coded-vs-model-decided node ratio. Given those three
+numbers for a real (or synthetic) agentic subsystem, it returns which of the
+CSA-style L0-L5 levels the subsystem best fits, and, for one deliberately
+awkward case, explains why the L-scale does not meaningfully apply at all.
+
+Level names follow the Cloud Security Alliance's "Agentic AI Autonomy Levels
+and Control Framework" (v2.0, March 2026): No Autonomy, Assisted, Supervised,
+Conditional, High Autonomy, Full Autonomy.
+"""
+
+LEVEL_NAMES = {
+    0: "No Autonomy",
+    1: "Assisted",
+    2: "Supervised",
+    3: "Conditional",
+    4: "High Autonomy",
+    5: "Full Autonomy",
+}
+
+# Below this hard-coded ratio, a graph has enough genuinely model-decided
+# surface area for a near-zero gate/escalation density to mean something.
+# At or above it, "nothing pauses" more likely means "there is almost
+# nothing non-deterministic to pause" -- Chapter 8.8's architectural
+# question (workflow vs. agent), not this chapter's autonomy question.
+HARD_CODED_CEILING = 0.90
+
+
+def classify_autonomy_level(system):
+    """
+    system: a dict with
+      agent_executes_actions : bool
+          False means the system only recommends; a human performs every
+          action. (CSA Level 0's defining property.)
+      gate_density : float in [0, 1]
+          Fraction of the agent's proposed actions that pass through a
+          FIXED-RULE approval gate before executing, independent of
+          confidence -- Chapter 10.6's approval gate.
+      escalation_rate : float in [0, 1]
+          Fraction of gate-cleared actions that still pause on a RUN-TIME
+          confidence or retry signal -- Chapter 10.6's escalation path.
+      hard_coded_ratio : float in [0, 1]
+          Fraction of the agent's graph nodes that are deterministic code
+          rather than model-decided -- Chapter 10.4's per-node ratio.
+      self_modifies_goals : bool
+          Whether the agent can revise its own goals/scope, not just act
+          within a fixed one it was given. Only breaks the L4/L5 tie; gate
+          density, escalation rate, and hard-coded ratio cannot distinguish
+          L4 from L5 on their own, since both can show a near-zero pause
+          density.
+
+    Returns a dict: {"level": int or None, "label": str, "rule_fired": str,
+    "note": str}. level is None for the one case where the classifier
+    determines the L-scale does not meaningfully apply to begin with.
+    """
+    if not system["agent_executes_actions"]:
+        return {
+            "level": 0,
+            "label": LEVEL_NAMES[0],
+            "rule_fired": "agent_executes_actions is False",
+            "note": "The agent only recommends; a human performs every action. "
+                    "There is nothing here for a gate or an escalation trigger "
+                    "to fire on in the first place.",
+        }
+
+    gate = system["gate_density"]
+    esc = system["escalation_rate"]
+    hc = system["hard_coded_ratio"]
+
+    # The edge case: near-zero pause density with an almost entirely
+    # hard-coded graph. This is not L4/L5 autonomy -- it is a workflow
+    # (Ch. 8.8) that happens to have negligible model involvement, so it
+    # fails the architectural question before the autonomy question (this
+    # chapter's own scale) is even the right question to ask.
+    if hc >= HARD_CODED_CEILING and gate < 0.15 and esc < 0.10:
+        return {
+            "level": None,
+            "label": "Not meaningfully placeable on L0-L5",
+            "rule_fired": f"hard_coded_ratio={hc:.0%} >= {HARD_CODED_CEILING:.0%} "
+                          f"while gate_density={gate:.0%} and escalation_rate={esc:.0%} "
+                          f"are both near zero",
+            "note": "Almost nothing pauses, but almost nothing here is model-decided "
+                    "either. A near-zero pause density only means high autonomy if "
+                    "there is real model-decided surface area behind it (Ch. 10.4). "
+                    "This graph fails Chapter 8.8's workflow-vs-agent question first; "
+                    "the L0-L5 autonomy scale presupposes an agent to place on it.",
+        }
+
+    if gate >= 0.80:
+        level = 1
+        rule = f"gate_density={gate:.0%} >= 80%: an approval gate fires on nearly every action"
+    elif gate >= 0.15:
+        level = 2
+        rule = (f"gate_density={gate:.0%} is meaningful but well under 80%: "
+                f"consistent with one plan/batch-level approval covering several "
+                f"actions rather than a gate on each one")
+    elif esc >= 0.10:
+        level = 3
+        rule = (f"gate_density={gate:.0%} (no real fixed-rule gate) but "
+                f"escalation_rate={esc:.0%} >= 10%: the agent acts within its own "
+                f"boundaries and escalates only when a confidence or retry signal trips")
+    else:
+        level = 5 if system.get("self_modifies_goals") else 4
+        rule = (f"gate_density={gate:.0%} and escalation_rate={esc:.0%} are both "
+                f"near zero: no in-the-moment pause of either kind fires at all"
+                + (" -- and the agent can revise its own goals/scope" if level == 5
+                   else " -- oversight here is monitoring, not approval"))
+
+    return {"level": level, "label": LEVEL_NAMES[level], "rule_fired": rule, "note": ""}
+
+
+SYSTEMS = {
+    "faq_chatbot": {
+        "description": "Answers billing questions; never books, cancels, or changes anything itself.",
+        "agent_executes_actions": False,
+        "gate_density": 0.0,
+        "escalation_rate": 0.0,
+        "hard_coded_ratio": 1.0,
+        "self_modifies_goals": False,
+    },
+    "code_review_copilot": {
+        "description": "Proposes commits; a developer must approve essentially every one before it merges.",
+        "agent_executes_actions": True,
+        "gate_density": 0.98,
+        "escalation_rate": 0.10,
+        "hard_coded_ratio": 0.55,
+        "self_modifies_goals": False,
+    },
+    "quarterly_payroll_batch": {
+        "description": "A single sign-off approves a whole payroll run; the agent executes every line item in it unsupervised.",
+        "agent_executes_actions": True,
+        "gate_density": 0.20,
+        "escalation_rate": 0.05,
+        "hard_coded_ratio": 0.60,
+        "self_modifies_goals": False,
+    },
+    "insurance_claims_adjuster": {
+        "description": "Auto-processes routine claims; escalates unusual ones on low confidence, no fixed per-claim gate.",
+        "agent_executes_actions": True,
+        "gate_density": 0.05,
+        "escalation_rate": 0.22,
+        "hard_coded_ratio": 0.50,
+        "self_modifies_goals": False,
+    },
+    "algorithmic_trading_monitor": {
+        "description": "Executes trades within a fixed strategy and risk envelope; a desk reviews the audit log, not each trade.",
+        "agent_executes_actions": True,
+        "gate_density": 0.0,
+        "escalation_rate": 0.03,
+        "hard_coded_ratio": 0.35,
+        "self_modifies_goals": False,
+    },
+    "autonomous_research_agent": {
+        "description": "Plans its own investigation, revises its own sub-goals as it learns, reports back when done.",
+        "agent_executes_actions": True,
+        "gate_density": 0.0,
+        "escalation_rate": 0.02,
+        "hard_coded_ratio": 0.15,
+        "self_modifies_goals": True,
+    },
+    "legacy_batch_etl_pipeline": {
+        "description": "A nightly ETL job with one small LLM-backed field-mapping step buried in an otherwise fixed pipeline.",
+        "agent_executes_actions": True,
+        "gate_density": 0.0,
+        "escalation_rate": 0.0,
+        "hard_coded_ratio": 0.97,
+        "self_modifies_goals": False,
+    },
+}
+
+
+if __name__ == "__main__":
+    print(f"{'system':<28} {'level':<6} {'label':<32} rule fired")
+    print("-" * 110)
+    for name, system in SYSTEMS.items():
+        result = classify_autonomy_level(system)
+        level_str = "L" + str(result["level"]) if result["level"] is not None else "n/a"
+        print(f"{name:<28} {level_str:<6} {result['label']:<32} {result['rule_fired']}")
+        if result["note"]:
+            print(f"{'':<28} {'':<6} {'':<32} note: {result['note']}")
+    print()
+
+    print("Distribution across the batch:")
+    counts = {}
+    for name, system in SYSTEMS.items():
+        result = classify_autonomy_level(system)
+        key = result["label"]
+        counts[key] = counts.get(key, 0) + 1
+    for label, count in sorted(counts.items()):
+        print(f"  {label}: {count}")
+```
+
+Running this exactly as written (`python3 autonomy_classifier.py`), confirmed by actually
+executing the code, not projected from what it should do, produces:
+
+```text
+system                       level  label                            rule fired
+--------------------------------------------------------------------------------------------------------------
+faq_chatbot                  L0     No Autonomy                      agent_executes_actions is False
+                                                                     note: The agent only recommends; a human performs every action. There is nothing here for a gate or an escalation trigger to fire on in the first place.
+code_review_copilot          L1     Assisted                         gate_density=98% >= 80%: an approval gate fires on nearly every action
+quarterly_payroll_batch      L2     Supervised                       gate_density=20% is meaningful but well under 80%: consistent with one plan/batch-level approval covering several actions rather than a gate on each one
+insurance_claims_adjuster    L3     Conditional                      gate_density=5% (no real fixed-rule gate) but escalation_rate=22% >= 10%: the agent acts within its own boundaries and escalates only when a confidence or retry signal trips
+algorithmic_trading_monitor  L4     High Autonomy                    gate_density=0% and escalation_rate=3% are both near zero: no in-the-moment pause of either kind fires at all -- oversight here is monitoring, not approval
+autonomous_research_agent    L5     Full Autonomy                    gate_density=0% and escalation_rate=2% are both near zero: no in-the-moment pause of either kind fires at all -- and the agent can revise its own goals/scope
+legacy_batch_etl_pipeline    n/a    Not meaningfully placeable on L0-L5 hard_coded_ratio=97% >= 90% while gate_density=0% and escalation_rate=0% are both near zero
+                                                                     note: Almost nothing pauses, but almost nothing here is model-decided either. A near-zero pause density only means high autonomy if there is real model-decided surface area behind it (Ch. 10.4). This graph fails Chapter 8.8's workflow-vs-agent question first; the L0-L5 autonomy scale presupposes an agent to place on it.
+
+Distribution across the batch:
+  Assisted: 1
+  Conditional: 1
+  Full Autonomy: 1
+  High Autonomy: 1
+  No Autonomy: 1
+  Not meaningfully placeable on L0-L5: 1
+  Supervised: 1
+```
+
+Every one of the seven synthetic systems lands on a different result, six distinct L-levels plus
+the one deliberately awkward case, and the trace shows exactly which of Chapter 10.6's or Chapter
+10.4's numbers decided each one. The last row is the one worth sitting with longest.
+`legacy_batch_etl_pipeline` has a gate density and an escalation rate of exactly zero, the same
+two numbers `autonomous_research_agent` shows, and a naive classifier that only read those two
+metrics would call it L4 or L5 on that basis alone. What actually stops it is Chapter 10.4's
+hard-coded ratio: 97% of this pipeline's nodes are fixed code, meaning there was barely any
+model-decided surface behind that silence in the first place, and the classifier's honest answer
+is not a spuriously high L-level but a redirect back to Chapter 8.8's prior question, this graph
+is a workflow with a small model-backed step in it, not an autonomous agent whose trustworthiness
+this scale was built to measure. That is the entire argument of this chapter's Two Knobs section,
+made checkable: an L-level is not a self-reported label, it is a specific, reproducible reading
+of two numbers this course already showed how to compute, and reading only one of the two, gate
+and escalation density without the hard-coded ratio behind it, is exactly how a system ends up
+over-claiming an autonomy level it never actually earned.

@@ -1,0 +1,367 @@
+---
+title: "The Four Core Agentic Design Patterns"
+sidebar_label: "10.1 The Four Core Agentic Design Patterns"
+sidebar_position: 1
+phase: 10
+chapter: "10.1"
+lms_presentation: "10.1-The-Four-Core-Agentic-Design-Patterns-Slides.pptx"
+prerequisites: ["8.2", "8.3", "8.4", "8.6", "8.7", "8.10", "9.2"]
+tags: ["agents", "agentic-design-patterns", "reflection", "tool-use", "planning", "multi-agent-collaboration", "reflexion", "self-refine", "critic", "chatdev"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+Between March 20 and April 17, 2024, Andrew Ng published a five-part series on DeepLearning.AI's
+*The Batch* naming four design patterns for agentic AI: Reflection, Tool Use, Planning, and
+Multi-Agent Collaboration. His framing is an analogy worth keeping: prompting an LLM once and
+taking whatever it produces is "asking someone to compose an essay from start to finish, typing
+straight through with no backspacing allowed." An agentic workflow instead gives the model several
+passes, a chance to check its own work, call a tool for something it cannot compute reliably from
+memory, plan more than one step ahead, or hand pieces of a task to different roles, before
+anything is treated as final. Three of these four names are not new mechanisms; they are
+memorable labels for machinery Phase 8 already built in detail: Reflection is what Chapter 8.3
+called Reflexion, Tool Use is Chapter 8.2 and 8.4's action-and-tools machinery, and Planning
+overlaps ReAct, Plan-and-Solve, and plan-and-execute from Chapters 8.3 and 8.7. Multi-Agent
+Collaboration is the one pattern genuinely new to this course, introduced here at survey depth and
+covered in full in Phase 11. This chapter's job is the mapping: naming which existing mechanism
+each label points to, and building the one piece that is not there yet.
+
+## High-Level Explanation
+
+Picture Chapter 8.10's single-agent loop running one task: context is assembled, a planner
+decides the next action, that action executes, the result is observed, and the cycle either
+continues or finishes. Three of Ng's four patterns are not new stages bolted onto that loop; they
+are existing stages, looked at through a specific lens. Tool Use is what happens at the loop's
+Act step whenever the chosen action is a real function call rather than more generated text — Ng's
+own examples are a web-search call for "the best coffee maker according to reviewers" and a
+Python-interpreter call to compute compound interest exactly rather than have the model estimate
+it. Planning is what happens at the loop's Plan step whenever deciding the next action means
+deciding more than one step at a time — Ng's examples are a research agent that decomposes a
+broad topic into subtopics, sources, and a synthesis step, and an image-editing agent that plans
+pose detection before pose transfer, two ordered steps rather than one. Reflection is a step Ng
+adds after Observe and before Finish: before the loop reports a result as done, the model examines
+its own output and decides whether it actually holds up — his own description is direct, an
+agentic workflow "prompts the LLM multiple times, giving it opportunities to build step by step to
+higher-quality output," with the model "automatically criticiz[ing] its own output" rather than a
+person doing that critique by hand.
+
+Multi-Agent Collaboration does not fit anywhere inside that single loop, and that is the point of
+naming it separately. Ng's own description breaks a task "into subtasks to be executed by
+different roles — such as a software engineer, product manager, designer, QA engineer, and so
+on," each one built by "prompting one LLM... to carry out different tasks." His example is
+ChatDev, an open-source system that runs what its own materials call a virtual software company:
+several role-prompted agents handing work to each other rather than one agent doing everything
+itself. Where the other three patterns sit inside Chapter 8.10's blueprint, Multi-Agent
+Collaboration sits outside it: it is several complete instances of that blueprint, each with its
+own context, its own planner, its own tools, coordinating on pieces of one larger task.
+
+<figure>
+  <img
+    src={require('@site/static/img/illustrations/10-1-four-agentic-design-patterns.svg').default}
+    alt="A single agent's loop runs left to right: Context, Plan, Act which calls Tools below it, Observe, then Reflect, then Finish. Reflect can loop back to Plan for a revision rather than finishing. Three colored labels mark where three of the four patterns attach: the Planning pattern at Plan, the Tool Use pattern at Act and Tools, and the Reflection pattern at Reflect. Below the whole loop, a dashed box labeled the Multi-Agent Collaboration pattern contains three small copies of this same loop, labeled Agent A, Agent B, and Agent C, connected to each other, showing that this fourth pattern is several such single-agent loops coordinating rather than a step inside any one of them."
+  />
+  <figcaption>Three patterns are places inside one agent's loop. The fourth is several such loops working together.</figcaption>
+</figure>
+
+## Deep-Dive Explanation
+
+### Reflection: Ng's Umbrella Term for What Chapter 8.3 Already Built
+
+Ng's Part 2 article names three specific mechanisms under the Reflection label. Shinn et al.'s
+Reflexion, already covered in full in Chapter 8.3, is one of them: an Actor that generates text
+and actions, an Evaluator that scores the result, and a Self-Reflection model that writes what to
+do differently next attempt, reporting 91% pass@1 on HumanEval against GPT-4's zero-shot 80%.
+Ng's other two citations are new to this course. Madaan et al.'s Self-Refine trains no separate
+evaluator at all; the same model plays generator, critic, and refiner in one continuous loop with
+no additional training or reinforcement learning, and the paper reports that "outputs generated
+with Self-Refine are preferred by humans and automatic metrics over those generated with the same
+LLM using conventional one-step generation, improving by ~20% absolute on average in task
+performance," measured across seven tasks spanning dialog generation to mathematical reasoning,
+using GPT-3.5, ChatGPT, and GPT-4. Gou et al.'s CRITIC adds something Self-Refine and Reflexion
+both lack: external verification. Rather than trusting the model's own judgment of its own output,
+CRITIC has the model "validate and progressively amend their own outputs in a manner similar to
+human interaction with tools," reaching for "a search engine for fact-checking, or a code
+interpreter for debugging" specifically to catch what self-judgment alone tends to miss,
+hallucinated facts, flawed code, and toxic content, evaluated across free-form question answering,
+mathematical program synthesis, and toxicity reduction. CRITIC is worth sitting with for a second
+reason: it is not purely a Reflection technique in Ng's sense, because the verification step is a
+tool call, which makes CRITIC a working example of Reflection and Tool Use composed together
+rather than a boundary case that breaks the taxonomy.
+
+What unifies these three under one label, and what actually justifies Reflection as a name rather
+than three unrelated techniques, is where each one sits relative to Chapter 8.3's loop: all three
+add a step after a candidate answer exists and before that answer is treated as final, whether the
+judgment behind that step comes from the same model reasoning about its own output (Self-Refine),
+a separately prompted evaluator scoring a whole attempt (Reflexion), or an external tool checking
+a specific claim (CRITIC). What differs between them is exactly what Chapter 8.3's Deep-Dive
+already distinguished for Reflexion specifically: how expensive the check is, and how much of the
+original attempt survives a failed check. Self-Refine revises the same response in place, cheapest
+per iteration but only as reliable as the model's own judgment of its own work. Reflexion restarts
+a whole fresh attempt with a written reflection carried forward, more expensive per retry but
+better positioned to catch a mistake the model would otherwise repeat identically. CRITIC pays for
+an external tool call specifically to avoid trusting self-judgment on claims a tool can check
+directly, more expensive still, but catching a class of error, a plausible-sounding but false
+fact, that neither of the other two can catch by construction, since both stay entirely inside the
+model's own generated text.
+
+### Tool Use: The Same Action-and-Tools Machinery, One Level Up
+
+Ng's Tool Use pattern is Chapter 8.2's Action and Tools components and Chapter 8.4's
+function-calling mechanics, described at a level a working professional needs without the
+implementation detail a developer needs. Neither of his own two examples, a web-search call for
+"the best coffee maker according to reviewers," a Python-interpreter call for exact compound
+interest, needs Chapter 8.4's `tool_result` and `is_error` mechanics to make its point, and that is
+deliberate: Tool Use as a design pattern is the idea that an LLM's job is deciding *when* and
+*what* to call, not computing or retrieving the answer itself from memory, which is exactly
+Chapter 8.2's distinction between reasoning deciding an intention and tools carrying it out. Ng's
+own Part 3 article names scope as the pattern's natural growth path beyond those two examples:
+search across more than one source, calendar and email integration, and image generation or
+interpretation, noting that, already by 2024, systems built on the pattern supported "hundreds" of
+available tools rather than a couple. That growth is exactly the tool-set-size concern Chapter 8.6
+covers under context engineering, since a large enough tool set degrades a model's ability to pick
+the right one regardless of how well each individual tool is described.
+
+### Planning: One Umbrella Label Over Several Already-Distinguished Strategies
+
+This is the pattern where Ng's four-way split is genuinely coarser than what this course already
+covers, and naming that gap precisely is more useful than glossing over it. Chapter 8.7 mapped
+planning and reasoning strategies onto two independent axes, how far ahead a strategy commits
+before acting and what shape its reasoning takes, and placed ReAct, Plan-and-Solve, plan-and-execute,
+tree-of-thought, and graph-of-thought at five distinct points on that map. Ng's Planning pattern
+does not distinguish any of these; it names the general capability, "we use a large language model
+(LLM) to autonomously decide on what sequence of steps to execute to accomplish a larger task,"
+without specifying whether that sequence is committed to upfront, revised one step at a time, or
+revised only between whole attempts. His own examples span more than one point on Chapter 8.7's
+map without him naming which: a research agent decomposing a topic into subtopics, sources, and a
+synthesis step reads as an upfront plan in Plan-and-Solve's sense, while an image-editing agent
+planning pose detection before pose transfer is simple enough that either an upfront plan or a
+ReAct-style one-step-at-a-time decision would produce the same two-step result. Reading Ng's
+Planning pattern as "any of Chapter 8.7's strategies, whichever one a specific task's cost and
+failure-recovery needs actually call for" is the accurate way to hold the two together, rather than
+treating Planning as a single specific mechanism competing with ReAct or plan-and-execute for the
+same slot.
+
+Ng's own assessment of the pattern is worth carrying forward directly, because it is a claim about
+maturity rather than about the underlying research: Planning, in his own words, "is a less mature
+technology, and I find it hard to predict in advance what it will do." That assessment lines up
+with what Chapter 8.7 already established about failure recovery:
+plain chain-of-thought has no recovery mechanism at all, Reflexion recovers only at the level of a
+whole attempt, and even plan-and-execute's finer-grained re-planning only catches what a step's
+own observation actually surfaces. A plan that looks coherent on paper but names a step no
+available tool can actually fulfill, Chapter 8.7's own example was a plan step reading "negotiate a
+lower rate" with no negotiation tool available, only reveals the mismatch once an executor tries
+and fails, which is exactly the unpredictability Ng is naming from the outside without needing
+Chapter 8.7's mechanism-level explanation for why it happens.
+
+### Multi-Agent Collaboration: The One Pattern Genuinely New to This Course
+
+Chapter 8.10 closed by stating its own boundary directly: a single agent's six-layer blueprint
+does not require, or even anticipate, more than one agent coordinating with another, and a future
+phase covering multi-agent systems "does not replace any of this chapter's six layers; each
+individual agent inside a multi-agent system is still, underneath, an instance of this exact same
+blueprint... with a coordination mechanism added on top." Ng's Multi-Agent Collaboration pattern is
+that coordination mechanism, described at the same survey depth this chapter uses for everything
+else: a complex task, his example is writing software, gets broken into subtasks "to be executed
+by different roles — such as a software engineer, product manager, designer, QA engineer, and so
+on," with each role typically "built by prompting one LLM... to carry out different tasks" rather
+than requiring a different underlying model per role. His cited example, ChatDev, is an
+open-source system that runs what its own materials describe as a virtual software company, role-
+prompted agents handing work to each other across a development process rather than one agent
+holding the entire task from start to finish.
+
+Chapter 9.2 already surveyed two of the frameworks that implement this pattern in production
+tooling, at that chapter's breadth-first level; the multi-agent-specific detail worth adding here
+is how each one actually structures collaboration. CrewAI's role-based model assigns each agent a
+role and a goal and lets its own runtime decide how those roles hand work to each other, the
+framework's own description states that "role-based agents separate and simplify agent
+orchestration" rather than requiring a developer to wire an explicit handoff graph by hand.
+Microsoft Agent Framework, the AutoGen and Semantic Kernel merger Chapter 9.2 named, structures
+collaboration differently from both: rather than relying on AutoGen's older free-form,
+message-passing coordination between conversable agents, Microsoft's own description states that
+Agent Framework "adds graph-based workflows for explicit multi-agent orchestration," a developer
+wiring an explicit graph of how agents hand off work, closer in spirit to LangGraph's explicit-graph
+model (Chapter 9.2 again) than to CrewAI's role-assignment model. Neither framework is covered here
+past this point; both get implementation depth in
+Phase 12, and the coordination patterns themselves, how agents actually hand off partial results,
+how conflicting outputs from two agents get resolved, what happens when one agent's role
+definition drifts from what the task actually needs, are Phase 11's full subject.
+
+Ng's own caution about this pattern is worth carrying forward exactly as directly as his caution
+about Planning: multi-agent systems have "output quality... hard to predict, especially when
+allowing agents to interact freely and providing them with multiple tools." Chapter 8.10 already
+gave the concrete reason why, stated
+from the single-agent side of the same boundary: every additional agent carries its own full copy
+of the six-layer blueprint, its own context budget, its own memory that has to somehow stay
+consistent with what other agents already know, and its own guardrail policy that has to be kept
+aligned with every other agent's, none of which is free to build or to keep correct as a system
+evolves. A genuine candidate for this pattern is a task that decomposes into independent
+sub-results a later step combines, several unrelated research threads that get synthesized once,
+rather than one linear task artificially cut into role-shaped pieces for its own sake.
+
+### Why the Patterns Compound: What Ng's Own Benchmark Claim Is Evidence For
+
+Ng's Part 1 article makes a specific, checkable claim in support of the whole series: on the
+HumanEval coding benchmark, "GPT-3.5 (zero shot) was 48.1% correct. GPT-4 (zero shot) does better
+at 67.0%. However, the improvement from GPT-3.5 to GPT-4 is dwarfed by incorporating an iterative
+agent workflow. Indeed, wrapped in an agent loop, GPT-3.5 achieves up to 95.1%." Two things are
+worth being precise about here, in keeping with this site's house style of citing exactly what a
+source claims rather than smoothing it into something more authoritative-sounding than it is.
+First, Ng attributes the 95.1% figure to his own team's analysis of results from multiple research
+teams rather than to one specific, individually named benchmark paper, so it should be read as his
+claim rather than as a single peer-reviewed result. Second, and more importantly for this
+chapter's argument, that 95.1% did not come from any single one of the four patterns in isolation;
+an "agent loop" wrapping GPT-3.5 to reach that score is, by construction, combining at least
+Reflection and Tool Use, generating a candidate solution, checking it, and very likely executing
+it to verify correctness before finalizing, which is exactly this chapter's Hands-On section below
+demonstrates on a much smaller scale: the improvement is not one pattern's contribution measured
+alone, it is what patterns composed together buy over any single one used by itself.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['Reflection', 'Tool Use', 'Planning', 'Multi-Agent Collaboration']}
+  rows={[
+    {aspect: 'What it adds over a single-pass answer', values: ['A check on the answer before it is called final', 'A real computation or lookup instead of a recalled guess', 'More than one step decided together instead of one at a time', 'Several specialized roles instead of one generalist doing everything'], decisive: true},
+    {aspect: 'Where it attaches to Ch. 8.10\'s single-agent loop', values: ['Between Observe and Finish', 'At the Act step, whenever the action is a real function call', 'At the Plan step, whenever the next decision spans more than one action', 'Outside the loop entirely: several full loops coordinating'] },
+    {aspect: 'Extra cost for an n-step task', values: ['At least one extra pass per checked attempt', 'One tool call per action that needs one', 'Varies by strategy (Ch. 8.7): one call to many, depending on branching', 'Roughly n times a single agent\'s cost, one full stack per agent'] },
+    {aspect: 'Ng\'s own maturity assessment', values: ['Established; "relatively quick to implement" with visible gains', 'Established; expanded from a couple of tools to "hundreds" in production use', '"A less mature technology," hard to predict in advance', 'Output quality "hard to predict... when allowing agents to interact freely"'] },
+    {aspect: 'Composability', values: ['Combines readily with Tool Use (CRITIC is exactly this)', 'The substrate every other pattern eventually calls', 'Can run inside a single agent that also reflects and uses tools', 'Each participating agent can itself use any of the other three patterns'], decisive: true},
+  ]}
+  caption="These are not four competing choices; a real system typically stacks more than one, which is what Ng's own HumanEval figure is evidence for rather than evidence for any single pattern alone."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="The four patterns mapped onto Chapter 8.10's single-agent blueprint, plus what sits outside it"
+  mermaid={`
+flowchart TD
+  CONTEXT[Context: this turn's assembled input]
+  PLAN[Plan — Planning pattern attaches here]
+  ACT[Act]
+  TOOLS[Tools — Tool Use pattern attaches here]
+  OBSERVE[Observe]
+  REFLECT[Reflect — Reflection pattern attaches here]
+  CHECK{Good enough to finish?}
+  DONE[Finish: this one agent's task ends here]
+  AGENTB[Agent B: a separate full instance of this same loop, a different role]
+  AGENTC[Agent C: a separate full instance of this same loop, a different role]
+
+  CONTEXT --> PLAN --> ACT --> TOOLS --> OBSERVE --> REFLECT --> CHECK
+  CHECK -- no, revise --> PLAN
+  CHECK -- yes --> DONE
+  DONE -. Multi-Agent Collaboration: this loop coordinates with others .-> AGENTB
+  AGENTB <--> AGENTC
+`}
+  components={[
+    {name: 'Plan', responsibility: "Chapter 8.7's planning strategies live here; Ng's Planning pattern is this step whenever the decision spans more than one action."},
+    {name: 'Act / Tools', responsibility: "Chapter 8.2's Action and Chapter 8.4's function-calling mechanics; Ng's Tool Use pattern is this step whenever the chosen action is a real call."},
+    {name: 'Reflect', responsibility: 'A check on the candidate result before Finish is reached; Self-Refine, Reflexion, and CRITIC are three different ways to implement this one step.'},
+    {name: 'Context through Finish', responsibility: "Chapter 8.10's full six-layer blueprint compressed to one loop; every one of the first three patterns is a specific point inside this one loop."},
+    {name: 'Agent B / Agent C', responsibility: 'Separate, complete instances of the same blueprint, each with its own role; Multi-Agent Collaboration is the coordination between loops like this, not a step inside any one of them.'},
+  ]}
+/>
+
+The diagram's shape is the point worth taking away: Reflection, Tool Use, and Planning are all
+steps inside the one loop running from Context to Finish, three different places a real system can
+add structure to one agent's own cycle. Multi-Agent Collaboration is drawn reaching outside that
+loop entirely, connecting whole agents to each other, because no amount of adding structure inside
+one agent's loop produces a second agent; that requires a second full instance of the same
+blueprint and a decision about how the two coordinate, exactly the boundary Chapter 8.10 drew and
+exactly what Phase 11 covers from here.
+
+## Hands-On: Composing Tool Use and Reflection in One Small Pipeline
+
+Ng's HumanEval figure credits an "agent loop" without specifying which patterns it combines. The
+clearest way to see what composing even two of them buys, on a scale small enough to check by
+hand, is to build a tiny agent that calls a real tool for a number it should not estimate, drafts
+an answer, and then reflects on that draft against a fixed checklist before deciding whether it
+actually answers the question asked.
+
+**Step 1: The tool.** Compound interest, computed exactly rather than guessed, the same
+calculation Ng's own Tool Use example named, reused below for two different questions:
+
+```python
+def compound_interest(principal, rate, years):  # Tool: the exact calculation, not an estimate
+    return round(principal * (1 + rate) ** years, 2)
+```
+
+**Step 2: A draft answer.** This first pass is deliberately incomplete: it reports the number the
+tool returned but does not yet check whether that number actually answers what was asked.
+
+```python
+def draft_answer(question, tool_result):  # Reasoning: a first pass, not yet checked
+    return f'After {question["years"]} years, the investment is worth ${tool_result}.'
+```
+
+**Step 3: Reflection.** A fixed checklist stands in for a model critiquing its own draft: did the
+answer actually use the tool's number rather than an estimate, and, if the question asked for a
+comparison against some target, did the draft address that comparison at all.
+
+```python
+def critique(draft, question, tool_result):  # Reflection: check the draft against fixed criteria
+    failures = []
+    if str(tool_result) not in draft:
+        failures.append("used_tool_not_estimate")
+    if "target" in question and not any(w in draft.lower() for w in ("enough", "short", "target")):
+        failures.append("answers_the_comparison")
+    return failures
+
+def revise(draft, failures, question, tool_result):  # Reflection: a second pass fixing what critique found
+    if "answers_the_comparison" in failures:
+        target = question["target"]
+        if tool_result >= target:
+            verdict = f"That covers the ${target} target, with ${round(tool_result - target, 2)} to spare."
+        else:
+            verdict = f"That falls short of the ${target} target by ${round(target - tool_result, 2)}."
+        draft = f"{draft} {verdict}"
+    return draft
+```
+
+**Step 4: Wire it together.** The loop only revises when critique actually finds something
+missing; a draft that already passes goes straight through unchanged.
+
+```python
+def run(question):
+    tool_result = compound_interest(question["principal"], question["rate"], question["years"])
+    draft = draft_answer(question, tool_result)
+    failures = critique(draft, question, tool_result)
+    final = revise(draft, failures, question, tool_result) if failures else draft
+    return {"tool_result": tool_result, "draft": draft, "failures": failures, "final": final}
+```
+
+**Step 5: Run two questions**, one that needs a revision and one that does not, to see both paths:
+
+```python
+q1 = {"text": "If I invest $100 at 7% for 12 years, will that be enough for a $220 laptop?",
+      "principal": 100, "rate": 0.07, "years": 12, "target": 220}
+q2 = {"text": "If I invest $500 at 5% for 8 years, what will it be worth?",
+      "principal": 500, "rate": 0.05, "years": 8}
+
+print(run(q1))
+print(run(q2))
+```
+
+Running this exactly as written and checking both results: the tool computes `q1`'s value as
+exactly $225.22, the draft reports that number but never says whether it is enough for the $220
+laptop, critique correctly flags `answers_the_comparison`, and revise appends "That covers the
+$220 target, with $5.22 to spare." to produce the final answer, `After 12 years, the investment is
+worth $225.22. That covers the $220 target, with $5.22 to spare.` `q2` has no target to check
+against, critique finds nothing missing, and the draft is returned unchanged as the final answer,
+`After 8 years, the investment is worth $738.73.` Both dollar figures were produced by the tool
+function actually running, not estimated by hand, and both traces were confirmed by running this
+exact code, not projected from what it should do.
+
+The point worth sitting with is what `q1`'s draft alone would have shipped without the Reflection
+step: a factually correct number, $225.22, computed correctly by the tool, that still fails to
+answer the actual question asked. Tool Use alone caught the arithmetic; it took Reflection,
+checking the draft against what the question actually required rather than only checking whether
+the tool ran, to catch that the draft was answering the wrong question. That is a small-scale,
+fully verifiable version of the same point Ng's HumanEval figure makes at a much larger scale: what
+a wrapped agent loop buys is not any one pattern's contribution in isolation, it is what patterns
+composed together catch that no single one of them catches alone.

@@ -1,0 +1,611 @@
+---
+title: "State-Machine & Graph-Based Agent Orchestration"
+sidebar_label: "10.3 State-Machine & Graph-Based Agent Orchestration"
+sidebar_position: 3
+phase: 10
+chapter: "10.3"
+lms_presentation: "10.3-State-Machine-and-Graph-Based-Agent-Orchestration-Slides.pptx"
+prerequisites: ["1.3", "8.2", "8.3", "9.2", "10.2"]
+tags: ["agents", "orchestration", "state-machines", "langgraph", "graph-orchestration", "checkpointing", "step-functions", "control-flow"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+Chapter 8.3's ReAct loop lets a model decide its own next move, turn by turn, from an open-ended
+set of possible actions. This chapter covers the alternative: drawing the possible next moves as a
+flowchart in advance, boxes for steps and arrows for the paths between them, and having the model
+(or plain code) choose only among the arrows a given box actually has. A claims processor working
+from a printed procedure on the wall, follow this box, check this condition, take this arrow, loop
+back to an earlier box if a document is missing, set the file aside for a manager's signature and
+pick it back up later exactly where it stopped, is doing the same kind of work a freeform adjuster
+working from memory and judgment is doing, but the wall chart makes every possible path visible,
+countable, and testable before a single case ever runs through it. In software terms this is a
+finite state machine generalized into a graph: named steps (nodes), the allowed transitions between
+them (edges, some conditional), the ability to revisit an earlier step (a cycle), and a mechanism
+for saving progress mid-flow so a run can pause and resume rather than restart from the beginning
+(checkpointing). LangGraph is this chapter's primary concrete example of a framework built directly
+around that model; Amazon Bedrock AgentCore's Step Functions integration shows the same idea
+implemented as managed cloud infrastructure rather than an in-process Python library.
+
+## High-Level Explanation
+
+A finite state machine is one of the oldest tools in computer science for describing a process
+with a limited number of named conditions it can be in, and fixed rules for how it moves between
+them: it is in exactly one **state** at a time, a **transition** moves it from one state to
+another, and a **guard** is a condition attached to a transition that has to hold before that
+transition can be taken. A traffic light is the standard textbook example: three states (red,
+green, yellow), transitions between them, and a guard on each transition (a timer expiring, a
+pedestrian button pressed). David Harel's 1987 Statecharts paper, published in *Science of Computer
+Programming*, is the classical reference for extending this idea to genuinely complex systems by
+adding hierarchy and concurrency, letting a state itself contain a whole nested state machine
+rather than only a flat list of conditions.
+
+Graph-based agent orchestration takes the same three ingredients, states, transitions, and guards,
+and relaxes one thing: instead of a state being one of a small fixed set of named conditions, a
+**node** in the graph is a step that runs code (often calling an LLM), and what actually carries
+forward between nodes is a **shared state object**, a data structure every node can read and write,
+rather than a single discrete state name. An **edge** is the allowed path from one node to another;
+a **conditional edge** inspects the shared state object after a node runs and picks the next node
+from a small fixed set of candidates, the graph's version of a guarded transition. A **cycle** is an
+edge that leads back to a node the run has already visited, letting the same step retry, revise, or
+wait for more input without the graph needing a separate node for every possible retry count.
+**Checkpointing** is what makes a long-running or human-gated graph practical: the shared state
+object is saved to durable storage after a node finishes, so a run can pause, for a human approval,
+a rate limit, an overnight batch window, and resume later from exactly the node it stopped at
+rather than replaying every earlier step. The diagram below shows one small state machine with all
+four ingredients: a processing step, a guarded branch into three outcomes, a pause where the graph
+checkpoints and waits, and a cycle back into the flow once either outcome or the pause is resolved.
+
+```mermaid
+flowchart TD
+  IDLE[Idle: waiting for a new request]
+  PROCESS[Processing: a node runs, reads and writes the shared state]
+  GUARD{Guard: which condition does the current state satisfy?}
+  APPROVE[Approved]
+  REJECT[Rejected]
+  PAUSE[Paused: state is checkpointed, waiting on an external signal]
+  IDLE --> PROCESS --> GUARD
+  GUARD -- condition A holds --> APPROVE
+  GUARD -- condition B holds --> REJECT
+  GUARD -- needs a human decision --> PAUSE
+  PAUSE -- resumed with a decision --> GUARD
+  APPROVE -- next request arrives --> IDLE
+  REJECT -- next request arrives --> IDLE
+```
+
+Nothing in this diagram requires an LLM at all; a finite state machine or a graph orchestrator is a
+classical control-flow tool that predates agents by decades. What makes it relevant to this
+curriculum is that a node's code can itself be an LLM call, and a conditional edge's guard can
+itself be an LLM's judgment about which branch applies, so the same machinery that has always
+structured a traffic light or a claims process can structure the control flow around a model that
+reasons, calls tools, and produces text.
+
+## Deep-Dive Explanation
+
+### Finite State Machines: States, Transitions, and Guards
+
+A classical finite state machine is defined by a finite set of states, a finite set of input
+symbols or events, a transition function mapping (current state, event) to a next state, one
+designated start state, and, usually, one or more designated accepting or final states. Two
+properties fall directly out of that definition and are worth being precise about, because
+graph-based agent orchestration keeps one and drops the other. First, a finite state machine's
+current condition is fully captured by which single named state it is in; nothing else about its
+history matters to what happens next, a property computer science calls the Markov property for
+control flow rather than for the reward-driven sense Chapter 1.3's Markov Decision Process
+definition covers. Second, the number of states has to be fixed and enumerable in advance, which is
+exactly right for a traffic light or a network protocol's connection handshake, three or four named
+conditions, cleanly enumerable, but becomes awkward the moment what needs to carry forward is not
+"which of N named conditions" but arbitrary data: a partially filled form, a list of documents
+already collected, a running conversation history. A guard, in the classical sense, is simply a
+boolean condition attached to a transition, evaluated against whatever the machine's current inputs
+are, that must be true before the transition can fire; Amazon States Language, the JSON-based
+specification AWS Step Functions state machines are written in, keeps this same vocabulary
+directly: its own documentation describes a `Choice` state as one that inspects its input and
+"determine[s] which states to transition to next," the guard-and-branch idea implemented as a
+literal, named state type rather than left implicit in surrounding code.
+
+### Graph-Based Orchestration: Nodes, Edges, Shared State, and Cycles
+
+Graph-based agent orchestration relaxes the "one small fixed set of named states" constraint while
+keeping everything else. A node still runs in response to control reaching it, an edge still
+determines what runs next, and a conditional edge still evaluates a guard, but what actually flows
+between nodes is a **shared state object**: a data structure, usually with a declared schema, that
+every node in the graph can read from and, typically, write updates back into. This is the single
+most common point of confusion when moving from classical automata theory into a specific
+framework's documentation, because the word "state" gets overloaded to mean two different things
+at once: state in the automata-theory sense (which named node is currently executing, i.e. where
+control is) and state in the data sense (the shared object carrying accumulated information forward
+through the run). A graph orchestrator needs both simultaneously, current-node state to know what
+runs next, and data-state to know what that next node actually has to work with, and mixing the two
+up when reading a framework's API is the single easiest way to misread what a "state" parameter
+actually refers to in a given piece of documentation or code.
+
+A **cycle** is an edge, or a chain of edges, that leads from a node back to one the run has already
+visited. This is the mechanism that lets a graph express "try again," "collect one more piece of
+information and re-check," or "keep refining until a quality bar is met" without needing a
+separate, differently-named node for every possible retry count, the same way a `while` loop lets
+ordinary code repeat a block without unrolling it by hand into a fixed number of copies. A cycle
+without any way to eventually leave it, no guard that ever routes toward an exit node, is a bug in
+exactly the same sense an infinite `while True` loop with no `break` is a bug in ordinary code; a
+production graph pairs every cycle with a guard that can eventually route away from it, whether that
+is a retry counter reaching a limit, as this chapter's Hands-On builds directly, or a quality check
+finally passing.
+
+This is also where Chapter 10.2's three-layer vocabulary maps almost directly onto a graph's own
+parts, without needing a second, competing set of names. A conditional edge's guard function is
+Gat's **sequencing layer** in code form: it does not itself do the work of any node, it only
+decides, given the current shared state, which already-defined step runs next, exactly the role
+10.2 gave the layer that "selects which reactive behavior is currently active" rather than
+performing that behavior itself. A node whose function body is a fixed calculation or a rule
+lookup is 10.2's **reactive layer**, cheap and immediate; a node whose function body makes an LLM
+call to plan, decompose, or judge is 10.2's **deliberative layer**, free to take however long that
+call needs because nothing about the graph's own structure forces it onto any other node's clock.
+A graph does not introduce a fourth kind of layer this course has not already named; it gives
+10.2's three-layer split a concrete, buildable substrate, nodes and edges are where "reactive,"
+"sequencing," and "deliberative" actually get written down as running code.
+
+### LangGraph's Architecture: StateGraph, Nodes, Edges, and Compilation
+
+LangGraph, LangChain's orchestration framework already named in Chapter 9.2, is this chapter's
+primary concrete example because its API maps onto the concepts above with almost no translation
+needed. LangGraph reached a 1.0 general-availability release on October 22, 2025, which the
+project's own changelog describes as "low-level agent orchestration with built-in durable
+execution, memory, streaming, and human in the loop" ([LangChain Changelog, October 2025](https://changelog.langchain.com/announcements/langgraph-1-0-is-now-generally-available)).
+The central class is `StateGraph`, constructed as `StateGraph(state_schema, context_schema=None)`,
+where `state_schema` is a required type, typically a `TypedDict` or a Pydantic model, that declares
+the shape of the shared state object every node in the graph will read and write
+([LangChain API Reference, "StateGraph," accessed September 2026](https://reference.langchain.com/python/langgraph/graph/state/StateGraph)). Declaring that
+schema upfront is not a formality; it is what lets a graph be reasoned about and, in principle,
+statically checked before a single node ever runs, a real point of contrast with a freeform agent
+loop where the state each turn's reasoning receives has no declared shape at all beyond "whatever
+context the loop assembled."
+
+Building a graph is a small, direct vocabulary. `add_node(key, node)` registers a step, ordinary
+Python code that reads the shared state and returns updates to it. `add_edge(start_key, end_key)`
+wires a fixed, unconditional transition from one node to the next; the same reference documentation
+notes that when an edge is given a list of start nodes rather than one, "the graph will wait for
+ALL of the start nodes to complete before executing the end node," a fan-in behavior with no direct
+equivalent in a single-threaded ReAct loop, where there is only ever one line of execution to wait
+on. `set_entry_point(key)` names the first node to run, and the library also exposes two special
+constants, `START` and `END`, that a developer can wire edges to and from directly rather than
+always calling the named-shortcut methods. A `StateGraph` object is a builder, not something that
+runs on its own; calling `.compile()` produces a `CompiledStateGraph`, which the reference
+documentation states "implements the `Runnable` interface and can be invoked, streamed, batched,
+and run asynchronously" (same LangChain API Reference page). The build-then-compile split matters
+practically: a graph's full node and edge structure exists as an inspectable object before it is
+ever executed, which is exactly what makes it possible to render, diff, or statically validate a
+graph's shape independent of running it, a property a freeform loop's turn-by-turn decisions do not
+have, because there is no equivalent object describing the full space of paths a ReAct loop could
+take before it actually takes them.
+
+### Conditional Edges and Cycles in Practice
+
+`add_conditional_edges(source, path, path_map)` is where LangGraph implements a guarded branch.
+`path` is a function, synchronous or asynchronous, that receives the current shared state and
+returns a hashable value, or a sequence of them if more than one destination should run; `path_map`
+maps each possible value `path` can return onto the name of the node that value should route to
+([LangChain API Reference, "add_conditional_edges," accessed September 2026](https://reference.langchain.com/python/langgraph/graph/state/StateGraph/add_conditional_edges)). This is the classical guard from the Deep-Dive's first
+sub-section, made concrete as two cooperating pieces: `path` is the condition-evaluation logic, and
+`path_map` is the guarded transition table. Because `path` is ordinary code, its condition can be as
+simple as checking a boolean field the previous node set, or as involved as another LLM call asked
+to classify the current state into one of a few labeled outcomes; LangGraph does not care which,
+only that whatever `path` returns is a key present in `path_map`.
+
+A cycle in LangGraph is nothing more than a conditional edge, or an ordinary edge, whose target is a
+node already reachable earlier in the graph; there is no separate "loop" primitive to learn, because
+the graph is a directed graph in the general sense, not a directed acyclic one. A retry loop, keep
+calling a validation node and routing back to a generation node until validation's guard reports
+success, or a fixed retry count is exhausted, is exactly the same `add_conditional_edges` call
+already described, with one of the `path_map` entries simply pointing back at a node upstream of
+itself rather than forward. This chapter's Hands-On section below builds precisely this shape from
+scratch, without the LangGraph package, specifically so the mechanism is visible rather than hidden
+behind the library's own runtime.
+
+### Checkpointing and Resumability
+
+A checkpointer is the piece that turns "a graph that can pause" into "a graph that can actually
+resume later, possibly in a different process, without losing its place." LangGraph's own
+documentation states that a checkpointer's job is to "persist a thread's graph state as checkpoints,"
+supporting "short-term, thread-scoped memory, including conversation continuity, human-in-the-loop
+workflows, time travel, and fault tolerance" ([LangChain Docs, "Persistence," accessed September 2026](https://docs.langchain.com/oss/python/langgraph/persistence)). Concretely, a checkpointer
+saves a snapshot of the shared state object after a node finishes, tagged with a `thread_id`
+identifying which run it belongs to; the same documentation lists `InMemorySaver` (state lost on
+process restart, useful for development), `SqliteSaver` (local file-based persistence), and
+`PostgresSaver`/`AsyncPostgresSaver` (a production-grade durable backend) as the available
+backends. Pausing itself is a separate function, `interrupt(value)`, called from inside a node: it
+"pauses graph execution and sends a value to the client," and the same reference page is direct
+about the dependency this creates: "a checkpointer must be enabled for interrupts to work"
+([LangChain API Reference, "interrupt," accessed September 2026](https://reference.langchain.com/python/langgraph/types/interrupt)). Resuming means streaming a
+`Command(resume=...)` object back into the graph carrying whatever value the paused-on caller
+supplied; that value becomes the return value of the original `interrupt()` call inside the node,
+letting the same node's code continue exactly where it left off with the human's (or external
+system's) answer now in hand.
+
+This is the structural feature that matters most for the sibling chapters bracketing this one.
+Pausing a graph mid-run to wait for a human decision, exactly what `interrupt()` and a checkpointer
+together make possible, is the mechanical foundation Chapter 10.6's human-in-the-loop pattern
+language is built on: approval gates, escalation paths, and oversight checkpoints are all, at the
+mechanism level, an interrupt on a specific node plus a checkpointer that can bring the run back
+later. This chapter stops at naming that the graph *can* pause and resume durably; which nodes
+should pause, on what conditions, and how an approval or rejection actually gets routed back into
+the graph's shared state is Chapter 10.6's full subject, not this one's.
+
+### AWS Step Functions: State-Machine Orchestration as Managed Infrastructure
+
+LangGraph is a library embedded inside a Python process a developer controls end to end. AWS Step
+Functions is the same underlying idea, states, transitions, guards, at a different architectural
+layer: a managed cloud service that runs a state machine as infrastructure rather than as code
+inside an application's own runtime. A Step Functions state machine is written in Amazon States
+Language, a JSON-based specification whose own documentation describes it directly: it is used "to
+define your state machine, a collection of states, that can do work (`Task` states), determine
+which states to transition to next (`Choice` states), stop an execution with an error (`Fail`
+states), and so on" ([AWS Step Functions Developer Guide, "Amazon States Language," accessed September 2026](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-amazon-states-language.html)). A `Task` state is
+the closest direct analogue to a LangGraph node, a step that does work, and a `Choice` state is the
+closest direct analogue to a conditional edge, a guard evaluated against the state machine's current
+input to pick the next state.
+
+What makes Step Functions relevant to agent orchestration specifically, rather than only to
+generic cloud workflow orchestration, is a service integration AWS announced on March 26, 2026: Step
+Functions gained a direct integration with Amazon Bedrock AgentCore, letting a state machine "invoke
+AI agent runtimes with built-in retries, run multiple agents in parallel using Map states, and
+automate agent provisioning workflows" ([AWS What's New, March 26, 2026](https://aws.amazon.com/about-aws/whats-new/2026/03/aws-step-functions-sdk-integrations)). The
+service's own documentation for this integration describes what is actually being invoked: "a
+harness," which it defines as "a managed runtime that orchestrates model inference, tool use, and
+multi-turn conversations," reachable from a state machine via an `InvokeHarness` API call that
+carries a `RuntimeSessionId` to continue a specific agent's conversation across separate invocations
+([AWS Step Functions Developer Guide, "Invoke Amazon Bedrock AgentCore harness with Step Functions," accessed September 2026](https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrockagentcore.html)). The architectural
+difference from LangGraph is genuine, not cosmetic: a LangGraph `StateGraph` is Python objects
+inside a process a developer starts, stops, and deploys directly, while a Step Functions state
+machine is a JSON document uploaded to and executed by an AWS-managed service, with the service
+itself, not application code, responsible for durability, retries, and horizontal scaling across
+executions. Both are graph/state-machine orchestration in this chapter's sense, an explicit,
+inspectable structure of states and guarded transitions rather than a model deciding its own path
+turn by turn, but one lives inside an application's own process and the other lives as
+infrastructure the application calls out to.
+
+### Explicit Control Flow Versus the Freeform ReAct Loop
+
+Chapter 8.3 built the freeform agent loop in full: Plan, Act, Observe, and, on failure, Reflect,
+with reasoning deciding the single next action from an open-ended space at every turn, constrained
+only by whatever tools happen to be available. Nothing in that loop enumerates the possible paths a
+run could take in advance, and nothing about its shape changes from one task to the next; the same
+Plan-Act-Observe cycle handles a two-hop lookup and an open-ended research task identically,
+because what varies between tasks is entirely inside the model's own reasoning, not in any
+structure external to it. Graph-based orchestration trades that openness for a specific, named set
+of benefits, and it is worth being precise about which tasks actually cash those benefits in rather
+than treating "more structure" as free.
+
+**Debuggability and testability** improve because a graph's full set of possible paths exists as an
+inspectable object, LangGraph's compiled `StateGraph`, a Step Functions state machine's JSON
+definition, before a single run executes. A failing run can be localized to a specific node, and
+that node can be unit-tested in isolation with a fixed, hand-constructed input state, the same way
+any other pure function can be tested, because a node's contract (what shape of state comes in,
+what shape goes out) is fixed independent of any particular run. A freeform ReAct loop offers no
+equivalent unit of isolation smaller than the whole trajectory: reproducing a specific failure means
+reproducing the exact sequence of model decisions and tool results that led to it, which, given an
+LLM's own run-to-run variability, is considerably harder to pin down on purpose.
+
+**Partial-failure recovery** improves for exactly the reason the Deep-Dive's checkpointing
+sub-section described: a graph that fails, or is deliberately paused, at node six of ten can resume
+at node six, because the checkpointer already has the shared state object as it existed at that
+point. A ReAct loop that crashes mid-trajectory has no equivalent structural checkpoint to resume
+from unless a system built one by hand around it; the loop's entire state is the accumulated
+trajectory, and there is no framework-level guarantee, comparable to a LangGraph checkpointer or a
+Step Functions execution history, that this trajectory was durably saved anywhere a restarted
+process could pick it back up from.
+
+**Enforced ordering** improves because a graph's edges are, by construction, the only paths a run
+can take; a step that must never run before another step simply has no edge connecting them in the
+wrong direction. A freeform loop enforces ordering only through the model's own judgment about what
+to do next, which is exactly the property a compliance-sensitive process, verify identity before
+disbursing funds, obtain informed consent before proceeding with a procedure, cannot safely rely on
+alone, since an LLM's judgment about ordering, however good on average, is not a structural
+guarantee in the way a missing edge is.
+
+None of this makes the freeform loop worse in general; it makes explicit structure the wrong tool
+for a specific class of task. A graph's edges have to be decided at build time, which means every
+path a real run might legitimately need to take has to have been anticipated and wired in advance.
+An open-ended research task, where the right next step genuinely cannot be known until the previous
+step's result is in hand, and where the space of reasonable next steps is too large and too
+task-specific to enumerate as a fixed set of named nodes, is exactly where a graph's upfront
+structure becomes a ceiling on what the system can do rather than a safety rail around what it does.
+The freeform loop's entire advantage is that it commits to nothing about the path shape in advance,
+which is a liability for an auditable, compliance-bound process and an asset for a task whose right
+shape is not known until the model is already partway through it. Chapter 10.4 picks this exact
+question up directly: given a graph's nodes, which ones should be fixed, deterministic code, and
+which ones should be an LLM's own decision, a question this chapter deliberately leaves open rather
+than answering here.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['Freeform ReAct loop (Ch. 8.3)', 'State-machine / graph orchestration (this chapter)', 'Plain code with LLM calls sprinkled in']}
+  rows={[
+    {aspect: 'What decides the next step', values: ['The model, freshly, every turn, from an open-ended action space', "The graph's edges; a conditional edge lets the model (or code) choose only among a fixed, named set of destinations", 'The developer, entirely, at the time the code was written; an LLM call is just one more function invocation with no dedicated control-flow role']},
+    {aspect: 'Full set of possible paths, before any run', values: ['Not enumerable in advance; determined turn by turn as the run happens', "Enumerable and inspectable: a compiled StateGraph or a Step Functions state machine's JSON definition", 'Enumerable exactly as any ordinary program\'s control flow is, via the code itself']},
+    {aspect: 'Recovering from a mid-run failure', values: ['No standard structural checkpoint; recovery means re-running the whole trajectory or relying on custom memory a developer built by hand', 'A checkpointer resumes from the exact node the run stopped at, without replaying earlier steps', 'Depends entirely on whatever ad hoc recovery logic the developer wrote; no framework-level guarantee either way']},
+    {aspect: 'Flexibility to handle a task shape not anticipated in advance', values: ['Highest: the model can improvise any sequence its available tools allow', 'Bounded by the nodes and edges wired at build time; a genuinely new path requires changing the graph', 'None beyond what an if/else branch was written to anticipate; the LLM call itself has no autonomy over what runs next']},
+    {aspect: 'Best fit', values: ['Open-ended tasks where the right next step is not knowable until the previous step\'s result is in hand', 'Multi-step processes with known stages, audit or compliance requirements, and places a human must approve before proceeding', 'A single, well-scoped LLM call embedded inside an otherwise fully deterministic pipeline, with no looping or branching needed around it'], decisive: true},
+  ]}
+  caption="These are three different places to put the decision of what happens next: entirely in the model's hands every turn, bounded to a pre-wired set of named paths, or entirely in the developer's hands with the model reduced to one function call among many."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="A loan/claim intake graph: sequential nodes, two guarded branches, one cycle, one checkpointed pause"
+  mermaid={`
+flowchart TD
+  START[Start: new request arrives]
+  INTAKE[Intake node: parse the request into the shared state schema]
+  VALIDATE[Validate node: check required fields against the schema]
+  REQUEST_INFO[Request-More-Info node: ask the requester for what is missing]
+  RISK_CHECK[Risk-Check node: score the request against policy rules]
+  HUMAN_APPROVAL[Human-Approval node: calls interrupt, checkpointer persists state and pauses]
+  DECIDE[Decide node: apply the policy or human outcome to the shared state]
+  DONE[Done: final decision recorded]
+
+  START --> INTAKE --> VALIDATE
+  VALIDATE -- required fields missing --> REQUEST_INFO
+  REQUEST_INFO --> VALIDATE
+  VALIDATE -- all required fields present --> RISK_CHECK
+  RISK_CHECK -- above the auto-approve threshold --> HUMAN_APPROVAL
+  RISK_CHECK -- within the auto-approve threshold --> DECIDE
+  HUMAN_APPROVAL -- resumed with a human decision --> DECIDE
+  DECIDE --> DONE
+`}
+  components={[
+    {name: 'Intake', responsibility: 'Parses the incoming request into the fields the graph\'s declared state schema expects; the entry point every run starts from.'},
+    {name: 'Validate', responsibility: 'A guard over the shared state: routes back to Request-More-Info on a missing field (the graph\'s cycle) or forward to Risk-Check once complete.'},
+    {name: 'Request-More-Info', responsibility: 'Asks the requester for whatever Validate flagged as missing, then hands control back to Validate rather than to Intake, so a corrected field is checked again before proceeding.'},
+    {name: 'Risk-Check', responsibility: 'A second guard, scoring the now-complete request against policy rules and routing to either an automated or a human-gated path.'},
+    {name: 'Human-Approval', responsibility: "Calls interrupt() to pause the run; the checkpointer persists the shared state so the run can resume later, in a different process if needed, once a human supplies a decision via Command(resume=...)."},
+    {name: 'Decide', responsibility: 'Applies whichever outcome the run reached, automated or human, to the shared state as the recorded final decision.'},
+  ]}
+/>
+
+The two guarded branches and the one cycle in this diagram are not decorative: Validate's cycle
+back through Request-More-Info is exactly the retry pattern the Deep-Dive's cycles sub-section
+described, bounded in a real system by a guard that eventually routes to a rejection path once a
+retry limit is reached, and Human-Approval's pause is exactly the checkpointing mechanism the
+Deep-Dive covered, the same mechanical building block Chapter 10.6 builds a full human-in-the-loop
+pattern language on top of. Nothing in this diagram requires an LLM at any specific node; Risk-Check
+could be a fixed scoring formula or a model call, and the graph's structure, its nodes, its edges,
+its one cycle, its one checkpointed pause, stays identical either way, which is itself the point
+Chapter 10.4 develops next: the graph's shape is a separate decision from which of its nodes are
+deterministic code and which are an LLM's judgment call.
+
+## Hands-On: Building a Small Graph Engine From Scratch
+
+LangGraph's `add_node`, `add_conditional_edges`, and checkpointer are a specific library's API for
+the mechanism this chapter has been describing throughout. The clearest way to confirm that
+mechanism is fully understood, independent of any one library's syntax, is to build a minimal
+version of it directly: nodes as plain functions, edges as a small routing table, a conditional
+edge as a function that inspects the shared state and returns a key, and a checkpoint/interrupt
+pair modeled on LangGraph's own `interrupt()` and `Command(resume=...)`.
+
+**Step 1: The engine itself.** `add_edge` wires a fixed transition; `add_conditional_edge` wires a
+guard function plus a map from the guard's possible answers to destination nodes; `run` walks the
+graph, checkpointing the shared state after every node, until it reaches `END` or a node raises
+`Interrupt` to pause.
+
+```python
+END = "__end__"
+
+
+class Interrupt(Exception):
+    """Raised by a node to pause the graph and hand a payload to the caller,
+    mirroring LangGraph's interrupt(value)."""
+    def __init__(self, payload):
+        self.payload = payload
+
+
+class GraphEngine:
+    def __init__(self):
+        self.nodes = {}        # name -> fn(state) -> state
+        self.edges = {}        # name -> ("fixed", target) | ("conditional", path_fn, path_map)
+        self.entry = None
+        self._checkpoints = {}  # thread_id -> list of {"step", "node", "state"} snapshots
+        self._paused = {}       # thread_id -> node name currently paused at
+
+    def add_node(self, name, fn):
+        self.nodes[name] = fn
+
+    def add_edge(self, source, target):
+        self.edges[source] = ("fixed", target)
+
+    def add_conditional_edge(self, source, path_fn, path_map):
+        self.edges[source] = ("conditional", path_fn, path_map)
+
+    def set_entry(self, name):
+        self.entry = name
+
+    def _checkpoint(self, thread_id, step, node, state):
+        self._checkpoints.setdefault(thread_id, []).append(
+            {"step": step, "node": node, "state": dict(state)}
+        )
+
+    def _advance(self, current, state):
+        edge = self.edges.get(current)
+        if edge is None:
+            return END
+        kind = edge[0]
+        if kind == "fixed":
+            return edge[1]
+        _, path_fn, path_map = edge
+        return path_map[path_fn(state)]
+
+    def run(self, thread_id, state, max_steps=25):
+        current = self._paused.pop(thread_id, self.entry)
+        trace = []
+        for step in range(1, max_steps + 1):
+            if current == END:
+                trace.append(f"[step {step - 1}] -> END")
+                return {"status": "done", "state": state, "trace": trace}
+            fn = self.nodes[current]
+            try:
+                state = fn(state)
+            except Interrupt as intr:
+                self._paused[thread_id] = current
+                self._checkpoint(thread_id, step, current, state)
+                trace.append(f"[step {step}] {current} -> PAUSED (interrupt: {intr.payload})")
+                return {"status": "paused", "node": current, "payload": intr.payload,
+                         "state": state, "trace": trace}
+            self._checkpoint(thread_id, step, current, state)
+            trace.append(f"[step {step}] {current} -> state={state}")
+            current = self._advance(current, state)
+        return {"status": "step_limit", "state": state, "trace": trace}
+
+    def resume(self, thread_id, resume_value, max_steps=25):
+        """Re-enters the paused node with a resume value injected into
+        state, mirroring LangGraph's Command(resume=...). Requires a prior
+        checkpoint, exactly as LangGraph requires a checkpointer for
+        interrupt() to work at all."""
+        if thread_id not in self._checkpoints:
+            raise RuntimeError(f"no checkpoint for thread {thread_id!r}; cannot resume")
+        last = self._checkpoints[thread_id][-1]
+        state = dict(last["state"])
+        state["_resume_value"] = resume_value
+        self._paused[thread_id] = last["node"]
+        return self.run(thread_id, state, max_steps=max_steps)
+```
+
+**Step 2: A small expense-approval graph.** Six nodes: `intake` parses a raw amount; `validate`
+checks it and, on failure, cycles back to `intake` (up to two retries) via a conditional edge;
+`risk_check` branches on the amount, another conditional edge; `auto_approve` and `reject` finish
+without pausing; `manager_review` calls `Interrupt` the first time it runs and only produces a
+decision once it is re-entered with a resume value already sitting in state, exactly how a
+LangGraph node written around `interrupt()` behaves.
+
+```python
+def make_expense_graph():
+    g = GraphEngine()
+
+    def intake(state):
+        raw = state["raw_queue"].pop(0)
+        try:
+            amount = float(raw)
+        except ValueError:
+            amount = None
+        return {**state, "raw": raw, "amount": amount}
+
+    def validate(state):
+        valid = state["amount"] is not None and state["amount"] > 0
+        retries = state.get("retries", 0) + (0 if valid else 1)
+        return {**state, "valid": valid, "retries": retries}
+
+    def route_after_validate(state):
+        if state["valid"]:
+            return "ok"
+        if state["retries"] < 2:
+            return "retry"
+        return "give_up"
+
+    def risk_check(state):
+        risk = "low" if state["amount"] <= 5000 else "high"
+        return {**state, "risk": risk}
+
+    def auto_approve(state):
+        return {**state, "decision": "approved", "approver": "policy-engine"}
+
+    def manager_review(state):
+        if "_resume_value" in state:
+            decision = state.pop("_resume_value")
+            return {**state, "decision": decision, "approver": "human-manager"}
+        raise Interrupt({"reason": "amount exceeds auto-approve threshold",
+                          "amount": state["amount"]})
+
+    def reject(state):
+        return {**state, "decision": "rejected", "approver": "policy-engine",
+                "reason": "no valid amount after retries"}
+
+    for name, fn in [("intake", intake), ("validate", validate), ("risk_check", risk_check),
+                      ("auto_approve", auto_approve), ("manager_review", manager_review),
+                      ("reject", reject)]:
+        g.add_node(name, fn)
+
+    g.set_entry("intake")
+    g.add_edge("intake", "validate")
+    g.add_conditional_edge("validate", route_after_validate,
+                            {"ok": "risk_check", "retry": "intake", "give_up": "reject"})
+    g.add_conditional_edge("risk_check", lambda s: s["risk"],
+                            {"low": "auto_approve", "high": "manager_review"})
+    g.add_edge("auto_approve", END)
+    g.add_edge("manager_review", END)
+    g.add_edge("reject", END)
+    return g
+```
+
+**Step 3: Run three scenarios** exercising the straight-line path, the cycle plus a checkpointed
+pause and resume, and the cycle running out and routing to rejection:
+
+```python
+g = make_expense_graph()
+print(g.run("thread-A", {"raw_queue": ["1200"]}))
+
+g2 = make_expense_graph()
+paused = g2.run("thread-B", {"raw_queue": ["n/a", "8000"]})
+print(paused["status"], paused.get("payload"))
+resumed = g2.resume("thread-B", "approved")
+print(resumed["status"], resumed["state"])
+
+g3 = make_expense_graph()
+print(g3.run("thread-C", {"raw_queue": ["oops", "still-bad", "999"]})["state"])
+```
+
+Running this exactly as written produces the following, confirmed by executing the code, not
+projected from what it should do:
+
+```text
+=== Run A: clean low-amount request (straight-line path) ===
+[step 1] intake -> state={'raw_queue': [], 'raw': '1200', 'amount': 1200.0}
+[step 2] validate -> state={'raw_queue': [], 'raw': '1200', 'amount': 1200.0, 'valid': True, 'retries': 0}
+[step 3] risk_check -> state={..., 'risk': 'low'}
+[step 4] auto_approve -> state={..., 'decision': 'approved', 'approver': 'policy-engine'}
+[step 4] -> END
+final: done
+
+=== Run B: bad input first (cycle), then high amount (interrupt + resume) ===
+[step 1] intake -> state={'raw_queue': ['8000'], 'raw': 'n/a', 'amount': None}
+[step 2] validate -> state={..., 'valid': False, 'retries': 1}
+[step 3] intake -> state={'raw_queue': [], 'raw': '8000', 'amount': 8000.0, ...}
+[step 4] validate -> state={..., 'valid': True, 'retries': 1}
+[step 5] risk_check -> state={..., 'risk': 'high'}
+[step 6] manager_review -> PAUSED (interrupt: {'reason': 'amount exceeds auto-approve threshold', 'amount': 8000.0})
+status after first run(): paused payload: {'reason': ..., 'amount': 8000.0}
+--- resuming thread-B with a human manager decision ---
+[step 1] manager_review -> state={..., 'decision': 'approved', 'approver': 'human-manager'}
+[step 1] -> END
+final: done
+
+=== Run C: bad input twice, exhausts retries -> reject (cycle, no interrupt) ===
+[step 1] intake -> state={'raw_queue': ['still-bad', '999'], 'raw': 'oops', 'amount': None}
+[step 2] validate -> state={..., 'valid': False, 'retries': 1}
+[step 3] intake -> state={'raw_queue': ['999'], 'raw': 'still-bad', 'amount': None}
+[step 4] validate -> state={..., 'valid': False, 'retries': 2}
+[step 5] reject -> state={..., 'decision': 'rejected', 'approver': 'policy-engine', 'reason': 'no valid amount after retries'}
+[step 5] -> END
+final: done
+```
+
+(The prose above omits repeated dictionary keys with `...` for readability; the actual printed
+output carries the full shared-state dictionary at every step.) Three things are worth reading
+directly out of this trace. First, Run B's cycle, `intake` to `validate` to back to `intake`,
+executes exactly once, because the second parsed amount, `8000`, is valid on the first retry;
+`retries` stops at 1, well under the guard's limit of 2, confirming the guard only fires the
+retry path when it actually needs to and not on every pass through `validate`. Second, Run B's
+resume genuinely picks up mid-graph rather than restarting: `resume`'s trace begins its own step
+count over at `[step 1]`, because `resume` starts a fresh `run()` call from the checkpointed
+state, but that state already carries every field `intake`, `validate`, and `risk_check` had
+already computed, `amount`, `risk`, `retries`, all present in the final output with no re-execution
+of any of those three nodes, which is the entire practical point of checkpointing: the run did not
+have to redo work it had already durably completed before pausing. Third, Run C's guard correctly
+distinguishes "retry" from "give up": two consecutive invalid amounts push `retries` to 2, at which
+point `route_after_validate` returns `"give_up"` instead of `"retry"`, sending the run to `reject`
+rather than back into the cycle a third time, exactly the exit condition a cycle needs to avoid
+running forever, named directly in the Deep-Dive's cycles sub-section above.

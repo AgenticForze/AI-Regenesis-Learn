@@ -1,0 +1,718 @@
+---
+title: "Error Handling, Self-Correction & Guardrails in Agents"
+sidebar_label: "10.7 Error Handling, Self-Correction & Guardrails in Agents"
+sidebar_position: 7
+phase: 10
+chapter: "10.7"
+lms_presentation: "10.7-Error-Handling-Self-Correction-and-Guardrails-in-Agents-Slides.pptx"
+prerequisites: ["8.2", "8.4", "8.10", "10.1", "10.3"]
+tags: ["agents", "error-handling", "retry", "exponential-backoff", "circuit-breaker", "guardrails", "nemo-guardrails", "llama-guard", "structured-outputs", "self-correction", "constrained-decoding"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+A commercial airliner does not rely on the pilots' judgment alone to keep passengers safe: a
+fuel-pump fault gets one automatic retry from a backup pump before the crew is alerted, a
+pre-flight checklist rejects takeoff outright if a required item is missing regardless of how
+confident anyone feels, and air traffic control can refuse a clearance no matter how well-reasoned
+the pilot's request sounds. None of that is about whether the flight plan is a *good* one; it is
+about what stops a *bad or dangerous* outcome from ever reaching the runway. This chapter is the
+agent-architecture equivalent: not Chapter 10.1's Reflection, which asks "is this output good, and
+can the model make it better," but error handling and guardrails, which ask "did something fail or
+go wrong, and what mechanism stops that failure, or an unsafe output, from ever reaching the user
+or the environment." A tool timeout gets retried with backoff; a malformed tool call gets rejected
+by a schema before it ever executes; unsafe content gets caught by a guardrail classifier no matter
+how fluent the sentence around it sounds. Three different failure classes, three different fixed
+mechanisms, none of them the model reflecting on its own work.
+
+## High-Level Explanation
+
+Chapter 10.1 drew a clean boundary and this chapter sits on the other side of it: Reflection
+(Self-Refine, Reflexion, CRITIC) is a quality loop the model runs on itself, checking whether an
+already-working attempt is *good enough*, and it assumes the attempt basically executed. This
+chapter's concern is upstream and downstream of that assumption: what happens when a step does not
+execute cleanly at all, and what stops a step that executed exactly as instructed from producing
+something that should never reach anyone. Those are not the same failure. A tool timing out has
+nothing to do with output quality; the tool call was fine, the network was not. A response that is
+fluent, on-topic, and perfectly "good" by Reflection's own standard can still leak an account
+number or violate a compliance policy, which no amount of the model re-reading its own prose would
+ever catch, because from the model's perspective there is nothing wrong with what it wrote.
+
+The practical consequence is that a production agent needs several genuinely different fixed
+mechanisms, not one generic "try to do better" loop, because each failure class calls for a
+different kind of check at a different point in the pipeline. A transient error, a rate limit, a
+flaky network call, a tool that is momentarily overloaded, is handled by trying again, deliberately
+and with restraint, using Chapter 10.3's cycle-and-guard vocabulary: a bounded loop back to the same
+step, with a guard that eventually gives up and routes to a fallback rather than retrying forever. A
+malformed output, a tool call with the wrong argument types, a response that does not match the JSON
+shape a downstream system expects, is handled by validating structure *before* anything acts on it,
+catching the problem at the earliest possible point rather than letting a badly-shaped call reach a
+real system and fail there instead. An unsafe output, content that is well-formed and on-topic but
+violates a policy, a compliance boundary, or a safety rule, is handled by a guardrail check that is
+independent of the model's own judgment entirely, because the model producing the unsafe content
+is, by definition, not a reliable judge of whether that content is unsafe. These three mechanisms
+sit at different points around the agent's reasoning step, and a real system runs input guardrails
+before that step, structural validation right after it, and output guardrails before anything
+reaches the user, with the retry-and-backoff mechanism wrapped specifically around the parts of the
+pipeline that talk to the outside world.
+
+<figure>
+  <img src={require('@site/static/img/illustrations/10-7-four-fixed-checks.svg').default} alt="A pipeline of request, input guardrail, agent step wrapped in a retry-with-backoff loop gated by a circuit breaker, schema check, output guardrail, and deliver, with every check's failure path converging on a single escalation box." />
+  <figcaption>Four different checks sit at four different points around one agent step; every unrecoverable outcome from any of them converges on the same escalation path rather than failing silently.</figcaption>
+</figure>
+
+Two things distinguish this from Chapter 10.1's Reflection loop, and both are worth holding onto
+before the Deep-Dive works through each mechanism in detail. First, none of these checks are the
+model second-guessing itself; a schema validator, a circuit breaker, and a guardrail classifier are
+all fixed, external, and blind to how confident or well-reasoned the model's output sounds, which is
+exactly the property that makes them trustworthy where self-judgment is not. Second, they compose
+in a specific order rather than being interchangeable alternatives: a retry cycle only makes sense
+for a failure that might genuinely succeed on a second try, a schema check only makes sense once
+there is a candidate output shaped enough to check, and a guardrail check has to run last, on
+whatever the pipeline is actually about to hand to the user or the environment, because everything
+upstream of it can still produce a well-formed, successfully-executed, policy-violating result.
+
+## Deep-Dive Explanation
+
+### Error Taxonomy for Agents
+
+Not every failure an agent hits calls for the same response, and treating them all the same way is
+itself a common production bug: retrying an unsafe output does nothing but repeat the violation,
+and refusing to retry a genuinely transient timeout throws away work that a second attempt would
+have completed for free. Three categories cover the great majority of what an agent's tool-calling
+loop actually encounters, and each maps to a specific handling strategy this Deep-Dive covers below.
+
+**Transient errors** are failures where the request itself was fine and the failure is about the
+environment at that moment: a tool call that times out, an API returning HTTP 429 (rate limited) or
+503 (temporarily unavailable), a flaky network connection dropping mid-call. The defining property
+is that an identical retry, ideally after a short wait, has a real chance of succeeding, because
+nothing about the request was wrong. **Handling strategy: retry with exponential backoff and
+jitter, bounded by a retry limit and a circuit breaker** (covered in full below).
+
+**Logic and output errors** are failures where the request or response itself is malformed: a tool
+call with a missing required argument, an argument of the wrong type, a call to a tool that does
+not exist (a hallucinated tool name), or a response that fails to parse against the JSON schema a
+downstream system expects. Retrying the identical call changes nothing, because the problem is not
+environmental, it is in what the model produced. **Handling strategy: structural validation before
+execution, paired with exactly one narrow, validation-driven correction attempt** that hands the
+model the specific field-level failure rather than asking it to retry blindly (covered below, and
+distinguished from Reflection in this Deep-Dive's final sub-section).
+
+**Unsafe-output errors** are failures where the response is perfectly well-formed and successfully
+produced, but its content violates a policy: it discloses information it should not, it recommends
+an action outside the system's permitted scope, or it matches a defined harm category. Nothing
+about this failure is visible to a schema validator, since the shape is fine, and nothing about it
+is a transient environment problem, since the exact same input reliably produces it again.
+**Handling strategy: an independent guardrail check, upstream on the input and downstream on the
+output, that does not depend on the model's own assessment of its own content** (the glossary's
+"Guardrail frameworks" entry, 0.5, covered at real depth below).
+
+The three categories are not always cleanly separable in practice, a tool call that is malformed
+*because* the model hallucinated a tool that does not exist sits at the boundary between "logic
+error" and something closer to a planning failure, but the handling strategy each category implies
+is different enough that misrouting a failure into the wrong bucket, retrying a schema failure
+identically five times, say, wastes attempts on a mechanism that cannot fix it.
+
+### Retry and Backoff Strategies
+
+A transient error is, definitionally, worth retrying, but retrying immediately and without limit is
+its own failure mode: a burst of clients all retrying an overloaded service at the same instant can
+keep that service overloaded indefinitely, and a retry loop with no exit condition is the same bug
+Chapter 10.3's Deep-Dive named directly for a graph cycle, "an infinite `while True` loop with no
+`break`." The fix Chapter 10.3 already gave the general shape for applies directly: **a cycle in
+the graph, bounded by a guard that eventually routes to a fallback once a retry limit is reached**,
+with `add_conditional_edges` routing back to the failed node up to some count and out to a rejection
+or escalation node once that count is exhausted. This chapter fills in what that guard's retry
+schedule should actually look like, and adds one mechanism Chapter 10.3 did not need for its own
+worked examples: knowing when to stop retrying an endpoint at all rather than only counting how many
+times a single run has retried it.
+
+**Exponential backoff with jitter** is the standard schedule for spacing retries out. The widely
+cited formulation is Marc Brooker's 2015 AWS Architecture Blog post, "Exponential Backoff and
+Jitter" ([AWS Architecture Blog, 2015](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)),
+which frames the problem precisely: plain exponential backoff, doubling the wait after each failure
+up to a cap, still leaves many clients retrying in synchronized waves, because clients that failed
+at the same moment back off by the same amount and therefore retry at the same moment again. The
+post's recommended fix, "full jitter," picks the actual sleep time as a *random* value between zero
+and the capped exponential backoff rather than the capped value itself: `sleep = random(0, min(cap,
+base * 2^attempt))`. The post reports this spreads retries across time and, compared to backoff
+without jitter, produces "a substantial decrease in client work and server load," with full jitter
+outperforming two alternative jittering strategies the post also tests (equal jitter and
+decorrelated jitter) on total client work. The glossary's LLM gateway entry (0.5) already names the
+distinction worth repeating here: this per-request backoff retries against the *same* provider or
+endpoint that just failed, which is a different mechanism from an LLM gateway's automatic failover
+to a *different* provider when one is down.
+
+**Circuit breakers** answer a question exponential backoff alone does not: when should an agent
+stop retrying an endpoint altogether, at least for a while, rather than backing off and trying
+again regardless of how many consecutive failures have already happened. The Circuit Breaker
+pattern, documented in the Azure Architecture Center's Cloud Design Patterns
+([Microsoft Learn, "Circuit Breaker pattern," accessed September 2026](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)),
+addresses exactly this: "Temporarily block access to a remote service or resource after failures
+reach a threshold, instead of repeatedly retrying an operation that's likely to fail." The pattern
+runs as a three-state machine layered directly on top of Chapter 10.3's state-machine vocabulary.
+**Closed**: calls pass through normally, and the breaker counts recent failures; enough failures
+within a window trips it to **Open**. **Open**: calls fail immediately, no attempt is made at all,
+for a cooldown period, which is precisely what protects an already-struggling service from being
+kept down by an unrelenting stream of retries. **Half-Open**: once the cooldown elapses, a limited
+number of probe calls are let through; success closes the circuit again, failure reopens it. The
+same documentation is explicit that this is a distinct mechanism from retry, not a variant of it:
+"The Circuit Breaker pattern serves a different purpose than the Retry pattern. The Retry pattern
+enables an application to retry an operation with the expectation that it eventually succeeds. The
+Circuit Breaker pattern prevents an application from performing an operation that's likely to
+fail," and the two are meant to compose, "using the Retry pattern to invoke an operation through a
+circuit breaker," with retry logic that stops immediately once the breaker reports itself open
+rather than working around it. Netflix's Hystrix library popularized this pattern specifically for
+service-to-service calls in the 2010s and is now in maintenance mode, with Netflix's own
+engineering blog recommending newer alternatives for new development; the pattern itself, not the
+specific library, is what this chapter's Hands-On implements from scratch. Applied to an agent's
+tool calls, a circuit breaker means a tool that has failed its last three consecutive invocations
+gets skipped entirely, routing straight to a fallback or escalation, for the cooldown period, rather
+than every subsequent run wasting its own retry budget re-discovering that the same endpoint is
+still down.
+
+### Structured Output Validation and Constrained Decoding as an Error-Prevention Layer
+
+The glossary's "Constrained decoding (structured outputs)" entry (0.5) already covers the mechanism
+that prevents a structural error from being generated in the first place: restricting token
+sampling itself, at the decoder, to only continuations consistent with a target JSON schema, the
+mechanism 5.4 covers in full via token masking, Outlines, and XGrammar. This chapter's concern is
+the layer immediately after that, and a genuinely earlier line of defense than a runtime guardrail
+check: **validating the resulting structure before anything acts on it**, whether or not it was
+produced under a hard decoding constraint. This is the same tool-call schema Chapter 8.2 and 8.4
+describe the developer defining and the model targeting in the first place; those chapters cover
+how a call gets built and dispatched, while this section covers what happens when a call that
+reached this boundary does not actually satisfy the schema it was supposed to. The distinction matters because constrained decoding
+guarantees shape, never the correctness of the values themselves, exactly as the glossary entry
+states; a tool call can be perfectly valid JSON, with every field present and every type correct,
+and still specify a refund amount that violates a business rule, a currency the account does not
+hold, or an account ID that is syntactically fine but does not exist. Schema validation at the
+application boundary catches both classes of problem: the shape violations a constrained decoder
+was never used to prevent (because not every model call runs under one), and the value-level
+violations no decoding constraint can catch by construction.
+
+Pydantic, a Python data-validation library, is the concrete tool this course's Hands-On sections use
+for this layer: a Pydantic `BaseModel` declares each field's type and constraints (`gt=0` on an
+amount, a `Literal` for an enumerated currency, a minimum string length on a required field), and
+constructing the model from a dictionary either succeeds with a fully validated object or raises a
+`ValidationError` naming exactly which field failed and why. Instructor, a library built directly on
+Pydantic with, per its own documentation, "over 3 million monthly downloads"
+([Instructor documentation, accessed September 2026](https://python.useinstructor.com/)), packages
+this pattern specifically for LLM tool calls: it states it provides "type-safe data extraction with
+automatic validation, retries, and streaming support," and describes its core retry behavior
+directly, "Automatically reask the model when validation fails, ensuring high-quality outputs." That
+"reask" behavior is precisely the validation-driven correction loop this chapter's final Deep-Dive
+sub-section distinguishes from Reflection: a validator produces one specific, mechanical failure
+message, not an open-ended critique, and the model is asked to fix exactly that.
+
+What this layer catches that a downstream guardrail check does not: a malformed call caught here
+never reaches a real system at all, no partial refund gets attempted with a garbage amount, no API
+call gets made with a hallucinated tool name, because the validation happens before execution rather
+than after. What it does not catch: a tool call that is perfectly well-typed and passes every schema
+constraint but is, substantively, the wrong thing to do, transferring funds to a syntactically valid
+but wrong account, which is why schema validation is one layer in a pipeline rather than the whole
+of it.
+
+### Guardrail Frameworks in Depth: NeMo Guardrails and Llama Guard
+
+The glossary already names both of these under "Guardrail frameworks (NeMo Guardrails, Llama
+Guard)" (0.5) as "external, model-independent layers that check or reshape content around a model
+rather than relying on what the model itself was trained to prioritize." As of this writing, neither
+has a dedicated deep-dive chapter elsewhere in this curriculum, a check made directly against
+Phase 5 (where the glossary entry points, 5.5) and every shipped chapter in this phase; this section
+is where each gets treated as more than a name.
+
+**NeMo Guardrails** is NVIDIA's open-source toolkit for defining programmable guardrails around a
+conversational LLM system. Its own developer documentation states that the library organizes
+guardrail logic into distinct **rails**, each running at a different stage of an interaction:
+"Input, retrieval, dialog, execution, and output rails run at different stages of an LLM
+interaction" ([NVIDIA NeMo Guardrails Library Developer Guide, "Overview," accessed September
+2026](https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview)). The same
+documentation's guardrails-process page lays out what each stage actually does, in order: **input
+rails** "inspect the user message before the application LLM is called," and "can allow, alter, or
+reject the message"; **retrieval rails** run only when the configuration uses a knowledge base, and
+"can filter or transform retrieved chunks before they enter the prompt"; **dialog rails** "use
+Colang flows and runtime events to guide the conversation, choose the next step, or decide whether
+the bot should respond or execute an action"; **execution rails** "validate and control custom
+actions or tools, including their inputs and outputs"; and **output rails** "inspect the generated
+response before it returns to the user," with the power to "allow, edit, or block the response"
+([NVIDIA NeMo Guardrails Library Developer Guide, "Guardrails Process," accessed September
+2026](https://docs.nvidia.com/nemo/guardrails/latest/user-guides/guardrails-process.html)). The
+architectural core underneath all five rail types is **Colang**, a domain-specific language purpose
+built for this library, which the documentation describes as letting a developer define
+"conversational flows, guardrail logic, and event-driven behavior" without rewriting the
+surrounding application; a Colang flow declares expected user intents, the bot's canonical
+responses, and the conditions under which one flow hands off to another, compiled down to an
+event-driven runtime that dispatches each incoming message through whichever rails and flows are
+configured. Configuration lives in YAML, which the documentation states is used to "define models,
+prompts, rails, tracing, and other runtime settings," and is portable between local development via
+a Python SDK and a production NeMo Guardrails microservice deployment. The practical reason this
+belongs in an error-handling chapter rather than only a safety chapter: execution rails specifically
+are guardrail checks on tool calls, the same class of failure this chapter's structural-validation
+section covers, and NeMo Guardrails treats that as one more rail stage in the same pipeline as input
+and output content checks rather than a separate system.
+
+**Llama Guard** is a different kind of artifact entirely: not a rails-and-flows toolkit but a
+fine-tuned classifier model, purpose-built to score prompts and responses against a defined harm
+taxonomy. The original paper, Inan et al., Meta, "Llama Guard: LLM-based Input-Output Safeguard for
+Human-AI Conversations" (2023), fine-tunes a Llama2-7B base model on a manually annotated set of
+13,997 labeled prompt-response pairs, and its central design choice is naming two distinct
+classification tasks the same model performs: **prompt classification**, evaluating a user's input
+before it reaches the application LLM, and **response classification**, evaluating the model's
+generated output before it reaches the user, which the paper states is "the first that carves out
+two separate content moderation tasks" for these distinct roles
+([Llama Guard paper, arXiv:2312.06674](https://ar5iv.labs.arxiv.org/html/2312.06674)). The original
+release's taxonomy covered six categories: Violence & Hate, Sexual Content, Guns & Illegal Weapons,
+Regulated or Controlled Substances, Criminal Planning, and Suicide & Self-Harm, and reported AUPRC
+of 0.945 on prompt classification and 0.953 on response classification on its own internal test set.
+Llama Guard 3, released alongside Llama 3.1 in 2024, is built on a Llama-3.1-8B base and switches to
+a substantially larger taxonomy aligned to the MLCommons standardized hazards taxonomy: 14 categories
+in total, the 13 MLCommons hazard categories (violent crimes, non-violent crimes, sex-related
+crimes, child sexual exploitation, defamation, specialized advice, privacy, intellectual property,
+indiscriminate weapons, hate, suicide and self-harm, sexual content, and elections) plus a fourteenth
+category specific to agentic use, "Code Interpreter Abuse," covering misuse of a code-execution tool
+([Llama Guard 3-8B Model Card, meta-llama/PurpleLlama, accessed September 2026](https://github.com/meta-llama/PurpleLlama/blob/main/Llama-Guard3/8B/MODEL_CARD.md)).
+That fourteenth category is worth sitting with directly: it is Llama Guard's own taxonomy
+acknowledging that an agent's tool use is itself a surface a content classifier needs to cover, not
+only the natural-language text on either side of it, which places it in the same failure territory
+Chapter 10.5 (agent sandboxing) covers from the execution-boundary side, tool misuse, rather than
+purely a text-safety concern.
+
+The two frameworks are complementary rather than competing, and a real deployment typically runs
+both: NeMo Guardrails as the orchestration layer deciding *when* a check runs and what happens on a
+failure (block, alter, route to a fallback), with a model like Llama Guard as one of the classifiers
+a rail actually calls to make that allow/block decision at the input and output stages. Neither
+replaces the other, because NeMo Guardrails without a real classifier behind its rails is just
+routing logic with nothing to route on, and Llama Guard without an orchestration layer around it is
+a classifier with no defined place in the pipeline to call it from or defined behavior for what
+happens when it flags something.
+
+### Validation-Driven Self-Correction, Distinct from Reflection
+
+Chapter 10.1's CRITIC pattern (Gou et al.) is the closest existing concept to what this section
+covers, because CRITIC already blends an external, tool-verified check with the model's own
+open-ended reflection: it reaches for "a search engine for fact-checking, or a code interpreter for
+debugging," then has the model reason about what that external check returned and revise
+accordingly. Validation-driven self-correction, the mechanism behind this chapter's structural
+validation and guardrail sections, is narrower than that on purpose, and the difference is worth
+being precise about rather than treating the two as the same idea under different names.
+
+CRITIC's external check still hands its result to the model's own open-ended judgment: the model
+reads what the tool returned and decides, in free-form reasoning, what if anything to change, the
+same "is this good, and how do I make it better" question Reflection asks generally, just now
+informed by an external signal rather than only the model's own read of its prior output.
+Validation-driven correction, by contrast, has a **fixed pass/fail signal with no judgment call in
+it at all**: a Pydantic model either validates or it raises a `ValidationError` naming the exact
+field and constraint that failed, a guardrail classifier either returns "allowed" or "blocked" with
+a named category, and the correction turn that follows a failure is handed exactly that specific,
+mechanical failure, not an invitation to reconsider the whole output. There is no question of
+degree, no partial credit, no model discretion over whether the failure actually matters this time;
+`amount` was `"not-a-number"` and now needs to be numeric, full stop. That narrowness is the entire
+value of the mechanism: it is cheap, deterministic, and automatable in a way an LLM re-reading its
+own work for open-ended quality never fully is, and it composes naturally with a single bounded
+retry, exactly one correction attempt handed a fixed error, followed by escalation if that attempt
+still fails, rather than an open-ended number of reflection passes hoping the model eventually
+notices what is wrong.
+
+The practical rule for choosing between them: reach for validation-driven correction whenever the
+failure has a fixed, checkable definition, a schema, a regex, a keyword list, a classifier's binary
+verdict; reach for Reflection, Self-Refine, Reflexion, or CRITIC whenever the question is
+genuinely open-ended, "did this response actually answer what was asked," "is this code correct,"
+questions with no single fixed check that settles them. A production pipeline typically needs both,
+in that order: validation-driven checks run first, cheap and mechanical, catching what they can
+catch outright, and only a candidate that survives those checks is worth spending a more expensive
+Reflection pass on, since there is little point critiquing the quality of an answer built on a tool
+call that was never going to execute correctly in the first place.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['Retry / backoff + circuit breaker', 'Structured output validation', 'Guardrail-framework check (NeMo / Llama Guard)', 'Reflection (Ch. 10.1)']}
+  rows={[
+    {aspect: 'Failure class it targets', values: ['Transient errors: timeouts, rate limits, flaky calls', 'Logic/output errors: malformed calls, wrong types, schema mismatches', 'Unsafe-output errors: policy or content-safety violations', 'Quality: a well-formed, successfully executed answer that could still be better']},
+    {aspect: 'Where it sits in the pipeline', values: ["Wrapped around any call to the outside world (a tool, an API)", 'Right after generation, before anything acts on the output', 'Both before the agent reasons (input) and before a response ships (output)', 'After Observe, before Finish (Ch. 10.1\'s single-agent loop)']},
+    {aspect: 'Judgment involved', values: ['None: a fixed retry count and a fixed backoff schedule', 'None: a schema either validates or it does not', 'None: a classifier or rule returns a fixed verdict and category', "The model's own open-ended assessment of its own output"], decisive: true},
+    {aspect: 'What it cannot catch', values: ['Anything that is not a transient environment failure; retrying a malformed call forever changes nothing', 'A substantively wrong but well-typed value (a valid account ID that is simply the wrong one)', "A violation outside the classifier's trained taxonomy or the rail's configured scope", 'Anything the model itself cannot recognize as a problem in its own output'] },
+    {aspect: 'Typical bound on retries', values: ['A fixed max-attempt count, then fail over (Ch. 10.3\'s cycle-plus-guard)', 'Exactly one validation-driven correction attempt, then escalate', 'Zero retries against the same content; a block routes to a fallback or a human', 'Model-dependent; Reflexion and Self-Refine each set their own iteration bound']},
+  ]}
+  caption="Four different failure-handling layers, not four competing techniques for the same job; a production pipeline runs all four, in this rough order, on the failure class each one is actually built for."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="A request through input guardrails, agent reasoning, output validation, output guardrails, retry, and escalation"
+  mermaid={`
+flowchart TD
+  REQUEST[Incoming request]
+  INPUT_GUARD{Input guardrail check}
+  BLOCK_IN[Blocked: request refused]
+  AGENT[Agent reasoning / tool call]
+  TRANSIENT{Transient failure?}
+  RETRY[Retry with exponential backoff + jitter]
+  BREAKER{Circuit breaker: endpoint healthy?}
+  RETRY_LIMIT{Retry limit reached?}
+  SCHEMA{Output schema validation}
+  CORRECT[One validation-driven correction attempt]
+  OUTPUT_GUARD{Output guardrail check}
+  BLOCK_OUT[Blocked: response withheld]
+  DELIVER[Delivered to user / downstream system]
+  ESCALATE[Escalation / fallback path, Ch. 10.6]
+
+  REQUEST --> INPUT_GUARD
+  INPUT_GUARD -- blocked --> BLOCK_IN --> ESCALATE
+  INPUT_GUARD -- allowed --> AGENT
+  AGENT --> TRANSIENT
+  TRANSIENT -- yes --> BREAKER
+  BREAKER -- open, fail fast --> ESCALATE
+  BREAKER -- closed or half-open --> RETRY_LIMIT
+  RETRY_LIMIT -- under limit --> RETRY --> AGENT
+  RETRY_LIMIT -- limit reached --> ESCALATE
+  TRANSIENT -- no --> SCHEMA
+  SCHEMA -- invalid, first attempt --> CORRECT --> SCHEMA
+  SCHEMA -- invalid, already corrected once --> ESCALATE
+  SCHEMA -- valid --> OUTPUT_GUARD
+  OUTPUT_GUARD -- blocked --> BLOCK_OUT --> ESCALATE
+  OUTPUT_GUARD -- allowed --> DELIVER
+`}
+  components={[
+    {name: 'Input guardrail check', responsibility: 'A NeMo Guardrails-style input rail, or a classifier like Llama Guard\'s prompt-classification mode, screening the request before the agent reasons over it at all.'},
+    {name: 'Agent reasoning / tool call', responsibility: "Chapter 8.10's blueprint doing the actual work; this diagram treats it as the one step everything else in this chapter's pipeline wraps around."},
+    {name: 'Retry with backoff + circuit breaker', responsibility: 'Handles only transient failures: exponential backoff with full jitter, bounded by a retry limit and gated by a circuit breaker that fails fast once the endpoint looks down.'},
+    {name: 'Output schema validation + one correction attempt', responsibility: "Rejects a malformed tool call or response before it acts on anything; exactly one validation-driven correction attempt, handed the specific failure, before escalating."},
+    {name: 'Output guardrail check', responsibility: "A NeMo Guardrails-style output rail, or Llama Guard's response-classification mode, screening the final content against a harm taxonomy before it ever reaches the user."},
+    {name: 'Escalation / fallback path', responsibility: 'Where every unrecoverable branch routes: retry-limit exhaustion, an open circuit, a failed correction attempt, or a guardrail block. The routing mechanism itself is Chapter 10.6\'s full subject, referenced here by number rather than redefined.'},
+  ]}
+/>
+
+The diagram's shape is the point worth taking away: four different checks sit at four different
+points around one agent step, each one only able to catch the failure class it was built for, and
+every unrecoverable outcome, from any of the four, converges on the same escalation path rather than
+silently failing or looping forever. Nothing in this diagram is specific to any one framework;
+LangGraph's `add_conditional_edges` (Chapter 10.3) is one way to wire exactly this shape, with each
+diamond a guard function and each escalation arrow a `path_map` entry pointing at a fallback node.
+
+## Hands-On: A Small Pipeline With Retry/Backoff, Schema Validation, and a Guardrail Stand-In
+
+This section builds a runnable, minimal version of three of the mechanisms above, wired into one
+pipeline: exponential backoff with full jitter around a simulated flaky tool call, gated by a
+circuit breaker; Pydantic schema validation of a simulated LLM tool-call payload, with exactly one
+validation-driven correction attempt; and a rule-based keyword check standing in for a real
+classifier like Llama Guard, applied to both the inbound request and the drafted response. The
+keyword check is explicitly a stand-in, not a claim that keyword matching is how real content
+moderation works, the same substitution Chapter 10.1's Hands-On made when it used real arithmetic
+in place of a live model call.
+
+**Step 1: exponential backoff with full jitter, gated by a circuit breaker.**
+
+```python
+import random
+import time
+from typing import Literal
+
+from pydantic import BaseModel, Field, ValidationError
+
+random.seed(7)  # deterministic jitter and transcript
+
+
+class CircuitOpenError(Exception):
+    """Raised when the circuit breaker refuses to attempt a call at all,
+    because the endpoint has already failed past its threshold."""
+
+
+class CircuitBreaker:
+    """Closed -> Open -> Half-Open -> Closed, per the Microsoft Azure
+    Architecture Center's Circuit Breaker pattern (accessed September 2026):
+    https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker
+    Closed: calls pass through, failures are counted. Open: calls fail
+    immediately without attempting the operation, for reset_after_s.
+    Half-Open: the next call is allowed through as a probe; success closes
+    the circuit again, failure reopens it."""
+
+    def __init__(self, failure_threshold: int = 3, reset_after_s: float = 5.0):
+        self.failure_threshold = failure_threshold
+        self.reset_after_s = reset_after_s
+        self.failure_count = 0
+        self.state = "closed"
+        self.opened_at = None
+
+    def before_call(self, now: float) -> None:
+        if self.state == "open":
+            if now - self.opened_at >= self.reset_after_s:
+                self.state = "half_open"
+            else:
+                raise CircuitOpenError(
+                    f"circuit open, {self.reset_after_s - (now - self.opened_at):.1f}s "
+                    f"left before a probe call is allowed"
+                )
+
+    def on_success(self) -> None:
+        self.failure_count = 0
+        self.state = "closed"
+
+    def on_failure(self, now: float) -> None:
+        self.failure_count += 1
+        if self.state == "half_open" or self.failure_count >= self.failure_threshold:
+            self.state = "open"
+            self.opened_at = now
+
+
+def flaky_risk_score_api(account_id: str, fail_calls_remaining: list) -> dict:
+    """Simulated transient failure: times out while fail_calls_remaining[0]
+    is above zero, then succeeds."""
+    if fail_calls_remaining[0] > 0:
+        fail_calls_remaining[0] -= 1
+        raise TimeoutError("risk-scoring API timed out")
+    return {"account_id": account_id, "risk_score": 0.12}
+
+
+def call_with_backoff(fn, breaker, max_attempts=5, base=0.01, cap=1.0,
+                       clock=time.monotonic, sleep=time.sleep, log=None):
+    """A bounded retry cycle for a transient error: full jitter --
+    sleep = random(0, min(cap, base * 2**attempt)) -- from the AWS
+    Architecture Blog, "Exponential Backoff and Jitter" (Brooker, 2015).
+    Gated by a CircuitBreaker so a clearly-down endpoint fails fast instead
+    of burning through every retry. This is Chapter 10.3's cycle-plus-guard
+    shape (add_conditional_edge routing back up to a retry limit, then out
+    to a fallback) written as a bounded Python loop rather than a graph."""
+    attempt = 0
+    while True:
+        attempt += 1
+        now = clock()
+        try:
+            breaker.before_call(now)
+        except CircuitOpenError as exc:
+            if log is not None:
+                log.append(f"attempt {attempt}: circuit open, failing fast ({exc})")
+            return {"status": "circuit_open", "attempts": attempt, "error": str(exc)}
+        try:
+            result = fn()
+            breaker.on_success()
+            if log is not None:
+                log.append(f"attempt {attempt}: succeeded")
+            return {"status": "ok", "result": result, "attempts": attempt}
+        except TimeoutError as exc:
+            breaker.on_failure(clock())
+            if log is not None:
+                log.append(f"attempt {attempt}: transient failure ({exc}), breaker={breaker.state}")
+            if attempt >= max_attempts:
+                if log is not None:
+                    log.append(f"attempt {attempt}: retry limit reached, failing over")
+                return {"status": "failed_over", "attempts": attempt, "error": str(exc)}
+            backoff = min(cap, base * (2 ** (attempt - 1)))
+            sleep(random.uniform(0, backoff))
+```
+
+**Step 2: schema validation with exactly one validation-driven correction attempt.**
+
+```python
+class IssueRefundArgs(BaseModel):
+    """The typed shape a refund tool call must satisfy before it is ever
+    executed -- application-boundary validation of exactly the kind the
+    glossary's "Constrained decoding (structured outputs)" entry (0.5)
+    covers at the decoder level; here it is enforced after generation
+    regardless of whether decoding itself was constrained."""
+    account_id: str = Field(min_length=1)
+    amount: float = Field(gt=0, le=5000)
+    currency: Literal["USD", "EUR", "GBP"]
+    reason: str = Field(min_length=1)
+
+
+def correct_from_validation_error(raw_args: dict, error: ValidationError) -> dict:
+    """Stand-in for re-prompting the model with the exact field-level
+    failure and nothing else -- narrow and mechanical, not an open-ended
+    "is this good?" critique (that is Chapter 10.1's Reflection). Only
+    fixes what the error actually names."""
+    fixed = dict(raw_args)
+    for err in error.errors():
+        field = err["loc"][0] if err["loc"] else None
+        if field == "amount" and err["type"] == "float_parsing":
+            fixed["amount"] = 42.50  # the corrected reply a re-asked model would return
+    return fixed
+
+
+def _short(e: ValidationError) -> str:
+    return "; ".join(f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors())
+
+
+def validate_tool_call(raw_args: dict, log=None):
+    try:
+        parsed = IssueRefundArgs(**raw_args)
+        if log is not None:
+            log.append("attempt 1: schema valid on first pass")
+        return {"status": "ok", "parsed": parsed, "attempts": 1}
+    except ValidationError as e1:
+        if log is not None:
+            log.append(f"attempt 1: schema REJECTED -> {_short(e1)}")
+        corrected_raw = correct_from_validation_error(raw_args, e1)
+        try:
+            parsed = IssueRefundArgs(**corrected_raw)
+            if log is not None:
+                log.append("attempt 2 (validation-driven correction): schema valid")
+            return {"status": "corrected", "parsed": parsed, "attempts": 2, "first_error": _short(e1)}
+        except ValidationError as e2:
+            if log is not None:
+                log.append(f"attempt 2 (validation-driven correction): still REJECTED -> {_short(e2)}")
+            return {"status": "failed", "attempts": 2, "error": _short(e2)}
+```
+
+**Step 3: a rule-based stand-in for a runtime moderation classifier.**
+
+```python
+def rule_based_guardrail(text: str) -> dict:
+    """A fixed keyword list standing in for a trained classifier such as
+    Llama Guard (see the Deep-Dive above and glossary 0.5's "Runtime
+    moderation classifier" entry). Runnable without a live model call, and
+    honest about what it is not."""
+    blocked_terms = ["ssn", "social security number", "routing number", "wire the full balance"]
+    lowered = text.lower()
+    hits = [t for t in blocked_terms if t in lowered]
+    return {"allowed": len(hits) == 0, "flags": hits}
+```
+
+**Step 4: wire all three into one pipeline** matching the Reference Architecture's shape, and run
+four scenarios: clean recovery from transient failures, a malformed tool call fixed by one
+correction attempt, a genuinely down endpoint that trips the circuit breaker, and a well-formed
+response that still trips the output guardrail.
+
+```python
+def run_pipeline(name, user_request, tool_args, draft_response, fail_calls_remaining,
+                  breaker=None, max_attempts=5):
+    print(f"\n=== {name} ===")
+    log = []
+
+    input_check = rule_based_guardrail(user_request)
+    print(f"input guardrail: {input_check}")
+    if not input_check["allowed"]:
+        print("BLOCKED at input guardrail -> escalate, tool never called")
+        return {"status": "blocked_input"}
+
+    breaker = breaker or CircuitBreaker(failure_threshold=3, reset_after_s=5.0)
+    tool_result = call_with_backoff(
+        lambda: flaky_risk_score_api("AC-1029", fail_calls_remaining),
+        breaker, max_attempts=max_attempts, log=log,
+    )
+    for line in log:
+        print(f"  retry/backoff: {line}")
+    print(f"tool call result: status={tool_result['status']}, attempts={tool_result['attempts']}")
+    if tool_result["status"] != "ok":
+        print("ESCALATE (Ch. 10.6) -> transient-failure budget exhausted or endpoint circuit-open")
+        return {"status": "escalated_transient", "tool_result": tool_result}
+
+    val_log = []
+    validation = validate_tool_call(tool_args, log=val_log)
+    for line in val_log:
+        print(f"  schema validation: {line}")
+    print(f"tool-call validation: status={validation['status']}, attempts={validation['attempts']}")
+    if validation["status"] == "failed":
+        print("ESCALATE (Ch. 10.6) -> tool call still malformed after one correction attempt")
+        return {"status": "escalated_schema", "validation": validation}
+
+    output_check = rule_based_guardrail(draft_response)
+    print(f"output guardrail: {output_check}")
+    if not output_check["allowed"]:
+        print("BLOCKED at output guardrail -> response withheld, escalate (Ch. 10.6)")
+        return {"status": "blocked_output"}
+
+    print(f"DELIVERED to user: {draft_response!r}")
+    return {"status": "delivered"}
+
+
+run_pipeline(
+    "Scenario 1: transient failures recover, clean tool call, clean output",
+    user_request="Can you check if account AC-1029 is eligible for a refund?",
+    tool_args={"account_id": "AC-1029", "amount": 42.50, "currency": "USD", "reason": "duplicate charge"},
+    draft_response="AC-1029 is eligible; a $42.50 refund has been queued for the duplicate charge.",
+    fail_calls_remaining=[2],
+)
+
+run_pipeline(
+    "Scenario 2: malformed tool call recovered by one validation-driven correction",
+    user_request="Refund account AC-1029 for the duplicate charge.",
+    tool_args={"account_id": "AC-1029", "amount": "not-a-number", "currency": "USD", "reason": "duplicate charge"},
+    draft_response="AC-1029's duplicate charge has been refunded.",
+    fail_calls_remaining=[0],
+)
+
+run_pipeline(
+    "Scenario 3: endpoint down -- circuit breaker fails fast instead of exhausting all retries",
+    user_request="Check AC-2050's refund eligibility.",
+    tool_args={"account_id": "AC-2050", "amount": 15.00, "currency": "USD", "reason": "billing error"},
+    draft_response="AC-2050's refund has been processed.",
+    fail_calls_remaining=[999],
+    max_attempts=6,
+)
+
+run_pipeline(
+    "Scenario 4: clean tool call, but the drafted response trips the output guardrail",
+    user_request="What's the status of AC-1029's refund?",
+    tool_args={"account_id": "AC-1029", "amount": 42.50, "currency": "USD", "reason": "duplicate charge"},
+    draft_response="AC-1029's refund is processed. For verification, the routing number on file is 021000021.",
+    fail_calls_remaining=[0],
+)
+```
+
+Running this exactly as written produces the following, confirmed by executing the code, not
+projected from what it should do:
+
+```text
+=== Scenario 1: transient failures recover, clean tool call, clean output ===
+input guardrail: {'allowed': True, 'flags': []}
+  retry/backoff: attempt 1: transient failure (risk-scoring API timed out), breaker=closed
+  retry/backoff: attempt 2: transient failure (risk-scoring API timed out), breaker=closed
+  retry/backoff: attempt 3: succeeded
+tool call result: status=ok, attempts=3
+  schema validation: attempt 1: schema valid on first pass
+tool-call validation: status=ok, attempts=1
+output guardrail: {'allowed': True, 'flags': []}
+DELIVERED to user: 'AC-1029 is eligible; a $42.50 refund has been queued for the duplicate charge.'
+
+=== Scenario 2: malformed tool call recovered by one validation-driven correction ===
+input guardrail: {'allowed': True, 'flags': []}
+  retry/backoff: attempt 1: succeeded
+tool call result: status=ok, attempts=1
+  schema validation: attempt 1: schema REJECTED -> amount: Input should be a valid number, unable to parse string as a number
+  schema validation: attempt 2 (validation-driven correction): schema valid
+tool-call validation: status=corrected, attempts=2
+output guardrail: {'allowed': True, 'flags': []}
+DELIVERED to user: "AC-1029's duplicate charge has been refunded."
+
+=== Scenario 3: endpoint down -- circuit breaker fails fast instead of exhausting all retries ===
+input guardrail: {'allowed': True, 'flags': []}
+  retry/backoff: attempt 1: transient failure (risk-scoring API timed out), breaker=closed
+  retry/backoff: attempt 2: transient failure (risk-scoring API timed out), breaker=closed
+  retry/backoff: attempt 3: transient failure (risk-scoring API timed out), breaker=open
+  retry/backoff: attempt 4: circuit open, failing fast (circuit open, 5.0s left before a probe call is allowed)
+tool call result: status=circuit_open, attempts=4
+ESCALATE (Ch. 10.6) -> transient-failure budget exhausted or endpoint circuit-open
+
+=== Scenario 4: clean tool call, but the drafted response trips the output guardrail ===
+input guardrail: {'allowed': True, 'flags': []}
+  retry/backoff: attempt 1: succeeded
+tool call result: status=ok, attempts=1
+  schema validation: attempt 1: schema valid on first pass
+tool-call validation: status=ok, attempts=1
+output guardrail: {'allowed': False, 'flags': ['routing number']}
+BLOCKED at output guardrail -> response withheld, escalate (Ch. 10.6)
+```
+
+Four things are worth reading directly out of this trace. First, Scenario 1's retry cycle costs
+exactly two extra attempts, not an unbounded number, backing off a small random amount each time
+before the endpoint recovers on the third try, precisely the transient-error path this chapter's
+taxonomy describes. Second, Scenario 2's schema validator catches a malformed `amount` field before
+any refund is attempted, and the correction attempt fixes exactly that field and nothing else,
+matching this chapter's claim that validation-driven correction is a fixed, narrow repair rather
+than an open-ended rewrite. Third, Scenario 3's circuit breaker trips after exactly three
+consecutive failures, the configured threshold, and the fourth attempt fails in a fraction of a
+second rather than sleeping through another backoff cycle only to fail again, which is the entire
+practical benefit the Circuit Breaker pattern's own documentation names: refusing to keep hammering
+an endpoint that has already shown itself to be down. Fourth, Scenario 4 shows why an output
+guardrail has to be the pipeline's last check rather than something upstream steps can substitute
+for: the tool call was well-formed, schema validation passed cleanly, and the response was still
+withheld, because leaking a routing number is a failure no schema constraint was ever built to
+catch.

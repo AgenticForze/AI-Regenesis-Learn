@@ -1,0 +1,57 @@
+<svg width="1560" height="760" viewBox="0 0 1560 760" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" role="img" aria-labelledby="title-10-1-patterns desc-10-1-patterns"><title id="title-10-1-patterns">Where the Four Patterns Attach to One Agent's Loop</title><desc id="desc-10-1-patterns">A single agent's loop runs left to right: Context, Plan, Act which calls Tools below it, Observe, then Reflect, then Finish. Reflect can loop back to Plan for a revision rather than finishing. Three colored labels mark where three of the four patterns attach: the Planning pattern at Plan, the Tool Use pattern at Act and Tools, and the Reflection pattern at Reflect. Below the whole loop, a dashed box labeled the Multi-Agent Collaboration pattern contains three small copies of this same loop, labeled Agent A, Agent B, and Agent C, connected to each other, showing that this fourth pattern is several such single-agent loops coordinating rather than a step inside any one of them.</desc><rect width="1560" height="760" fill="#fbfaf7"/><text x="780" y="42" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2d3d">Where the Four Patterns Attach to One Agent's Loop</text><defs><marker id="arrow-10-1-blue" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b8fc9"/></marker><marker id="arrow-10-1-green" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5fae83"/></marker><marker id="arrow-10-1-pink" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#c96fa8"/></marker><marker id="arrow-10-1-gray" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#9aa3ad"/></marker></defs>
+
+<!-- pattern labels -->
+<rect x="290" y="88" width="200" height="34" rx="17" fill="#dbe9f8" stroke="#5b8fc9" stroke-width="1.5"/><text x="390" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Planning pattern</text>
+<rect x="540" y="88" width="200" height="34" rx="17" fill="#dcf0e4" stroke="#5fae83" stroke-width="1.5"/><text x="640" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Tool Use pattern</text>
+<rect x="1040" y="88" width="200" height="34" rx="17" fill="#f6dced" stroke="#c96fa8" stroke-width="1.5"/><text x="1140" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Reflection pattern</text>
+<line x1="390" y1="122" x2="390" y2="200" stroke="#5b8fc9" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-blue)"/>
+<line x1="640" y1="122" x2="640" y2="200" stroke="#5fae83" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-green)"/>
+<line x1="1140" y1="122" x2="1140" y2="200" stroke="#c96fa8" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-pink)"/>
+
+<!-- main loop row -->
+<rect x="60" y="200" width="180" height="90" rx="10" fill="#ede4d3" stroke="#b7a37e" stroke-width="1.5"/><text x="150" y="240" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2d3d">Context</text><text x="150" y="260" text-anchor="middle" font-size="10.5" fill="#6b7280">the assembled task (Ch. 8.2, 8.6)</text>
+
+<rect x="290" y="200" width="200" height="90" rx="10" fill="#dbe9f8" stroke="#5b8fc9" stroke-width="1.5"/><text x="390" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2d3d">Plan</text><text x="390" y="261" text-anchor="middle" font-size="10.5" fill="#6b7280">decide the next action</text><text x="390" y="274" text-anchor="middle" font-size="10.5" fill="#6b7280">(Ch. 8.7's strategies)</text>
+
+<rect x="540" y="200" width="200" height="90" rx="10" fill="#dcf0e4" stroke="#5fae83" stroke-width="1.5"/><text x="640" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2d3d">Act</text><text x="640" y="261" text-anchor="middle" font-size="10.5" fill="#6b7280">turn the decision into</text><text x="640" y="274" text-anchor="middle" font-size="10.5" fill="#6b7280">a call (Ch. 8.2's Action)</text>
+
+<rect x="540" y="330" width="200" height="70" rx="10" fill="#f6dced" stroke="#c96fa8" stroke-width="1.5" opacity="0"/>
+<rect x="540" y="330" width="200" height="70" rx="10" fill="#eef2f6" stroke="#9aa3ad" stroke-width="1.5"/><text x="640" y="360" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2d3d">Tools</text><text x="640" y="380" text-anchor="middle" font-size="10.5" fill="#6b7280">executes the call (Ch. 8.4)</text>
+
+<rect x="790" y="200" width="200" height="90" rx="10" fill="#eef2f6" stroke="#9aa3ad" stroke-width="1.5"/><text x="890" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2d3d">Observe</text><text x="890" y="261" text-anchor="middle" font-size="10.5" fill="#6b7280">the real result becomes</text><text x="890" y="274" text-anchor="middle" font-size="10.5" fill="#6b7280">the next turn's context</text>
+
+<rect x="1040" y="200" width="200" height="90" rx="10" fill="#f6dced" stroke="#c96fa8" stroke-width="1.5"/><text x="1140" y="240" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2d3d">Reflect</text><text x="1140" y="261" text-anchor="middle" font-size="10.5" fill="#6b7280">critique the result before</text><text x="1140" y="274" text-anchor="middle" font-size="10.5" fill="#6b7280">it's called finished</text>
+
+<rect x="1300" y="200" width="180" height="90" rx="10" fill="#ffffff" stroke="#e3e1db" stroke-width="1.5"/><text x="1390" y="240" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2d3d">Finish</text><text x="1390" y="260" text-anchor="middle" font-size="10.5" fill="#6b7280">respond with the result</text>
+
+<!-- main arrows -->
+<line x1="240" y1="245" x2="290" y2="245" stroke="#5b8fc9" stroke-width="2" marker-end="url(#arrow-10-1-blue)"/>
+<line x1="490" y1="245" x2="540" y2="245" stroke="#5b8fc9" stroke-width="2" marker-end="url(#arrow-10-1-blue)"/>
+<line x1="640" y1="290" x2="640" y2="330" stroke="#9aa3ad" stroke-width="2" marker-end="url(#arrow-10-1-gray)"/>
+<line x1="700" y1="330" x2="700" y2="290" stroke="#9aa3ad" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-gray)"/>
+<line x1="740" y1="245" x2="790" y2="245" stroke="#5b8fc9" stroke-width="2" marker-end="url(#arrow-10-1-blue)"/>
+<line x1="990" y1="245" x2="1040" y2="245" stroke="#5b8fc9" stroke-width="2" marker-end="url(#arrow-10-1-blue)"/>
+<line x1="1240" y1="245" x2="1300" y2="245" stroke="#5b8fc9" stroke-width="2" marker-end="url(#arrow-10-1-blue)"/>
+
+<!-- reflect loop back to plan -->
+<path d="M 1140 200 L 1140 155 L 390 155 L 390 200" fill="none" stroke="#c96fa8" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-pink)"/>
+<text x="765" y="147" text-anchor="middle" font-size="10.5" fill="#c96fa8">not good enough yet: revise</text>
+
+<!-- multi-agent box -->
+<rect x="60" y="470" width="1420" height="230" rx="12" fill="#ffffff" stroke="#9aa3ad" stroke-width="1.75" stroke-dasharray="6,4"/>
+<text x="90" y="500" font-size="14" font-weight="700" fill="#1f2d3d">Multi-Agent Collaboration pattern</text>
+<text x="90" y="520" font-size="11.5" fill="#6b7280">not a step inside the loop above — several such loops, each with its own role, coordinating on sub-tasks (full depth in Phase 11)</text>
+
+<rect x="140" y="560" width="260" height="110" rx="10" fill="#dbe9f8" stroke="#5b8fc9" stroke-width="1.5"/><text x="270" y="600" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Agent A</text><text x="270" y="619" text-anchor="middle" font-size="10.5" fill="#6b7280">the loop above,</text><text x="270" y="633" text-anchor="middle" font-size="10.5" fill="#6b7280">e.g. "engineer" role</text>
+
+<rect x="650" y="560" width="260" height="110" rx="10" fill="#dbe9f8" stroke="#5b8fc9" stroke-width="1.5"/><text x="780" y="600" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Agent B</text><text x="780" y="619" text-anchor="middle" font-size="10.5" fill="#6b7280">the loop above,</text><text x="780" y="633" text-anchor="middle" font-size="10.5" fill="#6b7280">e.g. "QA" role</text>
+
+<rect x="1160" y="560" width="260" height="110" rx="10" fill="#dbe9f8" stroke="#5b8fc9" stroke-width="1.5"/><text x="1290" y="600" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2d3d">Agent C</text><text x="1290" y="619" text-anchor="middle" font-size="10.5" fill="#6b7280">the loop above,</text><text x="1290" y="633" text-anchor="middle" font-size="10.5" fill="#6b7280">e.g. "reviewer" role</text>
+
+<line x1="400" y1="615" x2="650" y2="615" stroke="#9aa3ad" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-gray)"/>
+<line x1="910" y1="615" x2="1160" y2="615" stroke="#9aa3ad" stroke-width="1.75" stroke-dasharray="4,3" marker-end="url(#arrow-10-1-gray)"/>
+
+<!-- bottom note -->
+<rect x="60" y="720" width="1440" height="30" rx="8" fill="#fbfaf7"/>
+<text x="780" y="740" text-anchor="middle" font-size="12" fill="#1f2d3d">Three patterns are steps inside one agent's loop; Multi-Agent Collaboration is several such loops coordinating, not a fourth step.</text>
+</svg>
