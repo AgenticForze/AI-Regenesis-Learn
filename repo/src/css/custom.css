@@ -1,0 +1,180 @@
+/**
+ * RegAITraining on the Nocturne design system.
+ *
+ * Nocturne is a quiet, compact dark interface: a near-neutral blue-grey ground,
+ * Inter at medium weight, 8px radii, and a single blurple accent used as a line
+ * and a glow rather than a flood. The curriculum's dual-altitude principle
+ * (High-Level pass vs. Deep-Dive pass) is now carried by two steps of the one
+ * accent ramp instead of two hues — Nocturne is a mono scheme by design.
+ *
+ * The legacy --regai-* variable names are kept so every page and CSS module
+ * keeps working; only their values changed.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Nocturne ground and ramps */
+  --regai-paper: #161826;
+  --regai-paper-raised: #232532;
+  --regai-graphite: #101120;
+  --regai-graphite-soft: #232532;
+  --regai-ink: #e9e9ed;
+  --regai-ink-muted: #b2b6ca;
+
+  /* Dual altitude — two steps of the single accent ramp */
+  --regai-teal: #b5abfc;        /* High-Level / cruising */
+  --regai-teal-dim: #968ae0;
+  --regai-amber: #9184d9;       /* Deep-Dive / instrument */
+  --regai-amber-dim: #d2cefd;
+
+  --regai-hairline: rgba(233, 233, 237, 0.16);
+
+  --ifm-color-primary: #9184d9;
+  --ifm-color-primary-dark: #796cbf;
+  --ifm-color-primary-darker: #5d5294;
+  --ifm-color-primary-darkest: #423a6a;
+  --ifm-color-primary-light: #b5abfc;
+  --ifm-color-primary-lighter: #d2cefd;
+  --ifm-color-primary-lightest: #e7e5fe;
+
+  --ifm-background-color: var(--regai-paper);
+  --ifm-background-surface-color: var(--regai-paper-raised);
+  --ifm-font-color-base: var(--regai-ink);
+  --ifm-heading-color: var(--regai-ink);
+  --ifm-navbar-background-color: var(--regai-paper-raised);
+  --ifm-navbar-link-color: var(--regai-ink);
+  --ifm-footer-background-color: var(--regai-graphite);
+  --ifm-toc-border-color: var(--regai-hairline);
+  --ifm-table-border-color: var(--regai-hairline);
+  --ifm-table-stripe-background: rgba(233, 233, 237, 0.04);
+  --ifm-code-background: rgba(233, 233, 237, 0.08);
+  --ifm-hr-border-color: var(--regai-hairline);
+  --ifm-blockquote-color: var(--regai-ink-muted);
+  --ifm-blockquote-border-color: var(--regai-teal-dim);
+  --ifm-menu-color: var(--regai-ink-muted);
+  --ifm-menu-color-active: var(--regai-ink);
+  --ifm-menu-color-background-active: rgba(145, 132, 217, 0.14);
+  --ifm-menu-color-background-hover: rgba(145, 132, 217, 0.10);
+  --ifm-breadcrumb-color-active: var(--regai-ink);
+  --ifm-breadcrumb-item-background-active: rgba(145, 132, 217, 0.14);
+
+  --ifm-font-family-base: 'Inter', system-ui, sans-serif;
+  --ifm-heading-font-family: 'Inter', system-ui, sans-serif;
+  --ifm-font-family-monospace: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --ifm-heading-font-weight: 500;
+  --ifm-font-weight-bold: 600;
+  --ifm-code-font-size: 92%;
+  --ifm-global-radius: 8px;
+  --docusaurus-highlighted-code-line-bg: rgba(145, 132, 217, 0.20);
+}
+
+/* Nocturne is a dark system: the light theme reads the same tokens so the
+   site never drops out of the palette. */
+[data-theme='light'],
+[data-theme='dark'] {
+  --regai-paper: #161826;
+  --regai-paper-raised: #232532;
+  --regai-ink: #e9e9ed;
+  --regai-hairline: rgba(233, 233, 237, 0.16);
+
+  --ifm-background-color: var(--regai-paper);
+  --ifm-background-surface-color: var(--regai-paper-raised);
+  --ifm-font-color-base: var(--regai-ink);
+  --ifm-navbar-background-color: var(--regai-paper-raised);
+}
+
+/* Chapter numbers / flight-level labels */
+.regai-flight-level {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--regai-amber-dim);
+}
+
+.navbar {
+  border-bottom: 1px solid var(--regai-hairline);
+  box-shadow: none;
+}
+
+.navbar__title {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.markdown h2 {
+  /* Nocturne rules fade at their ends rather than stopping cleanly */
+  border-bottom: none;
+  background-image: linear-gradient(90deg, var(--regai-hairline), transparent);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 0.45rem;
+  margin-top: 2.5rem;
+}
+
+.card,
+.menu {
+  background: var(--regai-paper-raised);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(145, 132, 217, 0.35);
+}
+
+/* Altitude toggle used inside concept chapters to switch reading register */
+.regai-altitude-toggle {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid var(--regai-hairline);
+  border-radius: 999px;
+  padding: 3px;
+  margin: 0.5rem 0 1.25rem;
+  font-size: 0.8rem;
+}
+
+.regai-altitude-toggle button {
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--regai-ink);
+  opacity: 0.55;
+}
+
+.regai-altitude-toggle button:hover {
+  opacity: 0.85;
+}
+
+.regai-altitude-toggle button.active--hl {
+  border: 1px solid var(--regai-teal);
+  color: var(--regai-teal);
+  opacity: 1;
+}
+
+.regai-altitude-toggle button.active--deep {
+  background: var(--regai-amber);
+  color: var(--regai-graphite);
+  opacity: 1;
+}
+
+/* Shared container for standalone pages (About/Roadmap/Changelog) */
+.regai-page-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.regai-page-container-wide {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}

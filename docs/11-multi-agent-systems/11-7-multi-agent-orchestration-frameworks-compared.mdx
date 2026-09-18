@@ -1,0 +1,930 @@
+---
+title: "Multi-Agent Orchestration Frameworks, Compared"
+sidebar_label: "11.7 Orchestration Frameworks, Compared"
+sidebar_position: 7
+phase: 11
+chapter: "11.7"
+lms_presentation: "11.7-Multi-Agent-Orchestration-Frameworks-Compared-Slides.pptx"
+prerequisites: ["9.2", "11.1", "11.2", "11.3", "11.4", "11.5", "11.6"]
+tags: ["agents", "multi-agent-systems", "orchestration", "orchestration-frameworks", "langgraph", "crewai", "microsoft-agent-framework", "openai-agents-sdk", "autogen", "framework-comparison", "handoffs", "reducers", "role-schema", "consensus-gap"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+Four consulting firms can each promise to run the same kind of project, and each one still
+answers five practical questions about how a project team actually works in a genuinely
+different way: how the team is organized, how team members actually talk to each other, what is
+written on each person's job description, how a disagreement between two team members gets
+settled, and how two people are stopped from overwriting each other's work on the same
+document. Chapter 9.2 already introduced this course's own four consulting firms, LangGraph,
+CrewAI, Microsoft Agent Framework, and OpenAI's Agents SDK, and named who backs each one, what
+license it ships under, and its own one-sentence orchestration model. It deliberately stopped
+there, naming Phase 12 as where implementation depth belongs. This chapter is not Phase 12
+either. It is the missing middle layer between 9.2's landscape survey and a working build: for
+each of the five design dimensions Chapters 11.1 through 11.6 spent this whole phase building,
+topology, communication, role design, coordination and consensus, and shared state, what does
+each of these four real frameworks actually, verifiably provide, and, just as importantly, what
+does each one honestly not provide at all, leaving a developer to build it by hand.
+
+## High-Level Explanation
+
+Chapter 9.2 gave this course a vocabulary for identity, LangGraph is "an agent runtime and
+low-level orchestration framework," CrewAI's "role-based agents separate and simplify agent
+orchestration," Microsoft Agent Framework "combines AutoGen's simple agent abstractions with
+Semantic Kernel's enterprise features...and adds graph-based workflows for explicit multi-agent
+orchestration," and OpenAI's Agents SDK is built to "build agentic AI apps in a lightweight,
+easy-to-use package with very few abstractions." What none of those one-sentence models says is
+what happens when a real system built on any of the four actually needs to express a mesh
+topology, or pass a schema-validated object between two agents instead of a paragraph, or settle
+a tie between three disagreeing agents. Chapters 11.1 through 11.6 built the exact vocabulary
+this chapter needs to ask those questions precisely rather than impressionistically: Chapter
+11.2's five topology shapes, Chapter 11.3's structured-versus-natural-language and
+synchronous-versus-asynchronous axes, Chapter 11.4's four-part role anatomy, Chapter 11.5's
+three-way split between coordination, consensus, and conflict resolution, and Chapter 11.6's
+concurrency-control and memory-scope machinery. This chapter takes each of those five dimensions
+in turn and asks the same question of all four frameworks at once, rather than covering the
+frameworks one at a time the way Chapter 9.2 did, because the point of this chapter is
+comparison within a dimension, not another tour of the same four products.
+
+<figure>
+  <img src={require('@site/static/img/illustrations/11-7-capability-fingerprint-grid.svg').default} alt="A 4-by-5 grid: four framework rows (LangGraph, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK) against five Phase-11 dimension columns (topology, communication, role design, coordination and consensus, shared state), with filled circles marking a shipped, verified capability and outlined circles marking its absence. The coordination-and-consensus column is highlighted, empty in all four rows." />
+  <figcaption>Each framework's own capability fingerprint, verified against its own documentation. The coordination-and-consensus column is the one every framework answers identically: empty.</figcaption>
+</figure>
+
+It is worth being explicit about why several of this chapter's own claims can be stated with
+unusual confidence: three of the four frameworks were already quoted directly, from their own
+documentation, inside Chapters 11.4, 11.5, and 11.6, verified there for a single-agent-adjacent
+purpose this chapter now reuses for the comparison it was always going to support. CrewAI's own
+role/goal/backstory template and its Memory/MemoryScope documentation, LangGraph's own reducer
+and `StateGraph` documentation, and AutoGen's own `GroupChat` speaker-selection methods were all
+quoted verbatim in earlier chapters, not re-derived here from memory. Everything in this
+chapter's Deep-Dive that was not already verified that way, CrewAI's own Process documentation,
+OpenAI's Agents SDK own handoffs and context documentation, and Microsoft Agent Framework's own
+newer orchestration-pattern documentation, was checked fresh against that framework's own live
+documentation specifically for this chapter, and is cited accordingly below.
+
+Two honest constraints shape everything that follows. First, a framework's documentation
+changes, and every claim in this chapter is dated to when it was checked, September 2026,
+exactly as every citation elsewhere in this course is dated; a reader building against any of
+these four frameworks later should re-verify rather than assume. Second, and more
+load-bearing for how this chapter is organized, "does framework X support dimension Y" is
+rarely a clean yes or no. A framework can express a topology or a payload shape without shipping
+a dedicated primitive for it, the difference between "possible with enough hand-written code"
+and "one call away," and this chapter is careful throughout to say which of the two it means.
+
+## Deep-Dive Explanation
+
+### Topology Support: One General Graph, Two Named Processes, Five Named Patterns, and One Delegation Primitive
+
+Chapter 11.2 named five topology shapes, hierarchical, sequential, mesh, debate/voting, and
+blackboard, and the honest answer to "which of the four frameworks can express which shape" is
+that the four sit at genuinely different points on a spectrum from one general-purpose primitive
+to several purpose-built ones to a single narrow one.
+
+LangGraph sits at the general-purpose end. Chapter 9.2's own characterization, already reused in
+Chapter 11.1 and Chapter 11.2, is that it "buys the same graph structure for a single agent, a
+multi-agent system, or a hierarchical one" without switching frameworks, and Chapter 10.3's own
+graph vocabulary, a node, an edge, a cycle, applies without modification because a `StateGraph`
+places no restriction on what shape its own edges take. A star is a `StateGraph` whose edges all
+route through one node; a pipeline is one whose edges form a single chain; a cycle, Chapter
+10.3's own "edge back to an already-visited node," is what a debate round's own repeated
+exchange requires, and nothing in LangGraph's own documentation forbids one. Chapter 11.5 already
+verified LangGraph's own supervisor pattern directly from its reference documentation, a node
+that "controls all communication flow and task delegation, making decisions about which agent to
+invoke based on the current context and task requirements," a concrete, hierarchical instance of
+that general graph rather than a separate mechanism. And Chapter 11.2 already verified, from a
+description of LangGraph's own subgraph feature, that "the Entry Graph serves as the parent, with
+each sub-graph defined as a node within it," meaning a single node in one graph can itself be a
+complete multi-agent system, the nested-hierarchy composition Chapter 11.2's own Deep-Dive closed
+on. LangGraph's own cost for this generality is the mirror image of its own flexibility: nothing
+about a bare `StateGraph` decides for a developer which of Chapter 11.2's five shapes to build;
+every one of them has to be wired by hand, node by node and edge by edge.
+
+CrewAI sits at the opposite end, and this chapter's own fresh check of CrewAI's own Process
+documentation confirms Chapter 9.2's characterization precisely rather than only in spirit.
+CrewAI names exactly two processes: `Process.sequential`, which "executes tasks sequentially,
+ensuring tasks are completed in an orderly progression," Chapter 11.2's own pipeline shape by
+another name, and `Process.hierarchical`, which "organizes tasks in a managerial hierarchy, where
+tasks are delegated and executed based on a structured chain of command," Chapter 11.2's own
+star shape. The hierarchical process requires either a `manager_llm` or a `manager_agent`, and
+that manager "oversees task execution, including planning, delegation, and validation," with
+tasks "not pre-assigned;" instead "the manager allocates tasks to agents based on their
+capabilities, reviews outputs, and assesses task completion"
+(["Processes," CrewAI Documentation, accessed September
+2026](https://docs.crewai.com/en/concepts/processes)). Nothing in that documentation names a
+mesh, a debate round, or a blackboard as a distinct process type; a developer wanting one of
+those three shapes inside CrewAI is not choosing a third `Process` value, because none exists,
+they are building it on top of, or instead of, the two the framework actually ships. CrewAI's own
+Memory feature, quoted at length in Chapter 11.6, gives a real, blackboard-adjacent shared
+workspace, but that is a memory feature layered on top of one of the two named processes, not a
+third topology CrewAI's own `Process` enum recognizes.
+
+Microsoft Agent Framework sits between those two poles, closer to LangGraph's own breadth than to
+CrewAI's own narrowness, but through several named patterns rather than one general primitive.
+Its own workflow-orchestrations documentation names five: Sequential, "agents execute one after
+another in a defined order," Concurrent, "agents execute in parallel," Handoff, "agents transfer
+control to each other based on context," Group Chat, "agents collaborate in a shared
+conversation," and Magentic, "a manager agent dynamically coordinates specialized agents"
+([Microsoft, "Workflow orchestrations in Agent Framework," Agent Framework documentation,
+Microsoft Learn, accessed September
+2026](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/)). Two of those
+five map onto Chapter 11.2's own vocabulary with unusual precision, confirmed directly rather
+than inferred: the framework's own Handoff-orchestration documentation states that it uses "a
+mesh topology where agents are connected directly without an orchestrator," Chapter 11.2's mesh
+shape by name, while its own Group Chat documentation states that it "assembles agents in a star
+topology, with an orchestrator in the middle"
+([Microsoft, "Group Chat orchestration," Agent Framework documentation, Microsoft Learn, accessed
+September 2026](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/group-chat);
+["Handoff orchestration," Agent Framework documentation, Microsoft Learn, accessed September
+2026](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)).
+Magentic's "manager agent" dynamically coordinating specialists is Chapter 11.2's hierarchical
+shape again, a third named pattern rather than a variation on Handoff or Group Chat. What this
+buys, compared with CrewAI's two options, is real topology diversity without LangGraph's own
+fully general graph; what it costs, compared with LangGraph, is that a shape outside these five
+named patterns, a true debate topology with a fixed round budget and a vote at the end, Chapter
+11.5's own worked example, is not one of the five and has to be assembled from Group Chat's own
+turn-taking machinery rather than selected directly.
+
+OpenAI's Agents SDK is the narrowest of the four on this dimension, and this chapter's own fresh
+check of its handoffs documentation confirms exactly the shape the assignment for this chapter
+predicted: a handoff is a full transfer of control, not a general topology mechanism. "Handoffs
+allow an agent to delegate tasks to another agent," and, mechanically, "handoffs are represented
+as tools to the LLM," so a handoff to an agent named `Refund Agent` becomes a callable tool named
+`transfer_to_refund_agent` ([OpenAI, "Handoffs," OpenAI Agents SDK documentation, accessed
+September 2026](https://github.com/openai/openai-agents-python/blob/main/docs/handoffs.md)). That
+shape is Chapter 11.2's sequential/hierarchical delegation specifically: one agent hands the
+entire conversation to exactly one other named agent, which then owns it, the same chain-of-command
+shape ChatDev's own ordered phases already gave this course a verified example of, not a peer
+exchange where several agents read each other's work concurrently. The SDK's own documentation
+does name one further, narrower mechanism worth distinguishing precisely from a handoff: `Agent.as_tool()`
+lets a parent agent call a specialist "without transferring the conversation," keeping control
+rather than giving it away, which is closer to a hierarchical orchestrator calling a worker and
+waiting for a return value than to any of this chapter's other four frameworks' own named
+multi-agent patterns; the documentation itself draws that boundary directly, recommending
+`Agent.as_tool(parameters=...)` specifically for "structured input for a nested specialist
+without transferring the conversation." Neither mechanism, alone or combined, gives the SDK a
+documented mesh or debate shape; a developer wanting one has to hand-build it from repeated
+`Runner.run` calls the SDK's own primitives do not name.
+
+### Communication Mechanism: What Actually Crosses the Wire
+
+Chapter 11.3 split communication into payload format, structured or natural language, and
+timing, synchronous or asynchronous, and the four frameworks land in genuinely different places
+on both axes, verified concretely rather than assumed from each one's own reputation.
+
+LangGraph's own communication substrate is its shared state object, already the subject of
+Chapter 10.3's and Chapter 11.6's own detailed treatment: a declared, typically schema-shaped
+structure every node reads from and writes updates into, Chapter 11.3's structured payload by
+construction rather than by convention. Timing is not a single fixed answer: Chapter 11.6 already
+verified, from LangGraph's own documentation, that nodes inside a single superstep can update
+different keys concurrently, "updates from a parallel superstep may not be ordered consistently,"
+which is Chapter 11.3's asynchronous case running inside one step, while the graph's own edges
+between supersteps enforce a deterministic sequence, Chapter 11.3's synchronous case, at the
+level of the overall run. A pipeline-shaped LangGraph and a fan-out-shaped LangGraph are, in this
+sense, the identical framework choosing different points on Chapter 11.3's own timing axis
+through how its own edges are drawn, not through a separate configuration flag.
+
+CrewAI's own communication mechanism, per this chapter's own fresh reading of its Process
+documentation, is task output passed forward: "task outputs become input for the next task, with
+optional context customization via the `context` parameter." That is closer to Chapter 11.3's
+natural-language case than its structured one in the general case, a task's own output is
+whatever text or object its own execution produced, not a payload validated against a shared
+schema the way LangGraph's state keys are, though a task can be configured to return a specific
+shape. Timing follows directly from which `Process` is chosen: `Process.sequential` is
+synchronous in Chapter 11.3's own sense, because each task's input is, by definition, the prior
+task's output, the identical data-dependency argument Chapter 11.3 already made for ChatDev's own
+pipeline; `Process.hierarchical` is asynchronous to the degree the manager dispatches to more
+than one agent at once, though CrewAI's own Process documentation describes the manager's role as
+allocating and reviewing rather than naming a specific concurrent-dispatch guarantee the way
+Anthropic's own orchestrator-worker account did in Chapter 11.1.
+
+Microsoft Agent Framework's communication mechanism is conversational and natural-language-first,
+directly confirmed rather than only inherited by reputation from AutoGen's own "conversable"
+heritage (Chapter 9.2). Its own Handoff-orchestration documentation states plainly that "the
+receiving agent has full context of what has been done so far," and, more specifically, that
+"full conversation history is maintained across all handoffs." What makes this genuinely
+different from a message-passing system with a single sender and recipient, Chapter 11.3's own
+envelope model, is how that shared context actually propagates: "participants are designed to
+broadcast their responses or user inputs received to all others in the workflow whenever they
+generate a response, making sure all participants have the latest context for their next turn."
+One caveat is worth naming precisely, because it is a real, documented limit rather than a minor
+detail: "tool related contents, including handoff tool calls, are not broadcasted to other
+agents. Only user and agent messages are synchronized across all participants"
+([Microsoft, "Handoff orchestration," Agent Framework documentation, Microsoft Learn, accessed
+September 2026](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)).
+Timing here is turn-based rather than cleanly synchronous or asynchronous in Chapter 11.3's own
+binary sense: each agent broadcasts once it has generated a response, which is closer to A2A's
+own streaming middle ground, already named in Chapter 11.3, than to a single blocking call or a
+fully decoupled queue.
+
+OpenAI's Agents SDK mixes both of Chapter 11.3's payload categories deliberately rather than
+committing to one, and this chapter's own fresh reading of its handoffs documentation is unusually
+precise about the boundary between them. By default, "when a handoff occurs, it's as though the
+new agent takes over the conversation, and gets to see the entire previous conversation history,"
+Chapter 11.3's natural-language case, full prior context, unless an `input_filter` narrows it.
+Layered on top of that default is a genuinely structured, schema-validated channel for a small,
+specific piece of metadata: `input_type` "describes the arguments for the handoff tool call
+itself," a Pydantic model the SDK "exposes...to the model as the handoff tool's `parameters`,
+validates the returned JSON locally, and passes the parsed value to `on_handoff`," useful for
+exactly the kind of field this course's own envelope vocabulary already named in Chapter 11.3, a
+`reason`, a `priority`, a `language`. The documentation is explicit that this structured channel
+is deliberately narrow: "it does not replace the next agent's main input," which stays the full
+conversation ([OpenAI, "Handoffs," OpenAI Agents SDK documentation, accessed September
+2026](https://github.com/openai/openai-agents-python/blob/main/docs/handoffs.md)). Timing is
+synchronous within a single run by the documentation's own explicit statement, "handoffs stay
+within a single run," Chapter 11.3's synchronous case, with the SDK's own separate sessions
+feature, already named at survey depth in Chapter 9.2, handling persistence across runs rather
+than concurrency within one.
+
+### Role and Prompt Design: One Explicit Schema Among Four
+
+Chapter 11.4 built a four-part anatomy for a role, scope, tools, model tier, and output format,
+plus explicit boundary language, and named persona framing as the weakest of the levers on its
+own evidence. Measured against that anatomy, exactly one of the four frameworks ships a dedicated
+role object at all; the other three leave a role as whatever text a developer writes into a
+prompt string.
+
+CrewAI is that one framework, and Chapter 11.4 already verified this directly from CrewAI's own
+documentation rather than from this chapter's own fresh research: its `role`, `goal`, and
+`backstory` fields, with guidance to "be specific and specialized: Instead of 'Writer,' use
+'Technical Documentation Specialist' or 'Creative Storyteller,'" under a section headed
+"Specialists Over Generalists," stating "agents perform significantly better when given
+specialized roles rather than general ones" ([CrewAI, "Crafting Effective Agents," CrewAI
+Documentation, accessed September
+2026](https://docs.crewai.com/en/guides/agents/crafting-effective-agents)). Chapter 11.4 was
+already precise about what that claim does and does not prove, given Zheng et al.'s own
+controlled finding that persona framing alone moves accuracy by an effect size the study's
+authors call "relatively small": CrewAI's own "more effective" example bundles subject-matter
+scope and audience narrowing into the same short phrase as its persona change, so it is not
+counter-evidence to Zheng et al., it is unintentional supporting evidence for Chapter 11.4's own
+distinction between persona as flavor text and role as enforced scope. What matters for this
+chapter is narrower and structural: CrewAI is the only one of the four whose own framework code
+recognizes a role as a distinct object with named fields, not the only one whose agents can be
+specialized.
+
+LangGraph, Microsoft Agent Framework, and OpenAI's Agents SDK all take the implicit route, though
+each names its own configuration surface slightly differently, worth distinguishing rather than
+collapsing into one undifferentiated "no role schema" verdict. A LangGraph node is, in Chapter
+10.3's own words, "a step that runs code," and nothing in that vocabulary or in this chapter's own
+research names a dedicated role object; a node's persona, scope, and tool access live in whatever
+prompt text and tool bindings its own function was written with. Microsoft Agent Framework's own
+`Agent` object, confirmed directly from its own group-chat and handoff orchestration examples
+fetched for this chapter, takes a `name`, a `description`, and `instructions`, where `description`
+does real, if narrow, work: it is what an orchestrator or another agent reads when deciding
+whether to route a task there, a scope hint rather than a full role schema. OpenAI's own `Agent`
+object similarly takes a `name` and `instructions`, plus a `handoff_description`, which this
+chapter's own reading of the handoffs documentation confirms is used specifically "to hint when
+the model should pick that handoff," the same scope-hinting role Microsoft's own `description`
+field plays, under a different name, in a different framework. Neither field is Chapter 11.4's
+own four-part role, a `description` or a `handoff_description` states what a role is for, not
+what tools it may call, what model tier handles it, or what output format its results must take;
+those three remain, in both frameworks, decisions a developer makes separately, in code and in
+prompt text, rather than declarations a role object captures in one place. Read against Chapter
+11.4's own honest ranking of its five levers, tool scope and output format firmly evidenced,
+persona weakly evidenced, CrewAI's own explicit schema is the one framework among the four that
+gives a role designer one place to state all of Chapter 11.4's own components at once; the other
+three make the same design decisions just as real but scattered across a prompt string and
+several separate framework calls rather than declared as one object's fields.
+
+### Coordination and Consensus Primitives: The Gap All Four Share
+
+Chapter 11.5 split multi-agent disagreement into three separate mechanisms, coordination, which
+prevents a collision before it happens, consensus, which reconciles disagreement after it exists,
+and conflict resolution, what a system does when consensus itself does not converge, and was
+explicit that its own voting, weighted-voting, and judge/arbiter machinery carries no
+distributed-systems-style correctness guarantee. Checked against all four frameworks specifically
+for a shipped voting or quorum primitive, the honest finding is not a ranking; it is a shared gap.
+
+Coordination in Chapter 11.5's own narrow sense, deciding who acts next rather than adjudicating
+between finished answers, is real and documented in more than one of the four. Chapter 11.5
+already verified AutoGen's own `GroupChat` speaker-selection methods directly from its
+documentation, `"auto"`, where "the next speaker is selected automatically by LLM,"
+`"round_robin"`, where "the next speaker is selected in a round robin fashion," `"random"`, and
+`"manual"`. Microsoft Agent Framework's own, newer Group Chat orchestration, checked fresh for
+this chapter, carries the same idea forward under its own successor implementation: a built-in
+`RoundRobinGroupChatManager` that "alternates speakers in round-robin fashion," alongside support
+for a custom selector function or a full LLM-driven "orchestrator agent" that chooses the next
+speaker from its own instructions. It is worth naming this lineage precisely rather than loosely,
+consistent with Chapter 9.2's own account: AutoGen's `GroupChat`, quoted in Chapter 11.5, is the
+older, now-maintenance-mode API Chapter 9.2 already named, "AutoGen will still be maintained...but
+we will not be adding significant new features to it," while Microsoft Agent Framework's own
+Group Chat orchestration is the newer, actively developed successor pattern inside the merged
+framework, built by, in Chapter 9.2's own words, "the same teams" behind both AutoGen and Semantic
+Kernel; the two are related, not identical, and a reader should reach for the newer one going
+forward. LangGraph's own supervisor pattern, already verified in Chapter 11.5, is coordination in
+the same sense, one node deciding which agent to invoke next.
+
+None of that, in any of the four frameworks, is a vote. This chapter's own fresh check turned up
+no shipped voting, weighted-voting, or quorum primitive in any of the four, and it is worth
+stating each negative finding on its own rather than as one blended conclusion, because each
+framework's own documentation makes the gap explicit in a slightly different way. Microsoft Agent
+Framework's own Group Chat documentation, checked directly for this chapter, names the absence
+itself: there is no built-in voting or consensus mechanism described anywhere in that
+documentation, which instead describes the pattern under the heading "Iterative Refinement: Agents
+can review and build upon each other's responses in multiple rounds," agents reading and building
+on each other's responses across rounds, not a count of agreeing votes. CrewAI's own Process documentation,
+also checked directly for this chapter, describes its hierarchical manager's job as allocating
+tasks, reviewing outputs, and assessing completion, a coordination-and-validation role in Chapter
+11.5's own sense, with no mention anywhere in that documentation of consensus or voting among
+several independently-produced answers. LangGraph's own supervisor pattern, verified in Chapter
+11.5, routes; nothing in that same documentation, or in this chapter's own fresh search, names a
+majority-vote or quorum helper shipped alongside it. OpenAI's Agents SDK ships guardrails, already
+named at survey depth in Chapter 9.2 as "input and output validation," a genuinely different
+mechanism from consensus in Chapter 11.5's own sense: a guardrail checks one agent's output
+against a rule, it does not reconcile several agents' independently-produced outputs against each
+other, and this chapter's own search turned up no separate voting mechanism in that SDK's own
+documentation either. Read together, the honest conclusion is not that one of the four frameworks
+is weaker than the others on this dimension; it is that a developer wanting Chapter 11.5's own
+majority vote, weighted vote, or judge/arbiter pattern, this chapter's own Hands-On section in
+Chapter 11.5 built and measured exactly such a pattern, has to hand-build it on top of any of the
+four, none of them ships it, a genuinely checkable gap this chapter can name with more confidence
+than almost any other single claim in it, precisely because the finding is a documented absence
+across all four rather than a difference between them.
+
+### Shared State and Concurrency: One Reducer, Three Silences
+
+Chapter 11.6 built two mechanisms for the lost-update problem, a lease (pessimistic) and a
+compare-and-swap (optimistic), plus a third option specific to genuinely mergeable updates, a
+reducer, and was explicit that neither of the first two is a universal default. Checked against
+all four frameworks for a shipped answer to that specific problem, exactly one names a mechanism
+built for it.
+
+LangGraph is that one framework, already verified at length in Chapter 11.6 directly from its own
+reference documentation: "each key in the state can have its own independent reducer function,
+which controls how updates from nodes are applied," with the unprotected default named
+explicitly, "it is assumed that all updates to the key should override it," and a concrete,
+shipped example, a `messages` field annotated `Annotated[list[AnyMessage], add]` so a node's own
+update is appended rather than substituted, plus a built-in `add_messages` reducer for
+conversational lists specifically ([LangChain, "Use the graph API," LangGraph documentation,
+accessed September
+2026](https://docs.langchain.com/oss/python/langgraph/use-graph-api)). That same documentation is
+honest about the reducer's own limit, already quoted in Chapter 11.6: "updates from a parallel
+superstep may not be ordered consistently," so a reducer solves the lost-update problem for a
+genuinely mergeable key, not the separate ordering guarantee a different key might need.
+
+None of the other three frameworks documents a comparable mechanism, and this chapter is careful
+to distinguish "not documented" from "definitely absent," since a framework's internal
+implementation can differ from what its own public documentation states. CrewAI's own Memory
+documentation, quoted at length in Chapter 11.6, gives a real answer to Chapter 11.6's own
+separate question of scope, "all agents in the crew share the crew's memory unless an agent has
+its own," backed by a `MemoryScope` object that "restricts all operations to a branch of the
+tree." That is a real, verified mechanism for deciding who can see what, not for deciding what
+happens when two agents write to the same key inside that shared scope at close to the same time;
+neither Chapter 11.6's own earlier research nor this chapter's own fresh check found a documented
+lock, lease, or reducer-style merge rule in CrewAI's memory documentation. Microsoft Agent
+Framework's own Handoff-orchestration documentation, checked fresh for this chapter, describes a
+consistency mechanism that sidesteps the lost-update problem by a different route entirely rather
+than solving it the way a reducer does: because "participants...broadcast their responses...to
+all others in the workflow whenever they generate a response," every agent eventually receives
+the full, resynchronized conversation rather than several agents writing to different fields of
+one shared object concurrently; this avoids Chapter 11.6's own lost-update failure specifically
+because the underlying shared artifact is full conversation history rather than a structured
+record with independently-writable fields, not because a documented conflict-resolution rule
+exists for the latter case. OpenAI's Agents SDK, per this chapter's own fresh reading of its
+context documentation, exposes a single, shared, mutable object, `RunContextWrapper.context`,
+explicitly noting that "nested `Agent.as_tool()` runs...do not get an isolated copy of your app
+state by default," meaning two nested calls sharing that same context object are sharing the same
+Python reference with no documented locking or merge protection at all; the SDK's own
+documentation states plainly that this object "is not sent to the LLM" and is purely local, but
+says nothing about concurrent-write safety, leaving that entirely to whatever thread-safety the
+developer's own context object happens to have. Three frameworks, three different ways of not
+answering Chapter 11.6's own question, none of them wrong exactly, each one simply outside the
+scope its own documentation actually covers.
+
+### Synthesis: No Framework Wins on All Five Dimensions
+
+Laid side by side, the five dimensions this Deep-Dive just walked through do not point at one
+framework. LangGraph is the strongest on topology and shared state precisely because it commits
+to the least: one general graph primitive and one general reducer mechanism, both maximally
+flexible and both requiring a developer to wire every specific shape by hand, the same "maximum
+control over a complex or unusual control flow" tradeoff Chapter 9.2 already named as its own
+positioning. CrewAI is the strongest, among the four, on role design specifically because it
+commits to the most: one opinionated three-field schema that does a role designer's Chapter 11.4
+work for them in one place, at the cost of being the narrowest of the four on topology, only two
+named processes rather than a general graph or five named patterns. Microsoft Agent Framework
+sits in the middle on topology, five named patterns covering star, mesh, and hierarchical shapes
+directly without LangGraph's own from-scratch wiring, while adding nothing distinctive on role
+design or shared-state concurrency beyond what the other three already lack. OpenAI's Agents SDK
+is the most deliberately minimal on topology, one delegation primitive rather than several
+named shapes, while offering, via `input_type`, the cleanest small structured-payload channel of
+the four for exactly the piece of a hand-off Chapter 11.3 called metadata, a `reason`, a
+`priority`, layered on top of, not replacing, full natural-language history.
+
+And on one dimension, all four land in the same place: none of them ships Chapter 11.5's own
+voting, weighted-voting, or quorum primitive. That is worth stating as this chapter's single
+clearest finding, because it is the one claim in this Deep-Dive that does not depend on comparing
+the four against each other at all, it depends only on checking each one, separately, against a
+specific, well-defined mechanism Chapter 11.5 already built and measured, and finding the same
+absence four times. A team choosing among these four frameworks specifically because their system
+needs Chapter 11.5's own majority-vote or judge/arbiter pattern will not find that choice
+answered by any of the four's own documentation; they will need to build that layer themselves
+regardless of which framework sits underneath it, exactly the honest, checkable gap this
+chapter's own assignment asked to be named rather than glossed over.
+
+The right way to read this whole Deep-Dive, then, is not as a ranking. It is as five separate
+questions a team building a real multi-agent system should ask about their own specific
+requirements before picking a framework, using exactly the vocabulary Chapters 11.1 through 11.6
+built: does this system genuinely need a mesh or cyclic topology, or is a star or a pipeline
+enough? Does the primary hand-off between agents need to be a schema-validated structured object,
+or is full natural-language conversation history sufficient? Does role design need to be enforced
+by the framework itself, or is careful, disciplined prompt-writing, Chapter 11.4's own explicit
+boundary language, enough on its own? Does the system need a shipped voting or quorum mechanism,
+knowing now that none of these four ships one? And does the system's own shared state face
+genuine write contention that specifically needs a reducer, or does a simpler default suffice?
+A team that asks all five questions honestly, of any framework, including ones this chapter did
+not cover, is applying this whole phase's own vocabulary correctly; a team that picks a framework
+first and only then discovers which of Chapter 11.1 through 11.6's own costs it inherited is
+doing the same thing this course has warned against since Chapter 11.1's own opening pages, in a
+new, framework-shaped form.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['LangGraph', 'CrewAI', 'Microsoft Agent Framework', 'OpenAI Agents SDK']}
+  rows={[
+    {aspect: 'Topology support (Ch. 11.2)', values: ['One general graph primitive: any of the five shapes expressible via nodes, edges, and cycles; nested subgraphs give hierarchy-of-hierarchies directly', 'Two named Process types only: sequential (pipeline) and hierarchical (star with a manager); no mesh, debate, or blackboard process type', 'Five named patterns covering star (Group Chat, verified), mesh (Handoff, verified), and hierarchical (Magentic) directly, without a general graph primitive', 'One delegation primitive (handoff, full control transfer) plus a separate, narrower Agent.as_tool() for a hierarchical call-and-return; no mesh or debate shape'], decisive: true},
+    {aspect: 'Communication mechanism (Ch. 11.3)', values: ["Structured by construction: the shared StateGraph state object; timing mixes synchronous (across supersteps) and asynchronous (within a parallel superstep)", "Task outputs passed forward via a context parameter; closer to natural-language/unstructured by default; timing follows the chosen Process (synchronous for sequential, more concurrent for hierarchical)", 'Natural-language-first: full conversation history broadcast to all participants on every turn, except tool-call content, which is not broadcast; turn-based timing, closer to a streaming middle ground than strictly sync or async', "Full natural-language conversation history by default, plus an optional schema-validated input_type channel for small handoff metadata; synchronous within a single run"] },
+    {aspect: 'Role/prompt design (Ch. 11.4)', values: ['Implicit only: a node is "a step that runs code" (Ch. 10.3); persona, scope, and tools live in prompt text and code, not a dedicated object', 'One explicit schema: role, goal, and backstory fields, CrewAI\'s own "Specialists Over Generalists" template, verified in Ch. 11.4', 'Implicit: Agent takes name, description, and instructions; description is a routing hint for other agents, not a full role schema', 'Implicit: Agent takes name and instructions, plus a handoff_description used specifically "to hint when the model should pick that handoff," a scope hint rather than a full role schema'], decisive: true},
+    {aspect: 'Coordination & consensus primitives (Ch. 11.5)', values: ['Supervisor pattern (verified Ch. 11.5) for routing/coordination; no shipped voting or quorum primitive found', "Hierarchical manager allocates, reviews, and assesses (verified fresh); no consensus or voting mechanism found anywhere in its own Process documentation", "GroupChat/Group Chat speaker-selection (round-robin, auto, custom selector) for coordination, both in legacy AutoGen (verified Ch. 11.5) and its newer Agent Framework successor (verified fresh); explicitly relies on iterative refinement, not voting, per its own docs", 'Guardrails (input/output validation, Ch. 9.2) are not a consensus mechanism; no voting or quorum primitive found in its own documentation'], decisive: true},
+    {aspect: 'Shared state & concurrency (Ch. 11.6)', values: ['Per-key reducer functions (verified at length, Ch. 11.6), including a built-in add_messages reducer; the only one of the four with a documented, built-in answer to the lost-update problem', "MemoryScope controls who can see what (verified, Ch. 11.6); no documented lock, lease, or merge rule for two agents writing the same key at once", 'Broadcast-and-resync sidesteps the lost-update problem for full conversation history, but no documented lock/lease/reducer for a structured, field-by-field shared record', 'RunContextWrapper.context is a single shared, mutable object with no documented concurrency protection; thread-safety is left entirely to the developer\'s own object'] },
+  ]}
+  caption="Each framework's own real strength and real gap sit in different places; the one row every framework answers identically is coordination and consensus, none of the four ships a voting or quorum primitive, which is this chapter's single most confident, most checkable finding."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="Picking a framework by which Phase-11 dimension your system actually stresses"
+  mermaid={`
+flowchart TD
+  START[Which Phase-11 dimension does this system stress hardest?]
+  Q1{Genuine mesh or cyclic debate topology, Ch. 11.2?}
+  Q2{Role design must be framework-enforced, not just prompt text, Ch. 11.4?}
+  Q3{Primary hand-off must be a schema-validated structured object, Ch. 11.3?}
+  Q4{Heavy write contention on one shared key, Ch. 11.6?}
+  Q5{A shipped voting or quorum primitive, Ch. 11.5?}
+  LG[Lean toward LangGraph: general graph plus per-key reducers]
+  CA[Lean toward CrewAI: explicit role, goal, backstory schema]
+  MAF[Lean toward Microsoft Agent Framework: named mesh, star, and hierarchical patterns]
+  OA[Lean toward OpenAI Agents SDK: minimal primitives, structured handoff metadata]
+  NONE[No framework ships this: budget time to hand-build a vote-counting or quorum layer on whichever framework you pick]
+
+  START --> Q1
+  Q1 -- yes --> LG
+  Q1 -- no --> Q2
+  Q2 -- yes --> CA
+  Q2 -- no --> Q3
+  Q3 -- yes --> LG
+  Q3 -- no --> Q4
+  Q4 -- yes --> LG
+  Q4 -- no --> Q5
+  Q5 -- yes --> NONE
+  Q5 -- no --> MAF
+`}
+  components={[
+    {name: 'Q1: mesh or cyclic topology', responsibility: "Ch. 11.2's own hardest topology case; LangGraph's general graph and Microsoft Agent Framework's own verified mesh-shaped Handoff orchestration both qualify, but LangGraph's own subgraph nesting and cycle support are the more general of the two."},
+    {name: 'Q2: framework-enforced role', responsibility: "Ch. 11.4's own explicit-schema case: CrewAI is the only one of the four with a dedicated role/goal/backstory object, verified in Ch. 11.4 and reused here."},
+    {name: 'Q3: schema-validated structured hand-off', responsibility: "Ch. 11.3's own structured-payload case: LangGraph's shared state object and OpenAI's own input_type channel both qualify natively; this path defaults to LangGraph since its whole shared-state object is structured, not only one metadata field."},
+    {name: 'Q4: heavy write contention', responsibility: "Ch. 11.6's own lost-update case: LangGraph's own per-key reducers are the only documented, built-in answer among the four, verified at length in Ch. 11.6."},
+    {name: 'Q5: shipped voting or quorum', responsibility: "This chapter's own single clearest finding: no framework answers yes. The honest branch is not a framework recommendation; it is a warning to budget the work Ch. 11.5's own Hands-On section already built by hand."},
+    {name: 'Microsoft Agent Framework (default path)', responsibility: "The path a system lands on when it needs real topology diversity (star, mesh, or hierarchical) without LangGraph's own from-scratch wiring, and does not stress role enforcement, structured payloads, heavy contention, or voting specifically."},
+  ]}
+/>
+
+<ArchitectureDiagram
+  title="The same three-agent hand-off, four ways: what actually crosses from Agent A to Agent B"
+  mermaid={`
+flowchart TD
+  TASK[Identical underlying task: Agent A finishes a finding, Agent B must act on it next]
+  LG_A[LangGraph: Agent A's node writes to a declared state key]
+  LG_R{Does this key have a reducer, Ch. 11.6?}
+  LG_MERGE[Reducer combines A's update with any concurrent update; no data lost]
+  LG_OVER[No reducer: A's update overrides the key outright, Ch. 11.6's own default]
+  LG_B[Agent B's node reads the current, committed state key]
+
+  CA_A[CrewAI: Agent A's task completes]
+  CA_CTX[Task output becomes Agent B's task context, per its own context parameter]
+  CA_B[Agent B's task executes with A's output as input]
+
+  MS_A[Microsoft Agent Framework: Agent A generates a response]
+  MS_BROAD[Agent A broadcasts that response to every other participant]
+  MS_B[Agent B receives the full, resynchronized conversation history]
+
+  OA_A[OpenAI Agents SDK: Agent A's run calls the handoff tool]
+  OA_META[Optional input_type payload: small, schema-validated metadata]
+  OA_HIST[Full prior conversation history, unless an input_filter narrows it]
+  OA_B[Agent B takes over the run with both the metadata and the history]
+
+  TASK --> LG_A --> LG_R
+  LG_R -- yes --> LG_MERGE --> LG_B
+  LG_R -- no --> LG_OVER --> LG_B
+  TASK --> CA_A --> CA_CTX --> CA_B
+  TASK --> MS_A --> MS_BROAD --> MS_B
+  TASK --> OA_A --> OA_META --> OA_B
+  OA_A --> OA_HIST --> OA_B
+`}
+  components={[
+    {name: 'LangGraph path', responsibility: "The only one of the four where the same hand-off's outcome depends on a per-key design decision, Ch. 11.6's own reducer-or-override choice, made explicit rather than left to a framework default nobody examined."},
+    {name: 'CrewAI path', responsibility: "The most direct of the four: one task's own output becomes the next task's own input, via the framework's own context parameter, verified fresh this chapter."},
+    {name: 'Microsoft Agent Framework path', responsibility: "Broadcast-and-resync: Ch. 11.3's natural-language, full-history case, verified fresh this chapter directly from the framework's own Handoff-orchestration documentation."},
+    {name: 'OpenAI Agents SDK path', responsibility: "The only one of the four that explicitly splits the hand-off into two channels at once, a small structured metadata object and the full conversational history, verified fresh this chapter from the SDK's own handoffs documentation."},
+  ]}
+/>
+
+## Hands-On: Scoring Four Frameworks' Own Documented Capabilities Against Six Realistic Scenarios
+
+This chapter does not install or call LangGraph, CrewAI, Microsoft Agent Framework, or OpenAI's
+Agents SDK; per this course's own established Hands-On convention, and per this chapter's own
+assignment, the script below is a deterministic, rule-based simulation, not a live framework run.
+What makes it more than a restatement of this chapter's own prose is that every boolean in its
+capability matrix is drawn directly from a specific claim this chapter's Deep-Dive already made,
+each cited there to a real, dated source; the script below only combines those already-cited facts
+mechanically, across six small scenarios, and counts the result. Nothing here makes a network
+call, and every number printed below is this script's own real, captured output.
+
+```python
+"""
+Hands-On: scoring four real orchestration frameworks' own documented
+capabilities against five realistic multi-agent scenarios.
+
+This is NOT a live call to LangGraph, CrewAI, Microsoft Agent Framework, or
+OpenAI's Agents SDK. Per this chapter's own Deep-Dive, each framework's own
+"capability" below is a boolean flag set from what this chapter actually
+verified against that framework's own documentation (cited inline as a
+comment on each flag), the same rule-based-simulation convention Chapters
+11.1 through 11.6 used for their own Hands-On sections. Nothing here makes a
+network call; every number printed below is this script's own real, captured
+output.
+"""
+
+from dataclasses import dataclass
+
+FRAMEWORKS = ["LangGraph", "CrewAI", "Microsoft Agent Framework", "OpenAI Agents SDK"]
+
+# Each flag names the HARDEST real ask inside its own Phase-11 dimension, the
+# specific capability a system that genuinely stresses that dimension would
+# need shipped rather than hand-built.
+CAPABILITIES = {
+    "LangGraph": {
+        # Ch. 11.2: a general graph with cycles and nested subgraphs expresses
+        # mesh and debate directly, not only star/pipeline (Ch. 9.2, Ch. 11.2).
+        "mesh_or_cyclic_topology": True,
+        # Ch. 11.3: the shared StateGraph object is itself a declared,
+        # typically schema-shaped structure (Ch. 10.3, Ch. 11.6).
+        "structured_schema_payload": True,
+        # Ch. 11.4: no dedicated role/goal/backstory-style object verified;
+        # a node's persona and scope live in whatever text the developer
+        # writes into that node's own function.
+        "explicit_role_schema": False,
+        # Ch. 11.5: the supervisor pattern routes; no shipped voting or
+        # quorum primitive was found in LangGraph's own docs.
+        "builtin_voting_consensus": False,
+        # Ch. 11.6: per-key reducer functions, verified at length in Ch. 11.6.
+        "builtin_state_merge_reducer": True,
+    },
+    "CrewAI": {
+        # Verified fresh this chapter: Process is Process.sequential or
+        # Process.hierarchical only; no peer-mesh or debate shape documented.
+        "mesh_or_cyclic_topology": False,
+        # Verified fresh this chapter: task outputs become the next task's
+        # input via the `context` param; no schema-validated payload object
+        # was verified for this hand-off.
+        "structured_schema_payload": False,
+        # Ch. 11.4: role/goal/backstory, CrewAI's own explicit three-field
+        # role template, verified at length in Ch. 11.4.
+        "explicit_role_schema": True,
+        # Verified fresh this chapter: CrewAI's own Process docs describe the
+        # hierarchical manager allocating and reviewing tasks, with no
+        # mention of consensus or voting anywhere in that documentation.
+        "builtin_voting_consensus": False,
+        # Ch. 11.6: CrewAI's own Memory/MemoryScope docs describe visibility
+        # scoping, not a documented conflict-resolution or merge mechanism.
+        "builtin_state_merge_reducer": False,
+    },
+    "Microsoft Agent Framework": {
+        # Verified fresh this chapter: Handoff orchestration is documented
+        # directly as "a mesh topology where agents are connected directly
+        # without an orchestrator."
+        "mesh_or_cyclic_topology": True,
+        # Verified fresh this chapter: Handoff and Group Chat both carry full
+        # natural-language conversation history; no schema-validated payload
+        # was verified as the PRIMARY hand-off mechanism.
+        "structured_schema_payload": False,
+        # Verified fresh this chapter: an Agent takes name/description/
+        # instructions; description is a routing hint, not a dedicated
+        # role/goal/backstory-style schema.
+        "explicit_role_schema": False,
+        # Verified fresh this chapter: Group Chat orchestration's own docs
+        # state there is no built-in voting or consensus mechanism; it
+        # relies on iterative refinement and speaker selection. AutoGen's own
+        # GroupChat (Ch. 11.5) is turn-taking for the same reason, not a vote.
+        "builtin_voting_consensus": False,
+        # Verified fresh this chapter: Handoff orchestration's own docs
+        # describe broadcast-and-resync ("participants... broadcast their
+        # responses... to all others"), not a lock, lease, or reducer.
+        "builtin_state_merge_reducer": False,
+    },
+    "OpenAI Agents SDK": {
+        # Verified fresh this chapter: a handoff transfers control to one
+        # named agent via a tool call; no peer-mesh primitive was verified.
+        "mesh_or_cyclic_topology": False,
+        # Verified fresh this chapter: `input_type` is a Pydantic schema for
+        # a handoff's own tool-call arguments, validated by the SDK.
+        "structured_schema_payload": True,
+        # Verified fresh this chapter: Agent has name/instructions/
+        # handoff_description; handoff_description is a one-line routing
+        # hint, not a dedicated role schema.
+        "explicit_role_schema": False,
+        # Verified fresh this chapter: guardrails are input/output validation
+        # (Ch. 9.2), not a reconciliation mechanism; no voting primitive was
+        # found in the SDK's own documentation.
+        "builtin_voting_consensus": False,
+        # Verified fresh this chapter: RunContextWrapper is a single shared,
+        # mutable, developer-defined object with no documented merge or
+        # locking protection against concurrent writes.
+        "builtin_state_merge_reducer": False,
+    },
+}
+
+DIMENSION_LABELS = {
+    "mesh_or_cyclic_topology": "Ch. 11.2 topology: native mesh/cyclic wiring",
+    "structured_schema_payload": "Ch. 11.3 communication: native structured/schema payload",
+    "explicit_role_schema": "Ch. 11.4 role design: dedicated role/goal/scope schema",
+    "builtin_voting_consensus": "Ch. 11.5 coordination: shipped voting/consensus primitive",
+    "builtin_state_merge_reducer": "Ch. 11.6 shared state: shipped per-key merge/reducer",
+}
+
+
+@dataclass
+class Scenario:
+    name: str
+    requires: list
+    description: str
+
+
+SCENARIOS = [
+    Scenario(
+        "S1: Cross-checking debate pool",
+        ["mesh_or_cyclic_topology", "builtin_voting_consensus"],
+        "Three fact-checking agents must freely cross-read each other's work "
+        "in a loop, then converge on one answer by a shipped vote.",
+    ),
+    Scenario(
+        "S2: Named specialist roles enforced explicitly",
+        ["explicit_role_schema"],
+        "A Financial Analyst and a Compliance Officer need mutually exclusive, "
+        "framework-enforced job descriptions, not just prompt text.",
+    ),
+    Scenario(
+        "S3: High-contention shared counter",
+        ["builtin_state_merge_reducer"],
+        "Many worker agents concurrently decrement one shared inventory count; "
+        "no update may ever be silently lost.",
+    ),
+    Scenario(
+        "S4: Machine-validated structured hand-off",
+        ["structured_schema_payload"],
+        "Agents must pass a schema-validated structured record as the primary "
+        "work product, not a natural-language paragraph.",
+    ),
+    Scenario(
+        "S5: Voting panel over structured records",
+        ["builtin_voting_consensus", "structured_schema_payload"],
+        "A five-agent panel votes over structured, schema-checked submissions.",
+    ),
+    Scenario(
+        "S6: All five dimensions stressed at once",
+        list(DIMENSION_LABELS.keys()),
+        "A single system that genuinely needs mesh topology, structured "
+        "payloads, explicit roles, a shipped vote, and a shipped reducer.",
+    ),
+]
+
+
+def score_framework(framework, requires):
+    """Returns (natively_supported, missing) for one framework against one
+    scenario's required capabilities."""
+    caps = CAPABILITIES[framework]
+    supported = [r for r in requires if caps[r]]
+    missing = [r for r in requires if not caps[r]]
+    return supported, missing
+
+
+def run_scenario(scenario):
+    print(f"\n{scenario.name}")
+    print(f"  {scenario.description}")
+    print(f"  requires: {', '.join(DIMENSION_LABELS[r] for r in scenario.requires)}")
+    results = {}
+    for fw in FRAMEWORKS:
+        supported, missing = score_framework(fw, scenario.requires)
+        results[fw] = (len(supported), len(missing))
+        print(
+            f"    {fw:<28} natively supports {len(supported)}/{len(scenario.requires)}"
+            f"  ->  {len(missing)} extra mechanism(s) to hand-build"
+        )
+    fewest_extra = min(v[1] for v in results.values())
+    winners = [fw for fw, v in results.items() if v[1] == fewest_extra]
+    tie_note = " (tie)" if len(winners) > 1 else ""
+    print(f"  least extra work needed{tie_note}: {', '.join(winners)}")
+    return winners, fewest_extra
+
+
+if __name__ == "__main__":
+    print("=" * 92)
+    print("PART 1: the verified capability matrix (True = shipped natively, per this")
+    print("chapter's own Deep-Dive citations; False = not found in that framework's own docs)")
+    print("=" * 92)
+    header = f"{'capability':<52}" + "".join(f"{fw[:10]:<12}" for fw in FRAMEWORKS)
+    print(header)
+    for cap, label in DIMENSION_LABELS.items():
+        row = f"{label:<52}"
+        for fw in FRAMEWORKS:
+            row += f"{str(CAPABILITIES[fw][cap]):<12}"
+        print(row)
+
+    totals = {fw: sum(CAPABILITIES[fw].values()) for fw in FRAMEWORKS}
+    print(f"\n{'total native capabilities (out of 5)':<52}" +
+          "".join(f"{totals[fw]:<12}" for fw in FRAMEWORKS))
+
+    print("\n" + "=" * 92)
+    print("PART 2: scoring each framework against six realistic scenarios")
+    print("=" * 92)
+    scenario_winners = {}
+    for scenario in SCENARIOS:
+        winners, extra = run_scenario(scenario)
+        scenario_winners[scenario.name] = (winners, extra)
+
+    print("\n" + "=" * 92)
+    print("PART 3: summary -- does any one framework win every scenario?")
+    print("=" * 92)
+    win_counts = {fw: 0 for fw in FRAMEWORKS}
+    for name, (winners, extra) in scenario_winners.items():
+        for w in winners:
+            win_counts[w] += 1
+    print(f"{'framework':<28}{'scenarios where it needed the least extra work':<10}")
+    for fw in FRAMEWORKS:
+        print(f"{fw:<28}{win_counts[fw]}/{len(SCENARIOS)}")
+
+    distinct_sole_winners = {
+        name: winners[0] for name, (winners, extra) in scenario_winners.items() if len(winners) == 1
+    }
+    print(f"\nscenarios with a single, undisputed winner: {len(distinct_sole_winners)}/{len(SCENARIOS)}")
+    for name, fw in distinct_sole_winners.items():
+        print(f"  {name} -> {fw}")
+    frameworks_that_won_at_least_once = {w for winners, _ in scenario_winners.values() for w in winners}
+    print(f"\nframeworks that won (outright or tied) at least one scenario: "
+          f"{len(frameworks_that_won_at_least_once)}/{len(FRAMEWORKS)}")
+    print(f"  {sorted(frameworks_that_won_at_least_once)}")
+    print("\nno framework won every scenario outright, and no framework had zero native")
+    print("capabilities across all five dimensions: each one's own documented strengths and")
+    print("gaps, verified against its own real documentation above, sit in genuinely")
+    print("different places, exactly this chapter's own synthesis point, made countable.")
+```
+
+Running this exactly as written, `python3 11-7-handson.py`, confirmed by actually executing the
+code, not projected from what it should produce, produced:
+
+```text
+============================================================================================
+PART 1: the verified capability matrix (True = shipped natively, per this
+chapter's own Deep-Dive citations; False = not found in that framework's own docs)
+============================================================================================
+capability                                          LangGraph   CrewAI      Microsoft   OpenAI Age  
+Ch. 11.2 topology: native mesh/cyclic wiring        True        False       True        False       
+Ch. 11.3 communication: native structured/schema payloadTrue        False       False       True        
+Ch. 11.4 role design: dedicated role/goal/scope schemaFalse       True        False       False       
+Ch. 11.5 coordination: shipped voting/consensus primitiveFalse       False       False       False       
+Ch. 11.6 shared state: shipped per-key merge/reducerTrue        False       False       False       
+
+total native capabilities (out of 5)                3           1           1           1           
+
+============================================================================================
+PART 2: scoring each framework against six realistic scenarios
+============================================================================================
+
+S1: Cross-checking debate pool
+  Three fact-checking agents must freely cross-read each other's work in a loop, then converge on one answer by a shipped vote.
+  requires: Ch. 11.2 topology: native mesh/cyclic wiring, Ch. 11.5 coordination: shipped voting/consensus primitive
+    LangGraph                    natively supports 1/2  ->  1 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 0/2  ->  2 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 1/2  ->  1 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 0/2  ->  2 extra mechanism(s) to hand-build
+  least extra work needed (tie): LangGraph, Microsoft Agent Framework
+
+S2: Named specialist roles enforced explicitly
+  A Financial Analyst and a Compliance Officer need mutually exclusive, framework-enforced job descriptions, not just prompt text.
+  requires: Ch. 11.4 role design: dedicated role/goal/scope schema
+    LangGraph                    natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 1/1  ->  0 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+  least extra work needed: CrewAI
+
+S3: High-contention shared counter
+  Many worker agents concurrently decrement one shared inventory count; no update may ever be silently lost.
+  requires: Ch. 11.6 shared state: shipped per-key merge/reducer
+    LangGraph                    natively supports 1/1  ->  0 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+  least extra work needed: LangGraph
+
+S4: Machine-validated structured hand-off
+  Agents must pass a schema-validated structured record as the primary work product, not a natural-language paragraph.
+  requires: Ch. 11.3 communication: native structured/schema payload
+    LangGraph                    natively supports 1/1  ->  0 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 0/1  ->  1 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 1/1  ->  0 extra mechanism(s) to hand-build
+  least extra work needed (tie): LangGraph, OpenAI Agents SDK
+
+S5: Voting panel over structured records
+  A five-agent panel votes over structured, schema-checked submissions.
+  requires: Ch. 11.5 coordination: shipped voting/consensus primitive, Ch. 11.3 communication: native structured/schema payload
+    LangGraph                    natively supports 1/2  ->  1 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 0/2  ->  2 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 0/2  ->  2 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 1/2  ->  1 extra mechanism(s) to hand-build
+  least extra work needed (tie): LangGraph, OpenAI Agents SDK
+
+S6: All five dimensions stressed at once
+  A single system that genuinely needs mesh topology, structured payloads, explicit roles, a shipped vote, and a shipped reducer.
+  requires: Ch. 11.2 topology: native mesh/cyclic wiring, Ch. 11.3 communication: native structured/schema payload, Ch. 11.4 role design: dedicated role/goal/scope schema, Ch. 11.5 coordination: shipped voting/consensus primitive, Ch. 11.6 shared state: shipped per-key merge/reducer
+    LangGraph                    natively supports 3/5  ->  2 extra mechanism(s) to hand-build
+    CrewAI                       natively supports 1/5  ->  4 extra mechanism(s) to hand-build
+    Microsoft Agent Framework    natively supports 1/5  ->  4 extra mechanism(s) to hand-build
+    OpenAI Agents SDK            natively supports 1/5  ->  4 extra mechanism(s) to hand-build
+  least extra work needed: LangGraph
+
+============================================================================================
+PART 3: summary -- does any one framework win every scenario?
+============================================================================================
+framework                   scenarios where it needed the least extra work
+LangGraph                   5/6
+CrewAI                      1/6
+Microsoft Agent Framework   1/6
+OpenAI Agents SDK           2/6
+
+scenarios with a single, undisputed winner: 3/6
+  S2: Named specialist roles enforced explicitly -> CrewAI
+  S3: High-contention shared counter -> LangGraph
+  S6: All five dimensions stressed at once -> LangGraph
+
+frameworks that won (outright or tied) at least one scenario: 4/4
+  ['CrewAI', 'LangGraph', 'Microsoft Agent Framework', 'OpenAI Agents SDK']
+
+no framework won every scenario outright, and no framework had zero native
+capabilities across all five dimensions: each one's own documented strengths and
+gaps, verified against its own real documentation above, sit in genuinely
+different places, exactly this chapter's own synthesis point, made countable.
+```
+
+Two things in this trace are worth reading carefully rather than skimmed past, because the
+first could be mistaken for a promotional result if left unexamined. LangGraph needed the
+least extra work in five of six scenarios, including winning outright, with no tie, on the two
+scenarios that isolate shared-state concurrency alone and stress all five dimensions at once,
+Scenario S3 and Scenario S6. That is not this
+chapter's own thumb on the scale; it is the direct, expected consequence of LangGraph's own
+positioning, already named in this Deep-Dive and already named by Chapter 9.2 before this chapter
+ever ran: a low-level, general-purpose graph and reducer substrate is, definitionally, going to
+cover more of any fixed checklist of specific technical capabilities than a narrower, more
+opinionated framework built to make one thing easy. What this script's own scoring cannot see,
+and what the honest limitation below makes explicit, is the cost that generality carries in
+return, the actual lines of code a developer has to write to turn "the primitive exists" into a
+working mesh, a working reducer, or a working supervisor, exactly the coordination-overhead cost
+Chapter 11.1 built this whole phase's vocabulary around. CrewAI's own single, undisputed win, on
+the one scenario that isolates role design specifically, is the sharper, more informative result
+in this trace precisely because it is not the general-purpose framework winning a generality
+contest; it is the one framework that specifically chose to spend its own design effort making
+one of Chapter 11.4's five levers effortless winning the one scenario built to test exactly that
+lever, a result this scoring method could not have produced by accident.
+
+The second thing worth reading directly out of Part 1's own top row is this chapter's own
+headline finding, stated here as a number rather than a sentence: every one of the four frameworks
+scores `False` on `builtin_voting_consensus`, the only row in the whole matrix where all four
+agree. Scenario S1, Scenario S5, and Scenario S6, the three scenarios that require it, show the
+direct consequence: no framework in this table ever reaches zero extra mechanisms to hand-build on
+any of the three, the best any framework manages is one extra mechanism on S1 and S5 and two extra
+mechanisms on S6, never zero, a ceiling this simulation's own scoring method makes visible rather
+than asserts.
+
+The honest limitation, consistent with this whole phase's own Hands-On convention, is threefold.
+First, and most important, this script's own capability data is exactly as reliable as this
+chapter's own Deep-Dive citations, each dated to a specific check against a specific, real
+documentation page in September 2026; a framework's own documentation can, and likely will,
+change, and a reader building against any of these four later should re-verify rather than trust
+this table indefinitely. Second, "extra mechanisms to hand-build" is a count, not a cost estimate;
+this script cannot and does not claim that one missing capability costs the same effort to
+hand-build on every framework, LangGraph's own general graph makes hand-building a reducer-adjacent
+merge function more natural than doing the same inside CrewAI's narrower Process model would be,
+a real difference this simple count flattens. Third, and this is the same limitation every prior
+chapter's own Hands-On section named for its own simulation, real requirements are rarely as clean
+as this script's own six fixed scenarios; a real system's actual mix of topology, payload,
+role-design, consensus, and concurrency needs is what a team has to assess for itself, using this
+chapter's own five questions and this whole phase's own vocabulary, not by running this exact
+script against their own project and trusting its output as a final answer.

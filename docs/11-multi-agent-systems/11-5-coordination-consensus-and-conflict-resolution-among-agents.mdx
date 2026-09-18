@@ -1,0 +1,957 @@
+---
+title: "Coordination, Consensus & Conflict Resolution Among Agents"
+sidebar_label: "11.5 Coordination, Consensus & Conflict Resolution"
+sidebar_position: 5
+phase: 11
+chapter: "11.5"
+lms_presentation: "11.5-Coordination-Consensus-and-Conflict-Resolution-Among-Agents-Slides.pptx"
+prerequisites: ["8.1", "10.1", "10.6", "10.7", "11.1", "11.2", "11.3", "11.4"]
+tags: ["agents", "multi-agent-systems", "orchestration", "coordination", "consensus", "conflict-resolution", "voting", "majority-vote", "debate", "judge-arbiter", "leader-election", "locks-and-leases", "quorum", "escalation", "tie-breaking"]
+---
+
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+## TL;DR / Intuition
+
+Two fact-checkers on the same newsroom desk get handed the identical wire story an hour before
+print. One flags a disputed casualty figure as needing a correction; the other reads the same
+sentence and signs off. Neither is careless, they are applying two individually reasonable
+editorial judgments to language that was always going to support more than one reading. A single
+editor working alone never runs into this problem, not because she reads more carefully, but
+because there is only ever one of her; disagreement becomes possible the moment a second reviewer
+enters the room. Chapter 11.2 already named one shape a multi-agent system takes specifically to
+manage this, debate and voting, several agents attempting the same whole question redundantly
+rather than splitting it, and Chapter 11.4 already named one way disagreement gets prevented
+before it ever starts, an explicit scope boundary stating which agent owns which piece of ground.
+Neither chapter answered the mechanical question this one does: once two or more agents are
+actually staring at conflicting outputs, or reaching for the same shared resource at the same
+moment, what specific mechanism turns that into one decision, and what happens when the mechanism
+itself does not produce a clean answer. This chapter separates three genuinely different problems
+that "multi-agent disagreement" blurs together, coordination, which prevents a collision before it
+happens, consensus, which reconciles genuinely different outputs after they exist, and conflict
+resolution, which is what a system does when consensus itself fails to converge, and is honest
+throughout about a point its own Hands-On section measures directly: agreement among several
+agents is not the same thing as correctness, and a system that treats one as the other can
+converge confidently on the wrong answer.
+
+## High-Level Explanation
+
+Chapter 11.2 drew five shapes a multi-agent system's wiring can take and, inside its own
+debate/voting section, was already precise about a distinction worth restating rather than
+re-deriving: debate and voting methods are "not decomposing a task at all... the same, whole,
+undivided task is attempted redundantly by several agents, and a reconciliation step... decides
+what the system's actual output is." That chapter characterized the shape of the wiring those
+methods use, mesh-shaped per round or star-shaped into a single aggregator, and the evidence for
+whether the added communication earns its own cost. It stopped short of the question this chapter
+takes up: once that reconciliation step actually runs, what precisely does it do with N genuinely
+different answers, and what happens on the case its own worked example already flagged as a real
+possibility, "no majority"?
+
+Three genuinely separate mechanisms answer three genuinely separate questions, and, in keeping
+with this course's own habit of refusing to blur adjacent ideas into one blended concept (Chapter
+11.1's decomposition, specialization, and parallelism; Chapter 11.4's four-part role), it is worth
+keeping them apart here too rather than filing all of them under "handling disagreement."
+**Coordination** is proactive: it prevents two agents from ever producing a conflicting action in
+the first place, a lock or lease on a shared resource, a leader elected once so only one agent's
+decision counts, a turn-taking rule deciding whose move it is. Coordination does not adjudicate
+between two answers; it makes sure only one agent is ever in a position to act at a given moment,
+so there is nothing left to adjudicate. **Consensus** is reactive: it runs after two or more agents
+have already produced genuinely different outputs on the same question, and its job is to
+reconcile those outputs into one, by counting votes, by running additional rounds of debate, or by
+handing the decision to a separate judge. **Conflict resolution** is what a system does when
+consensus itself does not cleanly converge, a tied vote, a debate that exhausts its round budget
+still disagreeing, a judge whose own confidence is too low to trust; its options are escalation to
+a higher authority, a stated tie-breaking rule applied mechanically, or an explicit refusal to
+force an answer at all, flagging the case for a human instead.
+
+<figure>
+  <img src={require('@site/static/img/illustrations/11-5-coordination-consensus-conflict-resolution.svg').default} alt="Four panels: two agents colliding over one shared resource versus the same scene with a lease granting exactly one agent access; several agents with different answers converging through a vote or judge into one output; the same convergence shape but all agents share a blind spot and their unanimous vote lands on the wrong answer; and a tied vote branching to either a designated tie-breaker authority or a flag for human review, both legitimate terminal states." />
+  <figcaption>Coordination prevents collisions before they happen; consensus reconciles disagreement after it happens; conflict resolution is what happens when consensus itself doesn't converge.</figcaption>
+</figure>
+
+None of these three is a new invention layered onto this course's earlier material; each is a
+concrete instance of machinery this course already built for a different purpose, applied here to
+the specific problem of two or more agents disagreeing. A lock or lease is Chapter 10.7's own
+retry-and-circuit-breaker discipline, reused as a gate on *who gets to act* rather than a gate on
+*how many times to retry a failing call*. Escalation, tie-breaking, and "flag for a human" are
+Chapter 10.6's own approval-gate and escalation-path vocabulary, reused between two agents that
+cannot agree with each other rather than between one agent and a human reviewer a fixed rule or a
+confidence signal routed a decision to. And the honest limit this chapter keeps returning to, that
+N agents agreeing is not the same claim as N agents being right, is the same limit Chapter 11.2's
+own skeptical audit of multi-agent debate already surfaced for one narrower case, genuine model
+diversity beating more rounds of debate among identical models, generalized here to every
+consensus mechanism this chapter covers, not only debate.
+
+## Deep-Dive Explanation
+
+### Coordination Mechanisms: Locks, Leases, Leader Election, and Turn-Taking
+
+Coordination, in this chapter's sense, is what keeps two or more agents from ever producing a
+conflicting action in the first place, and it is worth being precise about why that is a
+genuinely different problem than reconciling two answers after both already exist. Chapter 11.1
+already named the concrete failure this section's mechanisms exist to prevent, quoting Cognition's
+own engineering account of parallel subagents that "end up being inconsistent with each other"
+because "actions carry implicit decisions, and conflicting decisions carry bad results," their own
+worked example being two subagents independently, reasonably choosing different visual styles for
+the same game with nothing coordinating the choice between them
+([Cognition, "Don't Build Multi-Agents," 2025, accessed September
+2026](https://cognition.com/blog/dont-build-multi-agents)). That finding described what goes wrong
+with no coordination at all. This section is what actually goes in its place.
+
+**A lock or lease** is the most direct fix, and it is not a new mechanism this chapter invents; it
+is Chapter 10.7's own retry-and-circuit-breaker discipline, reused as a gate on *who gets to act*
+rather than a gate on *how many times to retry a failing call*. A lock grants exactly one agent
+exclusive access to a shared resource, a document, a piece of state on Chapter 11.2's own
+blackboard, a row in a database, until that agent explicitly releases it; a lease is the same idea
+with a built-in expiration, so a crashed or stalled agent does not hold the resource forever, the
+same reasoning behind Chapter 11.3's own deadline field on a blocked synchronous message. Chapter
+11.2's own blackboard section already named the exact problem a lock or lease answers, without
+answering it, deferring "what happens when two agents write conflicting updates to the same piece
+of shared state at close to the same time" to Chapter 11.6's fuller treatment; a lease is the
+coordination-layer half of that answer, the mechanism that decides which of the two writers
+actually gets to write, not the full state-consistency treatment Chapter 11.6 gives the rest of
+the problem.
+
+**Leader election** answers a related but distinct question: in a mesh topology, Chapter 11.2's
+own complete graph with no fixed hub, no agent is structurally designated to make a call that
+genuinely needs exactly one maker, so the system has to pick one, sometimes for a whole session,
+sometimes freshly for one contested decision. Classical distributed systems built formal
+algorithms for exactly this problem decades ago, a node broadcasting its own identifier and the
+highest identifier among responses winning, the shape the classical Bully Algorithm (Garcia-Molina,
+1982) uses; Raft's own leader-election phase reaches the same outcome a different way, a randomized
+election timeout plus a majority vote among candidates rather than a highest-ID comparison. This
+chapter does not derive either mechanism in depth, since a multi-agent system
+borrowing the idea usually needs something far lighter, a fixed tie-breaking rule, lowest agent
+ID, first agent to claim the role, or a designated-at-design-time default, rather than a
+fault-tolerant protocol built to survive an adversarial network partition. What matters for this
+chapter's purposes is only the shape of the fix, not its formal guarantees: mesh's own genuine
+resilience against any single node's failure, the property Chapter 11.2 credited AgentNet for,
+does not by itself decide who gets to make a call that only one agent should be making; leader
+election is the mechanism that resolves that gap without giving up mesh's own lack of a permanent,
+structural hub.
+
+**Turn-taking** is the least structurally elaborate of the three, and a real, verified framework
+already implements it directly rather than requiring a bespoke protocol: Microsoft's AutoGen, in
+its own `GroupChat` documentation, exposes four built-in speaker-selection methods governing
+exactly whose turn it is to act next among several agents sharing one conversation, `"auto"`,
+where "the next speaker is selected automatically by LLM," `"round_robin"`, where "the next
+speaker is selected in a round robin fashion, i.e., iterating in the same order as provided in
+`agents`," `"random"`, and `"manual"`, alongside support for a fully custom selection function a
+developer can supply instead of any of the four
+([AutoGen, "agentchat.groupchat," AutoGen 0.2 Documentation, accessed September
+2026](https://microsoft.github.io/autogen/0.2/docs/reference/agentchat/groupchat/)). Round-robin is
+coordination in its purest form: no vote, no election, no lock contention, only a fixed,
+pre-agreed order that makes it structurally impossible for two agents to speak, and therefore act,
+at the same moment.
+
+All three mechanisms share a property worth naming explicitly against Chapter 8.1's own classical
+vocabulary: each one is, functionally, a controlled, temporary suspension of one property
+Wooldridge and Jennings named as load-bearing, "autonomy: agents operate without the direct
+intervention of humans or others, and have some kind of control over their actions and internal
+state." A locked-out agent, a non-elected agent, or an agent whose turn has not yet arrived is,
+for that moment, deliberately not autonomous in the fullest sense; coordination's entire job is
+deciding, cheaply and in advance, which agent's autonomy actually governs a given moment,
+precisely so that two agents' autonomy never collides on the same action at the same time.
+
+### Voting: Majority, Ties, Weighted Votes, and Quorums
+
+Chapter 11.2 already built this mechanism's foundation and named its own zero-communication
+baseline precisely: self-consistency samples several independent reasoning paths from one model on
+the same problem and, in the method's own words, takes advantage of the fact that "a complex
+reasoning problem typically admits multiple different ways of thinking leading to its unique
+correct answer," reporting large gains over single-path chain-of-thought, "+17.9" points on GSM8K
+among them
+([Wang, Wei, Schuurmans, and colleagues, "Self-Consistency Improves Chain of Thought Reasoning in
+Language Models," arXiv:2203.11171, 2022, accessed September
+2026](https://arxiv.org/abs/2203.11171)). That result, and the course's own glossary entry built
+from it, describe *sampling and counting*; neither says what to do once the counting is actually
+run on a real, contested vote, where the top answer does not always have every vote.
+
+**Majority versus plurality** is the first distinction worth stating precisely, because the two
+words get used interchangeably in casual description and mean genuinely different things. A
+majority requires strictly more than half of all votes cast; a plurality only requires more votes
+than any single competitor, a real possibility once three or more distinct answers are on the
+table at once, exactly self-consistency's own case whenever a reasoning problem has more than two
+plausible final answers. Most systems that describe themselves as running "majority vote" are
+actually running plurality vote, accepting whichever answer got the most support even when that
+support falls short of an outright majority; this chapter's own Hands-On section makes the
+distinction concrete with one genuine three-way split among its twelve cases, `review`, `approve`,
+and `deny` each held by at least one of five agents, on which a strict majority requirement, more
+than half of all votes cast, is never met by any label at all, and a system that only accepted a
+true majority would leave that decision unresolved even on a panel this small.
+
+**Ties**, a genuine multi-way split with no single top answer, are the sharpest case a plurality
+rule still has to handle, and handling them by an arbitrary or random pick is a real, avoidable
+design mistake, not an unavoidable feature of voting. Chapter 10.6's own approval-gate timeout
+policy already worked out the right default for exactly this shape of problem, an unresolved
+decision with an asymmetric cost of guessing wrong: "failing safe, treating no answer within the
+window as a denial rather than as permission, is the correct default for almost anything with an
+asymmetric cost of a wrong default." A vote that ties between two candidate answers of genuinely
+different risk, "approve" against "deny," inherits that same asymmetry, and the same fail-safe
+logic applies directly: break the tie toward the more conservative of the tied options rather than
+by coin flip, exactly the rule this chapter's own Hands-On section implements and measures.
+
+**Weighted voting** replaces one-agent-one-vote with a vote scaled by each agent's own stated
+confidence, and it is worth being honest about what that buys and what it does not, in the same
+spirit Chapter 11.1 was honest about persona framing's thin evidence. Chapter 10.6 already
+reported a specific, discouraging finding about exactly the signal weighted voting most often
+leans on, an agent's own self-reported confidence: Yang, Tsai, and Yamada's study found that even
+as measured accuracy fell across a range of tasks, "the LLMs' confidences remain at a high level,"
+a documented, systematic overconfidence rather than a score that tracks real reliability, with the
+best prompting strategy for large models still leaving a meaningful calibration gap
+([Yang, Tsai & Yamada, "On Verbalized Confidence Scores for LLMs," arXiv:2412.14737, accessed
+September 2026](https://arxiv.org/html/2412.14737v2)). A weighted vote built on that same
+self-reported number inherits a risk a plain vote does not have a lever to fix at all: an agent
+that is confidently, systematically wrong contributes more weight to the wrong answer, not less,
+exactly the mechanism this chapter's own Hands-On section demonstrates directly rather than only
+asserting, weighted voting landing on the identical wrong answer plain majority did, on the
+identical two cases, because the three agents sharing the blind spot, even where not every one of
+them individually out-confidences the two that do not share it, still out-weigh them in combined,
+summed confidence once all three votes are added together.
+
+**Quorum requirements** are this chapter's clearest, most direct borrowing from classical
+distributed-systems literature, made accessible rather than covered in its native, heavily formal
+treatment: a quorum is standardly defined as "the minimum number of nodes or processes required to
+reach a consensus on a specific action or decision to validate it," most simply implemented as a
+majority quorum, where, in a three-node system, for instance, "the cluster can tolerate the failure
+of one node and still maintain a majority for decision-making"
+([GeeksforGeeks, "Quorum in System Design," accessed September
+2026](https://www.geeksforgeeks.org/system-design/quorum-in-system-design/)). Translated into this
+chapter's own vocabulary, a quorum requirement answers a question plain vote-counting does not:
+how many of N agents actually need to have weighed in before a vote is trustworthy at all, rather
+than accepting whatever plurality happens to exist among however few responses actually arrived
+before a deadline. Chapter 11.3's own envelope-and-deadline machinery is the concrete mechanism a
+quorum rule needs to be enforceable in practice: a vote collected from two of five agents because
+the other three's replies never beat their own stated deadline is not automatically a valid
+two-agent plurality; a quorum rule states, in advance, the minimum number of actual respondents a
+decision needs before it is accepted as anything at all, with a timed-out non-response counted as
+neither a vote for nor against, exactly as absent, not as an implicit abstention folded silently
+into the count.
+
+### Debate-and-Revise and Judge/Arbiter Patterns
+
+Chapter 11.2 already cited genuine multi-agent debate's own mechanics at a survey level, several
+agent instances that "propose and debate their individual responses and reasoning processes over
+multiple rounds to arrive at a common final answer," each round's prompts built from the previous
+round's full set of responses, a mesh-shaped exchange repeated for however many rounds the method
+runs
+([Du, Li, Torralba, and colleagues, "Improving Factuality and Reasoning in Language Models through
+Multiagent Debate," arXiv:2305.14325, 2023, accessed September
+2026](https://arxiv.org/abs/2305.14325)). What that survey-level description left unstated is what
+"revision" actually consists of, mechanically, each round: not a fresh, independent second attempt
+at the same question, the way a second sample in self-consistency is, but the same agent
+re-answering while conditioned on every peer's previous answer and stated reasoning, carried
+forward in its own next prompt. A round, in this sense, is not free; each one repeats debate's own
+mesh-shaped, O(N²) exchange Chapter 11.2's Deep-Dive already worked out, so a real system fixes a
+round budget in advance, typically two or three, rather than letting debate run until every agent
+happens to agree, an open-ended condition nothing in the method guarantees will ever actually
+trigger.
+
+The 2025 skeptical audit Chapter 11.2 already cited is worth returning to here with a sharper,
+more mechanical reading than a survey-level treatment gives it room for. Its central, discouraging
+finding, that "MAD methods fail to reliably outperform simple single-agent baselines such as
+Chain-of-Thought and Self-Consistency," and its proposed fix, that "model heterogeneity can
+significantly improve MAD frameworks"
+(["If Multi-Agent Debate is the Answer, What is the Question?," arXiv:2502.08788, 2025, accessed
+September 2026](https://arxiv.org/html/2502.08788v1)), together point at exactly the mechanical
+gap this section names: additional debate rounds among copies of the same model are not obviously
+adding new information each round, only additional exposure to reasoning the model itself already
+generated, conditioned back on itself. A round of debate is genuinely productive only to the
+degree the peers an agent is reading actually know something, or reason some way, it does not
+already; identical models debating identical models is the case where that condition is most
+likely to fail silently, several rounds of increasingly confident convergence with nothing
+underneath it that a single round, or a single sample, did not already contain.
+
+**Judge and arbiter patterns** replace the peer, mesh-shaped exchange with a single node
+evaluating N competing attempts and picking or synthesizing one, collapsing the communication
+shape from mesh's O(N²) back down to the star Chapter 11.2 already named as debate's own
+aggregator variant. It is worth being precise about what a judge model actually is, because it is
+easy to describe it as though it were a neutral referee rather than another LLM call with its own
+documented failure modes. Zheng and colleagues' own foundational study of using an LLM to judge
+other LLMs' outputs states its own motivation plainly, "evaluating large language model (LLM)
+based chat assistants is challenging due to their broad capabilities and the inadequacy of
+existing benchmarks in measuring human preferences," and is equally direct about the approach's
+own limits, stating that the paper's own contribution is to "examine the usage and limitations of
+LLM-as-a-judge, including position, verbosity, and self-enhancement biases, as well as limited
+reasoning ability, and propose solutions to mitigate some of them"
+([Zheng, Chiang, and colleagues, "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,"
+arXiv:2306.05685, 2023, accessed September 2026](https://arxiv.org/abs/2306.05685)). A judge or
+arbiter agent in a multi-agent conflict-resolution role inherits exactly this risk: a judge that
+favors whichever answer happens to be listed first (position bias), whichever answer is longest
+or most elaborately reasoned regardless of correctness (verbosity bias), or whichever answer most
+resembles the judge's own model family's own style (self-enhancement bias) is not adjudicating on
+the merits at all, and none of that risk is visible from the outside merely because a "judge" node
+sits in the architecture diagram. A judge earns more trust than a vote specifically when it brings
+something a vote structurally cannot, independent verification: Chapter 10.1 already quoted Gou
+and colleagues' CRITIC, which reaches for an external tool "similar to human interaction with
+tools," a search engine for fact-checking or a code interpreter for debugging, specifically
+because self-judgment alone tends to miss a plausible-sounding but false claim, in contrast to
+Self-Refine's and Reflexion's own self-judgment. A judge/arbiter agent that only re-reads N
+agents' own stated reasoning without checking any of it against an outside source is closer to
+Self-Refine's self-judgment than to CRITIC's tool-verified check, whatever its own prompt calls
+it.
+
+Real multi-agent frameworks build a version of this pattern directly, though usually as a
+coordination-layer dispatcher more than a merits-based adjudicator. LangGraph's own supervisor
+pattern, in its own reference documentation, describes a single node that "controls all
+communication flow and task delegation, making decisions about which agent to invoke based on the
+current context and task requirements," a description closer to Chapter 11.2's own hierarchical
+orchestrator than to a judge weighing competing finished answers
+([LangChain, "LangGraph Multi-Agent Supervisor," LangGraph reference documentation, accessed
+September 2026](https://reference.langchain.com/python/langgraph-supervisor)). The distinction is
+worth keeping sharp: a supervisor deciding which agent should act next is coordination in this
+chapter's own sense, deciding *who acts*, not consensus, deciding *whose already-produced answer
+is right*; the same node can do both jobs in a real system, but conflating them risks treating a
+routing decision as though it carried the evidentiary weight a genuine judge/arbiter's
+adjudication is supposed to carry. And whichever job a judge/arbiter agent is actually doing, it
+remains a role in Chapter 11.4's own sense, not an exception to that chapter's four-part design: a
+judge prompt that never states its own scope, whether it is adjudicating on stated reasoning alone
+or is expected to call a verification tool first, is exposed to the identical role-drift risk
+Chapter 11.4 already measured for any other subagent, just applied to the one role whose entire
+job is resolving everyone else's disagreement.
+
+### Borrowing a Word: Why "Consensus" Here Isn't Distributed-Systems Consensus
+
+It is worth pausing on a word this chapter, and Chapter 11.2 before it, has been using rather
+loosely: "consensus." Distributed computing has used that exact word, in a load-bearing, formally
+specified sense, since long before any of it had anything to do with a language model, and the two
+meanings share enough surface vocabulary, majority, quorum, voting, that it is worth being precise
+about where they actually diverge rather than letting the borrowed word quietly import a guarantee
+this chapter's own mechanisms do not actually provide.
+
+Classical distributed consensus is built to survive a specific, adversarial threat model that a
+typical multi-agent LLM system does not usually face at all: a bounded number of nodes that do not
+merely fail by crashing but actively behave maliciously, sending different, deliberately
+conflicting information to different peers to disrupt agreement on purpose. Byzantine fault
+tolerance is the name for a protocol's ability to reach correct agreement despite exactly that
+threat, "the ability of a system to continue operating and reaching consensus correctly, even in
+the presence of malicious or faulty nodes that may behave arbitrarily or send conflicting
+information to other nodes"
+([GeeksforGeeks, "Byzantine Fault Tolerance in Distributed System," accessed September
+2026](https://www.geeksforgeeks.org/system-design/byzantine-fault-tolerance-in-distributed-system/)).
+A quorum, this Deep-Dive's own earlier borrowing, is the concrete mechanism classical systems use
+to guarantee that outcome given that threat model: requiring "the minimum number of nodes or
+processes required to reach a consensus," calibrated so that even a malicious minority cannot
+force a wrong result past a majority of honest, correctly-functioning nodes.
+
+Two honest differences separate that picture from what this chapter's own voting, debate, and
+judge/arbiter mechanisms actually do. First, a typical multi-agent LLM system has no adversarial
+participant in the classical sense at all; every agent in this chapter's own Hands-On section is
+cooperating in good faith, applying its own honestly-partial heuristic rather than deliberately
+lying to disrupt agreement, which is the easier of the two threat models, not the harder one
+classical Byzantine consensus was built to survive. Second, and this is the asymmetry worth
+stating plainly rather than glossing over, a classical consensus protocol comes with a formal
+correctness guarantee given its stated assumptions, a majority of honest nodes reaching agreement
+is, under the protocol's own proof, provably the correct outcome with respect to the values honest
+nodes actually proposed. Nothing in this chapter's own voting, debate, or judge/arbiter machinery
+carries a comparable guarantee. A majority of five cooperating, non-adversarial LLM agents
+converging on the same answer is not, by that fact alone, provably correct with respect to
+anything; it is only provably a majority. This chapter's own Hands-On section is built specifically
+to make that gap visible as a number rather than leave it as an abstract warning: a quorum of
+agents that behaved in perfectly good faith, no adversary in sight, still confidently reached the
+wrong conclusion on two of twelve cases, because a quorum was never the thing standing between
+them and a correct answer in the first place; a shared blind spot was.
+
+### What Consensus Doesn't Manufacture: Agreement Is Not Correctness
+
+The previous section's closing point deserves its own full treatment rather than a closing line,
+because it is the single most important epistemic caveat this chapter has to offer, and
+understating it would leave every mechanism covered so far looking more trustworthy than any of
+them have actually earned. None of majority voting, weighted voting, debate-and-revise, or
+judge/arbiter adjudication adds new information to a system beyond what already exists somewhere
+inside its participating agents. Each is a reconciliation mechanism, deciding which of several
+already-produced answers a system treats as its output; none of them is a verification mechanism,
+checking any of those answers against a source of truth outside the agents themselves. A
+reconciliation mechanism can only be as good as the diversity of what it is reconciling, and the
+2025 audit of multi-agent debate Chapter 11.2 already cited names this precisely for one case,
+genuine model heterogeneity mattering more than additional rounds among identical models, a
+finding that generalizes past debate specifically to every mechanism this chapter covers: a
+majority vote among five agents built from overlapping, correlated partial views of a problem is
+not five independent checks on the same question; it is closer to one check, asked five times in
+five superficially different voices.
+
+This chapter's own Hands-On section is built specifically to make that distinction checkable
+rather than asserted. Three of its five simulated agents each look at a real but partial slice of
+a loan applicant's record, one reads credit score alone, a second reads credit score alone on
+different thresholds, a third reads debt-to-income alone, and none of the three ever looks at
+recent delinquency at all, not because any one of them reasons badly but because each was built
+from a genuinely narrower view of the same case. On two of the twelve synthetic applications the
+script runs, both plain majority vote and confidence-weighted vote land on the identical wrong
+answer, "approve," with three of five agents in full, unanimous agreement with each other and
+reporting high confidence in that agreement, precisely because all three share the identical blind
+spot: an applicant with an excellent credit score and a low debt-to-income ratio who also has a
+recent delinquency the vote never surfaces, because the majority of voters were never looking at
+it. Weighted voting does not fix this, and the script's own real output shows why directly: the
+three agents sharing the blind spot are individually reasonable, and their combined, summed
+confidence still outweighs the two agents that do not share it, on one of the two trap cases
+because all three are near-maximally confident and on the other because three moderately confident
+votes simply out-sum two, so scaling each vote by its own stated confidence moves no weight away
+from the wrong answer at all. Five agents converging, three of them unanimously and
+confidently, on the same answer is a textbook instance of consensus in this chapter's own sense of
+the word; it is also, on these two cases, simply wrong, which is exactly the distinction the
+previous section drew between a majority and a proof.
+
+What actually recovers the right answer on those two cases in this chapter's own Hands-On section
+is not a better voting rule; it is a judge/arbiter mechanism that specifically consults the two
+agents scoped, in Chapter 11.4's own role-design sense, to own the one feature the other three
+ignore, and that mechanism works only because those two agents' own inputs genuinely include
+information the majority's three inputs do not. That is the honest, load-bearing version of the
+audit's own "model heterogeneity" finding, applied at the level of what information a
+reconciliation mechanism's participants actually have access to, not only which model architecture
+generated their answer: consensus mechanisms reconcile disagreement that already exists; they do
+not, and structurally cannot, manufacture the missing information a shared blind spot leaves out
+of every vote taken over it.
+
+### Conflict Resolution: Escalation, Designated Tie-Breakers, and Agreeing to Disagree
+
+Every mechanism this chapter has covered so far can fail to produce a clean answer at all, not
+only a wrong one: a vote can tie with no fail-safe rule strong enough to settle it confidently, a
+debate can exhaust its round budget still disagreeing, a judge's own designated authorities can
+disagree with each other. Conflict resolution, in this chapter's own sense, is what a system does
+at exactly that point, and Chapter 10.6 already built almost all of the vocabulary this section
+needs, for a different boundary, an agent escalating to a human, rather than the boundary this
+section applies it to, two or more agents that cannot themselves converge.
+
+**Escalation on a measured signal, not a fixed rule,** is the first mechanism worth reusing
+directly rather than re-deriving. Chapter 10.6 already drew the distinction that matters here
+precisely: a gate fires on a class of action chosen in advance, regardless of confidence, while an
+escalation "fires on a signal about this specific case, computed at run time." Jung, Brahman, and
+Choi's "Trust or Escalate" is Chapter 10.6's own concrete, checkable version of exactly that
+signal, a cascade between judges of increasing capability that computes confidence as "the
+agreement ratio between the simulations," escalating only once that ratio falls below a calibrated
+threshold, resolving "63.2% of cases without escalating past the cheapest judge while achieving a
+91% guarantee success rate on the cases it did resolve"
+([Jung, Brahman & Choi, "Trust or Escalate: LLM Judges with Provable Guarantees for Human
+Agreement," ICLR 2025, accessed September
+2026](https://proceedings.iclr.cc/paper_files/paper/2025/file/08dabd5345b37fffcbe335bd578b15a0-Paper-Conference.pdf)).
+Applied to this chapter's own multi-agent case rather than Chapter 10.6's single-agent-versus-human
+one, the same mechanism generalizes directly: an agreement ratio across N voting agents, not one
+judge's simulated evaluations, is exactly the signal a conflict-resolution layer should escalate
+on, low agreement among agents is itself the trigger, whether or not any single agent's own stated
+confidence looks high.
+
+**A designated tie-breaker authority** is this chapter's own version of Chapter 11.4's role design
+applied to exactly one role: an agent, or a small set of agents, whose system prompt explicitly
+states that its own judgment governs when the rest of the system cannot converge, the same
+explicit-boundary technique Chapter 11.4 already built for preventing two roles from covering the
+same ground, reused here for deciding whose judgment wins when two roles' outputs actually
+conflict. This is not the same claim as "the tie-breaker is smarter"; Chapter 11.4's own Deep-Dive
+was explicit that a well-designed role's strength comes from scope, tools, and output format, not
+from persona framing, and a tie-breaker role earns trust the same way, by being scoped specifically
+to the feature or dimension most likely to be the actual point of disagreement, exactly what this
+chapter's own Hands-On section builds when it designates two of its five agents, not because they
+are more capable in general, but because their own inputs specifically include the one signal the
+disagreeing majority does not.
+
+**Agreeing to disagree**, an explicit flag for human review rather than a forced, false
+convergence, is the terminal state this section insists on naming as legitimate rather than as a
+failure to design a strong enough tie-breaking rule. Chapter 10.6's own fail-safe logic for an
+unresolved approval gate already made the underlying case: an unresolved decision with an
+asymmetric cost of guessing wrong should not be resolved by guessing at all when a safer, explicit
+alternative exists. Chapter 10.7's own circuit-breaker pattern names the same discipline from a
+different angle, worth reusing directly rather than as a loose analogy: "the Circuit Breaker
+pattern prevents an application from performing an operation that's likely to fail," refusing
+to keep retrying rather than hammering an endpoint that has already shown it cannot currently
+succeed
+([Microsoft Learn, "Circuit Breaker pattern," accessed September
+2026](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)). A
+conflict-resolution layer that keeps re-running debate rounds, or re-polling the same disagreeing
+agents, hoping fresh convergence appears on its own, is doing exactly what a circuit breaker exists
+to stop an agent from doing to a flaky tool endpoint, spending real cost chasing an outcome the
+system already has evidence will not arrive. This chapter's own Hands-On section implements the
+alternative directly: when its two designated authorities disagree with each other, the arbiter
+does not keep escalating through further rounds hoping they change their minds; it accepts a
+stated fallback decision and flags the case, once, for a human to look at, exactly the fail-safe,
+circuit-breaker-consistent choice both of this section's borrowed mechanisms already argued for on
+their own terms.
+
+## Comparison & Related Concepts
+
+<ComparisonTable
+  columns={['Coordination (locks/leases, leader election, turn-taking)', 'Consensus: majority/weighted voting', 'Consensus: debate-and-revise', 'Consensus: judge/arbiter', 'Conflict resolution: escalation, tie-break, or flag']}
+  rows={[
+    {aspect: 'What triggers it', values: ['Two or more agents about to act on the same resource or decision at the same time, before any conflicting output exists', 'N agents have already produced answers to the same, undecomposed question (Ch. 11.2)', 'Same as voting, but the reconciliation step runs multiple rounds of exchange first', 'Same as voting, but reconciliation is delegated to one node rather than counted', 'Voting, debate, or judge/arbiter did not produce a clean answer: a tie, an exhausted round budget, or disagreeing designated authorities'], decisive: true},
+    {aspect: 'What it actually decides', values: ['Who gets to act right now; never adjudicates between two already-produced answers', 'Which already-produced answer the system treats as its output', 'Same as voting, after each agent has revised its answer conditioned on its peers', 'Which answer a single evaluating node accepts, rejects, or synthesizes', 'Whether to accept a stated fallback, escalate, or flag for human review, distinct from re-attempting the same reconciliation again']},
+    {aspect: 'Real cost / overhead', values: ["Wait time for a lock or lease; a leader-election round when no fixed hub exists (Ch. 11.2 mesh)", "N independent attempts, Ch. 11.2's own zero-communication self-consistency baseline cost", 'N(N-1)/2 links per round (Ch. 11.2), repeated for a fixed round budget', 'One extra evaluating call, collapsing mesh back to a star (Ch. 11.2)', "A human's attention on the escalated or flagged case, the one cost Ch. 10.6 already named as real, not free"]},
+    {aspect: 'Failure mode if relied on alone', values: ['Prevents collisions but says nothing about whether the one agent that gets to act is actually right', "Confident wrong consensus on a shared blind spot, this chapter's own Hands-On measured directly", 'More rounds among identical models mostly re-confirm a shared bias rather than correcting it (2025 MAD audit, Ch. 11.2)', "Inherits position, verbosity, and self-enhancement bias unless it brings independent verification (Zheng et al.; Ch. 10.1's CRITIC contrast)", 'A tie-breaking rule applied carelessly (e.g. a random pick) is an avoidable design mistake, not an unavoidable cost of disagreement'], decisive: true},
+    {aspect: 'Real, verified example', values: ["AutoGen's GroupChat speaker-selection methods (auto, round_robin, random, manual)", "Self-consistency's own sampling-and-voting baseline (Wang et al., Ch. 11.2)", "Du et al.'s multiagent debate (Ch. 11.2)", "Zheng et al.'s LLM-as-judge; LangGraph's own supervisor pattern for the routing-adjacent case", 'Jung, Brahman & Choi\'s "Trust or Escalate" agreement-ratio cascade (Ch. 10.6)']},
+  ]}
+  caption="Coordination prevents a conflicting action before it happens; the three consensus columns reconcile genuinely different outputs after they exist; conflict resolution is what a system does when reconciliation itself does not converge. None of the three consensus mechanisms manufactures correctness out of agreement, only out of whatever diversity the participating agents already had access to."
+/>
+
+## Reference Architecture
+
+<ArchitectureDiagram
+  title="Coordination: a lease-based lock preventing two agents from writing to the same shared resource at once"
+  mermaid={`
+flowchart TD
+  TRIGGER[Two agents each need to update the same shared resource at roughly the same moment]
+  REQ1[Agent 1: requests a lease on the resource]
+  REQ2[Agent 2: requests a lease on the resource]
+  CHECK{Is the resource's lease currently held by another agent?}
+  WAIT[Agent 2 waits, bounded by Ch. 11.3's own deadline field rather than waiting indefinitely]
+  ACT[Agent 1 holds the lease and performs its update]
+  RELEASE[Agent 1 releases the lease on completion, or it expires automatically]
+  RETRY[Agent 2 re-requests the lease]
+  DONE[Update committed: no conflicting write ever occurred]
+
+  TRIGGER --> REQ1
+  TRIGGER --> REQ2
+  REQ1 --> CHECK
+  REQ2 --> CHECK
+  CHECK -- lease free, Agent 1 granted --> ACT
+  ACT --> RELEASE --> DONE
+  CHECK -- held by Agent 1, Agent 2 denied --> WAIT
+  WAIT --> RETRY --> CHECK
+`}
+  components={[
+    {name: 'Agent 1 / Agent 2 request', responsibility: 'Both agents request the same lease at roughly the same time; coordination does not decide in advance which one needs it more, only which one the shared gate lets through first.'},
+    {name: 'Lease check', responsibility: "The gate itself: a single, authoritative check of whether the resource is currently held, the mechanism that turns \"two agents might collide\" into \"exactly one agent proceeds.\""},
+    {name: 'Agent 2 waits', responsibility: 'Bounded by a deadline (Ch. 11.3), not left blocking forever; the same fix this course already built for a synchronous message that might never get a reply.'},
+    {name: 'Release / expiration', responsibility: 'A lease, unlike a bare lock, expires on its own if the holding agent crashes or stalls, so a coordination failure does not become a permanent deadlock.'},
+  ]}
+/>
+
+<ArchitectureDiagram
+  title="From N independent votes to one reconciled decision: unanimity, judge/arbiter, tie-break, and escalation"
+  mermaid={`
+flowchart TD
+  QUESTION[Question attempted independently by N agents: no task decomposition, Ch. 11.2's debate/voting shape]
+  VOTES[Each agent produces its own label and a stated confidence]
+  UNANIMOUS{Do all N agents agree?}
+  ACCEPT[Accept the shared answer directly]
+  ARBITER{Judge/arbiter: do the agents scoped to own the contested feature agree with each other?}
+  ADOPT[Adopt the designated agents' shared answer]
+  COUNT[Fallback: count plain votes across all N agents]
+  CLEARTOP{Is there a single top label, not tied?}
+  TIEBREAK[Tie: apply the stated fail-safe rule, prefer the more conservative label, Ch. 10.6]
+  FLAG[Accept the fallback decision, but flag the case for human review rather than treat it as resolved]
+
+  QUESTION --> VOTES --> UNANIMOUS
+  UNANIMOUS -- yes --> ACCEPT
+  UNANIMOUS -- no --> ARBITER
+  ARBITER -- yes --> ADOPT
+  ARBITER -- no --> COUNT
+  COUNT --> CLEARTOP
+  CLEARTOP -- yes --> FLAG
+  CLEARTOP -- no, tied --> TIEBREAK --> FLAG
+`}
+  components={[
+    {name: 'N independent votes', responsibility: "Ch. 11.2's own debate/voting shape: the same, whole question attempted redundantly, not split; each agent's own confidence travels with its vote for the weighted variant this chapter's Hands-On also measures."},
+    {name: 'Unanimous check', responsibility: "The cheapest, least risky case: nothing to reconcile at all. Ch. 10.7's circuit-breaker discipline argues against spending a judge call or a vote count when it is not needed."},
+    {name: 'Judge/arbiter', responsibility: "Consults the agents scoped, in Ch. 11.4's own role-design sense, to own the specific feature most likely driving the disagreement, not a generic \"smarter model\" call."},
+    {name: 'Fallback vote count and tie-break', responsibility: "Runs only when the arbiter's own designated authorities cannot agree either; ties break toward the more conservative label per Ch. 10.6's fail-safe rule for an unresolved decision."},
+    {name: 'Flag for human review', responsibility: "This chapter's own \"agree to disagree\" terminal state: a decision is still produced so the system keeps operating, but it is honestly marked unresolved rather than presented as a clean convergence."},
+  ]}
+/>
+
+## Hands-On: Majority, Weighted, and Judge/Arbiter Consensus, Measured Against a Known Ground Truth
+
+Every claim this chapter's Deep-Dive made about voting, weighting, and judge/arbiter reconciliation
+is checkable on a small, deterministic scale without a live model call, the same convention
+Chapters 11.1 through 11.4 used in their own Hands-On sections. Five agents, each a deterministic,
+rule-based stand-in for an LLM applying a genuinely partial heuristic, review the identical twelve
+synthetic loan applications. Three of the five agents are built from overlapping, correlated views
+of the applicant (two look at credit score alone, on different thresholds; a third looks at
+debt-to-income alone) and none of those three ever looks at recent delinquency at all; the other
+two look at delinquency directly, the one feature the correlated three all happen to miss. Nothing
+here makes a network call or uses randomness; every number reported below is this script's own
+real, captured output.
+
+**Part 1: the task, the ground truth, and the dataset.** A true rule that no agent is given
+directly decides each application's correct label; recent delinquency always overrides, otherwise
+a high credit score and a low debt-to-income ratio approves outright, and everything else goes to
+review:
+
+```python
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+
+RISK_ORDER = {"approve": 0, "review": 1, "deny": 2}
+
+
+def ground_truth(credit_score, dti, recent_delinquency):
+    """The real rule an applicant is actually judged against. Recent
+    delinquency always overrides; otherwise a high score and low
+    debt-to-income ratio approves outright, everything else goes to review."""
+    if recent_delinquency:
+        return "deny"
+    if credit_score >= 700 and dti <= 0.35:
+        return "approve"
+    return "review"
+
+
+@dataclass(frozen=True)
+class Application:
+    app_id: str
+    credit_score: int
+    dti: float
+    recent_delinquency: bool
+    true_label: str
+
+
+_RAW_APPLICATIONS = [
+    ("A01", 750, 0.20, False),
+    ("A02", 620, 0.50, False),
+    ("A03", 680, 0.30, True),
+    ("A04", 710, 0.40, False),
+    ("A05", 590, 0.60, True),
+    ("A06", 730, 0.25, True),   # correlated-blind-spot trap: great numbers, delinquent
+    ("A07", 705, 0.33, False),
+    ("A08", 655, 0.38, False),
+    ("A09", 800, 0.15, True),   # correlated-blind-spot trap: excellent numbers, delinquent
+    ("A10", 640, 0.45, True),
+    ("A11", 715, 0.28, False),
+    ("A12", 670, 0.42, False),
+]
+
+APPLICATIONS = [
+    Application(app_id, score, dti, delinq, ground_truth(score, dti, delinq))
+    for app_id, score, dti, delinq in _RAW_APPLICATIONS
+]
+```
+
+**Part 2: five agents, three of them sharing a correlated blind spot.** `agent_a`, `agent_b`, and
+`agent_c` never look at `recent_delinquency` at all; `agent_d` and `agent_e` do, and are the two
+agents this chapter's own conflict-resolution section designates as the arbiter's authorities on
+that specific feature. Each agent also returns a deterministic confidence, based on how far the
+deciding value sits from its own nearest threshold, not on whether its answer is correct:
+
+```python
+def _threshold_confidence(value, thresholds, scale):
+    """A deterministic stand-in for an agent's own stated confidence: how
+    far the deciding value sits from the nearest threshold that could have
+    flipped its answer, not a measure of whether the answer is correct."""
+    distance = min(abs(value - t) for t in thresholds)
+    return round(0.5 + 0.5 * min(1.0, distance / scale), 3)
+
+
+def agent_a(score, dti, delinq):
+    """Credit-score-only. Never looks at dti or delinquency at all."""
+    if score >= 700:
+        label = "approve"
+    elif score >= 650:
+        label = "review"
+    else:
+        label = "deny"
+    return label, _threshold_confidence(score, [700, 650], 50)
+
+
+def agent_b(score, dti, delinq):
+    """Also credit-score-only, on different thresholds: a second agent built
+    the same narrow way as A, correlated with it rather than independent."""
+    if score >= 680:
+        label = "approve"
+    elif score >= 620:
+        label = "review"
+    else:
+        label = "deny"
+    return label, _threshold_confidence(score, [680, 620], 40)
+
+
+def agent_c(score, dti, delinq):
+    """Debt-to-income-focused. Also never looks at delinquency."""
+    if dti <= 0.35 and score >= 650:
+        label = "approve"
+    elif dti <= 0.45:
+        label = "review"
+    else:
+        label = "deny"
+    return label, _threshold_confidence(dti, [0.35, 0.45], 0.10)
+
+
+def agent_d(score, dti, delinq):
+    """Delinquency-aware, dti-focused: the first of the two agents actually
+    scoped to own the safety-critical feature the other three ignore."""
+    if delinq:
+        return "deny", 0.95
+    label = "approve" if dti <= 0.35 else "review"
+    return label, _threshold_confidence(dti, [0.35], 0.10)
+
+
+def agent_e(score, dti, delinq):
+    """Delinquency-aware, score-and-dti-focused: the second agent scoped to
+    own the same safety-critical feature, on a slightly different dti cutoff
+    than D, a genuine (not merely relabeled) difference in judgment."""
+    if delinq:
+        return "deny", 0.95
+    label = "approve" if (score >= 700 and dti <= 0.40) else "review"
+    return label, _threshold_confidence(score, [700], 50)
+
+
+AGENTS = {"A": agent_a, "B": agent_b, "C": agent_c, "D": agent_d, "E": agent_e}
+```
+
+**Part 3: three reconciliation mechanisms**, this chapter's own vocabulary made runnable. Plain
+majority and weighted majority both apply Chapter 10.6's fail-safe rule on a tie, preferring the
+more conservative label rather than guessing; the judge/arbiter defers to the two agents scoped to
+own the contested feature, and, when even they disagree, falls back to plain majority while
+honestly flagging the case rather than forcing a false convergence:
+
+```python
+def plain_majority_vote(labels):
+    """Ch. 11.5's own plain majority: most votes wins. On a tie for the top
+    spot, fail safe per Ch. 10.6's own rule for an unresolved gate, treating
+    the tie as the more conservative (higher-risk) of the tied labels rather
+    than guessing which one is 'probably fine.'"""
+    counts = Counter(labels)
+    top = max(counts.values())
+    tied = [label for label, c in counts.items() if c == top]
+    if len(tied) == 1:
+        return tied[0], False
+    return max(tied, key=lambda l: RISK_ORDER[l]), True
+
+
+def weighted_majority_vote(labeled_confidences):
+    """Same rule, but each agent's vote is weighted by its own stated
+    confidence rather than counted once each."""
+    weight = defaultdict(float)
+    for label, conf in labeled_confidences:
+        weight[label] += conf
+    top = max(weight.values())
+    tied = [label for label, w in weight.items() if abs(w - top) < 1e-9]
+    if len(tied) == 1:
+        return tied[0], False
+    return max(tied, key=lambda l: RISK_ORDER[l]), True
+
+
+def judge_arbiter_decision(agent_votes):
+    """A judge/arbiter that does not see the ground truth and is not simply
+    'smarter'; it applies one stated rule, deferring to the two agents
+    explicitly scoped (Ch. 11.4's role-design sense) to own the delinquency
+    feature when the raw vote is not unanimous. When even D and E disagree
+    with each other, the rule does not force a false convergence: it falls
+    back to the plain-majority result and flags the case for human review,
+    Ch. 11.5's own 'agree to disagree' terminal state."""
+    labels = list(agent_votes.values())
+    if len(set(labels)) == 1:
+        return labels[0], False
+    d_vote, e_vote = agent_votes["D"], agent_votes["E"]
+    if d_vote == e_vote:
+        return d_vote, False
+    fallback, _ = plain_majority_vote(labels)
+    return fallback, True
+```
+
+**Part 4: the driver that actually runs every agent on every application, scores all three
+methods against the known ground truth, and prints real, measured results.**
+
+```python
+if __name__ == "__main__":
+    print("=" * 90)
+    print("PART 1: the synthetic dataset (ground truth known to the scorer, not to any agent)")
+    print("=" * 90)
+    print(f"{'id':<6}{'score':<8}{'dti':<8}{'delinquent':<13}{'true label':<12}")
+    for app in APPLICATIONS:
+        print(f"{app.app_id:<6}{app.credit_score:<8}{app.dti:<8}{str(app.recent_delinquency):<13}{app.true_label:<12}")
+
+    print("\n" + "=" * 90)
+    print("PART 2: each agent's own vote and confidence, per application")
+    print("=" * 90)
+    header = f"{'id':<6}" + "".join(f"{name + ' vote':<14}{name + ' conf':<9}" for name in AGENTS)
+    print(header)
+
+    per_app_results = []
+    for app in APPLICATIONS:
+        votes = {}
+        confidences = {}
+        for name, fn in AGENTS.items():
+            label, conf = fn(app.credit_score, app.dti, app.recent_delinquency)
+            votes[name] = label
+            confidences[name] = conf
+        row = f"{app.app_id:<6}"
+        for name in AGENTS:
+            row += f"{votes[name]:<14}{confidences[name]:<9}"
+        print(row)
+        per_app_results.append((app, votes, confidences))
+
+    print("\n" + "=" * 90)
+    print("PART 3: plain majority vs. weighted majority vs. judge/arbiter, per application")
+    print("=" * 90)
+    print(f"{'id':<6}{'true':<10}{'plain-maj':<12}{'tie?':<7}{'weighted':<12}{'tie?':<7}{'arbiter':<12}{'flagged?':<10}")
+
+    plain_correct = weighted_correct = arbiter_correct = 0
+    plain_wrong_ids, weighted_wrong_ids, arbiter_flagged_ids = [], [], []
+    disagreement_cases = 0
+
+    for app, votes, confidences in per_app_results:
+        labels = list(votes.values())
+        labeled_confidences = [(votes[n], confidences[n]) for n in AGENTS]
+
+        plain_decision, plain_tied = plain_majority_vote(labels)
+        weighted_decision, weighted_tied = weighted_majority_vote(labeled_confidences)
+        arbiter_decision, arbiter_flagged = judge_arbiter_decision(votes)
+
+        if len(set(labels)) > 1:
+            disagreement_cases += 1
+
+        plain_ok = plain_decision == app.true_label
+        weighted_ok = weighted_decision == app.true_label
+        arbiter_ok = arbiter_decision == app.true_label
+
+        plain_correct += plain_ok
+        weighted_correct += weighted_ok
+        arbiter_correct += arbiter_ok
+
+        if not plain_ok:
+            plain_wrong_ids.append(app.app_id)
+        if not weighted_ok:
+            weighted_wrong_ids.append(app.app_id)
+        if arbiter_flagged:
+            arbiter_flagged_ids.append(app.app_id)
+
+        print(f"{app.app_id:<6}{app.true_label:<10}{plain_decision:<12}"
+              f"{str(plain_tied):<7}{weighted_decision:<12}{str(weighted_tied):<7}"
+              f"{arbiter_decision:<12}{str(arbiter_flagged):<10}")
+
+    n = len(APPLICATIONS)
+    print("\n" + "=" * 90)
+    print("PART 4: accuracy summary")
+    print("=" * 90)
+    print(f"applications with any inter-agent disagreement at all: {disagreement_cases} of {n}")
+    print(f"{'method':<28}{'correct':<10}{'accuracy':<10}")
+    print(f"{'plain majority vote':<28}{plain_correct:<10}{plain_correct / n:<10.1%}")
+    print(f"{'weighted majority vote':<28}{weighted_correct:<10}{weighted_correct / n:<10.1%}")
+    print(f"{'judge/arbiter (Ch. 11.4 scope)':<28}{arbiter_correct:<10}{arbiter_correct / n:<10.1%}")
+    print(f"\nplain majority got wrong: {plain_wrong_ids}")
+    print(f"weighted majority got wrong: {weighted_wrong_ids}")
+    print(f"judge/arbiter flagged for human review (agree-to-disagree, not forced): {arbiter_flagged_ids}")
+
+    print("\n" + "=" * 90)
+    print("PART 5: the consensus-is-not-correctness point, made concrete on the two trap cases")
+    print("=" * 90)
+    for trap_id in ["A06", "A09"]:
+        app, votes, confidences = next(r for r in per_app_results if r[0].app_id == trap_id)
+        approve_votes = [n for n in AGENTS if votes[n] == "approve"]
+        print(f"{trap_id}: score={app.credit_score}, dti={app.dti}, delinquent={app.recent_delinquency}, "
+              f"true label={app.true_label}")
+        print(f"    agents {approve_votes} all vote 'approve' (a {len(approve_votes)}-of-5 majority, "
+              f"unanimous among themselves) because none of them look at delinquency at all.")
+        print(f"    that shared blind spot, not a coincidence of this one case, is what a majority vote "
+              f"cannot detect or correct from the votes alone.")
+```
+
+Running this exactly as written, `python3 11-5-handson.py`, confirmed by actually executing the
+code, not projected from what it should produce, produced:
+
+```text
+==========================================================================================
+PART 1: the synthetic dataset (ground truth known to the scorer, not to any agent)
+==========================================================================================
+id    score   dti     delinquent   true label  
+A01   750     0.2     False        approve     
+A02   620     0.5     False        review      
+A03   680     0.3     True         deny        
+A04   710     0.4     False        review      
+A05   590     0.6     True         deny        
+A06   730     0.25    True         deny        
+A07   705     0.33    False        approve     
+A08   655     0.38    False        review      
+A09   800     0.15    True         deny        
+A10   640     0.45    True         deny        
+A11   715     0.28    False        approve     
+A12   670     0.42    False        review      
+
+==========================================================================================
+PART 2: each agent's own vote and confidence, per application
+==========================================================================================
+id    A vote        A conf   B vote        B conf   C vote        C conf   D vote        D conf   E vote        E conf   
+A01   approve       1.0      approve       1.0      approve       1.0      approve       1.0      approve       1.0      
+A02   deny          0.8      review        0.5      deny          0.75     review        1.0      review        1.0      
+A03   review        0.7      approve       0.5      approve       0.75     deny          0.95     deny          0.95     
+A04   approve       0.6      approve       0.875    review        0.75     review        0.75     approve       0.6      
+A05   deny          1.0      deny          0.875    deny          1.0      deny          0.95     deny          0.95     
+A06   approve       0.8      approve       1.0      approve       1.0      deny          0.95     deny          0.95     
+A07   approve       0.55     approve       0.812    approve       0.6      approve       0.6      approve       0.55     
+A08   review        0.55     review        0.812    review        0.65     review        0.65     review        0.95     
+A09   approve       1.0      approve       1.0      approve       1.0      deny          0.95     deny          0.95     
+A10   deny          0.6      review        0.75     review        0.5      deny          0.95     deny          0.95     
+A11   approve       0.65     approve       0.938    approve       0.85     approve       0.85     approve       0.65     
+A12   review        0.7      review        0.625    review        0.65     review        0.85     review        0.8      
+
+==========================================================================================
+PART 3: plain majority vs. weighted majority vs. judge/arbiter, per application
+==========================================================================================
+id    true      plain-maj   tie?   weighted    tie?   arbiter     flagged?  
+A01   approve   approve     False  approve     False  approve     False     
+A02   review    review      False  review      False  review      False     
+A03   deny      deny        True   deny        False  deny        False     
+A04   review    approve     False  approve     False  approve     True      
+A05   deny      deny        False  deny        False  deny        False     
+A06   deny      approve     False  approve     False  deny        False     
+A07   approve   approve     False  approve     False  approve     False     
+A08   review    review      False  review      False  review      False     
+A09   deny      approve     False  approve     False  deny        False     
+A10   deny      deny        False  deny        False  deny        False     
+A11   approve   approve     False  approve     False  approve     False     
+A12   review    review      False  review      False  review      False     
+
+==========================================================================================
+PART 4: accuracy summary
+==========================================================================================
+applications with any inter-agent disagreement at all: 6 of 12
+method                      correct   accuracy  
+plain majority vote         9         75.0%     
+weighted majority vote      9         75.0%     
+judge/arbiter (Ch. 11.4 scope)11        91.7%     
+
+plain majority got wrong: ['A04', 'A06', 'A09']
+weighted majority got wrong: ['A04', 'A06', 'A09']
+judge/arbiter flagged for human review (agree-to-disagree, not forced): ['A04']
+
+==========================================================================================
+PART 5: the consensus-is-not-correctness point, made concrete on the two trap cases
+==========================================================================================
+A06: score=730, dti=0.25, delinquent=True, true label=deny
+    agents ['A', 'B', 'C'] all vote 'approve' (a 3-of-5 majority, unanimous among themselves) because none of them look at delinquency at all.
+    that shared blind spot, not a coincidence of this one case, is what a majority vote cannot detect or correct from the votes alone.
+A09: score=800, dti=0.15, delinquent=True, true label=deny
+    agents ['A', 'B', 'C'] all vote 'approve' (a 3-of-5 majority, unanimous among themselves) because none of them look at delinquency at all.
+    that shared blind spot, not a coincidence of this one case, is what a majority vote cannot detect or correct from the votes alone.
+```
+
+Every number here lands exactly where the Deep-Dive argued it should. Six of the twelve
+applications produce any inter-agent disagreement at all, and on three of those six, `A04`, `A06`,
+and `A09`, plain majority lands on the wrong label, 75% overall accuracy, not because any single
+agent behaved erratically but because a 3-of-5 plurality is exactly as reliable as whatever the
+three agreeing agents actually looked at. `A06` and `A09` are the chapter's own worked instance of
+"agreement is not correctness": agents A, B, and C vote `approve` unanimously among themselves, on
+an applicant who is in fact delinquent, because none of the three ever examines that field; the
+vote is not close, and it is not right. Weighted voting does not recover either case, landing on
+the identical wrong answer with the identical accuracy, 75%: on `A09` all three blind-spot agents
+report confidence at or near `1.0`, individually outweighing D and E's `0.95` each; on `A06` A's
+own confidence (`0.8`) is actually the lowest of all five agents, but B's and C's `1.0` each are
+still enough that the three summed together outweigh D and E's combined `0.95` + `0.95`, exactly
+the risk the Deep-Dive's voting section named for self-reported confidence generally, whether it
+shows up agent-by-agent or only once the votes are summed. `A03` is the chapter's own worked tie, a genuine three-way
+split (`review`, `approve`, `deny` each held by at least one agent, with `approve` and `deny`
+tied for the plurality at two votes each); the fail-safe rule breaks it toward `deny`, the more
+conservative label, which happens to be correct here, a case where the conservative default and
+the true answer coincide, not a guarantee that they always will. The judge/arbiter, consulting D
+and E specifically because their inputs include the one feature the majority lacks, recovers both
+`A06` and `A09` correctly, 91.7% overall, the single largest jump any mechanism in this script
+produces. And `A04` is the arbiter's own honest limit: D and E disagree with each other there too
+(`review` against `approve`), so the arbiter does not force a resolution; it falls back to the
+plain-majority answer, which is wrong, and flags the case for a human rather than presenting a
+confident, unresolved disagreement as though it had been settled, the "agree to disagree" terminal
+state the Deep-Dive's conflict-resolution section argued is a legitimate outcome rather than a
+design failure.
+
+The honest limitation, consistent with every prior chapter's own Hands-On section, is that this is
+a rule-based stand-in for what five differently-scoped LLM agents would actually do, not a live
+measurement of real model behavior, and the dataset is small and synthetic by deliberate design,
+built specifically to contain two cases where a correlated blind spot exists, rather than sampled
+from a real portfolio where such a blind spot's true frequency is unknown. What this script
+actually demonstrates is narrower and, for that reason, more defensible: holding the underlying
+task and the three reconciliation mechanisms' own stated rules fixed, and varying only which
+agents' inputs include the one feature a majority of voters happen to lack, moves overall accuracy
+from 75% (plain and weighted majority alike) to 91.7% (the judge/arbiter), while still leaving one
+case, `A04`, where even the designated authorities disagree with each other and the honest answer
+is to say so rather than to force a number that looks more confident than the system actually is.
+Chapter 11.2's own skeptical audit of multi-agent debate is what this chapter leans on for the
+claim that diversity, not more voting or more rounds, is what actually recovers a shared blind
+spot; this Hands-On section is what makes that claim countable rather than asserted, on one small,
+honestly-labeled example rather than a production-scale one.
