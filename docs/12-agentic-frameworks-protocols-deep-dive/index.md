@@ -9,14 +9,17 @@ sidebar_position: 0
 The Phase 9 landscape survey, now with implementation depth: LangGraph, CrewAI, AutoGen, MCP, A2A, and the wider tool ecosystem.
 
 :::info Chapter shells
-The chapters below are planned and tracked, but not yet written. Content is added
-incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
-draft one. Check the [Recently Added](/docs) page for what has shipped so far.
+Chapters below marked as links are live; the rest are planned and tracked but not yet written.
+Content is added incrementally — see the [Contribution Guide](/docs/capstones-and-contributing)
+to propose or draft one. Check the [Recently Added](/docs) page for what has shipped so far.
 :::
+
+## Chapters
+
+- [12.1 Framework Landscape Recap & Selection Criteria](./12-1-framework-landscape-recap-and-selection-criteria.mdx)
 
 ## Planned chapters
 
-- 12.1 Framework Landscape Recap & Selection Criteria
 - 12.2 LangChain & LangGraph — Deep Dive
 - 12.3 CrewAI — Deep Dive
 - 12.4 AutoGen & Semantic Kernel — Deep Dive
