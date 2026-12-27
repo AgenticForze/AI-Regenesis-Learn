@@ -21,6 +21,7 @@ Google Cloud's Open Knowledge Format.
 - [6.8 Evaluating RAG Systems: Retrieval Metrics, Faithfulness, RAGAS](./6-8-evaluating-rag-systems.mdx)
 - [6.9 RAG Reference Architecture Blueprint](./6-9-rag-reference-architecture-blueprint.mdx)
 - [6.10 Open Knowledge Format (OKF): A Portable, Agent-Readable Knowledge Standard](./6-10-open-knowledge-format.mdx)
+- [6.11 Interactive Course: RAG from Zero to Production Architecture](./6-11-interactive-course-rag-zero-to-production.mdx)
 
 ## Interactive course deck
 

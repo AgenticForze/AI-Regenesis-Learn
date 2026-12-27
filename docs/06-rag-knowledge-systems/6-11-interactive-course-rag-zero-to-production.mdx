@@ -1,0 +1,70 @@
+---
+title: "Interactive Course: RAG from Zero to Production Architecture"
+sidebar_label: "6.11 Interactive Course: RAG Zero to Production"
+sidebar_position: 11
+phase: 6
+chapter: "6.11"
+prerequisites: ["6.1"]
+tags: []
+lms_hours: 6
+lms_tags: [RAG, Interactive, Course]
+lms_summary: "A 176-slide interactive course that walks the whole RAG stack in 18 modules, from ingestion to production, security and forward deployed engineering, with a diagram on every slide and the top five production anti-patterns for every module."
+lms_interactive: "rag-full-course.html"
+---
+
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+export function CourseDeck() {
+  const src = useBaseUrl('/decks/rag-full-course.html');
+  return (
+    <div>
+      <p>
+        <a className="button button--primary button--lg" href={src} target="_blank" rel="noopener noreferrer">
+          Open the course full screen ↗
+        </a>
+      </p>
+      <iframe
+        src={src}
+        title="RAG: From Zero to Production Architecture — interactive course"
+        style={{ width: '100%', aspectRatio: '16 / 9', minHeight: '420px', border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px' }}
+        loading="lazy"
+        allowFullScreen
+      />
+    </div>
+  );
+}
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+This chapter is an interactive companion to Phase 6, not a written chapter. It walks the whole
+RAG stack in one slide deck: 18 modules and 176 slides, each built around a diagram, with presenter
+notes on every slide. Every module opens with an overview and closes with the top five production
+anti-patterns for that part of the stack, with the fix for each.
+
+<CourseDeck />
+
+Click inside the deck before using the keyboard. Use **←** and **→** to move between slides,
+**M** for the module menu, **N** for presenter notes and **A** to turn the diagram animations on or
+off. For teaching, open it full screen with the button above.
+
+## What the course covers
+
+| Modules | Topics |
+|---|---|
+| 0–1 | Course map; why RAG, and when to choose it over fine-tuning or long context |
+| 2–5 | Ingestion and parsing, chunking strategies, embeddings, vector databases and indexing |
+| 6–8 | Retrieval methods and hybrid search, reranking and context engineering, query intelligence |
+| 9–11 | Generation and prompting, advanced architectures (CRAG, Self-RAG, RAPTOR, GraphRAG, agentic RAG), multimodal RAG |
+| 12–14 | Evaluation, production and operations, security and governance |
+| 15–16 | The AI-SDLC for RAG from inception to production, and RAG inside agent harnesses |
+| 17–18 | Capstone decision matrix and reference designs; forward deployed engineering |
+
+## How it relates to the written chapters
+
+The written chapters in this phase go deeper on individual topics: embeddings in
+[6.2](./6-2-embeddings-vector-search-foundations.mdx), vector databases in
+[6.3](./6-3-vector-databases-compared.mdx), architecture in
+[6.4](./6-4-rag-architecture-deep-dive.mdx), advanced patterns in
+[6.5](./6-5-advanced-rag-patterns.mdx) and evaluation in
+[6.8](./6-8-evaluating-rag-systems.mdx). Use the course for a guided overview or a live session,
+and the chapters for the detail.

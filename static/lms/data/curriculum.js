@@ -557,16 +557,6 @@ export const PHASES = [
     "presentationUrl": "../slides/6.1-Why-RAG-Limits-of-Parametric-Knowledge-Slides.pptx"
    },
    {
-    "id": "6.10",
-    "title": "Open Knowledge Format (OKF): A Portable, Agent-Readable Knowledge Standard",
-    "tags": [],
-    "hours": 3,
-    "url": "../docs/rag-knowledge-systems/6-10-open-knowledge-format",
-    "summary": "Chapter 6.9's ingestion pipeline assumed a source of documents to parse, chunk, embed, and index, but it never addressed a problem that sits one layer earlier: most organizational knowledge lives in fragmented systems that were never built to be read by anything outside themselves, metadata catalogs, wikis, shared drives, code comments, docstrings, each with its own API or its own way of being opened. \"Every agent builder is solving the same context-assembly problem from scratch, every catalog vendor is reinventing the same data models, and the knowledge itself is locked behind whichever surface created it.\" The Open Knowledge Format, introduced by Google Cloud in 2026, is an attempt to fix that at the format level rather than the tooling level: \"OKF v0.1 represents knowledge as a directory of markdown files with YAML frontmatter, with a small set of agreed-upon conventions that let wikis written by different producers be consumed by different agents without translation.\" Each concept, a table, a dataset, a metric, a playbook, a runbook, an API, becomes one markdown file identified by its own file path, carrying \"the small set of structured fields that need to be queryable: type, title, description, resource, tags, and timestamp,\" and the files link to each other with ordinary markdown links, which turns a flat directory into something closer to a graph of relationships than a simple parent-child file hierarchy. A bundle of OKF documents needs nothing more than plain markdown files to work, so it opens in any editor, renders on GitHub, and packages as an ordinary tarball, and because \"OKF is not tied to any specific cloud, database, model provider, or agent framework,\" an ingestion pipeline built for one organization's OKF bundle needs no custom connector to read another's. This chapter covers what OKF actually specifies, what it deliberately leaves out, and where it fits relative to a wiki, a proprietary catalog API, and the knowledge graphs from Chapter 6.6.",
-    "published": true,
-    "presentationUrl": "../slides/6.10-Open-Knowledge-Format-Slides.pptx"
-   },
-   {
     "id": "6.2",
     "title": "Embeddings & Vector Search Foundations",
     "tags": [],
@@ -647,6 +637,30 @@ export const PHASES = [
     "summary": "Every chapter in this phase built one piece: chunking and embeddings, vector search, reranking and advanced retrieval patterns, knowledge graphs, caching, evaluation. None of those pieces on their own is a system, and a demo that strings them together for a single happy-path query is not the same thing as a production architecture. This chapter is the blueprint that assembles the pieces and names the two systems most teams conflate: an ingestion pipeline that runs on its own cadence, \"source documents are parsed, chunked, embedded, and stored in a vector or hybrid index with associated metadata,\" and a query pipeline that runs per request, where \"the system runs semantic and keyword search to surface the most relevant chunks from the index.\" Teams that treat these as one system inherit failure modes that a demo never surfaces: \"retrieval recall tells you whether the right chunk was in the top-k results. It does not tell you whether the LLM used it faithfully,\" multi-hop questions break single-shot retrieval because answering them correctly needs several distinct documents rather than one, and a fixed evaluation set that scored well once tends to follow one familiar pattern, where teams \"build a fixed eval set, run it, get 0.82 faithfulness, ship, and never look at it again,\" while cost, latency, and observability get treated as an afterthought. There is a risk evaluation metrics do not catch at all: \"context drift is invisible to standard RAG evaluation metrics. A system with advanced context drift can maintain high faithfulness scores while producing answers that are organizationally wrong.\" This chapter lays out the full blueprint: the ingestion pipeline, the query pipeline, the observability layer that watches both, and the governance and feedback loop that keeps the whole thing from silently drifting out of correctness.",
     "published": true,
     "presentationUrl": "../slides/6.9-RAG-Reference-Architecture-Slides.pptx"
+   },
+   {
+    "id": "6.10",
+    "title": "Open Knowledge Format (OKF): A Portable, Agent-Readable Knowledge Standard",
+    "tags": [],
+    "hours": 3,
+    "url": "../docs/rag-knowledge-systems/6-10-open-knowledge-format",
+    "summary": "Chapter 6.9's ingestion pipeline assumed a source of documents to parse, chunk, embed, and index, but it never addressed a problem that sits one layer earlier: most organizational knowledge lives in fragmented systems that were never built to be read by anything outside themselves, metadata catalogs, wikis, shared drives, code comments, docstrings, each with its own API or its own way of being opened. \"Every agent builder is solving the same context-assembly problem from scratch, every catalog vendor is reinventing the same data models, and the knowledge itself is locked behind whichever surface created it.\" The Open Knowledge Format, introduced by Google Cloud in 2026, is an attempt to fix that at the format level rather than the tooling level: \"OKF v0.1 represents knowledge as a directory of markdown files with YAML frontmatter, with a small set of agreed-upon conventions that let wikis written by different producers be consumed by different agents without translation.\" Each concept, a table, a dataset, a metric, a playbook, a runbook, an API, becomes one markdown file identified by its own file path, carrying \"the small set of structured fields that need to be queryable: type, title, description, resource, tags, and timestamp,\" and the files link to each other with ordinary markdown links, which turns a flat directory into something closer to a graph of relationships than a simple parent-child file hierarchy. A bundle of OKF documents needs nothing more than plain markdown files to work, so it opens in any editor, renders on GitHub, and packages as an ordinary tarball, and because \"OKF is not tied to any specific cloud, database, model provider, or agent framework,\" an ingestion pipeline built for one organization's OKF bundle needs no custom connector to read another's. This chapter covers what OKF actually specifies, what it deliberately leaves out, and where it fits relative to a wiki, a proprietary catalog API, and the knowledge graphs from Chapter 6.6.",
+    "published": true,
+    "presentationUrl": "../slides/6.10-Open-Knowledge-Format-Slides.pptx"
+   },
+   {
+    "id": "6.11",
+    "title": "Interactive Course: RAG from Zero to Production Architecture",
+    "tags": [
+     "RAG",
+     "Interactive",
+     "Course"
+    ],
+    "hours": 6,
+    "url": "../docs/rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production",
+    "summary": "A 176-slide interactive course that walks the whole RAG stack in 18 modules, from ingestion to production, security and forward deployed engineering, with a diagram on every slide and the top five production anti-patterns for every module.",
+    "published": true,
+    "interactiveUrl": "../decks/rag-full-course.html"
    }
   ]
  },
@@ -759,16 +773,6 @@ export const PHASES = [
     "presentationUrl": "../slides/8.1-What-Is-an-Agent-Slides.pptx"
    },
    {
-    "id": "8.10",
-    "title": "Single-Agent Reference Architecture Blueprint",
-    "tags": [],
-    "hours": 4,
-    "url": "../docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint",
-    "summary": "This chapter introduces almost no new mechanism. Every layer it names, perception and context, memory, tool use, planning, UX and confirmation, has already been built in detail somewhere in Chapters 8.2 through 8.9; what has not happened yet is assembling them into one coherent picture of a single, complete agent. That assembly is worth doing carefully rather than assuming it is obvious, because two independent vendors converge on essentially the same shape when they describe what a production agent actually consists of: Anthropic frames the core as \"an LLM enhanced with augmentations such as retrieval, tools, and memory,\" while OpenAI decomposes an agent into exactly three parts, \"the LLM powering the agent's reasoning and decision-making,\" \"external functions or APIs the agent can use to take action,\" and \"explicit guidelines and guardrails defining how the agent behaves.\" This chapter is explicitly scoped to a single agent, not a multi-agent system, and that scope is a deliberate choice this course shares with production guidance rather than a limitation: OpenAI's own recommendation is to \"maximize a single agent's capabilities first,\" since multiple agents \"can introduce additional complexity and overhead\" that a single, well-built agent often does not need. This chapter is where that single agent finally gets fully assembled, wired together, and traced through one complete request from first input to final answer.",
-    "published": true,
-    "presentationUrl": "../slides/8.10-Single-Agent-Reference-Architecture-Blueprint-Slides.pptx"
-   },
-   {
     "id": "8.2",
     "title": "Anatomy of an LLM Agent: Perception, Reasoning, Memory, Action, Tools",
     "tags": [],
@@ -851,6 +855,16 @@ export const PHASES = [
     "summary": "Every chapter so far in Phase 8 has been about what happens inside an agent: how it perceives, reasons, remembers, plans, and acts. None of that determines whether a person using the finished system actually trusts it, understands what it is doing, or can recover when it gets something wrong, and a system that is architecturally excellent by every standard this phase has covered can still fail in production for reasons that are purely about its interface. This chapter grounds agent UX in two evidence-based sources rather than design intuition: Jakob Nielsen's decades-old \"visibility of system status\" heuristic, extended with concrete timing thresholds for exactly when a waiting user needs feedback, and Amershi et al.'s eighteen guidelines for human-AI interaction, empirically validated against real products and organized around four moments, before first use, during the interaction, when the system is wrong, and over repeated use. Ordinary chatbot UX already has to answer most of these questions, since a chatbot's only output is text. An acting agent adds exactly one new question a chatbot never faced: before a specific action runs, does it need a human's approval first, a question this chapter answers by tying directly back to Chapter 8.8's autonomy spectrum and Anthropic's own finding that requiring approval for every action creates friction without reliably improving safety.",
     "published": true,
     "presentationUrl": "../slides/8.9-Conversational-and-Agent-UX-Design-Slides.pptx"
+   },
+   {
+    "id": "8.10",
+    "title": "Single-Agent Reference Architecture Blueprint",
+    "tags": [],
+    "hours": 4,
+    "url": "../docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint",
+    "summary": "This chapter introduces almost no new mechanism. Every layer it names, perception and context, memory, tool use, planning, UX and confirmation, has already been built in detail somewhere in Chapters 8.2 through 8.9; what has not happened yet is assembling them into one coherent picture of a single, complete agent. That assembly is worth doing carefully rather than assuming it is obvious, because two independent vendors converge on essentially the same shape when they describe what a production agent actually consists of: Anthropic frames the core as \"an LLM enhanced with augmentations such as retrieval, tools, and memory,\" while OpenAI decomposes an agent into exactly three parts, \"the LLM powering the agent's reasoning and decision-making,\" \"external functions or APIs the agent can use to take action,\" and \"explicit guidelines and guardrails defining how the agent behaves.\" This chapter is explicitly scoped to a single agent, not a multi-agent system, and that scope is a deliberate choice this course shares with production guidance rather than a limitation: OpenAI's own recommendation is to \"maximize a single agent's capabilities first,\" since multiple agents \"can introduce additional complexity and overhead\" that a single, well-built agent often does not need. This chapter is where that single agent finally gets fully assembled, wired together, and traced through one complete request from first input to final answer.",
+    "published": true,
+    "presentationUrl": "../slides/8.10-Single-Agent-Reference-Architecture-Blueprint-Slides.pptx"
    }
   ]
  },
@@ -964,22 +978,24 @@ export const PHASES = [
     "presentationUrl": "../slides/10.1-The-Four-Core-Agentic-Design-Patterns-Slides.pptx"
    },
    {
-    "id": "10.10",
-    "title": "Reference Architectures: RAG Agent, Tool-Using Agent, Autonomous Research Agent",
-    "tags": [],
-    "hours": 4
-   },
-   {
     "id": "10.2",
     "title": "Reactive vs. Deliberative vs. Hybrid Agent Architectures",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-2-reactive-vs-deliberative-vs-hybrid-agent-architectures",
+    "summary": "A thermostat never builds a model of the house; it senses the current temperature and switches the furnace on or off, and that one rule is the entire system. A general contractor never works that way; before a single wall goes up, a full plan exists on paper, sequenced, costed, and agreed to in advance. Robotics research spent the 1980s and 1990s arguing over exactly this split, well before any of it had anything to do with language models, and settled on a third answer for anything that had to work in the real world: keep a fast, reflexive layer for what must never wait, and a slower, plan-building layer for what genuinely needs to be thought through, with the two running side by side rather than one being a slower version of the other. This chapter is that argument, and where it came from. It is not Chapter 8.7's question again: 8.7 asked how far ahead one reasoning *strategy* commits before acting inside a single agent's Plan step; this chapter asks a layer above that, how an agent's whole control system is structured in the first place, whether it keeps an internal model of the world at all, and where a system built today should put the boundary between a fast path and a slow one.",
+    "published": true,
+    "presentationUrl": "../slides/10.2-Reactive-vs-Deliberative-vs-Hybrid-Agent-Architectures-Slides.pptx"
    },
    {
     "id": "10.3",
     "title": "State-Machine & Graph-Based Agent Orchestration",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration",
+    "summary": "Chapter 8.3's ReAct loop lets a model decide its own next move, turn by turn, from an open-ended set of possible actions. This chapter covers the alternative: drawing the possible next moves as a flowchart in advance, boxes for steps and arrows for the paths between them, and having the model (or plain code) choose only among the arrows a given box actually has. A claims processor working from a printed procedure on the wall, follow this box, check this condition, take this arrow, loop back to an earlier box if a document is missing, set the file aside for a manager's signature and pick it back up later exactly where it stopped, is doing the same kind of work a freeform adjuster working from memory and judgment is doing, but the wall chart makes every possible path visible, countable, and testable before a single case ever runs through it. In software terms this is a finite state machine generalized into a graph: named steps (nodes), the allowed transitions between them (edges, some conditional), the ability to revisit an earlier step (a cycle), and a mechanism for saving progress mid-flow so a run can pause and resume rather than restart from the beginning (checkpointing). LangGraph is this chapter's primary concrete example of a framework built directly around that model; Amazon Bedrock AgentCore's Step Functions integration shows the same idea implemented as managed cloud infrastructure rather than an in-process Python library.",
+    "published": true,
+    "presentationUrl": "../slides/10.3-State-Machine-and-Graph-Based-Agent-Orchestration-Slides.pptx"
    },
    {
     "id": "10.4",
@@ -987,7 +1003,11 @@ export const PHASES = [
     "tags": [
      "v3"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-4-hybrid-deterministic-non-deterministic-orchestration",
+    "summary": "Chapter 8.8 already drew the line between a workflow, where fixed code decides what happens next, and an agent, where the model decides. Almost no production system sits at either pure end. Think of an airport: passport control follows the exact same fixed procedure for every traveler, no officer improvises a new sequence of checks, but the officer's judgment call on whether to pull someone aside for secondary screening cannot be reduced to a checklist. A real agentic system is built the same way: a deterministic scaffold of code that always does the same thing, with a small number of non-deterministic islands where the input space is too open to enumerate every branch in advance, so the decision is handed to the model instead. This chapter is about deciding, step by step, which parts of a system belong in which category, and about building that decision into the graph structure Chapter 10.3 already covered.",
+    "published": true,
+    "presentationUrl": "../slides/10.4-Hybrid-Deterministic-Non-Deterministic-Orchestration-Slides.pptx"
    },
    {
     "id": "10.5",
@@ -995,31 +1015,61 @@ export const PHASES = [
     "tags": [
      "v3"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-5-agent-sandboxing-and-code-execution-environments",
+    "summary": "An agent that only calls fixed, developer-defined tools is bounded by whatever those tools were built to do; an agent that executes code, or hands attacker-reachable input to a tool that executes code on its behalf, is running an arbitrary program with whatever reach that program's process has, unless something actively stops it. A sandbox is that something: a deliberately restricted place to run untrusted code, with narrow or no network access, a hard ceiling on CPU and memory, and a lifetime measured in seconds rather than the host system's uptime. Think of a sandbox as the interview room rather than the executive's office: a candidate can use the whiteboard and the coffee machine in that room, but the badge reader on its door does not open anything else in the building, and the room gets reset the moment the interview ends. There is no single \"sandbox\" technology; this chapter covers four genuinely different ways to draw that boundary, plain OS containers, gVisor, Firecracker microVMs, and WebAssembly, because each one puts the wall in a different place and fails differently when something tries to get through it. Get the boundary wrong and the \"room\" is an unlocked door with a sign on it: the rest of this chapter is about what breaking through each kind of door actually costs an attacker, and how real platforms, Anthropic's own code execution tool among them, put the pieces together.",
+    "published": true,
+    "presentationUrl": "../slides/10.5-Agent-Sandboxing-and-Code-Execution-Environments-Slides.pptx"
    },
    {
     "id": "10.6",
-    "title": "Human-in-the-Loop Patterns: Approval Gates, Escalation, Oversight",
+    "title": "Human-in-the-Loop Patterns: Approval Gates, Escalation, and Oversight",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-6-human-in-the-loop-patterns",
+    "summary": "A competent new employee does not need a manager's sign-off on every action, but three different things still route work back to a person. First, a standing rule: some categories of action, wiring a large sum, discharging a patient, disconnecting a business's phone service, always go to a manager first, no matter how routine that specific case looks. Second, judgment: the employee sometimes is not sure, the case is unusual, the two plausible answers are close enough that guessing feels wrong, and asks for help even though no rule technically required it. Third, a manager who is not watching any single case in the moment at all, but periodically reviews a log of everything the employee did, how often their judgment calls were overturned, and adjusts the standing rules and how quickly the employee should ask for help based on what that log actually shows. Those three, a fixed rule that always pauses, judgment that sometimes pauses, and after-the-fact review that never pauses anything itself but reshapes the other two, are this chapter's approval gates, escalation paths, and oversight. Mechanically, the first two both rely on the same primitive Chapter 10.3 built: a graph node that calls `interrupt()`, a checkpointer that durably persists the run's state while it waits, and a resume that carries a human's decision back in as though the node had never stopped. This chapter is about which nodes get that treatment, on what condition, and what happens when nobody answers in time.",
+    "published": true,
+    "presentationUrl": "../slides/10.6-Human-in-the-Loop-Patterns-Slides.pptx"
    },
    {
     "id": "10.7",
     "title": "Error Handling, Self-Correction & Guardrails in Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents",
+    "summary": "A commercial airliner does not rely on the pilots' judgment alone to keep passengers safe: a fuel-pump fault gets one automatic retry from a backup pump before the crew is alerted, a pre-flight checklist rejects takeoff outright if a required item is missing regardless of how confident anyone feels, and air traffic control can refuse a clearance no matter how well-reasoned the pilot's request sounds. None of that is about whether the flight plan is a *good* one; it is about what stops a *bad or dangerous* outcome from ever reaching the runway. This chapter is the agent-architecture equivalent: not Chapter 10.1's Reflection, which asks \"is this output good, and can the model make it better,\" but error handling and guardrails, which ask \"did something fail or go wrong, and what mechanism stops that failure, or an unsafe output, from ever reaching the user or the environment.\" A tool timeout gets retried with backoff; a malformed tool call gets rejected by a schema before it ever executes; unsafe content gets caught by a guardrail classifier no matter how fluent the sentence around it sounds. Three different failure classes, three different fixed mechanisms, none of them the model reflecting on its own work.",
+    "published": true,
+    "presentationUrl": "../slides/10.7-Error-Handling-Self-Correction-and-Guardrails-in-Agents-Slides.pptx"
    },
    {
     "id": "10.8",
-    "title": "Agent Autonomy Levels (L0–L5 Framework) — Compared",
+    "title": "Agent Autonomy Levels (L0-L5 Framework), Compared",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-8-agent-autonomy-levels-l0-l5-framework-compared",
+    "summary": "The automotive industry needed a way to answer a question that \"self-driving\" alone could not: self-driving *how much*, exactly, and who is responsible for the rest. SAE International's answer, standardized as J3016 and currently in its 2021 revision, was a six-point numbered scale, L0 through L5, that says nothing about how good a car's software is and everything about how much of the driving task the software does versus how much a human still has to. L0 is a car with no automation at all, a human performs the entire driving task, every time. L5 is a car that performs the entire task under every condition a human driver could, with no expectation the human will ever need to take back over (SAE J3016-2021, summarized by ANSI, July 19, 2021, accessed September 2026). Agentic AI has since borrowed that exact numbering pattern, L0 through L5, for a question with the same shape: not how capable an agent is, but how much of a task it is trusted to complete before a human has to sign off. That is this chapter's subject, stated in the glossary's own terms: \"a framework for describing how much of a task an agent is trusted to complete without human approval, from L0 (no autonomy) to L5 (fully autonomous)\" (see the glossary's Autonomy Level entry). This is a genuinely different axis from Chapter 8.8's chatbot-assistant-copilot- agent spectrum, not a renumbering of it. 8.8 asked a coarse, four-point, qualitative question about an entire product category. This chapter asks a finer, six-point question about a specific system, or even a specific subsystem within one graph, that is already on the \"agent\" (and sometimes \"copilot\") end of 8.8's line: once a system has cleared 8.8's architectural bar, how far along the approval-to-autonomy line does it actually sit, and what, concretely, moved it there. The answer, this chapter argues, is not a vibe. It is two mechanisms this course already built in detail: Chapter 10.6's gate and escalation density, and Chapter 10.4's ratio of hard-coded to model-decided nodes in the graph. Turn those two knobs and a system's L-level moves with them.",
+    "published": true,
+    "presentationUrl": "../slides/10.8-Agent-Autonomy-Levels-L0-L5-Framework-Compared-Slides.pptx"
    },
    {
     "id": "10.9",
     "title": "Cost, Latency & Reliability Engineering for Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents",
+    "summary": "A large customer-support operation does not route every incoming call to its most senior, most expensive specialist, and it does not decide whether it is doing a good job by checking whether any one particular call went smoothly. A first-tier agent, cheap and fast, handles the routine password reset or billing question; only the call that first-tier agent genuinely cannot resolve gets escalated to a senior specialist who costs more per minute and takes longer to reach. A caller asking the same question a colleague asked five minutes ago does not sit through the whole troubleshooting script again if the answer is still fresh in a shared knowledge base. And the floor manager does not listen to every call to know whether the operation is healthy; the manager watches a dashboard, a distribution of hold times rather than any single hold time, an agreed target for how many calls are allowed to run long each month before something is actually wrong, and a running number for exactly how much the whole floor is permitted to cost. None of that is new to production software: it is cost accounting, latency budgeting, caching, tiered routing, and reliability measured in percentiles and budgets rather than single numbers, the discipline Google's Site Reliability Engineering practice built for classical distributed systems (Google, *Site Reliability Engineering*, accessed September 2026). This chapter is that same discipline applied to an agent loop specifically: Chapter 8.10's multi-turn tool-calling agent loop, where a single user request can trigger many separate model and tool calls, each one costing real money and real wall-clock time, made worse or better by mechanisms this course has already built. Chapter 10.7's retry-with-backoff and circuit breaker trade latency for reliability on purpose; Chapter 10.6's human-in-the-loop pause trades an unbounded wait for a safety guarantee; and Chapter 10.4's choice of a hard-coded versus model-decided node was, underneath its architectural framing, already a cost and a latency decision. This chapter is where that decision finally gets a number attached to it.",
+    "published": true,
+    "presentationUrl": "../slides/10.9-Cost-Latency-and-Reliability-Engineering-for-Agents-Slides.pptx"
+   },
+   {
+    "id": "10.10",
+    "title": "Reference Architectures: RAG Agent, Tool-Using Agent, and Autonomous Research Agent",
+    "tags": [],
+    "hours": 4,
+    "url": "../docs/agentic-architectures/10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents",
+    "summary": "A reference desk, a back office, and a newsroom are answering three different questions with three different amounts of standing permission. The reference librarian looks something up and tells the patron what the shelf actually says, checking the citation before handing over the answer, but never touches the patron's own affairs. The back-office clerk can actually place the order, update the file, send the letter, but a large or irreversible transaction still needs a supervisor's signature, while looking something up on the same system needs nobody's approval at all. The investigative reporter is handed a story and a deadline, not a checklist of steps, files updates to an editor along the way, decides for themselves which lead to chase next, and only the editor's read of the finished draft, not a sign-off on every phone call, stands between the reporter and publication. Those are, in order, this chapter's three reference architectures: a **RAG agent**, a **tool-using agent**, and an **autonomous research agent**, and the difference between them is not how smart each one is, it is how the nine chapters before this one, plus Chapter 8.10's own blueprint, get assembled differently to fit what each job actually needs. This chapter builds nothing new; it is the parts list from Chapters 10.1 through 10.9, plus 8.10, wired into three complete, buildable machines, and its value is entirely in showing, mechanism by mechanism, how those parts click together, not in introducing a tenth part.",
+    "published": true,
+    "presentationUrl": "../slides/10.10-Reference-Architectures-RAG-Tool-Using-and-Autonomous-Research-Agents-Slides.pptx"
    }
   ]
  },
@@ -1038,51 +1088,83 @@ export const PHASES = [
   "chapters": [
    {
     "id": "11.1",
-    "title": "Why Multi-Agent? Decomposition, Specialization, Parallelism",
+    "title": "Why Multi-Agent? Decomposition, Specialization, and Parallelism",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism",
+    "summary": "A homeowner renovating a kitchen alone can do every job in sequence, demo, framing, wiring, plumbing, drywall, paint, and never once has to explain to anyone else what the plan is. Hiring a crew, an electrician, a plumber, and a framer working at once, finishes faster, and each one knows their own trade better than a generalist ever could. It also means someone now has to be the general contractor: scheduling who works when, making sure the electrician's rough-in and the plumber's rough-in don't collide inside the same wall, and re-explaining the plan to anyone who wasn't in the room for the original conversation. Splitting one agent into several is the same trade, made concrete: Chapter 8.10 built a single agent's complete six-layer blueprint and closed by naming the cost of adding a second one, \"every additional agent in a multi-agent system carries its own full instance of this chapter's six-layer stack.\" This chapter names the three specific conditions under which paying that cost is actually worth it, decomposition, specialization, and parallelism, and is just as precise about what each one still costs even when it is worth it.",
+    "published": true,
+    "presentationUrl": "../slides/11.1-Why-Multi-Agent-Decomposition-Specialization-Parallelism-Slides.pptx"
    },
    {
     "id": "11.2",
-    "title": "Multi-Agent Topologies — Compared",
+    "title": "Multi-Agent Topologies, Compared",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-2-multi-agent-topologies-compared",
+    "summary": "Chapter 11.1 built one specific shape for a multi-agent system, a lead agent handing work out to several specialists and combining what comes back, and treated it as the answer. It is only one answer. A company can organize the same work as an org chart with one manager and several direct reports, as an assembly line where each station only ever talks to the station before and after it, as a group chat where everyone can message everyone directly, as a panel of independent reviewers who each vote and majority rules, or as a shared whiteboard that people walk up to, read, and write on without ever talking to each other directly. All five are real ways of getting several workers to finish one job, and none of them is generically \"better,\" each trades away a specific weakness of the others for a specific weakness of its own. This chapter names five such shapes for multi-agent LLM systems precisely, in the same graph vocabulary Chapter 10.3 already built for a single agent's own control flow, and is rigorous about the one dimension that is actually checkable by counting rather than by intuition: how many communication links each shape needs, and how fast that number grows as more agents join.",
+    "published": true,
+    "presentationUrl": "../slides/11.2-Multi-Agent-Topologies-Compared-Slides.pptx"
    },
    {
     "id": "11.3",
-    "title": "Agent Communication Protocols & Message Passing",
+    "title": "Agent Communication Protocols and Message Passing",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-3-agent-communication-protocols-and-message-passing",
+    "summary": "Chapter 11.2 drew the org chart: who reports to whom, who is on the group chat, who never talks to anyone but the person next to them on the assembly line. This chapter is what actually gets said once that org chart is drawn, and how. Two coworkers wired together the same way, say, one hands work to the other, can still communicate completely differently: one pair exchanges a filled-out form with named fields the other side's software can parse on sight, the other pair exchanges a paragraph of prose that captures nuance a form field never could but that the reader has to interpret; one pair talks on the phone and neither hangs up until the question is answered, the other pair leaves a voicemail and gets back to their own work until a callback arrives. Both choices, payload format and timing, are independent of the wiring Chapter 11.2 already named, and both are exactly where a well-wired multi-agent system still quietly breaks: a message whose shape drifted out from under the receiver's expectations, a sender blocked forever waiting for a reply that will never come, an instruction two equally reasonable agents read two different ways. This chapter names both choices precisely, connects each one directly to the topology math Chapter 11.2 already built and the parallelism Chapter 11.1 already measured, and is concrete about what goes wrong when either choice is made carelessly.",
+    "published": true,
+    "presentationUrl": "../slides/11.3-Agent-Communication-Protocols-and-Message-Passing-Slides.pptx"
    },
    {
     "id": "11.4",
     "title": "Role Design & Prompt Specialization for Sub-Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-4-role-design-and-prompt-specialization-for-sub-agents",
+    "summary": "Chapter 11.1 decided whether to hire a second worker at all, weighing decomposition, specialization, and parallelism against real coordination costs. Chapter 11.2 drew the org chart those hires would work inside, hierarchical, pipeline, mesh, debate, or blackboard. Chapter 11.3 specified what a work order between two of those hires actually says and whether the sender waits by the phone for a reply. None of that, taken together, has answered the question a hiring manager still faces once the org chart is drawn and the mail system is chosen: what, exactly, is printed on each hire's own job description, and how does that description turn into the one document a new hire actually reads before doing any work at all. A posting for \"Financial Analyst\" that never says which transactions the analyst is licensed to review, which ones belong to Compliance instead, or what format a finding should be filed in produces exactly what an ambiguous multi-agent role produces: two analysts independently, reasonably, reviewing the identical transaction and filing two different verdicts on it, not because either one is careless, but because nobody ever drew the line between their two jobs. This chapter is where that line gets drawn, precisely, as the actual text of a system prompt rather than as a job title.",
+    "published": true,
+    "presentationUrl": "../slides/11.4-Role-Design-and-Prompt-Specialization-for-Sub-Agents-Slides.pptx"
    },
    {
     "id": "11.5",
     "title": "Coordination, Consensus & Conflict Resolution Among Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-5-coordination-consensus-and-conflict-resolution-among-agents",
+    "summary": "Two fact-checkers on the same newsroom desk get handed the identical wire story an hour before print. One flags a disputed casualty figure as needing a correction; the other reads the same sentence and signs off. Neither is careless, they are applying two individually reasonable editorial judgments to language that was always going to support more than one reading. A single editor working alone never runs into this problem, not because she reads more carefully, but because there is only ever one of her; disagreement becomes possible the moment a second reviewer enters the room. Chapter 11.2 already named one shape a multi-agent system takes specifically to manage this, debate and voting, several agents attempting the same whole question redundantly rather than splitting it, and Chapter 11.4 already named one way disagreement gets prevented before it ever starts, an explicit scope boundary stating which agent owns which piece of ground. Neither chapter answered the mechanical question this one does: once two or more agents are actually staring at conflicting outputs, or reaching for the same shared resource at the same moment, what specific mechanism turns that into one decision, and what happens when the mechanism itself does not produce a clean answer. This chapter separates three genuinely different problems that \"multi-agent disagreement\" blurs together, coordination, which prevents a collision before it happens, consensus, which reconciles genuinely different outputs after they exist, and conflict resolution, which is what a system does when consensus itself fails to converge, and is honest throughout about a point its own Hands-On section measures directly: agreement among several agents is not the same thing as correctness, and a system that treats one as the other can converge confidently on the wrong answer.",
+    "published": true,
+    "presentationUrl": "../slides/11.5-Coordination-Consensus-and-Conflict-Resolution-Among-Agents-Slides.pptx"
    },
    {
     "id": "11.6",
     "title": "Shared Memory & State Management Across Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-6-shared-memory-and-state-management-across-agents",
+    "summary": "This chapter has been owed since Chapter 11.2. That chapter's own blackboard section named the exact problem it was setting aside, in its own closing words, not this chapter's paraphrase of them: \"what a blackboard topology defers rather than solves is what happens when two agents write conflicting updates to the same piece of shared state at close to the same time, a consistency problem this chapter's own communication-complexity framing has nothing to say about, and Chapter 11.6, Shared Memory & State Management, is where that problem gets the full treatment it needs rather than a placeholder paragraph here.\" Chapter 11.5 then built half of that promised fix, a lock and a lease, and was equally precise about which half it had actually delivered: \"a lease is the coordination-layer half of that answer, the mechanism that decides which of the two writers actually gets to write, not the full state-consistency treatment Chapter 11.6 gives the rest of the problem.\" Two chapters, two explicit IOUs, both naming this chapter by number. This is where both get paid.",
+    "published": true,
+    "presentationUrl": "../slides/11.6-Shared-Memory-and-State-Management-Across-Agents-Slides.pptx"
    },
    {
     "id": "11.7",
-    "title": "Multi-Agent Orchestration Frameworks Compared",
+    "title": "Multi-Agent Orchestration Frameworks, Compared",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/multi-agent-systems/11-7-multi-agent-orchestration-frameworks-compared",
+    "summary": "Four consulting firms can each promise to run the same kind of project, and each one still answers five practical questions about how a project team actually works in a genuinely different way: how the team is organized, how team members actually talk to each other, what is written on each person's job description, how a disagreement between two team members gets settled, and how two people are stopped from overwriting each other's work on the same document. Chapter 9.2 already introduced this course's own four consulting firms, LangGraph, CrewAI, Microsoft Agent Framework, and OpenAI's Agents SDK, and named who backs each one, what license it ships under, and its own one-sentence orchestration model. It deliberately stopped there, naming Phase 12 as where implementation depth belongs. This chapter is not Phase 12 either. It is the missing middle layer between 9.2's landscape survey and a working build: for each of the five design dimensions Chapters 11.1 through 11.6 spent this whole phase building, topology, communication, role design, coordination and consensus, and shared state, what does each of these four real frameworks actually, verifiably provide, and, just as importantly, what does each one honestly not provide at all, leaving a developer to build it by hand.",
+    "published": true,
+    "presentationUrl": "../slides/11.7-Multi-Agent-Orchestration-Frameworks-Compared-Slides.pptx"
    },
    {
     "id": "11.8",
     "title": "Multi-Agent Reference Architecture Blueprints",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/multi-agent-systems/11-8-multi-agent-reference-architecture-blueprints",
+    "summary": "Seven chapters have handed a builder seven separate tools, each tested and named in isolation: a reason to split a task at all (11.1), five shapes the split can take (11.2), two independent choices about what a message actually carries and when it arrives (11.3), the four-part anatomy of a role's own system prompt (11.4), three genuinely different problems that \"multi-agent disagreement\" blurs together (11.5), two mechanisms and a third option for what happens when two writers reach for the same value at once (11.6), and an honest accounting of what four real, named frameworks actually ship of all of the above, and what they don't (11.7). A toolbox, however well organized, is not the same thing as a finished build; a carpenter who can name every joint and every clamp still has to actually decide, for one real cabinet, which joint goes where. This chapter is that decision, made three separate times, for three requirements chosen specifically because they stress this phase's own vocabulary in three different places: a document-processing pipeline where the right answer is almost entirely 11.1 through 11.4 and 11.5 has nothing to add, a cross-checking adjudication system where 11.5's own \"no framework ships a vote\" finding becomes the whole design problem, and a shared-ledger system where 11.6's per-key reducer-or-lock decision is the entire design problem. Nothing below introduces a new concept. Everything below is this phase's own seven chapters, applied.",
+    "published": true,
+    "presentationUrl": "../slides/11.8-Multi-Agent-Reference-Architecture-Blueprints-Slides.pptx"
    }
   ]
  },
@@ -1104,7 +1186,10 @@ export const PHASES = [
     "id": "12.1",
     "title": "Framework Landscape Recap & Selection Criteria",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria",
+    "summary": "Phase 9 named the field, and Chapter 11.7 measured it: four frameworks, each fingerprinted against five multi-agent capabilities and verified line by line against its own documentation. Neither answers the question a platform team actually has to bring to a budget meeting, which framework to actually commit to, and for how long. Buying a car from a spec sheet and a crash-test report still leaves out what it costs to run for five years, whether the manufacturer will still support it, and whether your mechanic has ever worked on one. This chapter is that missing layer: maturity and release-health signals, total cost of ownership, ecosystem and governance signals, and what changes when the buyer is a regulated bank, hospital, or telecom operator rather than a generic enterprise. It closes with a worked, reproducible scoring exercise you can adapt to your own team's weights, because the goal of a selection chapter is a documented decision, not a winner.",
+    "published": true
    },
    {
     "id": "12.2",
@@ -1177,38 +1262,6 @@ export const PHASES = [
     "hours": 4
    },
    {
-    "id": "13.10",
-    "title": "Inference Optimization & Speculative Decoding",
-    "tags": [
-     "v3"
-    ],
-    "hours": 4
-   },
-   {
-    "id": "13.11",
-    "title": "Small Language Models (SLMs): What, Why, and When",
-    "tags": [],
-    "hours": 4
-   },
-   {
-    "id": "13.12",
-    "title": "Building SLMs: Distillation, Pruning, Edge Deployment",
-    "tags": [],
-    "hours": 4
-   },
-   {
-    "id": "13.13",
-    "title": "LLM vs. SLM — Comparison Table",
-    "tags": [],
-    "hours": 4
-   },
-   {
-    "id": "13.14",
-    "title": "Case Study Blueprint: Standing Up a Small, Domain-Specific Model End-to-End",
-    "tags": [],
-    "hours": 4
-   },
-   {
     "id": "13.2",
     "title": "Pretraining Data Pipelines",
     "tags": [],
@@ -1255,6 +1308,38 @@ export const PHASES = [
    {
     "id": "13.9",
     "title": "Evaluating a Newly Trained Base Model",
+    "tags": [],
+    "hours": 4
+   },
+   {
+    "id": "13.10",
+    "title": "Inference Optimization & Speculative Decoding",
+    "tags": [
+     "v3"
+    ],
+    "hours": 4
+   },
+   {
+    "id": "13.11",
+    "title": "Small Language Models (SLMs): What, Why, and When",
+    "tags": [],
+    "hours": 4
+   },
+   {
+    "id": "13.12",
+    "title": "Building SLMs: Distillation, Pruning, Edge Deployment",
+    "tags": [],
+    "hours": 4
+   },
+   {
+    "id": "13.13",
+    "title": "LLM vs. SLM — Comparison Table",
+    "tags": [],
+    "hours": 4
+   },
+   {
+    "id": "13.14",
+    "title": "Case Study Blueprint: Standing Up a Small, Domain-Specific Model End-to-End",
     "tags": [],
     "hours": 4
    }
@@ -1350,20 +1435,6 @@ export const PHASES = [
     "hours": 3
    },
    {
-    "id": "15.10",
-    "title": "Enterprise Reference Architecture",
-    "tags": [],
-    "hours": 4
-   },
-   {
-    "id": "15.11",
-    "title": "AI Product Strategy: Business Case, ROI Modeling & Build-Measure-Learn",
-    "tags": [
-     "v5"
-    ],
-    "hours": 3
-   },
-   {
     "id": "15.2",
     "title": "Evaluating Agentic Systems — The Multi-Layered Testing Pyramid",
     "tags": [
@@ -1415,6 +1486,20 @@ export const PHASES = [
     "id": "15.9",
     "title": "Responsible AI & Human Oversight for Autonomous Agents",
     "tags": [],
+    "hours": 3
+   },
+   {
+    "id": "15.10",
+    "title": "Enterprise Reference Architecture",
+    "tags": [],
+    "hours": 4
+   },
+   {
+    "id": "15.11",
+    "title": "AI Product Strategy: Business Case, ROI Modeling & Build-Measure-Learn",
+    "tags": [
+     "v5"
+    ],
     "hours": 3
    }
   ]

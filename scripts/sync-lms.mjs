@@ -59,6 +59,7 @@ async function publishedChapters() {
       hours: meta.lms_hours ? Number(meta.lms_hours) : undefined,
       tags: parseTags(meta.lms_tags),
       presentationUrl: meta.lms_presentation ? `../slides/${meta.lms_presentation}` : undefined,
+      interactiveUrl: meta.lms_interactive ? `../decks/${meta.lms_interactive}` : undefined,
     });
   }
   return chapters;
@@ -96,7 +97,7 @@ for (const live of liveChapters.values()) {
 for (const phase of phases) for (const chapter of phase.chapters) {
   const live = liveChapters.get(String(chapter.id));
   if (!live) {
-    delete chapter.url; delete chapter.summary; delete chapter.published; delete chapter.presentationUrl;
+    delete chapter.url; delete chapter.summary; delete chapter.published; delete chapter.presentationUrl; delete chapter.interactiveUrl;
     continue;
   }
   chapter.title = live.title;
@@ -107,10 +108,20 @@ for (const phase of phases) for (const chapter of phase.chapters) {
   if (live.tags) chapter.tags = live.tags;
   if (live.presentationUrl) chapter.presentationUrl = live.presentationUrl;
   else delete chapter.presentationUrl;
+  if (live.interactiveUrl) chapter.interactiveUrl = live.interactiveUrl;
+  else delete chapter.interactiveUrl;
 }
 
 for (const phase of phases) {
-  phase.chapters.sort((left, right) => Number(left.id) - Number(right.id));
+  // Compare chapter ids part by part so 6.10 sorts after 6.9, not next to 6.1.
+  const parts = (id) => String(id).split('.').map(Number);
+  phase.chapters.sort((left, right) => {
+    const [a, b] = [parts(left.id), parts(right.id)];
+    for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+      if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0);
+    }
+    return 0;
+  });
 }
 
 const phasesJson = JSON.stringify(phases, null, 1);
