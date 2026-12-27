@@ -21,3 +21,16 @@ Google Cloud's Open Knowledge Format.
 - [6.8 Evaluating RAG Systems: Retrieval Metrics, Faithfulness, RAGAS](./6-8-evaluating-rag-systems.mdx)
 - [6.9 RAG Reference Architecture Blueprint](./6-9-rag-reference-architecture-blueprint.mdx)
 - [6.10 Open Knowledge Format (OKF): A Portable, Agent-Readable Knowledge Standard](./6-10-open-knowledge-format.mdx)
+
+## Interactive course deck
+
+[RAG: From Zero to Production Architecture](pathname:///decks/rag-full-course.html) is a 176-slide
+visual course covering this phase end to end in 18 modules — ingestion, chunking, embeddings,
+vector indexes, retrieval, reranking, query intelligence, generation, advanced architectures,
+multimodal RAG, evaluation, production, security, the AI-SDLC, agent harnesses, a capstone and
+forward deployed engineering. Each module opens with an overview and closes with its top five
+production anti-patterns.
+
+It opens full screen in the browser. Use the arrow keys to move between slides, **M** for the
+module menu, **N** for presenter notes and **A** to turn the diagram animations on or off.
+
