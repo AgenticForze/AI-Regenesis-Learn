@@ -271,8 +271,8 @@ def t_anti(items):
     return svg(''.join(g))
 
 
-STAGES = ['Start', 'Lenses', 'Weights', 'Scorecard', 'Record']
-STC = {'Start': 'blue', 'Lenses': 'teal', 'Weights': 'amber', 'Scorecard': 'amber', 'Record': 'green'}
+STAGES = ['Select', 'LangGraph', 'CrewAI', 'Agent Fwk', 'Agents SDK', 'MCP', 'A2A', 'Ecosystem', 'Matrix']
+STC = {'Select': 'amber', 'LangGraph': 'teal', 'CrewAI': 'teal', 'Agent Fwk': 'teal', 'Agents SDK': 'teal', 'MCP': 'purple', 'A2A': 'purple', 'Ecosystem': 'blue', 'Matrix': 'blue'}
 
 
 def t_overview(hl, question, topics, cols=3, compact=False):

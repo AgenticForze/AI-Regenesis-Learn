@@ -1,0 +1,201 @@
+---
+title: "Model Context Protocol (MCP): Deep Dive & Architecture"
+sidebar_label: "12.6 Model Context Protocol (MCP)"
+sidebar_position: 6
+phase: 12
+chapter: "12.6"
+prerequisites: ["9.4", "8.4"]
+tags: ["mcp", "protocols", "tools", "interoperability", "security"]
+lms_summary: "MCP in depth: hosts, clients and servers; tools, resources and prompts; transports and authorization; the 2026-07-28 stateless revision; and how to secure and operate MCP servers in an enterprise."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#30"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#30"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "9.4 MCP and A2A at a glance", to: "/docs/agentic-frameworks-landscape/9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page"}, {label: "8.4 Tool use", to: "/docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive"}]}
+  objectives={[
+    "Describe MCP’s host, client and server roles",
+    "Use tools, resources and prompts correctly",
+    "Explain what the 2026-07-28 stateless revision changed",
+    "Secure and operate MCP servers",
+  ]}
+/>
+
+## In one minute
+
+- An **MCP server** exposes **tools** (actions), **resources** (read-only data) and **prompts** (templates) to any MCP-capable **client** inside a **host** application.
+- The **2026-07-28** revision made the protocol **stateless**: every request carries its version and capabilities, servers implement `server/discover`, and they scale behind ordinary load balancers.
+- Treat every server as a trust boundary: **OAuth**, allow-lists, least-privilege tools and logged calls.
+
+## Why it matters
+
+MCP has become the standard way to connect agents to enterprise systems. A bank or hospital that exposes core systems once, through well-governed MCP servers, avoids dozens of custom connectors, but a poorly governed server becomes a direct path for data leaks and prompt injection.
+
+## The idea in plain words
+
+### Roles
+
+| Role | Example |
+| --- | --- |
+| **Host** | The AI application (an agent, an IDE, a chat app) |
+| **Client** | The host’s connector to one server |
+| **Server** | Exposes capabilities from a system (payments, EHR, market data) |
+
+### Server primitives
+
+| Primitive | Controlled by | Use |
+| --- | --- | --- |
+| **Tools** | The model | Actions and lookups with a JSON schema |
+| **Resources** | The application | Read-only context such as policies or records |
+| **Prompts** | The user | Reusable templates |
+
+Clients can also offer servers features such as **elicitation** (ask the user for input) and **sampling** (ask the host’s model).
+
+### The 2026-07-28 revision
+
+- **Stateless core:** no protocol-level session; each request carries protocol version and client capabilities in `_meta`.
+- **`server/discover`** advertises versions, capabilities and identity; version mismatches return a clear error.
+- **Multi round-trip requests** for steps that need input mid-call.
+- A **deprecation policy** with at least twelve months’ notice; the old HTTP+SSE transport is deprecated in favor of Streamable HTTP.
+
+Step through a call.
+
+<FlowDiagram
+  title="An MCP call in the stateless revision"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'h', label: 'Host + client', sub: 'agent app', x: 100, y: 130, w: 160, kind: 'model'},
+    {id: 'lb', label: 'Load balancer', sub: 'any instance', x: 300, y: 130, w: 160, kind: 'process'},
+    {id: 's', label: 'MCP server', sub: 'tools, resources, prompts', x: 520, y: 130, w: 200, kind: 'data'},
+    {id: 'a', label: 'OAuth', sub: 'token, scopes', x: 300, y: 40, w: 150, kind: 'risk'},
+    {id: 'sys', label: 'Core system', sub: 'payments, EHR', x: 730, y: 130, w: 150, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'h', to: 'a', dashed: true}, {from: 'h', to: 'lb', label: 'tools/call'}, {from: 'lb', to: 's'}, {from: 's', to: 'sys'},
+  ]}
+  steps={[
+    {title: 'Authorize', text: 'The client gets a scoped OAuth token for this server.', nodes: ['h', 'a'], edges: ['h>a']},
+    {title: 'Self-contained request', text: 'Each request carries its version and capabilities, so any instance can serve it.', nodes: ['lb'], edges: ['h>lb']},
+    {title: 'Server runs the tool', text: 'The server validates arguments and calls the system with least privilege.', nodes: ['s'], edges: ['lb>s']},
+    {title: 'Real system', text: 'Results return as content and structured data; errors return so the model can correct itself.', nodes: ['sys'], edges: ['s>sys']},
+  ]}
+/>
+
+## Worked example: an FX server with the official Python SDK
+
+The notebook builds a server with the official MCP Python SDK (v2, which speaks protocol **2026-07-28**) and calls it in-process:
+
+| Call | Result |
+| --- | --- |
+| list tools | `get_fx_rate` with schema `{pair: string}` |
+| `get_fx_rate(EURUSD)` | 1.09 (structured: `{"result": 1.09}`) |
+| `get_fx_rate(XXXYYY)` | error result: unknown pair; use one of EURUSD, GBPUSD |
+| read `policy://fx-limits` | Max 1,000,000 USD equivalent per trade |
+| prompt `explain_rate` | “Explain today’s EURUSD rate to a retail client…” |
+
+The error is returned as a tool result, not a crash, so the model can retry with a valid pair.
+
+<TryIt notebook="notebooks/phase-12/12-6-mcp-server-and-client.ipynb" minutes={15} title="MCP: build a server and call it">
+
+You will expose a tool, a resource and a prompt, then discover and call them from a client. Then add a limit check that returns a tool error.
+
+</TryIt>
+
+## Common mistakes
+
+- **Broad, do-everything tools.** *Symptom:* the model can reach far more than the task needs. *Fix:* small tools with narrow scopes and validated arguments.
+- **Unvetted third-party servers.** *Symptom:* prompt injection through tool descriptions or results; data leaks. *Fix:* allow-list and review servers; pin versions.
+- **Building on deprecated transports.** *Symptom:* breakage as deprecated features are removed. *Fix:* use Streamable HTTP and track the deprecation registry.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "One governed MCP server for payments", problem: "Several agent teams wanted payment lookups and holds, each building its own connector.", solution: "A platform team runs one MCP server with read tools for all agents and a hold tool restricted by OAuth scope, logging every call with the caller’s identity.", risk: "A hold tool without scopes would let any agent freeze accounts."},
+  ]}
+  healthcare={[
+    {title: "Read-only resources for clinical context", problem: "A documentation agent needed medication lists and allergies but must never write to the record.", solution: "The EHR team exposed medications and allergies as MCP resources for one patient at a time, with no write tools.", risk: "Over-broad resources can expose other patients’ data to the model."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["MCP tools", "MCP resources", "MCP prompts"]}
+  rows={[
+    {aspect: "Who triggers it", values: ["The model", "The application", "The user"], decisive: true},
+    {aspect: "Side effects", values: ["Possible: govern carefully", "None: read-only", "None"], decisive: true},
+    {aspect: "Typical use", values: ["Lookups and actions", "Policies, records, files as context", "Reusable task templates"]},
+    {aspect: "Key control", values: ["Scopes, validation, approval", "Access filtering per user", "Review of template content"]},
+  ]}
+  caption="Expose data as resources and actions as tools; keep write tools few, narrow and scoped."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.6"
+  questions={[
+    {q: "Who controls MCP tools?", options: ["The user", "The model", "The server admin only", "Nobody"], answer: 1, why: "Resources are application-controlled; prompts user-controlled."},
+    {q: "What did the 2026-07-28 revision change most?", options: ["It added sessions", "It made the protocol stateless", "It removed tools", "It required gRPC"], answer: 1, why: "Requests carry their own version and capabilities."},
+    {q: "What must servers implement in that revision?", options: ["initialize only", "server/discover", "agent cards", "webhooks"], answer: 1, why: "To advertise versions and capabilities."},
+    {q: "In the notebook, how was the unknown currency pair handled?", options: ["The server crashed", "An error result the model can act on", "It returned 0", "It was ignored"], answer: 1, why: "The model can retry."},
+    {q: "What is the main security rule for MCP servers?", options: ["Trust all servers", "Treat each as a trust boundary: OAuth, allow-lists, least privilege, logs", "Disable logs", "Use one admin token"], answer: 1, why: "Servers reach real systems."},
+  ]}
+/>
+
+## Key takeaways
+
+- Host, client, server; tools, resources, prompts.
+- 2026-07-28: stateless, server/discover, deprecation policy.
+- Govern every server as a trust boundary.
+
+**Next:** [12.7 A2A and Interoperability Standards](./12-7-agent-to-agent-a2a-protocols-and-interoperability-standards.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> architecture, transports, authorization, the 2026-07-28 changes, SDKs and an enterprise operating model</summary>
+
+### Architecture and messages
+
+MCP uses JSON-RPC 2.0 messages. A host creates one client per server. Servers expose `tools/list` and `tools/call`, `resources/list` and `resources/read` (with subscriptions for updates), and `prompts/list` and `prompts/get`. Tool results include unstructured content and, optionally, structured content validated against an output schema. Input-validation failures should come back as tool execution errors so the model can correct itself.
+
+### Transports
+
+**stdio** for local servers launched by the host; **Streamable HTTP** for remote servers. The older HTTP+SSE transport, deprecated since 2025, is now formally deprecated under the lifecycle policy.
+
+### Authorization
+
+Remote servers use OAuth 2.1-style authorization: the server is a resource server; clients obtain tokens from an authorization server, with discovery metadata and client registration (including Client ID Metadata Documents). Recent revisions tightened validation, for example requiring the issuer parameter to be checked. Never pass a user’s token through to downstream systems unchanged; exchange or scope it.
+
+### What 2026-07-28 changed
+
+The fifth spec release moved MCP to a stateless request/response core: protocol version, client identity and capabilities travel in each request’s `_meta`; servers implement `server/discover`; protocol-level sessions are gone, so any request can land on any instance behind a round-robin load balancer. Servers that need state mint an explicit handle the model passes back. It also added multi round-trip requests, a required `resultType` on results, OpenTelemetry trace-context propagation in `_meta`, and a feature lifecycle with a minimum twelve-month deprecation window. The project targets two revisions a year (March and September).
+
+### SDKs
+
+Official SDKs implement both clients and servers. The Python SDK v2 renamed `FastMCP` to `MCPServer`; v1 code should pin `mcp<2` until migrated.
+
+### Enterprise operating model
+
+- A **registry** of approved servers with owners, versions and data classifications.
+- **Gateways** to apply authentication, rate limits, logging and policy centrally.
+- **Least-privilege tools**, with approval gates (10.6) for irreversible actions.
+- **Red-team** tool descriptions and results for injection; treat them as untrusted input.
+- **Trace** calls end to end (12.8) and evaluate tool use (18.1).
+
+**Sources:** [MCP 2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) · [Release announcement](https://blog.modelcontextprotocol.io/posts/2026-07-28/) · [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/)
+
+</details>

@@ -1,0 +1,190 @@
+---
+title: "Microsoft Agent Framework (AutoGen & Semantic Kernel): A Deep Dive"
+sidebar_label: "12.4 Microsoft Agent Framework"
+sidebar_position: 4
+phase: 12
+chapter: "12.4"
+prerequisites: ["9.2", "12.1"]
+tags: ["agents", "microsoft-agent-framework", "autogen", "semantic-kernel", "workflows"]
+lms_summary: "Microsoft Agent Framework, the successor to AutoGen and Semantic Kernel: agents, graph-based workflows with conditional edges, checkpointing, middleware, multi-agent orchestration patterns, declarative YAML, and MCP and A2A support."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#20"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#20"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "9.2 Orchestration frameworks", to: "/docs/agentic-frameworks-landscape/9-2-orchestration-frameworks-at-a-glance"}, {label: "12.1 Selection criteria", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "Explain how Agent Framework succeeds AutoGen and Semantic Kernel",
+    "Build a workflow from executors and conditional edges",
+    "Use checkpointing and middleware for control",
+    "Choose among its orchestration patterns",
+  ]}
+/>
+
+## In one minute
+
+- **Microsoft Agent Framework** (1.0 in April 2026, .NET and Python) merges AutoGen’s agent abstractions with Semantic Kernel’s enterprise features.
+- Two orchestration styles: **agents** (model-driven) and **workflows** (graph-based, deterministic) with conditional edges, fan-out, checkpointing and human approvals.
+- **Middleware** intercepts agent and tool calls for safety, logging and policy; **MCP** and **A2A** connect tools and other agents.
+
+## Why it matters
+
+Many banks, insurers and health systems standardize on Microsoft’s stack. Agent Framework gives them one supported SDK across .NET and Python, with workflows and middleware that map directly onto the controls their risk teams expect, and a path off the older AutoGen and Semantic Kernel projects.
+
+## The idea in plain words
+
+### Where it came from
+
+AutoGen (Microsoft Research’s multi-agent framework) and Semantic Kernel (Microsoft’s enterprise SDK) were combined into **Microsoft Agent Framework**. Version 1.0 shipped on 3 April 2026 for .NET and Python; the predecessors moved to maintenance.
+
+### Main parts
+
+| Part | What it does |
+| --- | --- |
+| **Agents** | Model-driven agents with tools, memory and context providers, from many model providers |
+| **Workflows** | Graphs of executors (functions or agents) with edges, conditions, fan-out/fan-in, checkpointing and human-in-the-loop |
+| **Middleware** | Hooks around agent, chat and function calls: content safety, logging, compliance policy |
+| **Orchestration patterns** | Sequential, concurrent, handoff, group chat and Magentic-One style planning |
+| **Declarative YAML** | Agents and workflows defined in version-controlled files |
+| **MCP and A2A** | Tool discovery from MCP servers; agent-to-agent calls across runtimes |
+
+### Agents or workflows?
+
+Use **workflows** for business processes whose steps and branches you can name; use **agents** inside them where reasoning is needed. This is the scaffold-and-islands idea from Chapter 10.4, built in.
+
+Step through a claims workflow.
+
+<FlowDiagram
+  title="A checkpointed Agent Framework workflow"
+  width={840}
+  height={260}
+  nodes={[
+    {id: 'in', label: 'intake', sub: 'executor', x: 100, y: 130, w: 130, kind: 'process'},
+    {id: 'as', label: 'assess', sub: 'executor or agent', x: 310, y: 60, w: 170, kind: 'model'},
+    {id: 'rd', label: 'request_docs', x: 310, y: 210, w: 150, kind: 'process'},
+    {id: 'ap', label: 'approval', sub: 'human request', x: 540, y: 40, w: 160, kind: 'risk'},
+    {id: 'pa', label: 'pay', x: 540, y: 140, w: 100, kind: 'process'},
+    {id: 'cp', label: 'Checkpoints', sub: 'after each superstep', x: 720, y: 220, w: 200, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'in', to: 'as', label: 'docs ok'}, {from: 'in', to: 'rd', label: 'missing'}, {from: 'as', to: 'ap', label: '> 5,000'}, {from: 'as', to: 'pa'}, {from: 'rd', to: 'cp', dashed: true}, {from: 'pa', to: 'cp', dashed: true},
+  ]}
+  steps={[
+    {title: 'Executors and edges', text: 'Each step is an executor; edges carry messages between them.', nodes: ['in']},
+    {title: 'Conditional edges', text: 'Conditions on edges choose the path: missing documents, or assessment.', nodes: ['as', 'rd'], edges: ['in>as', 'in>rd']},
+    {title: 'Approval or payment', text: 'Large payouts go to a human request; small ones are paid.', nodes: ['ap', 'pa'], edges: ['as>ap', 'as>pa']},
+    {title: 'Checkpointing', text: 'State is saved as the workflow runs, so long processes survive interruptions.', nodes: ['cp'], edges: ['rd>cp', 'pa>cp']},
+  ]}
+/>
+
+## Worked example: three claims through a real workflow
+
+The notebook builds the workflow with the real `agent-framework` package and plain function executors (no key).
+
+| Claim | Path | Output |
+| --- | --- | --- |
+| C-1, 800, documents complete | intake → assess → pay | pay 800 |
+| C-2, 7,500, documents complete | intake → assess → approval | needs approval for 7,500 |
+| C-3, 300, photo missing | intake → request_docs | request ['photo'] |
+
+The in-memory checkpoint store held **11 checkpoints** after the three runs.
+
+<TryIt notebook="notebooks/phase-12/12-4-agent-framework-workflow.ipynb" minutes={15} title="Microsoft Agent Framework: a checkpointed workflow">
+
+You will build a workflow from executors and conditional edges, run three claims and count checkpoints. Then add a fraud check and a parallel fan-out.
+
+</TryIt>
+
+## Common mistakes
+
+- **Staying on AutoGen or Semantic Kernel for new work.** *Symptom:* building on projects in maintenance mode. *Fix:* start new work on Agent Framework; plan migrations.
+- **Agents where a workflow fits.** *Symptom:* unpredictable paths in a known process. *Fix:* use workflows for named steps, agents inside them.
+- **Policy in prompts.** *Symptom:* controls that can be talked around. *Fix:* put content safety and policy in middleware.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Migrating a Semantic Kernel claims assistant", problem: "An insurer’s Semantic Kernel assistant needed multi-step orchestration and approvals it was never designed for.", solution: "The team moved to Agent Framework workflows: deterministic steps for intake and limits, an agent for the free-text assessment, a human request for large payouts, and middleware for logging.", risk: "Migration changes behavior: rerun the full evaluation suite before switching traffic."},
+  ]}
+  healthcare={[
+    {title: "Middleware for clinical content safety", problem: "A hospital’s patient-messaging agents needed one safety policy applied to every model call.", solution: "A middleware layer applies content safety and PHI checks to all agents without changing their prompts.", risk: "Middleware must be tested like code: a misconfigured filter can silently block or allow messages."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Agent Framework workflows", "Agent Framework agents", "AutoGen / Semantic Kernel (legacy)"]}
+  rows={[
+    {aspect: "Control", values: ["Graph of executors, explicit edges", "Model-driven with tools", "Varied; now in maintenance"], decisive: true},
+    {aspect: "Durability", values: ["Checkpointing and hydration", "Sessions and memory providers", "Limited"]},
+    {aspect: "Governance hooks", values: ["Human requests, approvals", "Middleware pipeline", "Filters (SK), custom (AutoGen)"], decisive: true},
+    {aspect: "Use for", values: ["Business processes", "Reasoning steps inside them", "Existing systems only"]},
+  ]}
+  caption="New work starts on Agent Framework; workflows give the structure, agents give the reasoning."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.4"
+  questions={[
+    {q: "Which projects does Agent Framework succeed?", options: ["LangChain and LlamaIndex", "AutoGen and Semantic Kernel", "CrewAI and Swarm", "MCP and A2A"], answer: 1, why: "Both moved to maintenance."},
+    {q: "What is a workflow made of?", options: ["Prompts only", "Executors connected by edges", "Crews", "Blackboards"], answer: 1, why: "Executors can be functions or agents."},
+    {q: "What is middleware for?", options: ["Training", "Intercepting calls for safety, logging and policy", "Storage", "Billing"], answer: 1, why: "Without changing prompts."},
+    {q: "In the notebook, where did claim C-3 go?", options: ["Pay", "Approval", "Request documents", "Fraud"], answer: 2, why: "A photo was missing."},
+    {q: "When should you choose a workflow over an agent?", options: ["Never", "When the steps and branches can be named", "Always", "Only in .NET"], answer: 1, why: "Agents go inside steps that need reasoning."},
+  ]}
+/>
+
+## Key takeaways
+
+- One SDK replacing AutoGen and Semantic Kernel.
+- Workflows for structure, agents for reasoning.
+- Middleware for policy; MCP and A2A for interoperability.
+
+**Next:** [12.5 OpenAI Agents SDK and the Responses API](./12-5-openai-agents-sdk-and-responses-api-deep-dive.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> lineage, workflow engine, orchestration patterns, middleware, declarative definitions and migration</summary>
+
+### Lineage and status
+
+Microsoft announced Agent Framework in October 2025 as the successor to AutoGen and Semantic Kernel, reached Release Candidate in February 2026 and 1.0 general availability on 3 April 2026 for both .NET and Python. Microsoft describes it as combining AutoGen’s simple agent abstractions with Semantic Kernel’s session state, type safety, middleware and telemetry, plus graph-based workflows. The Agent Harness runtime and hosted agents on Microsoft Foundry followed later in 2026.
+
+### Workflow engine
+
+Workflows are built with `WorkflowBuilder` from **executors** (decorated functions, classes or agents) and **edges**: simple, conditional, switch-case, fan-out and fan-in. Executors receive typed messages, send messages to successors and yield outputs. A checkpoint storage records state as the workflow runs so long processes can be paused and resumed (checkpointing and hydration). Human-in-the-loop uses request/response messages that pause until a person answers.
+
+### Orchestration patterns
+
+Ready-made multi-agent patterns include sequential, concurrent, handoff, group chat and Magentic-One (a planner that tracks progress and delegates), each supporting streaming, checkpointing and approvals.
+
+### Middleware, memory and declarative definitions
+
+Middleware wraps agent runs, chat calls and function calls; use it for content safety, PII redaction, logging and policy. Context providers and memory plug in retrieval and long-term memory. Agents and workflows can be defined in YAML, version-controlled and loaded with one call.
+
+### Interoperability
+
+Agents can discover and call tools on MCP servers and call or expose agents over A2A. Telemetry uses OpenTelemetry (12.8).
+
+### Migration notes
+
+Map AutoGen agents and group chats to Agent Framework agents and group-chat orchestration; map Semantic Kernel plugins and filters to tools and middleware. Re-run evaluations (18.1) after migrating.
+
+**Sources:** [Agent Framework 1.0 announcement](https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-version-1-0/) · [Inside Agent Framework 1.0](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/the-future-of-agentic-ai-inside-microsoft-agent-framework-1-0/4510698) · [Harness and hosted agents GA (InfoQ)](https://infoq.com/news/2026/08/agent-framework-harness-ga)
+
+</details>

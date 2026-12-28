@@ -1,0 +1,179 @@
+---
+title: "Framework Comparison Matrix"
+sidebar_label: "12.9 Framework Comparison Matrix"
+sidebar_position: 9
+phase: 12
+chapter: "12.9"
+prerequisites: ["12.1", "12.2", "12.3", "12.4", "12.5"]
+tags: ["frameworks", "comparison", "selection", "langgraph", "crewai", "microsoft-agent-framework", "openai-agents-sdk"]
+lms_summary: "One dated matrix for Phase 12: LangGraph, CrewAI, Microsoft Agent Framework and the OpenAI Agents SDK compared on control flow, durability, human approval, MCP and A2A support, tracing, licensing and managed options."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#45"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#45"
+  level="Advanced"
+  minutes={10}
+  handsOn={10}
+  prereqs={[{label: "12.1 Selection criteria", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}, {label: "11.7 Frameworks on five dimensions", to: "/docs/multi-agent-systems/11-7-multi-agent-orchestration-frameworks-compared"}]}
+  objectives={[
+    "Read the Phase 12 matrix",
+    "Filter by hard requirements",
+    "Combine the matrix with the 12.1 scorecard",
+    "Keep a dated copy for your decision record",
+  ]}
+/>
+
+## In one minute
+
+- This chapter puts the four frameworks side by side on the dimensions Phase 12 tested hands-on.
+- Use it to **filter** (hard requirements such as durability or MCP), then use the **12.1 scorecard** to **rank** what remains.
+- All four are MIT-licensed and fast-moving: **date** your copy and re-check before deciding.
+
+## Why it matters
+
+Architecture boards need one page that summarizes the options with evidence. A dated matrix tied to hands-on notebooks is far more defensible than vendor marketing or blog rankings.
+
+## The idea in plain words
+
+### The matrix (December 2026)
+
+| | LangGraph | CrewAI | Microsoft Agent Framework | OpenAI Agents SDK |
+| --- | --- | --- | --- | --- |
+| **Control flow** | Explicit graph | Crews (roles) + Flows (events) | Workflows (graph) + agents | Agent loop, handoffs, agents-as-tools |
+| **Durable state / resume** | Checkpointers per thread | Flow state persistence | Checkpointing and hydration | Sessions; resumable runs |
+| **Human approval** | `interrupt` + `Command` | Human-in-the-loop in Flows | Request/response, approvals | Tool approvals |
+| **MCP** | Via adapters | Yes | Yes | Yes |
+| **A2A** | Via integrations | Yes (optional extra) | Yes | Not built in |
+| **Tracing** | LangSmith; OpenTelemetry | Built-in; OpenTelemetry | OpenTelemetry | Built-in tracing |
+| **License** | MIT | MIT | MIT | MIT |
+| **Managed option** | LangSmith Deployment | CrewAI enterprise platform | Foundry Agent Service | OpenAI API hosted tools |
+| **Notebook** | 12.2 | 12.3 | 12.4 | 12.5 |
+
+### How to use it
+
+1. **Filter** on must-haves (for example: durable approvals, MCP, .NET).
+2. **Score** the remaining options with the 12.1 weighted scorecard.
+3. **Prototype** the top choice on one real process with evaluations (18.1).
+4. **Record** the decision with dates and evidence; revisit twice a year.
+
+Step through the method.
+
+<FlowDiagram
+  title="From matrix to decision"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Matrix', sub: 'dated facts', x: 100, y: 130, w: 140, kind: 'data'},
+    {id: 'f', label: 'Filter', sub: 'must-haves', x: 280, y: 130, w: 130, kind: 'decision'},
+    {id: 's', label: 'Score', sub: '12.1 weights', x: 450, y: 130, w: 140, kind: 'process'},
+    {id: 'p', label: 'Prototype', sub: 'one process + evals', x: 630, y: 60, w: 190, kind: 'model'},
+    {id: 'r', label: 'Record', sub: 'review twice a year', x: 630, y: 210, w: 190, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'm', to: 'f'}, {from: 'f', to: 's'}, {from: 's', to: 'p'}, {from: 'p', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Start from facts', text: 'The matrix holds dated, tested facts for each framework.', nodes: ['m']},
+    {title: 'Filter', text: 'Drop options that miss a hard requirement.', nodes: ['f'], edges: ['m>f']},
+    {title: 'Score', text: 'Rank the rest with your team’s weights.', nodes: ['s'], edges: ['f>s']},
+    {title: 'Prove and record', text: 'Prototype with evaluations, then record and schedule a review.', nodes: ['p', 'r'], edges: ['s>p', 'p>r']},
+  ]}
+/>
+
+## Worked example: filtering the matrix
+
+The notebook loads the matrix as a table and filters it.
+
+| Filter | Result |
+| --- | --- |
+| Control flow is a graph | LangGraph; Microsoft Agent Framework |
+| Native MCP support | CrewAI; Microsoft Agent Framework; OpenAI Agents SDK (LangGraph via adapters) |
+| A2A built in | Microsoft Agent Framework; CrewAI (optional extra) |
+
+It saves a CSV with a `checked_on` date for your decision record.
+
+<TryIt notebook="notebooks/phase-12/12-9-framework-comparison-matrix.ipynb" minutes={10} title="The Phase 12 comparison matrix">
+
+You will load, filter and save the matrix with a date. Then add your own framework and requirement.
+
+</TryIt>
+
+## Common mistakes
+
+- **Treating the matrix as a ranking.** *Symptom:* choosing the “most features”. *Fix:* filter on must-haves, then score with your weights.
+- **Undated copies.** *Symptom:* decisions on stale facts. *Fix:* record a checked-on date per row.
+- **Skipping the prototype.** *Symptom:* surprises in production. *Fix:* prove the choice on one real process with evaluations.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A dated matrix for the architecture board", problem: "A bank’s board received competing framework proposals with conflicting claims.", solution: "Teams now submit the dated matrix, their filters, their 12.1 scores and prototype evaluation results.", risk: "Claims without dates or evidence lead to re-platforming later."},
+  ]}
+  healthcare={[
+    {title: "Must-haves first", problem: "A health system required durable human approvals and on-premises deployment.", solution: "Filtering removed options without durable approvals; the remaining two were prototyped on a discharge workflow.", risk: "Must-haves differ by organization; don’t copy another team’s filters."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Filter (12.9)", "Score (12.1)", "Prototype (18.1 evals)"]}
+  rows={[
+    {aspect: "Answers", values: ["Which options are possible?", "Which fits our weights best?", "Does it work on our process?"], decisive: true},
+    {aspect: "Input", values: ["Hard requirements", "Weighted dimensions", "Real data and test cases"]},
+    {aspect: "Output", values: ["A shortlist", "A ranked shortlist", "Evidence for the decision"], decisive: true},
+  ]}
+  caption="The three steps compose: filter, score, then prove."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.9"
+  questions={[
+    {q: "What is the matrix for?", options: ["Ranking by features", "Filtering on must-haves before scoring", "Training models", "Billing"], answer: 1, why: "Then score with 12.1."},
+    {q: "Which frameworks use graph-based control flow?", options: ["CrewAI and SDK", "LangGraph and Microsoft Agent Framework", "All four", "None"], answer: 1, why: "Workflows in MAF are graphs."},
+    {q: "What license do all four use?", options: ["GPL", "MIT", "Proprietary", "Apache only"], answer: 1, why: "All MIT."},
+    {q: "What should every copy carry?", options: ["A logo", "A checked-on date", "A price", "Nothing"], answer: 1, why: "Facts change quickly."},
+    {q: "What comes after scoring?", options: ["Deploy everywhere", "Prototype one process with evaluations", "Stop", "Buy all four"], answer: 1, why: "Prove it works."},
+  ]}
+/>
+
+## Key takeaways
+
+- Filter, score, prototype, record.
+- All four are MIT and fast-moving.
+- Date every fact.
+
+**Next:** [18.0 Foundation to Production Ready](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> notes behind each cell of the matrix</summary>
+
+### Notes behind the cells
+
+- **LangGraph:** 1.0 in October 2025; checkpointers, interrupts and streaming are core; MCP tools via the LangChain MCP adapters; managed deployment through LangSmith. See 12.2.
+- **CrewAI:** frequent 1.x releases through 2026; Flows and Crews presented as the production architecture since early 2026; human-in-the-loop in Flows; A2A support as an optional dependency. See 12.3.
+- **Microsoft Agent Framework:** 1.0 on 3 April 2026 for .NET and Python; workflows with checkpointing; middleware; MCP and A2A; hosted agents in Microsoft Foundry. See 12.4.
+- **OpenAI Agents SDK:** agents, tools, handoffs, guardrails, sessions and tracing; April 2026 harness and sandbox agents; works with other providers through compatible endpoints; the Assistants API was sunset on 26 August 2026. See 12.5.
+
+### Protocols
+
+MCP 2026-07-28 (12.6) and A2A v1.0 (12.7) are supported to different degrees; check whether support is native, via adapters, or an optional extra, and which protocol revision it implements.
+
+### Keeping it current
+
+Re-check release notes before any decision, and re-run the Phase 12 notebooks against new versions: a failing notebook is an early signal that an API has moved.
+
+</details>

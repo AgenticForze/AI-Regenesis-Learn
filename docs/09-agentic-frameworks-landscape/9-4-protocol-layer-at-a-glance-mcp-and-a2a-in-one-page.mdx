@@ -83,7 +83,7 @@ Step through both protocols.
 
 ## Worked example: an FX tool over MCP and a KYC agent over A2A
 
-**MCP.** The client sends `initialize`, then `tools/list` (one tool: `get_fx_rate`), then `tools/call` with `{"pair": "EURUSD"}` and receives `1.09`.
+**MCP.** The client sends `server/discover` (the 2026-07-28 revision replaced the old `initialize` handshake with stateless discovery), then `tools/list` (one tool: `get_fx_rate`), then `tools/call` with `{"pair": "EURUSD"}` and receives `1.09`.
 
 **A2A.** The client reads the KYC agent’s card, finds the skill `screen_customer`, and sends two tasks:
 

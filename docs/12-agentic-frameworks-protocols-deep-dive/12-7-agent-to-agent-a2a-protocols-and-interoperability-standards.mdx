@@ -1,0 +1,187 @@
+---
+title: "Agent-to-Agent (A2A) Protocols & Interoperability Standards"
+sidebar_label: "12.7 A2A & Interoperability"
+sidebar_position: 7
+phase: 12
+chapter: "12.7"
+prerequisites: ["9.4", "11.3"]
+tags: ["a2a", "protocols", "interoperability", "agent-cards"]
+lms_summary: "A2A v1.0 in depth: agent cards for discovery and trust, tasks and their states, messages and artifacts, streaming and push notifications, transports and security, and how A2A fits with MCP, payments extensions and the Agentic AI Foundation."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#35"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#35"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "9.4 MCP and A2A at a glance", to: "/docs/agentic-frameworks-landscape/9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page"}, {label: "11.3 Message passing", to: "/docs/multi-agent-systems/11-3-agent-communication-protocols-and-message-passing"}]}
+  objectives={[
+    "Publish and verify an agent card",
+    "Follow a task through its states",
+    "Choose polling, streaming or push notifications",
+    "Place A2A alongside MCP in an architecture",
+  ]}
+/>
+
+## In one minute
+
+- **A2A** lets independently built agents work together: discover each other via **agent cards**, delegate **tasks**, and exchange **messages** and **artifacts**.
+- A task moves through **submitted, working, input-required** and a terminal state (**completed, failed, canceled, rejected**); results arrive by **polling, streaming (SSE) or push notifications**.
+- **A2A v1.0** (March 2026) added signed agent cards and multiple bindings (JSON-RPC, gRPC, HTTP+JSON); A2A joined the **Agentic AI Foundation** in August 2026.
+
+## Why it matters
+
+Banks and hospitals increasingly need agents that cross organizational lines: a payer’s eligibility agent, a vendor’s KYC agent, a partner’s logistics agent. A2A provides a common contract for discovery, delegation and status, while keeping each agent’s internals private, which is what contracts and data-sharing rules usually require.
+
+## The idea in plain words
+
+### Four things A2A standardizes
+
+| Element | What it is |
+| --- | --- |
+| **Agent card** | A JSON manifest at `/.well-known/agent-card.json`: name, skills, endpoint, capabilities, security schemes; can be **signed** |
+| **Task** | A unit of work with an ID and a state |
+| **Message** | A turn from the client or the agent, made of parts (text, files, data) |
+| **Artifact** | The output the agent produces |
+
+### Task states
+
+`submitted → working → input-required → … → completed | failed | canceled | rejected`. `input-required` lets the remote agent ask for missing information (for example, a date of birth) without exposing how it works.
+
+### Getting results
+
+Poll the task, **subscribe** to a stream of updates (SSE), or register a **push notification** webhook for long-running work.
+
+### A2A and MCP together
+
+MCP connects an agent to its tools and data; A2A connects agents to each other. A KYC agent might use MCP internally to reach sanctions lists, and expose itself to partners over A2A.
+
+Step through a delegated check.
+
+<FlowDiagram
+  title="A delegated KYC check over A2A"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Client agent', x: 90, y: 130, w: 130, kind: 'model'},
+    {id: 'card', label: 'Agent card', sub: 'signed, skills', x: 280, y: 40, w: 160, kind: 'data'},
+    {id: 't', label: 'Task', sub: 'submitted → working', x: 300, y: 180, w: 190, kind: 'process'},
+    {id: 'ir', label: 'input-required', sub: 'date of birth', x: 520, y: 180, w: 170, kind: 'risk'},
+    {id: 'done', label: 'completed', sub: 'artifact', x: 720, y: 130, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'c', to: 'card', label: 'discover'}, {from: 'c', to: 't', label: 'send'}, {from: 't', to: 'ir'}, {from: 'ir', to: 'done', label: 'answer'},
+  ]}
+  steps={[
+    {title: 'Discover and verify', text: 'Fetch the agent card and verify its signature before trusting it.', nodes: ['c', 'card'], edges: ['c>card']},
+    {title: 'Send a task', text: 'The task starts as submitted, then working; updates stream back.', nodes: ['t'], edges: ['c>t']},
+    {title: 'Input required', text: 'The remote agent asks for the date of birth; the client answers on the same task.', nodes: ['ir'], edges: ['t>ir']},
+    {title: 'Completed', text: 'An artifact returns the result; the remote agent’s lists and tools stay private.', nodes: ['done'], edges: ['ir>done']},
+  ]}
+/>
+
+## Worked example: a KYC agent with a signed card
+
+The notebook follows the A2A v1.0 shapes in plain Python (an HMAC stands in for the card signature).
+
+| Step | Result |
+| --- | --- |
+| Verify the published card | **verified** |
+| Verify a card with the URL changed | **not verified** |
+| Screen “Ana Silva” | submitted → working → **input-required** (date of birth) |
+| Send the date of birth | working → completed: **clear** |
+| Screen “Ivan Petrov” with date of birth | completed: **possible match, analyst review** |
+
+<TryIt notebook="notebooks/phase-12/12-7-a2a-task-lifecycle.ipynb" minutes={15} title="A2A: discovery, a task lifecycle and a signed card">
+
+You will verify an agent card, run tasks through input-required to completed, and resume a task. Then add a rejected state.
+
+</TryIt>
+
+## Common mistakes
+
+- **Trusting unsigned cards.** *Symptom:* a spoofed endpoint receives your data. *Fix:* verify card signatures and pin trusted issuers.
+- **Blocking on long tasks.** *Symptom:* timeouts and duplicate submissions. *Fix:* use streaming or push notifications with task IDs.
+- **Using A2A where MCP fits.** *Symptom:* a remote “agent” wrapped around a simple lookup. *Fix:* use MCP for tools and data, A2A for real agents.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A vendor KYC agent across firms", problem: "A bank wanted to use a vendor’s screening agent without sharing its own systems, or seeing the vendor’s.", solution: "The bank’s onboarding agent discovers the vendor’s signed card, sends A2A tasks with minimal data, answers input-required prompts and stores artifacts with the case.", risk: "Contracts must cover data retention on the vendor side; A2A carries the data but not the agreement."},
+  ]}
+  healthcare={[
+    {title: "Payer eligibility over A2A", problem: "A hospital’s scheduling agent needed real-time eligibility answers from several payers.", solution: "Each payer publishes an agent card with an eligibility skill; the hospital agent sends tasks and receives push notifications when checks finish.", risk: "Only the minimum patient data needed should cross the boundary."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["A2A", "MCP", "Custom REST integration"]}
+  rows={[
+    {aspect: "Connects", values: ["Agent to agent", "Agent to tools and data", "One system to another"], decisive: true},
+    {aspect: "Discovery", values: ["Agent cards (signable)", "server/discover, tool lists", "Documentation"]},
+    {aspect: "Long-running work", values: ["Tasks, streaming, push notifications", "Request/response (+ multi round-trip)", "Hand-built"], decisive: true},
+    {aspect: "Remote internals", values: ["Opaque by design", "Exposed as tools/resources", "Varies"]},
+  ]}
+  caption="Use MCP inside an agent’s boundary and A2A across agent and organizational boundaries."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.7"
+  questions={[
+    {q: "Where is an A2A agent card published?", options: ["In a PDF", "At /.well-known/agent-card.json", "In the model weights", "In a cookie"], answer: 1, why: "A fixed discovery path."},
+    {q: "What does input-required mean?", options: ["The task failed", "The remote agent needs more information on the same task", "The card is invalid", "The user logged out"], answer: 1, why: "The client answers and the task continues."},
+    {q: "Which delivery options does A2A support?", options: ["Email only", "Polling, streaming and push notifications", "Fax", "None"], answer: 1, why: "Pick by task length."},
+    {q: "In the notebook, why did the tampered card fail?", options: ["Expired", "Its signature no longer matched", "Wrong skill", "No network"], answer: 1, why: "The URL had been changed."},
+    {q: "When did A2A join the Agentic AI Foundation?", options: ["2024", "August 2026", "Never", "March 2026"], answer: 1, why: "Alongside MCP."},
+  ]}
+/>
+
+## Key takeaways
+
+- Cards, tasks, messages, artifacts.
+- Stream or push for long tasks; verify signed cards.
+- MCP inside, A2A across boundaries.
+
+**Next:** [12.8 The Wider Tool Ecosystem](./12-8-the-wider-tool-ecosystem-vector-stores-orchestration-observability.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> v1.0 changes, transports, security, extensions such as payments, governance and adoption</summary>
+
+### History and governance
+
+Google launched A2A in April 2025 and donated it to the Linux Foundation in June 2025 with founding members including AWS, Cisco, Microsoft, Salesforce, SAP and ServiceNow. IBM’s Agent Communication Protocol merged into A2A in August 2025. A2A v1.0, the first stable specification, shipped in March 2026, and A2A joined the Agentic AI Foundation (alongside MCP) on 17 August 2026.
+
+### What v1.0 added
+
+Multi-protocol bindings (JSON-RPC 2.0, gRPC and HTTP+JSON) with version negotiation; multi-tenancy; signed agent cards for cryptographic identity verification; authenticated extended cards; and task listing with filtering. The canonical definition is a protobuf file, with a JSON Schema bundle generated from it.
+
+### Operations
+
+`SendMessage` and `SendStreamingMessage` start or continue work; `GetTask`, `ListTasks`, `CancelTask` and `SubscribeToTask` manage it; push-notification configurations register webhooks for a task. Subscribing to a task already in a terminal state returns an error.
+
+### Security
+
+Agent cards declare security schemes (OAuth 2.0, OpenID Connect, API keys, mutual TLS). Verify card signatures, authenticate every call, authorize per skill, validate webhook callbacks, and log task IDs end to end. Treat artifacts from other agents as untrusted input.
+
+### Extensions
+
+Extensions add domain features without changing the core. The Agent Payments Protocol (AP2) extends A2A for agent-initiated commerce with a payment-authorization layer.
+
+**Sources:** [A2A joins AAIF](https://aaif.io/blog/a2a-joins-aaif) · [A2A v1.0 builder’s guide](https://aaif.io/blog/a2a-v1-0-a-builder-s-guide-part-1-discovery-tasks-and-clients) · [A2A specification](https://a2a-protocol.org/latest/specification/)
+
+</details>

@@ -1,0 +1,184 @@
+---
+title: "CrewAI: A Deep Dive"
+sidebar_label: "12.3 CrewAI"
+sidebar_position: 3
+phase: 12
+chapter: "12.3"
+prerequisites: ["11.4", "12.1"]
+tags: ["agents", "crewai", "flows", "multi-agent"]
+lms_summary: "CrewAI’s two building blocks: Crews (role-based agents that collaborate on tasks) and Flows (event-driven, stateful control with start, listen and router steps), how they combine, and how to make crews reviewable."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#15"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#15"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "11.4 Role design", to: "/docs/multi-agent-systems/11-4-role-design-and-prompt-specialization-for-sub-agents"}, {label: "12.1 Selection criteria", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "Define agents by role, goal and backstory, and tasks with expected outputs",
+    "Pass context between tasks in a crew",
+    "Build a Flow with start, router and listen steps",
+    "Decide when to use a Crew, a Flow or both",
+  ]}
+/>
+
+## In one minute
+
+- A **Crew** is a team: agents with a **role, goal and backstory**, tasks with an **expected output**, and a **process** (sequential or hierarchical).
+- A **Flow** is deterministic, event-driven control: `@start`, `@listen`, `@router`, with typed **state**. A crew can be one step in a flow.
+- Use Flows for the parts that must be predictable and auditable; Crews for the parts that benefit from autonomous collaboration.
+
+## Why it matters
+
+CrewAI makes it quick to describe a team of specialist agents, which suits research and drafting work. Regulated processes also need predictable routing and approvals, which is what Flows add. Knowing which to use where avoids autonomous behavior in places that need control.
+
+## The idea in plain words
+
+### Crews
+
+| Piece | What you define |
+| --- | --- |
+| **Agent** | role, goal, backstory, tools, model |
+| **Task** | description, expected output, agent, context (other tasks’ outputs) |
+| **Process** | sequential, or hierarchical with a manager agent |
+
+### Flows
+
+A Flow is a class with typed state and decorated methods: `@start()` runs first, `@listen(step_or_label)` runs when a step finishes or a label is emitted, and `@router(step)` returns a label to choose the branch. Flows support human-in-the-loop steps and can run crews inside them.
+
+### Combining them
+
+The common production shape: a **Flow** owns routing, state, approvals and error handling; **Crews** do the open-ended work inside specific steps. CrewAI’s 1.x releases describe this “Flows and Crews” architecture as their production pattern.
+
+Step through a dispute.
+
+<FlowDiagram
+  title="A Flow that routes, with a Crew inside"
+  width={840}
+  height={260}
+  nodes={[
+    {id: 'st', label: '@start classify', x: 110, y: 130, w: 170, kind: 'process'},
+    {id: 'r', label: '@router', sub: 'fraud, small, review', x: 320, y: 130, w: 180, kind: 'decision'},
+    {id: 'f', label: '@listen fraud', sub: 'block card', x: 560, y: 40, w: 160, kind: 'risk'},
+    {id: 's', label: '@listen small', sub: 'auto-refund', x: 560, y: 130, w: 160, kind: 'process'},
+    {id: 'c', label: '@listen review', sub: 'crew of analysts', x: 560, y: 220, w: 180, kind: 'model'},
+    {id: 'o', label: 'State + log', x: 760, y: 130, w: 120, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'st', to: 'r'}, {from: 'r', to: 'f'}, {from: 'r', to: 's'}, {from: 'r', to: 'c'}, {from: 'f', to: 'o', dashed: true}, {from: 's', to: 'o', dashed: true}, {from: 'c', to: 'o', dashed: true},
+  ]}
+  steps={[
+    {title: 'Start', text: 'The flow classifies the dispute into typed state.', nodes: ['st']},
+    {title: 'Route', text: 'A router returns a label; only the matching listener runs.', nodes: ['r'], edges: ['st>r']},
+    {title: 'Deterministic or autonomous', text: 'Fraud and small refunds follow fixed steps; complex cases go to a crew.', nodes: ['f', 's', 'c'], edges: ['r>f', 'r>s', 'r>c']},
+    {title: 'State and log', text: 'Every step writes to the flow’s state for audit.', nodes: ['o'], edges: ['f>o', 's>o', 'c>o']},
+  ]}
+/>
+
+## Worked example: an onboarding crew and a dispute flow
+
+With a scripted stand-in for the LLM (no key), the notebook runs a three-role crew for Acme Ltd:
+
+| Agent | Output |
+| --- | --- |
+| Sanctions Screener | No sanctions match (EU, UN and OFAC lists) |
+| Credit Analyst | Revenue 12.4m, leverage 2.1x: within appetite |
+| Onboarding Lead (uses both outputs) | Recommend approval; analyst to sign off |
+
+Then a Flow routes three disputes: a 120 hotel double-charge → **automatic refund**; “I did not make this purchase” → **card blocked**; a 2,400 invoice dispute → **sent to an analyst**.
+
+<TryIt notebook="notebooks/phase-12/12-3-crewai-crews-and-flows.ipynb" minutes={15} title="CrewAI: a crew of roles and a flow that routes">
+
+You will run a three-role crew with shared context and a Flow that routes disputes. Then put the crew inside the flow’s review branch.
+
+</TryIt>
+
+## Common mistakes
+
+- **Crews for steps that must be deterministic.** *Symptom:* unpredictable routing in regulated steps. *Fix:* put routing and approvals in a Flow.
+- **Vague expected outputs.** *Symptom:* tasks return unusable prose. *Fix:* state the format, like a schema or one-line answer.
+- **Hierarchical crews by default.** *Symptom:* an extra manager model adds cost and drift. *Fix:* start sequential; add a manager only when needed.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Research crews inside a controlled flow", problem: "An equity-research team used a crew to draft sector notes, but publication had to follow compliance review.", solution: "A Flow runs the research crew, then routes the draft to a compliance check and a human approval before publication.", risk: "Autonomous drafting without the review step risks publishing unapproved views."},
+  ]}
+  healthcare={[
+    {title: "Literature crews, clinical flows", problem: "A clinical-guidelines team used agents to summarize new studies.", solution: "A crew summarizes and grades evidence; a Flow routes any change in recommendations to a clinician panel.", risk: "Agents must never change clinical guidance without expert sign-off."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Crew", "Flow"]}
+  rows={[
+    {aspect: "Control", values: ["Agents collaborate toward a goal", "Explicit start, listen and router steps"], decisive: true},
+    {aspect: "State", values: ["Task outputs passed as context", "Typed state object"]},
+    {aspect: "Predictability", values: ["Lower: model-driven", "High: code-driven"], decisive: true},
+    {aspect: "Best for", values: ["Research, drafting, analysis", "Routing, approvals, integration"]},
+  ]}
+  caption="Most production systems use a Flow for control with Crews inside specific steps."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.3"
+  questions={[
+    {q: "What three fields describe a CrewAI agent’s role?", options: ["Name, age, tone", "Role, goal, backstory", "Model, temperature, seed", "Input, output, error"], answer: 1, why: "Plus tools and model."},
+    {q: "What does @router do in a Flow?", options: ["Calls a model", "Returns a label that selects the next step", "Stores memory", "Retries"], answer: 1, why: "Listeners run on that label."},
+    {q: "How does a later task use an earlier task’s output?", options: ["It can’t", "Through context", "Through email", "Through a database only"], answer: 1, why: "Task context passes outputs forward."},
+    {q: "In the notebook, what happened to “I did not make this purchase”?", options: ["Auto-refund", "Card blocked", "Analyst", "Ignored"], answer: 1, why: "The fraud route."},
+    {q: "Where should approvals live?", options: ["Inside a crew’s backstory", "In a Flow step", "In the model", "Nowhere"], answer: 1, why: "Deterministic control."},
+  ]}
+/>
+
+## Key takeaways
+
+- Crews: roles, tasks, process.
+- Flows: start, listen, router, state.
+- Flow for control; Crew for open-ended work.
+
+**Next:** [12.4 Microsoft Agent Framework](./12-4-microsoft-agent-framework-autogen-semantic-kernel-deep-dive.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> crews, processes, flows, memory, knowledge and production notes</summary>
+
+### Crews in detail
+
+An **Agent** combines a role, goal and backstory (which shape its system prompt), a model, tools and options such as memory, delegation and maximum iterations. A **Task** has a description, an expected output, an assigned agent, optional tools and **context** (the tasks whose outputs it receives). Outputs can be validated against a Pydantic model or JSON schema, which makes downstream steps reliable.
+
+**Processes:** *sequential* runs tasks in order; *hierarchical* adds a manager agent (or manager model) that plans, delegates and reviews. Hierarchical crews cost more and are harder to predict; use them when the work genuinely needs dynamic delegation.
+
+### Flows in detail
+
+A Flow is a Python class whose state is either unstructured (a dict) or structured (a Pydantic model). Methods decorated with `@start()` begin execution; `@listen(x)` runs after method `x` or when label `x` is emitted; `@router(x)` returns a label; `and_` and `or_` combine conditions. Flows can persist state, include human-feedback steps and call crews or single agents. In notebooks or other async code, use `kickoff_async`.
+
+### Memory and knowledge
+
+Crews can use short-term, long-term and entity memory, and **knowledge sources** (documents) for retrieval. Treat these as data stores under your retention and access rules (8.5).
+
+### Production notes
+
+- Pin versions: CrewAI releases frequently (many 1.x releases through 2026).
+- Validate task outputs with schemas.
+- Keep approvals, payments and other irreversible actions in Flow steps with explicit checks.
+- Trace runs and evaluate crews (12.8, 18.1); turn off telemetry if policy requires.
+
+**Sources:** [CrewAI changelog](https://docs.crewai.com/en/changelog) · [Flows in Studio](https://docs-platform.crewai.com/platform/en/features/studio-flows)
+
+</details>

@@ -15,16 +15,17 @@ for name in ('mods_p12',):
             MODS.extend(getattr(m, key))
 MODS.sort(key=lambda m: m['id'])
 
-GROUPS = [('Start here', 'M00', 'gray'), ('Selecting a framework', 'M01', 'amber'), ('Wrap-up', 'M02', 'gray')]
+GROUPS = [('Start here', 'M00', 'gray'), ('Choosing', 'M01', 'amber'), ('Frameworks', 'M02–M05', 'teal'),
+          ('Protocols', 'M06–M07', 'purple'), ('Ecosystem and matrix', 'M08–M09', 'blue'), ('Wrap-up', 'M10', 'gray')]
 
 
 def title_html(i, s, total):
     phases = ''.join(f'<li><span class="pn" style="border-color:{C[c][0]};color:{C[c][0]}">0{k + 1}</span><span>{t}</span><em>{r}</em></li>'
                      for k, (t, r, c) in enumerate(GROUPS))
     return f'''<section class="slide title-slide" data-i="{i}" data-m="0">
-<div class="kicker">REGENESIS LEARN · PHASE 12 · 3 MODULES · {total} SLIDES</div>
-<h1>Framework<br>Selection</h1>
-<p class="sub">Starting point → capabilities → four lenses → weights → a documented decision</p>
+<div class="kicker">REGENESIS LEARN · PHASE 12 · 11 MODULES · {total} SLIDES</div>
+<h1>Frameworks<br>&amp; Protocols</h1>
+<p class="sub">Selection → LangGraph → CrewAI → Agent Framework → Agents SDK → MCP → A2A → ecosystem → matrix</p>
 <div class="tbody"><ol class="phases">{phases}</ol><div class="tviz">{TITLE_VIZ()}</div></div>
 <aside class="notes"><div class="nh">PRESENTER NOTES · 00.0</div><p>{e(s["notes"])}</p></aside></section>'''
 
@@ -192,8 +193,8 @@ def build(out):
                      [('blue', 'Data'), ('teal', 'Process'), ('amber', 'Model'), ('purple', 'Risk'), ('gray', 'Cost')])
     doc = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phase 12 — Framework Selection · Regenesis Learn</title>
-<meta name="description" content="Interactive teaching deck for Phase 12 of Regenesis Learn: selecting an agent framework with maturity, ecosystem, total cost of ownership and regulated-industry lenses, and a reproducible scorecard."><style>{B.CSS}{CSS_EXTRA}</style></head>
+<title>Phase 12 — Frameworks &amp; Protocols · Regenesis Learn</title>
+<meta name="description" content="Interactive teaching deck for Phase 12 of Regenesis Learn: framework selection, LangGraph, CrewAI, Microsoft Agent Framework, the OpenAI Agents SDK, MCP, A2A, the observability ecosystem and a comparison matrix."><style>{B.CSS}{CSS_EXTRA}</style></head>
 <body>{B.markers()}
 <script type="application/json" id="modnames">{json.dumps(names)}</script>
 <div id="stage"><div id="progress"></div>

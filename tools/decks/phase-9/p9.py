@@ -117,7 +117,7 @@ def m4_two():
 
 def m4_exchange():
     return t_matrix([('Message', 'teal'), ('Reply', 'green')], [
-        ('MCP 1', ['initialize', 'capabilities: tools']), ('MCP 2', ['tools/list', 'get_fx_rate']), ('MCP 3', ['tools/call EURUSD', '1.09']),
+        ('MCP 1', ['server/discover', 'version 2026-07-28, tools']), ('MCP 2', ['tools/list', 'get_fx_rate']), ('MCP 3', ['tools/call EURUSD', '1.09']),
         ('A2A task', ['screen “Ana Silva”', 'completed · clear']), ('A2A task', ['screen “Ivan Petrov”', 'completed · possible match'])],
         first_w=130, banner=('SIMPLIFIED MESSAGES', 'JSON-RPC for MCP; agent cards and tasks for A2A. The client never sees which lists the KYC agent checked. 9.4 notebook.', 'teal'))
 
@@ -260,7 +260,7 @@ MODULES = [
         tp(4, [('Two protocols', 'two problems', 'teal'), ('Messages', 'a simplified exchange', 'teal'), ('Security', 'around both', 'red')]),
         ['Explain <b>MCP</b>', 'Explain <b>A2A</b>', 'Read the <b>messages</b>', 'Add <b>security</b>'], "Shared protocols replace one custom connector per pair of systems.",
         [S(title='MCP and A2A', svg=m4_two, acc='teal', bullets=['MCP: agent ↔ <b>tools</b>', 'A2A: agent ↔ <b>agent</b>', 'Both under <b>AAIF</b>', 'Not <b>rivals</b>'], notes="MCP joined AAIF in December 2025; A2A in August 2026."),
-         S(title='A Simplified Exchange', svg=m4_exchange, acc='teal', bullets=['<b>initialize</b>', '<b>tools/list</b>, <b>tools/call</b>', 'A2A <b>task</b>', 'Remote stays <b>opaque</b>'], notes="From the 9.4 notebook; real specs have more fields and transports."),
+         S(title='A Simplified Exchange', svg=m4_exchange, acc='teal', bullets=['<b>server/discover</b>', '<b>tools/list</b>, <b>tools/call</b>', 'A2A <b>task</b>', 'Remote stays <b>opaque</b>'], notes="From the 9.4 notebook; real specs have more fields and transports."),
          S(title='A Protocol Is Not Security', svg=m4_security, acc='red', bullets=['<b>Allow-list</b>', '<b>Scopes</b>', '<b>Logs</b>', '<b>Contracts</b>'], notes="Tool descriptions from untrusted servers are a prompt-injection path.")],
         [('A2A where MCP fits', 'Needless remote agents', 'MCP for tools and data'), ('Trusting any server', 'Injection or data leaks', 'Allow-list and review'),
          ('No auth design', 'Anyone calls anything', 'Identity and scopes'), ('Unlogged calls', 'No audit trail', 'Log every call'),

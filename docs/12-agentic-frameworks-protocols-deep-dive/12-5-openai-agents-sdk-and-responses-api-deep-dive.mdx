@@ -1,0 +1,189 @@
+---
+title: "OpenAI Agents SDK & Responses API: A Deep Dive"
+sidebar_label: "12.5 OpenAI Agents SDK"
+sidebar_position: 5
+phase: 12
+chapter: "12.5"
+prerequisites: ["8.4", "12.1"]
+tags: ["agents", "openai-agents-sdk", "responses-api", "handoffs", "guardrails"]
+lms_summary: "OpenAI’s agent stack after the Assistants API: the Responses API, and the Agents SDK’s small set of primitives (agents, tools, handoffs and agents-as-tools, guardrails, sessions, tracing), plus its 2026 harness and sandbox agents."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#25"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#25"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.4 Tool use", to: "/docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive"}, {label: "12.1 Selection criteria", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "Explain why the Assistants API was retired and what replaced it",
+    "Build an agent with tools, a handoff and a guardrail",
+    "Use sessions to keep conversation history",
+    "Know when to use the SDK and when the Responses API alone",
+  ]}
+/>
+
+## In one minute
+
+- The **Assistants API** was sunset on **26 August 2026**; the **Responses API** is OpenAI’s single core API for model calls with tools and state.
+- The **Agents SDK** adds a runtime with a few primitives: **agents**, **tools**, **handoffs** or **agents-as-tools**, **guardrails**, **sessions** and **tracing**.
+- An April 2026 update added a model-native **harness** and **sandbox agents** for long-running work with files and code.
+
+## Why it matters
+
+Teams with Assistants-era integrations had to migrate in 2026, and many new agents are built on OpenAI models. Knowing the SDK’s primitives, especially handoffs, guardrails and sessions, lets teams build quickly while keeping the controls regulated work needs.
+
+## The idea in plain words
+
+### Responses API vs Agents SDK
+
+| Use | When |
+| --- | --- |
+| **Responses API** directly | Short-lived calls that mainly return a model response, with hosted tools such as web or file search |
+| **Agents SDK** | You want the runtime to manage turns, tool execution, handoffs, guardrails, sessions and tracing |
+
+### The primitives
+
+| Primitive | What it does |
+| --- | --- |
+| **Agent** | Instructions, model, tools, handoffs, guardrails |
+| **Function tool** | A Python function with a schema generated from its signature and docstring |
+| **Handoff** | Transfers the conversation to another agent |
+| **Agent as tool** | Calls another agent like a tool and gets its answer back |
+| **Guardrails** | Input and output checks that can stop a run (tripwires) |
+| **Session** | Stores conversation history between runs |
+| **Tracing** | Records each run’s model calls, tools and handoffs |
+
+### 2026 additions
+
+The April 2026 update added a model-native **harness** (approvals, tracing, resume bookkeeping around the loop) and **sandbox agents** that work in isolated container workspaces through pluggable sandbox providers. The SDK also works with many non-OpenAI models through Chat Completions-compatible endpoints.
+
+Step through a run.
+
+<FlowDiagram
+  title="An Agents SDK run with a guardrail and a handoff"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'User input', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 'g', label: 'Input guardrail', sub: 'card numbers?', x: 270, y: 130, w: 160, kind: 'risk'},
+    {id: 'f', label: 'Front desk agent', sub: 'tools, handoffs', x: 470, y: 130, w: 170, kind: 'model'},
+    {id: 't', label: 'get_payment', sub: 'function tool', x: 680, y: 50, w: 150, kind: 'process'},
+    {id: 'r', label: 'Refunds agent', sub: 'handoff', x: 680, y: 210, w: 150, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'u', to: 'g'}, {from: 'g', to: 'f', label: 'pass'}, {from: 'f', to: 't', label: 'status'}, {from: 'f', to: 'r', label: 'refund'},
+  ]}
+  steps={[
+    {title: 'Check the input', text: 'An input guardrail runs first and can trip the run.', nodes: ['u', 'g'], edges: ['u>g']},
+    {title: 'The agent decides', text: 'The front desk agent picks a tool call or a handoff.', nodes: ['f'], edges: ['g>f']},
+    {title: 'Call a tool', text: 'A status question calls the get_payment function tool.', nodes: ['t'], edges: ['f>t']},
+    {title: 'Or hand off', text: 'A refund request transfers the conversation to the Refunds agent.', nodes: ['r'], edges: ['f>r']},
+  ]}
+/>
+
+## Worked example: front desk, refunds and a blocked card number
+
+The notebook uses the real `openai-agents` package with a scripted stand-in model (no key).
+
+| Input | Agent that answered | Result |
+| --- | --- | --- |
+| “What is the status of P-1001?” | Front desk | Payment status: settled, 120.00 (via `get_payment`) |
+| “I want a refund” | **Refunds** (handoff) | Refunds team here: which payment should we refund? |
+| “My card number is 4111…” | none | **Blocked by the input guardrail** before the model ran |
+
+Two runs in a session stored **6 items** of history for client-42.
+
+<TryIt notebook="notebooks/phase-12/12-5-openai-agents-sdk.ipynb" minutes={15} title="OpenAI Agents SDK: tools, handoffs, guardrails and sessions">
+
+You will run tools, a handoff, an input guardrail and a session with the real SDK. Then add an output guardrail and try agents-as-tools.
+
+</TryIt>
+
+## Common mistakes
+
+- **Building on retired APIs.** *Symptom:* integrations stop working at sunset. *Fix:* move Assistants-era code to the Responses API or the SDK.
+- **Handoffs where a tool call fits.** *Symptom:* the user loses the original agent’s context. *Fix:* use agents-as-tools when the first agent should keep control.
+- **Tracing sensitive data without a policy.** *Symptom:* personal data stored in traces. *Fix:* configure or disable tracing to match data rules.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Migrating an Assistants-based advisor tool", problem: "A wealth manager’s Assistants-based research tool had to move before the August 2026 sunset.", solution: "Threads became SDK sessions, assistants became agents with the same instructions and tools, and the move was verified against a saved evaluation set.", risk: "Migrations that skip evaluation can change answers clients rely on."},
+  ]}
+  healthcare={[
+    {title: "Guardrails at the front door", problem: "A patient-portal agent sometimes received full card numbers and clinical details it was not meant to process.", solution: "Input guardrails trip on card numbers and route clinical questions to a nurse line before the model runs.", risk: "Guardrail checks need their own tests; a missed pattern lets data through."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Responses API", "Agents SDK", "Assistants API (retired)"]}
+  rows={[
+    {aspect: "Status", values: ["Current core API", "Current, open source (MIT)", "Sunset 26 August 2026"], decisive: true},
+    {aspect: "Agent loop", values: ["You run it", "Runner manages turns and tools", "Server-side runs"], decisive: true},
+    {aspect: "Multi-agent", values: ["Hand-built", "Handoffs and agents-as-tools", "Not built in"]},
+    {aspect: "History", values: ["You pass state, or server-managed conversations", "Sessions", "Threads"]},
+  ]}
+  caption="Use the Responses API for single calls; the Agents SDK when you want a managed loop with handoffs, guardrails and sessions."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.5"
+  questions={[
+    {q: "What replaced the Assistants API?", options: ["Chat Completions only", "The Responses API", "Nothing", "Fine-tuning"], answer: 1, why: "Sunset 26 August 2026."},
+    {q: "What does a handoff do?", options: ["Calls a tool", "Transfers the conversation to another agent", "Ends the run", "Stores history"], answer: 1, why: "Agents-as-tools keep control instead."},
+    {q: "When does an input guardrail run?", options: ["After the answer", "Before or alongside the agent, and can stop the run", "Never", "Only in tracing"], answer: 1, why: "A tripwire stops it."},
+    {q: "In the notebook, which agent answered the refund request?", options: ["Front desk", "Refunds", "None", "Both"], answer: 1, why: "Via a handoff."},
+    {q: "What did the April 2026 update add?", options: ["A new model", "A model-native harness and sandbox agents", "Crews", "Blackboards"], answer: 1, why: "For long-running work."},
+  ]}
+/>
+
+## Key takeaways
+
+- Responses API replaced Assistants.
+- Agents, tools, handoffs, guardrails, sessions, tracing.
+- Configure tracing to your data rules.
+
+**Next:** [12.6 Model Context Protocol Deep Dive](./12-6-model-context-protocol-mcp-deep-dive-and-architecture.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> migration from Assistants, the run loop, guardrails, sessions, tracing, sandbox agents and model providers</summary>
+
+### From Assistants to Responses
+
+OpenAI announced the Assistants API deprecation in August 2025 with a one-year window; it was sunset on 26 August 2026. The migration maps assistants to prompts or agent definitions (instructions, model, tools kept in your application), threads to conversations or sessions, and runs to Responses calls or SDK runs.
+
+### The run loop
+
+`Runner.run(agent, input)` calls the model, executes any tool calls, follows handoffs, and repeats until the agent produces a final output (or a maximum number of turns is reached). Function tools get their JSON schema from the Python signature and docstring. A **handoff** is presented to the model as a tool named like `transfer_to_<agent>`; choosing it switches the active agent. `agent.as_tool()` instead calls another agent and returns its output to the caller.
+
+### Guardrails
+
+Input guardrails check the user input; output guardrails check the final output; tool guardrails check tool inputs and outputs. A guardrail returns a result with `tripwire_triggered`; if true, the run raises an exception the application handles. Guardrails can run in parallel with the agent to save time, or before it to save tokens.
+
+### Sessions and tracing
+
+Sessions (SQLite, Redis, OpenAI Conversations and others) store items between runs so the agent sees history without you passing it. Tracing records spans for agent runs, model calls, tools, handoffs and guardrails, sent to OpenAI’s dashboard by default or to other processors; disable or redirect it when data rules require.
+
+### Harness, sandboxes and models
+
+The April 2026 update separated the **harness** (the control plane: loop, tools, handoffs, approvals, tracing, resume) from the **compute** where generated code runs, with sandbox agents in isolated workspaces from providers such as E2B and Modal (10.5). The SDK supports other model providers through compatible endpoints.
+
+**Sources:** [Assistants API retirement notice](https://developers.openai.com/api/docs/assistants) · [The next evolution of the Agents SDK](https://openai.com/index/the-next-evolution-of-the-agents-sdk/) · [Agents SDK documentation](https://openai.github.io/openai-agents-python/)
+
+</details>

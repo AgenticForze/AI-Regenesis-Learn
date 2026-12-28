@@ -1,0 +1,188 @@
+---
+title: "LangChain & LangGraph: A Deep Dive"
+sidebar_label: "12.2 LangChain & LangGraph"
+sidebar_position: 2
+phase: 12
+chapter: "12.2"
+prerequisites: ["10.3", "12.1"]
+tags: ["agents", "langgraph", "langchain", "durable-execution", "human-in-the-loop"]
+lms_summary: "LangGraph as a durable agent runtime: typed state and reducers, nodes and conditional edges, checkpointers, interrupts for human approval, and how LangChain 1.0 agents and middleware sit on top."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#10"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#10"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "10.3 Graph orchestration", to: "/docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration"}, {label: "12.1 Selection criteria", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "Model an agent as typed state, nodes and edges",
+    "Use reducers so parallel updates don’t overwrite each other",
+    "Pause for a person with interrupt and resume with Command",
+    "Know what checkpointing does and does not guarantee",
+  ]}
+/>
+
+## In one minute
+
+- **LangGraph** is a low-level agent runtime: you declare **state**, **nodes** and **edges** (some conditional), and it runs the graph.
+- A **checkpointer** saves state after every step under a thread ID, so a run can **pause** (`interrupt`) for a person and **resume** later (`Command`).
+- **LangChain 1.0** builds higher-level agents (`create_agent`) with **middleware** on top of LangGraph. Both reached 1.0 in October 2025.
+
+## Why it matters
+
+Regulated workflows need to stop for a signature, survive restarts and show exactly which path a case took. LangGraph makes those properties explicit in code, which is why it is a common default for claims, onboarding and approval agents that must pass review.
+
+## The idea in plain words
+
+### The building blocks
+
+| Concept | What it is | Example |
+| --- | --- | --- |
+| **State** | A typed dictionary passed between nodes | claim ID, amount, decision, log |
+| **Reducer** | How updates to one key combine | `operator.add` appends to the log |
+| **Node** | A function (or an LLM call) that returns state updates | `assess`, `approval`, `pay` |
+| **Edge / conditional edge** | Which node runs next, fixed or decided by a function | amount > 5,000 → approval |
+| **Checkpointer** | Saves state after each step under a `thread_id` | in-memory for tests, a database in production |
+| **Interrupt** | Pauses a node and returns a question to the caller | “Approve payout of 7,500?” |
+
+### LangGraph 1.0 and after
+
+LangGraph 1.0 (October 2025) kept the graph APIs stable and committed to durable execution, checkpointing, streaming and human-in-the-loop as first-class features. Later 1.x releases added per-node timeouts, error handlers and graceful shutdown. `createReactAgent` gave way to LangChain 1.0’s `create_agent`, which adds **middleware** hooks (for example, to mask personal data or insert an approval).
+
+### What checkpoints do not do
+
+A checkpoint saves **data**, not the running **process**. If the process dies mid-step, something must restart it from the last checkpoint. Teams that need guaranteed completion add a durable-execution engine (for example, Temporal’s LangGraph integration) or a job queue.
+
+Step through a claim.
+
+<FlowDiagram
+  title="A LangGraph run that pauses for approval"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 's', label: 'State', sub: 'claim, amount, log', x: 100, y: 130, w: 170, kind: 'data'},
+    {id: 'a', label: 'assess', sub: 'node', x: 290, y: 130, w: 120, kind: 'process'},
+    {id: 'i', label: 'approval', sub: 'interrupt()', x: 480, y: 50, w: 150, kind: 'risk'},
+    {id: 'p', label: 'pay', sub: 'node', x: 480, y: 210, w: 110, kind: 'process'},
+    {id: 'c', label: 'Checkpointer', sub: 'thread C-88', x: 690, y: 130, w: 160, kind: 'data'},
+  ]}
+  edges={[
+    {from: 's', to: 'a'}, {from: 'a', to: 'i', label: '> 5,000'}, {from: 'a', to: 'p', label: 'else'}, {from: 'i', to: 'p', label: 'resume'}, {from: 'i', to: 'c', dashed: true},
+  ]}
+  steps={[
+    {title: 'Typed state in', text: 'The run starts with a claim; the log key uses an appending reducer.', nodes: ['s', 'a'], edges: ['s>a']},
+    {title: 'Conditional edge', text: 'A function picks the next node: large claims go to approval.', nodes: ['i', 'p'], edges: ['a>i', 'a>p']},
+    {title: 'Interrupt and save', text: 'The approval node pauses; state is saved under the thread ID.', nodes: ['c'], edges: ['i>c']},
+    {title: 'Resume later', text: 'Command(resume="yes") continues the same thread from the approval node.', nodes: ['p'], edges: ['i>p']},
+  ]}
+/>
+
+## Worked example: claim C-88 with a real LangGraph graph
+
+The notebook builds the graph with plain Python nodes (no API key).
+
+| Run | Path | Log |
+| --- | --- | --- |
+| Claim C-11, 800 | assess → pay | assessed 800, paid |
+| Claim C-88, 7,500 | assess → approval **(paused)** | waiting for: “Approve payout of 7,500 for C-88?” |
+| Resume C-88 with “yes” | approval → pay | assessed 7,500, approver said yes, paid |
+
+The thread kept **5 checkpoints**, enough to audit every step.
+
+<TryIt notebook="notebooks/phase-12/12-2-langgraph-durable-approval.ipynb" minutes={15} title="LangGraph: state, branches, checkpoints and a human approval">
+
+You will build a typed claims graph, branch it, pause for approval and resume the same thread. Then decline a claim and add a fraud check.
+
+</TryIt>
+
+## Common mistakes
+
+- **In-memory checkpointers in production.** *Symptom:* paused cases vanish on restart. *Fix:* use a database-backed checkpointer and keep thread IDs.
+- **Overwriting lists in state.** *Symptom:* parallel nodes lose each other’s updates. *Fix:* declare reducers for keys that accumulate.
+- **Assuming checkpoints make runs durable.** *Symptom:* a crashed process leaves a case stuck mid-step. *Fix:* add a durable-execution engine or a resume job.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Loan exceptions that wait for a credit officer", problem: "A lending agent had to stop for credit-officer approval on exceptions, sometimes for days, and lost context when servers restarted.", solution: "A LangGraph graph with a Postgres checkpointer interrupts at the exception node; officers approve in their workflow tool, which resumes the thread.", risk: "Thread IDs must be tied to the case record, or resumed runs attach to the wrong application."},
+  ]}
+  healthcare={[
+    {title: "Prior-authorization with a clinician pause", problem: "A prior-authorization assistant needed a clinician to confirm medical necessity before submission.", solution: "The graph interrupts before submission with the evidence summary; the clinician’s decision resumes it, and every checkpoint is kept for audit.", risk: "Checkpoints may hold patient data: encrypt them and apply retention rules."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["LangGraph (graph API)", "LangChain create_agent", "Plain ReAct loop (8.3)"]}
+  rows={[
+    {aspect: "Control flow", values: ["Explicit nodes and edges", "Prebuilt agent loop with middleware", "Model decides each step"], decisive: true},
+    {aspect: "Human approval", values: ["interrupt + Command, per node", "Middleware can insert approvals", "Hand-built"]},
+    {aspect: "Durability", values: ["Checkpointer per thread", "Inherits LangGraph runtime", "None unless you add it"], decisive: true},
+    {aspect: "Best for", values: ["Regulated, reviewable processes", "Tool-using agents quickly", "Prototypes and teaching"]},
+  ]}
+  caption="Use the graph API when the path must be visible and resumable; create_agent when a standard agent loop is enough."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.2"
+  questions={[
+    {q: "What does a reducer control?", options: ["Model choice", "How updates to a state key combine", "Edge order", "Logging"], answer: 1, why: "For example, appending instead of overwriting."},
+    {q: "What does interrupt() do?", options: ["Crashes the run", "Pauses the node and returns a question to the caller", "Retries a tool", "Deletes state"], answer: 1, why: "Resume with Command."},
+    {q: "What is a checkpointer keyed by?", options: ["Model name", "Thread ID", "User name", "Node name"], answer: 1, why: "One thread per case or conversation."},
+    {q: "Do checkpoints alone guarantee a crashed process finishes?", options: ["Yes", "No: they save data, not the running process", "Only on weekends", "Only in JavaScript"], answer: 1, why: "Add durable execution or a resume job."},
+    {q: "In the notebook, how many checkpoints did thread C-88 keep?", options: ["1", "3", "5", "11"], answer: 2, why: "One per step."},
+  ]}
+/>
+
+## Key takeaways
+
+- State, nodes, edges, reducers.
+- Checkpoint per thread; interrupt and resume.
+- Checkpoints save data, not processes.
+
+**Next:** [12.3 CrewAI Deep Dive](./12-3-crewai-deep-dive.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the runtime model, persistence options, streaming, middleware and production notes</summary>
+
+### The runtime model
+
+LangGraph executes a graph in **supersteps**: all nodes triggered in one step run (possibly in parallel), their updates are merged into state by the reducers, and the next set of nodes is chosen from the edges. Keys without a reducer are overwritten by the last writer; keys with a reducer (for example `operator.add` or the built-in `add_messages`) are combined. This is LangGraph’s built-in answer to the lost-update problem from Chapter 11.6.
+
+### Persistence
+
+A checkpointer stores a snapshot after each superstep, keyed by `thread_id`. The same mechanism powers **time travel** (inspect or re-run from an earlier checkpoint with `get_state_history`), **human-in-the-loop** (interrupts), and **memory** across turns. In-memory savers are for tests; production uses database-backed savers (for example Postgres or SQLite packages). Long-term, cross-thread memory uses a separate **store**.
+
+### Interrupts and resumption
+
+`interrupt(value)` raises inside a node; the caller receives `__interrupt__` with the value. Resuming with `Command(resume=answer)` re-runs the interrupted node from its start, with `interrupt()` now returning the answer, so code before an interrupt should be idempotent. `Command` can also update state or jump to another node.
+
+### LangChain 1.0 on top
+
+LangChain 1.0’s `create_agent` builds a standard tool-calling agent on the LangGraph runtime and adds **middleware**: hooks before and after model and tool calls for tasks such as summarizing history, masking personal data, or requiring approval for a tool.
+
+### Production notes
+
+- Version your graph: a resumed thread must run against compatible code.
+- Encrypt checkpoints and set retention when state contains personal or patient data.
+- Pair checkpoints with durable execution (a workflow engine or a supervised resume job) when runs must complete after crashes.
+- Trace runs (LangSmith or OpenTelemetry, 12.8) and evaluate them (18.1).
+
+**Sources:** [LangChain and LangGraph 1.0 announcement](https://www.langchain.com/blog/langchain-langgraph-1dot0) · [LangGraph v1 release notes](https://docs.langchain.com/oss/python/releases/langgraph-v1) · [Temporal’s LangGraph integration](https://temporal.io/blog/temporal-langgraph-plugin-durable-execution)
+
+</details>

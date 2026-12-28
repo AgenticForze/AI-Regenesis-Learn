@@ -1,0 +1,187 @@
+---
+title: "The Wider Tool Ecosystem: Vector Stores, Orchestration, Observability"
+sidebar_label: "12.8 The Wider Tool Ecosystem"
+sidebar_position: 8
+phase: 12
+chapter: "12.8"
+prerequisites: ["6.3", "10.9"]
+tags: ["observability", "opentelemetry", "vector-stores", "durable-execution", "gateways"]
+lms_summary: "The layers around an agent framework: vector stores and retrieval, durable execution and workflow engines, model and MCP gateways, and observability with OpenTelemetry GenAI conventions and tools such as Langfuse, Phoenix and Datadog."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#40"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#40"
+  level="Advanced"
+  minutes={12}
+  handsOn={12}
+  prereqs={[{label: "6.3 Vector databases", to: "/docs/rag-knowledge-systems/6-3-vector-databases-compared"}, {label: "10.9 Cost and reliability", to: "/docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents"}]}
+  objectives={[
+    "Map the layers around an agent framework",
+    "Explain when to add a durable-execution engine",
+    "Instrument an agent with OpenTelemetry GenAI spans",
+    "Choose observability tools without lock-in",
+  ]}
+/>
+
+## In one minute
+
+- A production agent needs more than a framework: **retrieval** (vector stores), **durable execution**, **gateways** for models and tools, and **observability**.
+- **OpenTelemetry** is the vendor-neutral way to trace agents; its **GenAI conventions** (`gen_ai.*`) are still in development but widely supported.
+- Instrument once with OpenTelemetry and send traces to the tool you choose: Langfuse, Phoenix, Datadog and others accept them.
+
+## Why it matters
+
+Most production incidents with agents are found and fixed through traces: a slow tool, a retry storm, a cost spike. Teams that build on open standards can change vendors as the market consolidates (several observability vendors were acquired in 2026) without re-instrumenting everything.
+
+## The idea in plain words
+
+### The layers
+
+| Layer | Job | Examples |
+| --- | --- | --- |
+| **Retrieval** | Store and search embeddings | Vector databases and search engines (6.3) |
+| **Durable execution** | Guarantee long runs finish after crashes | Workflow engines such as Temporal; queues |
+| **Gateways** | Route, limit and log model and MCP traffic | Model gateways, MCP gateways |
+| **Observability** | Trace, measure and debug runs | OpenTelemetry + Langfuse, Phoenix, Datadog, LangSmith |
+| **Evaluation** | Score quality offline and online | Chapter 18.1 |
+
+### Tracing an agent
+
+An agent run becomes a tree of **spans**: `invoke_agent` at the root, `chat` spans for model calls (with token usage), `execute_tool` spans for tools, and retrieval spans. GenAI attribute names such as `gen_ai.operation.name`, `gen_ai.usage.input_tokens` and `gen_ai.tool.name` let any backend understand them.
+
+### Status of the standard
+
+The GenAI conventions moved to their own repository in June 2026 so they can evolve faster; they remain in *development* status, so pin a version and check names when upgrading.
+
+Step through a trace.
+
+<FlowDiagram
+  title="One agent run as an OpenTelemetry trace"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'root', label: 'invoke_agent', sub: 'claims-agent', x: 110, y: 130, w: 170, kind: 'model'},
+    {id: 'c1', label: 'chat plan', sub: 'tokens', x: 340, y: 40, w: 150, kind: 'process'},
+    {id: 't1', label: 'execute_tool', sub: 'get_claim_history', x: 340, y: 130, w: 200, kind: 'risk'},
+    {id: 'c2', label: 'chat answer', sub: 'tokens', x: 340, y: 220, w: 150, kind: 'process'},
+    {id: 'be', label: 'Backend', sub: 'Langfuse, Phoenix, Datadog', x: 640, y: 130, w: 230, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'root', to: 'c1'}, {from: 'root', to: 't1'}, {from: 'root', to: 'c2'}, {from: 't1', to: 'be', dashed: true, label: 'OTLP'},
+  ]}
+  steps={[
+    {title: 'A root span per run', text: 'invoke_agent wraps everything the agent does.', nodes: ['root']},
+    {title: 'Model calls', text: 'chat spans record model name and token usage.', nodes: ['c1', 'c2'], edges: ['root>c1', 'root>c2']},
+    {title: 'Tool calls', text: 'execute_tool spans record the tool and errors, such as a timeout and its retry.', nodes: ['t1'], edges: ['root>t1']},
+    {title: 'Export once, choose a backend', text: 'OTLP export lets you send the same spans to the backend you choose.', nodes: ['be'], edges: ['t1>be']},
+  ]}
+/>
+
+## Worked example: tracing one claims-agent run
+
+The notebook records spans with the real OpenTelemetry SDK (in-memory exporter):
+
+| Span | Duration | Notes |
+| --- | --- | --- |
+| invoke_agent claims-agent | 802 ms | root |
+| chat plan | 120 ms | 2,400 in / 180 out tokens |
+| execute_tool get_policy | 50 ms | |
+| execute_tool get_claim_history | **400 ms** | **ERROR** (timeout) |
+| execute_tool get_claim_history | 80 ms | retry succeeded |
+| chat answer | 150 ms | 3,100 in / 260 out tokens |
+
+From the spans alone: the slowest step was the failed tool call; the run used 5,500 input and 440 output tokens (0.0231 at illustrative prices).
+
+<TryIt notebook="notebooks/phase-12/12-8-otel-genai-traces.ipynb" minutes={12} title="Trace an agent run with OpenTelemetry">
+
+You will emit GenAI spans for an agent run and read the slowest step and token cost from them. Then add a retrieval span.
+
+</TryIt>
+
+## Common mistakes
+
+- **Vendor-specific instrumentation only.** *Symptom:* a re-instrumentation project when vendors change. *Fix:* instrument with OpenTelemetry; export to any backend.
+- **Recording full prompts by default.** *Symptom:* personal or patient data in traces. *Fix:* capture content only where allowed; redact or sample.
+- **Treating checkpoints as durable execution.** *Symptom:* stuck runs after crashes. *Fix:* add a workflow engine or resume jobs for critical flows.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Finding a cost spike in traces", problem: "A bank’s agent costs doubled in a week with no code change.", solution: "OpenTelemetry traces showed a tool returning larger documents, growing context on every turn; trimming the tool output fixed it.", risk: "Without token attributes on spans, the cause would have been guesswork."},
+  ]}
+  healthcare={[
+    {title: "Traces without patient data", problem: "A hospital wanted agent traces for debugging but could not store clinical text in an external tool.", solution: "Spans record timings, token counts, tool names and error codes, while message content is redacted at the collector.", risk: "Content capture is often on by default in libraries; check before exporting."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["OpenTelemetry GenAI", "Framework-native tracing", "Logs only"]}
+  rows={[
+    {aspect: "Portability", values: ["Any OTLP backend", "Tied to one vendor", "Portable but unstructured"], decisive: true},
+    {aspect: "Agent structure", values: ["Spans for agent, model, tool, retrieval", "Rich, framework-specific", "None"]},
+    {aspect: "Maturity", values: ["Development status; widely supported", "Stable per vendor", "Mature"]},
+    {aspect: "Best for", values: ["Multi-framework estates", "Single-framework teams", "Small scripts"], decisive: true},
+  ]}
+  caption="Instrument with OpenTelemetry, and use a framework’s native tracing where it adds detail."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.8"
+  questions={[
+    {q: "What does a durable-execution engine add?", options: ["Faster models", "Guaranteed completion of long runs after crashes", "Embeddings", "Prompts"], answer: 1, why: "Checkpoints alone save data, not processes."},
+    {q: "What is the root span of an agent run called in the GenAI conventions?", options: ["chat", "invoke_agent", "execute_tool", "embeddings"], answer: 1, why: "It wraps the whole run."},
+    {q: "What status do the GenAI conventions have?", options: ["Stable", "Development", "Withdrawn", "Proprietary"], answer: 1, why: "Pin a version."},
+    {q: "In the notebook, what was the slowest step?", options: ["chat plan", "get_policy", "The failed get_claim_history call", "chat answer"], answer: 2, why: "400 ms with an error."},
+    {q: "Why instrument with OpenTelemetry?", options: ["It is required by law", "To keep the freedom to change backends", "It is faster", "It removes tokens"], answer: 1, why: "The market is consolidating."},
+  ]}
+/>
+
+## Key takeaways
+
+- Retrieval, durable execution, gateways, observability, evaluation.
+- Trace with OpenTelemetry GenAI spans.
+- Redact content; pin convention versions.
+
+**Next:** [12.9 Framework Comparison Matrix](./12-9-framework-comparison-matrix.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> durable execution, gateways, the GenAI conventions, the observability market and a reference stack</summary>
+
+### Durable execution
+
+Framework checkpoints save state, but a run still lives in one process. Workflow engines (for example Temporal) persist every step and retry or resume the run itself after crashes; in 2026 Temporal shipped integrations for LangGraph (both its Graph and Functional APIs) and for other agent SDKs. Use one when a run must finish (payments, filings) or lasts hours to days.
+
+### Gateways
+
+A **model gateway** routes requests across providers, enforces rate limits and budgets, caches, and logs centrally. An **MCP gateway** authenticates agents, applies policy and logs every tool call. Both are natural places to enforce data rules.
+
+### OpenTelemetry GenAI conventions
+
+The conventions define spans (agent creation and invocation, model calls, tool execution, retrieval), metrics (token usage, latency) and events (messages, optionally with content). In June 2026, with semantic-conventions v1.42.0, the GenAI, provider-specific and MCP conventions moved to a dedicated `semantic-conventions-genai` repository so they could iterate faster; they remain in development status. Backends such as Datadog, Langfuse and Arize Phoenix ingest them, and MCP now propagates trace context in `_meta`.
+
+### The observability market
+
+The market is consolidating: ClickHouse acquired Langfuse in January 2026, and other vendors announced acquisitions during the year. Portable instrumentation protects you from these changes.
+
+### A reference stack
+
+Framework (12.2–12.5) → MCP servers behind a gateway (12.6) → A2A for external agents (12.7) → OpenTelemetry collector with redaction → tracing backend and evaluation platform (18.1) → durable execution for critical flows.
+
+**Sources:** [OpenTelemetry GenAI observability](https://opentelemetry.io/blog/2026/genai-observability/) · [GenAI conventions explained (Dash0)](https://www.dash0.com/knowledge/opentelemetry-genai-semantic-conventions-explained) · [Temporal LangGraph plugin](https://temporal.io/blog/temporal-langgraph-plugin-durable-execution)
+
+</details>

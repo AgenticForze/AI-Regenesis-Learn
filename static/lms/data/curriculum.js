@@ -1194,51 +1194,83 @@ export const PHASES = [
    },
    {
     "id": "12.2",
-    "title": "LangChain & LangGraph — Deep Dive",
+    "title": "LangChain & LangGraph: A Deep Dive",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-2-langchain-and-langgraph-deep-dive",
+    "summary": "LangGraph as a durable agent runtime: typed state and reducers, nodes and conditional edges, checkpointers, interrupts for human approval, and how LangChain 1.0 agents and middleware sit on top.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#10"
    },
    {
     "id": "12.3",
-    "title": "CrewAI — Deep Dive",
+    "title": "CrewAI: A Deep Dive",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-3-crewai-deep-dive",
+    "summary": "CrewAI’s two building blocks: Crews (role-based agents that collaborate on tasks) and Flows (event-driven, stateful control with start, listen and router steps), how they combine, and how to make crews reviewable.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#15"
    },
    {
     "id": "12.4",
-    "title": "AutoGen & Semantic Kernel — Deep Dive",
+    "title": "Microsoft Agent Framework (AutoGen & Semantic Kernel): A Deep Dive",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-4-microsoft-agent-framework-autogen-semantic-kernel-deep-dive",
+    "summary": "Microsoft Agent Framework, the successor to AutoGen and Semantic Kernel: agents, graph-based workflows with conditional edges, checkpointing, middleware, multi-agent orchestration patterns, declarative YAML, and MCP and A2A support.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#20"
    },
    {
     "id": "12.5",
-    "title": "OpenAI Agents SDK / Assistants API — Deep Dive",
+    "title": "OpenAI Agents SDK & Responses API: A Deep Dive",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-5-openai-agents-sdk-and-responses-api-deep-dive",
+    "summary": "OpenAI’s agent stack after the Assistants API: the Responses API, and the Agents SDK’s small set of primitives (agents, tools, handoffs and agents-as-tools, guardrails, sessions, tracing), plus its 2026 harness and sandbox agents.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#25"
    },
    {
     "id": "12.6",
-    "title": "Model Context Protocol (MCP) — Deep Dive & Architecture",
+    "title": "Model Context Protocol (MCP): Deep Dive & Architecture",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture",
+    "summary": "MCP in depth: hosts, clients and servers; tools, resources and prompts; transports and authorization; the 2026-07-28 stateless revision; and how to secure and operate MCP servers in an enterprise.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#30"
    },
    {
     "id": "12.7",
     "title": "Agent-to-Agent (A2A) Protocols & Interoperability Standards",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-7-agent-to-agent-a2a-protocols-and-interoperability-standards",
+    "summary": "A2A v1.0 in depth: agent cards for discovery and trust, tasks and their states, messages and artifacts, streaming and push notifications, transports and security, and how A2A fits with MCP, payments extensions and the Agentic AI Foundation.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#35"
    },
    {
     "id": "12.8",
     "title": "The Wider Tool Ecosystem: Vector Stores, Orchestration, Observability",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-8-the-wider-tool-ecosystem-vector-stores-orchestration-observability",
+    "summary": "The layers around an agent framework: vector stores and retrieval, durable execution and workflow engines, model and MCP gateways, and observability with OpenTelemetry GenAI conventions and tools such as Langfuse, Phoenix and Datadog.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#40"
    },
    {
     "id": "12.9",
     "title": "Framework Comparison Matrix",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/agentic-frameworks-protocols-deep-dive/12-9-framework-comparison-matrix",
+    "summary": "One dated matrix for Phase 12: LangGraph, CrewAI, Microsoft Agent Framework and the OpenAI Agents SDK compared on control flow, durability, human approval, MCP and A2A support, tracing, licensing and managed options.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#45"
    }
   ]
  },
