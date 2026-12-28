@@ -13,7 +13,7 @@ finish once — chapters are added and revised on an ongoing basis (see the **Re
 Updated** page), and the site is designed to be read non-linearly.
 
 :::tip[See the whole map first]
-[From Foundations to Production: The Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx) summarizes the entire curriculum in one 25-minute chapter, from data and models to RAG, agents and running AI in production.
+[Foundation to Production Ready: The Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx) summarizes the entire curriculum in one 25-minute chapter, from data and models to RAG, agents and running AI in production. Two companion chapters cover [Evals](../18-capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust.mdx) and [the Forward Deployed Engineer](../18-capstones-and-contributing/18-2-the-forward-deployed-engineer.mdx).
 :::
 
 ## Two things make this different from a typical tutorial series

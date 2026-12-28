@@ -1,0 +1,199 @@
+---
+title: "The Forward Deployed Engineer"
+sidebar_label: "18.2 Forward Deployed Engineer"
+sidebar_position: 3
+phase: 18
+chapter: "18.2"
+prerequisites: ["18.0", "18.1"]
+tags: ["forward-deployed-engineer", "fde", "careers", "deployment", "production"]
+lms_summary: "The forward deployed engineer (FDE): where the role came from, what FDEs do in an AI deployment from discovery to production, the skills it needs, how it differs from neighboring roles, and how to prepare for it."
+lms_interactive: "phase-18-production-evals-fde.html#16"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#16"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "18.0 Foundation to Production Ready", to: "/docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey"}, {label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}]}
+  objectives={[
+    "Explain what a forward deployed engineer does and why the role grew",
+    "Follow an engagement from discovery to production",
+    "Name the technical and customer skills it needs",
+    "Plan how to build those skills with this course",
+  ]}
+/>
+
+## In one minute
+
+- A **forward deployed engineer** works inside a customer’s environment to get an AI system **into production and keep it there**: real data, real systems, real users.
+- The role started at **Palantir**; AI labs and cloud providers adopted it as enterprise pilots stalled between demo and production.
+- FDEs combine **engineering** (integration, agents, evals, operations) with **customer work** (discovery, business cases, change management), and feed what they learn back to the product.
+
+## Why it matters
+
+Many enterprise AI pilots never reach production, and the reason is rarely the model: it is messy data, undocumented workflows, legacy systems, missing evals and unclear ownership. FDEs are the people who close that gap, which is why AI companies, banks and health systems are hiring them, and why this course has aimed at exactly these skills.
+
+## The idea in plain words
+
+### Where the role came from
+
+Palantir created the forward deployed engineer role around two decades ago: engineers embedded with customers, writing production code against the customer’s real data. AI companies adopted the model as they moved into large enterprises. OpenAI formed an FDE team in 2024; Anthropic expanded its Applied AI group; Google Cloud and others are hiring for the same function, sometimes under other titles such as applied AI engineer.
+
+### What FDEs actually do
+
+| Stage | FDE work | Course chapters |
+| --- | --- | --- |
+| **Discover** | Map the workflow, data and systems; find where time and risk sit | 1.7, 18.0 |
+| **Frame** | Pick the first use case by value, feasibility and risk; write the business case | 12.1, 18.0 |
+| **Build** | Integrate with systems (MCP, APIs), build RAG and agents, add guardrails | 6, 8–12 |
+| **Prove** | Build an eval suite with the customer’s experts; run a pilot on real cases | 18.1 |
+| **Ship and run** | Tracing, budgets, approvals, on-call, documentation for risk and compliance | 10.6, 10.9, 12.8 |
+| **Feed back** | Turn repeated custom work into product features | 18.2 notebook |
+
+### How it differs from neighbors
+
+A **solutions engineer** mostly helps sell and configure; a **consultant** advises and often hands over; a **product engineer** builds for many customers at once. An FDE **writes production code inside one customer’s environment and owns the outcome**, then brings patterns back to the product.
+
+Step through an engagement.
+
+<FlowDiagram
+  title="A forward deployed engagement"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'd', label: 'Discover', sub: 'workflow, data, systems', x: 100, y: 130, w: 170, kind: 'data'},
+    {id: 'f', label: 'Frame', sub: 'value · feasibility · risk', x: 290, y: 130, w: 180, kind: 'decision'},
+    {id: 'b', label: 'Build', sub: 'integrate, RAG, agents', x: 480, y: 50, w: 170, kind: 'process'},
+    {id: 'p', label: 'Prove', sub: 'evals + pilot', x: 480, y: 210, w: 150, kind: 'risk'},
+    {id: 's', label: 'Ship and run', sub: 'tracing, approvals', x: 690, y: 130, w: 170, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'd', to: 'f'}, {from: 'f', to: 'b'}, {from: 'b', to: 'p'}, {from: 'p', to: 'b', dashed: true, label: 'fix'}, {from: 'p', to: 's', label: 'gates pass'},
+  ]}
+  steps={[
+    {title: 'Discover', text: 'Sit with the people doing the work; map volumes, time, data and systems.', nodes: ['d']},
+    {title: 'Frame', text: 'Choose the first use case by value, feasibility and risk, with a business case the sponsor can check.', nodes: ['f'], edges: ['d>f']},
+    {title: 'Build and prove', text: 'Build against real systems, then prove it with evals and a pilot; failures loop back into the build.', nodes: ['b', 'p'], edges: ['f>b', 'b>p', 'p>b']},
+    {title: 'Ship and run', text: 'Go live only when every gate passes, then operate it and feed lessons back to the product.', nodes: ['s'], edges: ['p>s']},
+  ]}
+/>
+
+## Worked example: an anti-money-laundering triage engagement
+
+The notebook follows an FDE at a bank (all figures illustrative).
+
+| Stage | Result |
+| --- | --- |
+| Discover | 5 workflow steps scored; **alert triage** comes first (about 1,080 analyst hours a month saveable, feasibility 4/5, risk 3/5) |
+| Frame | Value about 91,800 a month against 6,500 running cost; payback in about **1.4 months** |
+| Prove | 400 historic cases: 91% agreement with analysts, p95 latency 6.2 s, cost 0.38 per case, 52% time saved, but **1 missed true alert**, so the pilot **fails** |
+| Fix | The miss was a name-transliteration case; it becomes an eval task and the pilot is re-run |
+| Feed back | Across four customers, three requests repeat (transliteration matching, core-system connector, analyst feedback buttons) and become **product features** |
+
+<TryIt notebook="notebooks/phase-18/18-2-fde-discovery-to-production.ipynb" minutes={15} title="A forward deployed engagement, end to end">
+
+You will score workflow steps, estimate value, run a pilot gate and find product signals in a field log. Then change the pilot results and see the decision move.
+
+</TryIt>
+
+## Common mistakes
+
+- **Leading with the model.** *Symptom:* a clever demo nobody uses. *Fix:* start from the workflow and its costs.
+- **Pilots without gates.** *Symptom:* endless pilots that never ship. *Fix:* agree pass criteria with the sponsor before building.
+- **Bespoke everything.** *Symptom:* every customer becomes a one-off to maintain. *Fix:* log custom work; productize what repeats.
+- **Ignoring change management.** *Symptom:* a working system staff route around. *Fix:* involve users early; train and measure adoption.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Embedded AML co-build", problem: "A financial-technology provider wanted an anti-money-laundering agent for its bank clients but had no in-house agent experience.", solution: "An AI lab embedded engineers with the provider’s team to co-design and build the agent against real case data, with evals built alongside the provider’s investigators.", risk: "Missed suspicious activity is the costliest error; recall on true alerts must be a hard gate."},
+  ]}
+  healthcare={[
+    {title: "Prior-authorization in a health system", problem: "A health system’s prior-authorization backlog kept growing, and an earlier pilot stalled after the demo.", solution: "An FDE mapped the real workflow, connected the EHR and payer portals, built evals with nurses and launched one service line first, with clinician sign-off on every submission.", risk: "Integration with clinical systems needs security review and PHI controls from day one, not at launch."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Forward deployed engineer", "Solutions engineer", "Consultant"]}
+  rows={[
+    {aspect: "Writes production code", values: ["Yes, in the customer’s environment", "Demos and configuration", "Sometimes; often hands over"], decisive: true},
+    {aspect: "Owns", values: ["The production outcome", "The technical sale", "Recommendations and delivery plan"], decisive: true},
+    {aspect: "Time with customer", values: ["Embedded for the deployment", "Short engagements", "Project-based"]},
+    {aspect: "Feeds back to product", values: ["Directly, as a core duty", "Sometimes", "Rarely"]},
+  ]}
+  caption="The defining traits: production code, embedded with the customer, accountable for the outcome."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.2"
+  questions={[
+    {q: "Where did the forward deployed engineer role start?", options: ["OpenAI", "Palantir", "Google", "IBM"], answer: 1, why: "About twenty years ago."},
+    {q: "What is an FDE mainly accountable for?", options: ["Closing the sale", "Getting the system into production and keeping it there", "Writing slides", "Training models"], answer: 1, why: "The production outcome."},
+    {q: "Why do many enterprise AI pilots stall?", options: ["The models are too weak", "Messy data, legacy systems, missing evals and unclear ownership", "Too many GPUs", "Users dislike AI"], answer: 1, why: "Rarely the model."},
+    {q: "In the notebook, why did the pilot fail?", options: ["Too slow", "Too expensive", "One missed true alert against a zero bar", "Low agreement"], answer: 2, why: "Missed alerts are the costliest error."},
+    {q: "What happens to custom work that repeats across customers?", options: ["Ignore it", "It becomes a product feature", "Delete it", "Charge more"], answer: 1, why: "Field to product."},
+  ]}
+/>
+
+## Key takeaways
+
+- Embedded, production code, owns the outcome.
+- Discover, frame, build, prove, ship and run, feed back.
+- This course’s chapters map onto the FDE skill set.
+
+**Next:** Capstone project briefs for each industry are next in this phase. Until then, revisit [18.0](./18-0-foundations-to-production-the-complete-journey.mdx) and pick one use case to take from discovery to a gated pilot.
+
+<details>
+<summary><strong>Go deeper:</strong> the history, the market in 2026, the skill map, interviews and a learning plan</summary>
+
+### History
+
+Palantir built its early government and commercial work around engineers embedded with customers, modeled on a forward-deployed unit stationed close to the action. The insight: enterprise data and workflows are messy, so shipping a working system requires engineers on site, writing code against reality.
+
+### The market in 2026
+
+Job postings for FDEs rose sharply from 2025. OpenAI set up its FDE team in 2024 and, in 2026, launched a separate deployment venture built around staffing enterprises with FDEs. Anthropic expanded its Applied AI team and embedded engineers with clients, for example co-building an anti-money-laundering agent with the financial-technology company FIS. Google Cloud and other cloud and services firms are hiring for the same function. Titles vary (forward deployed engineer, applied AI engineer, deployment engineer), so read the job description, not the title.
+
+### The skill map
+
+| Skill | What it looks like | Where in this course |
+| --- | --- | --- |
+| Discovery and framing | Workflow mapping, value and risk scoring, business cases | 1.7, 12.1, 18.0 |
+| Integration | APIs, MCP servers, identity and permissions, data pipelines | 8.4, 12.6, 12.7 |
+| LLM engineering | Prompting, RAG, structured outputs, fine-tuning decisions | 5, 6, 7 |
+| Agents | Tool use, workflows, approvals, sandboxing | 8, 10, 11, 12 |
+| Evaluation | Task design, graders, judge calibration, release gates | 18.1 |
+| Operations | Tracing, budgets, incident response, rollback | 10.9, 12.8 |
+| Governance | System cards, model risk, privacy, domain regulation | 1.9, 18.0 |
+| Communication | Explaining trade-offs to executives and front-line staff | Every worked example |
+
+### Interviews
+
+Expect a coding exercise, a system-design problem set in a messy customer scenario (“their data is in three systems and a spreadsheet”), and a customer role-play: discovering requirements, pushing back on scope, explaining a failed pilot. Bring a portfolio project that went from problem to a measured result.
+
+### A learning plan with this course
+
+1. Pick one real workflow in finance or healthcare.
+2. Map it and choose a first use case (18.0 notebook).
+3. Build it with one framework from Phase 12, connected through one MCP server.
+4. Write 30 eval tasks with someone who does the work, and gate a pilot (18.1).
+5. Trace it, write a one-page system card, and present the result as a business case.
+
+**Sources:** [Why OpenAI and Anthropic are hiring FDE teams (The New Stack, May 2026)](https://thenewstack.io/forward-deployed-engineers-ai/) · [FDE: AI’s hottest job (The New Stack)](https://thenewstack.io/forward-deployed-engineer-fde-openai-google/) · [Why forward-deployed engineers are in high demand (eWeek)](https://www.eweek.com/news/openai-anthropic-cohere-ai-hiring/)
+
+</details>

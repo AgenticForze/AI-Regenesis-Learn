@@ -1655,24 +1655,33 @@ export const PHASES = [
   "chapters": [
    {
     "id": "18.0",
-    "title": "From Foundations to Production: The Complete Journey",
+    "title": "Foundation to Production Ready: The Complete Journey",
     "tags": [],
     "hours": 1,
     "url": "../docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey",
-    "summary": "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and what it takes to run AI safely in production.",
-    "published": true
+    "summary": "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and the checks that make a system production ready.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#4"
    },
    {
     "id": "18.1",
-    "title": "Capstone Project Briefs — One End-to-End Agent Build per Domain",
+    "title": "Evals: Measuring AI Systems You Can Trust",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust",
+    "summary": "How to build evaluations for LLM apps and agents: tasks, trials, graders and transcripts; code-based, model-based and human grading; pass@k and pass^k; calibrating LLM judges; offline and online evals; and gating releases in CI.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#10"
    },
    {
     "id": "18.2",
-    "title": "Build-Along Tutorials",
+    "title": "The Forward Deployed Engineer",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/capstones-and-contributing/18-2-the-forward-deployed-engineer",
+    "summary": "The forward deployed engineer (FDE): where the role came from, what FDEs do in an AI deployment from discovery to production, the skills it needs, how it differs from neighboring roles, and how to prepare for it.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#16"
    },
    {
     "id": "18.3",

@@ -1,30 +1,35 @@
 ---
-title: "From Foundations to Production: The Complete Journey"
-sidebar_label: "18.0 Foundations to Production: The Complete Journey"
+title: "Foundation to Production Ready: The Complete Journey"
+sidebar_label: "18.0 Foundation to Production Ready"
 sidebar_position: 1
 phase: 18
 chapter: "18.0"
 prerequisites: []
-tags: []
+tags: ["production", "summary", "readiness", "roadmap"]
 lms_hours: 1
-lms_summary: "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and what it takes to run AI safely in production."
+lms_summary: "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and the checks that make a system production ready."
+lms_interactive: "phase-18-production-evals-fde.html#4"
 ---
 
 import LessonHeader from '@site/src/components/LessonHeader';
 import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
 import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
 <LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#4"
   level="Intermediate"
   minutes={25}
+  handsOn={15}
   objectives={[
     'Trace one AI system from raw data all the way to production and back',
     'Name the key decision at each stage, and the chapter that covers it',
     'Choose between prompting, RAG, fine-tuning and agents for a real problem',
-    'Run a production-readiness check before anything ships',
+    'Run a production-readiness check and turn its gaps into a launch decision',
   ]}
 />
 
@@ -36,7 +41,8 @@ Read this chapter **first** for a map of where the course is going, and again **
 
 - Every AI product is built on the same **foundations**: data, a model that learns from it, and an honest way to evaluate it.
 - Language models add **generation**. You then shape their behavior with **prompting**, give them knowledge with **RAG**, change their behavior with **fine-tuning**, and let them act with **agents**.
-- **Production** is where most of the work is: evaluation, guardrails, cost, monitoring and governance, in a loop that never really ends.
+- **Production ready** means you can show evidence: evaluation results, safety tests, budgets, tracing, an owner and a rollback path. A good demo is not evidence.
+- Production is a loop, not a finish line. **Evals** (18.1) measure it; **forward deployed engineers** (18.2) are the people who often carry it across the line inside customers.
 
 ## Why it matters
 
@@ -90,7 +96,7 @@ Step through the whole curriculum as one system. Each step names the phase that 
     {title: 'The key decision: what is missing?', text: 'If the model lacks your facts (policies, contracts, tickets), add retrieval: RAG. If it lacks a behavior (a format, a tone, a skill), consider fine-tuning. Often you need both, and you should always try prompting first.', nodes: ['app', 'dec', 'rag', 'ft'], edges: ['app>dec', 'dec>rag', 'dec>ft']},
     {title: 'Agents: from answering to acting', text: 'An agent runs a loop: plan, call a tool, observe the result, decide again. Memory and context engineering decide what it knows at each step; frameworks and protocols such as MCP connect it to tools.', nodes: ['rag', 'ft', 'agent'], edges: ['rag>agent', 'ft>agent']},
     {title: 'Architectures and multi-agent systems', text: 'Real agent systems combine deterministic workflows with model decisions, put humans at approval gates, sandbox code, and sometimes split work across specialist agents. Autonomy is a dial, not a switch.', nodes: ['agent', 'arch'], edges: ['agent>arch']},
-    {title: 'Production: evaluate, operate, govern', text: 'Before and after launch: evaluation sets, tracing and monitoring, cost and latency budgets, security reviews, model-risk and regulatory documentation. Most of a production team\'s effort lives here.', nodes: ['arch', 'prod'], edges: ['arch>prod']},
+    {title: 'Production: evaluate, operate, govern', text: 'Before and after launch: evaluation sets (18.1), tracing and monitoring, cost and latency budgets, security reviews, model-risk and regulatory documentation. Most of a production team\'s effort lives here.', nodes: ['arch', 'prod'], edges: ['arch>prod']},
     {title: 'Users, feedback and the loop back', text: 'Real users find failures no test set predicted. Those failures become new evaluation cases, prompt fixes, new documents to index, or training data, and the cycle starts again.', nodes: ['prod', 'users', 'app'], edges: ['prod>users', 'users>app']},
   ]}
 />
@@ -112,7 +118,7 @@ Step through the whole curriculum as one system. Each step names the phase that 
 | [11 · Multi-agent systems](../11-multi-agent-systems/index.md) | Split work across agents only when one agent cannot cope | “Is the extra complexity worth it?” |
 | [12 · Protocols deep dive](../12-agentic-frameworks-protocols-deep-dive/index.md) | Standards like MCP and A2A make tools and agents interoperable | “How do we connect it all?” |
 
-Phases 13–17 (building your own models, cloud platforms, enterprise AgentOps and governance, domain deep dives and frontier topics) extend this map and are on the [roadmap](/roadmap).
+Phase 18 adds the two production skills that tie it all together: [18.1 Evals](./18-1-evals-measuring-ai-systems-you-can-trust.mdx) and [18.2 the Forward Deployed Engineer](./18-2-the-forward-deployed-engineer.mdx). Phases 13–17 (building your own models, cloud platforms, enterprise AgentOps and governance, domain deep dives and frontier topics) extend this map and are on the [roadmap](/roadmap).
 
 ### Climbing the ladder: when to add complexity
 
@@ -175,6 +181,14 @@ Use this before any launch. Every unchecked box is a risk you are choosing to ac
 - [ ] Data retention, privacy and regulatory requirements reviewed for your industry
 - [ ] A named person accountable for the system's decisions
 
+**Turning the checklist into a decision.** Gaps in *safety* or *governance* block launch. Other gaps can be accepted, but only with an owner and a date to close them. Write the decision down: “GO”, “GO with accepted risks” (listed), or “NO-GO”.
+
+<TryIt notebook="notebooks/phase-18/18-0-production-readiness-check.ipynb" minutes={15} title="From prototype to production ready">
+
+You will pick the right rung of the ladder for four problems, score the bank assistant against the checklist (12 of 15 done) and turn its three gaps into a “GO with accepted risks” decision. Then switch off human approval and watch the decision flip to NO-GO.
+
+</TryIt>
+
 ## Common mistakes
 
 - **Skipping the foundations.** *Symptom:* a demo that impresses and a launch that fails. *Fix:* build the evaluation set before the system; Phase 1 habits apply to every LLM project.
@@ -197,6 +211,20 @@ Use this before any launch. Every unchecked box is a risk you are choosing to ac
   ]}
 />
 
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Demo", "Pilot", "Production ready"]}
+  rows={[
+    {aspect: "Evidence of quality", values: ["A few hand-picked examples", "Scored on real historic cases", "Versioned eval set, gated on every change"], decisive: true},
+    {aspect: "Users", values: ["The team", "A small, supervised group", "Real customers or staff at scale"]},
+    {aspect: "Safety", values: ["Assumed", "Tested on known risks", "Injection, leakage and approval tests pass"], decisive: true},
+    {aspect: "Operations", values: ["None", "Basic logs", "Tracing, budgets, alerts, rollback, on-call"]},
+    {aspect: "Ownership", values: ["Whoever built it", "Project team", "Named owner, system card, review cycle"]},
+  ]}
+  caption="Most failures happen at the jump from pilot to production: plan for the right-hand column from the start."
+/>
+
 ## Check your understanding
 
 <Quiz
@@ -216,12 +244,12 @@ Use this before any launch. Every unchecked box is a risk you are choosing to ac
 - At every stage, add complexity only when the evaluation shows you need it.
 - Production is a loop, not a finish line: measure, operate, govern, and feed real failures back in.
 
-**Next:** for a deep, end-to-end example of one stage, take the [RAG interactive course](../06-rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production.mdx). Capstone project briefs for each industry are coming next in this phase.
+**Next:** [18.1 Evals: Measuring AI Systems You Can Trust](./18-1-evals-measuring-ai-systems-you-can-trust.mdx), the skill every row of the checklist depends on. For a deep, end-to-end example of one stage, take the [RAG interactive course](../06-rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production.mdx).
 
 <details>
 <summary><strong>Go deeper:</strong> what production adds that prototypes leave out</summary>
 
-**Evaluation is a product, not a step.** A prototype is judged on a handful of examples. A production system needs a maintained evaluation set: real requests, edge cases and adversarial inputs, each with an expected outcome. Every change to a prompt, index, model or tool is run against it before release. This is the LLM-era version of the held-out test set from [chapter 1.4](../01-ai-ml-foundations/1-4-core-ml-concepts.mdx). LLM-as-judge scoring can scale it, but judges need calibrating against human ratings ([6.8](../06-rag-knowledge-systems/6-8-evaluating-rag-systems.mdx)).
+**Evaluation is a product, not a step** (the full chapter is [18.1](./18-1-evals-measuring-ai-systems-you-can-trust.mdx)). A prototype is judged on a handful of examples. A production system needs a maintained evaluation set: real requests, edge cases and adversarial inputs, each with an expected outcome. Every change to a prompt, index, model or tool is run against it before release. This is the LLM-era version of the held-out test set from [chapter 1.4](../01-ai-ml-foundations/1-4-core-ml-concepts.mdx). LLM-as-judge scoring can scale it, but judges need calibrating against human ratings ([6.8](../06-rag-knowledge-systems/6-8-evaluating-rag-systems.mdx)).
 
 **Observability.** Classic software logs requests and errors. AI systems also need the *reasoning trail*: the prompt as sent, the retrieved context, every tool call and its result, token counts and latency per step. Without it, a wrong answer cannot be diagnosed or reproduced.
 

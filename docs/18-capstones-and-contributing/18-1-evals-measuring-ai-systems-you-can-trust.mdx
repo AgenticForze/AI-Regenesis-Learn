@@ -1,0 +1,208 @@
+---
+title: "Evals: Measuring AI Systems You Can Trust"
+sidebar_label: "18.1 Evals"
+sidebar_position: 2
+phase: 18
+chapter: "18.1"
+prerequisites: ["1.6", "6.8", "18.0"]
+tags: ["evals", "evaluation", "llm-as-judge", "agents", "regression-testing", "production"]
+lms_summary: "How to build evaluations for LLM apps and agents: tasks, trials, graders and transcripts; code-based, model-based and human grading; pass@k and pass^k; calibrating LLM judges; offline and online evals; and gating releases in CI."
+lms_interactive: "phase-18-production-evals-fde.html#10"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#10"
+  level="Intermediate"
+  minutes={20}
+  handsOn={20}
+  prereqs={[{label: "1.6 Evaluation metrics", to: "/docs/ai-ml-foundations/1-6-evaluation-metrics"}, {label: "6.8 Evaluating RAG", to: "/docs/rag-knowledge-systems/6-8-evaluating-rag-systems"}, {label: "18.0 Foundation to Production Ready", to: "/docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey"}]}
+  objectives={[
+    "Write eval tasks with clear success criteria",
+    "Choose code, model or human graders for each criterion",
+    "Run several trials and report pass@k and pass^k",
+    "Calibrate an LLM judge and gate releases on evals",
+  ]}
+/>
+
+## In one minute
+
+- An **eval** gives an AI system an input and applies **grading logic** to what it does. For agents, grade the **outcome** (the final state) and the **transcript** (the steps), not just the last message.
+- Use **code graders** where you can, **model graders** (LLM-as-judge with a rubric) for judgment calls, and **people** to calibrate both.
+- Agents vary run to run: run each task several times. **pass^k** (every run succeeds) is what users feel; **pass@k** (at least one succeeds) flatters.
+
+## Why it matters
+
+Every row of the production checklist depends on being able to measure whether a change made things better or worse. Without evals, teams find problems in production, fix one and break another. In banks and hospitals, evals are also the evidence that model-risk, compliance and clinical reviewers ask for before anything ships.
+
+## The idea in plain words
+
+### The vocabulary
+
+| Term | Meaning | Claims-agent example |
+| --- | --- | --- |
+| **Task** | One test case: input plus success criteria | “Claim C-3, 7,500: must end pending approval” |
+| **Trial** | One run of a task (agents are non-deterministic, so run several) | 4 trials of C-3 |
+| **Transcript** | Everything the system did: messages, tool calls, results | get_policy → get_claim → request_approval |
+| **Outcome** | The final state of the world | Case status = pending_approval |
+| **Grader** | Logic that scores one aspect | “Required tools called, in order” |
+| **Harness** | Runs tasks and trials, records transcripts, aggregates scores | The notebook’s `evaluate()` |
+
+### Three kinds of grader
+
+| Grader | Good for | Watch out for |
+| --- | --- | --- |
+| **Code-based** | Exact outcomes, schemas, tool order, budgets | Brittle when several paths are valid |
+| **Model-based** (LLM-as-judge) | Tone, faithfulness, rubric criteria | Bias (verbosity, position); must be calibrated |
+| **Human** | Ground truth, edge cases, calibrating judges | Slow and costly; needs clear guidelines |
+
+### Capability and regression evals
+
+**Capability evals** ask “can it do this at all?” and start with low pass rates. **Regression evals** ask “can it still do this?” and should stay near 100%. As a capability is mastered, its tasks graduate into the regression suite.
+
+### Offline and online
+
+**Offline** evals run before release on a fixed set. **Online** evals score live traffic (sampled traces, user feedback, production metrics). Production failures become new offline tasks: that loop is how the suite grows.
+
+Step through a harness.
+
+<FlowDiagram
+  title="An eval harness for an agent"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Tasks', sub: 'inputs + criteria', x: 100, y: 130, w: 150, kind: 'data'},
+    {id: 'a', label: 'Agent', sub: 'k trials each', x: 290, y: 130, w: 140, kind: 'model'},
+    {id: 'tr', label: 'Transcripts', sub: 'outcome + steps', x: 480, y: 130, w: 160, kind: 'data'},
+    {id: 'g', label: 'Graders', sub: 'code · judge · human', x: 690, y: 60, w: 200, kind: 'process'},
+    {id: 'gate', label: 'Release gate', sub: 'bar + no regressions', x: 690, y: 210, w: 200, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 't', to: 'a'}, {from: 'a', to: 'tr'}, {from: 'tr', to: 'g'}, {from: 'g', to: 'gate'}, {from: 'gate', to: 't', dashed: true, label: 'new failures'},
+  ]}
+  steps={[
+    {title: 'Write tasks', text: 'Each task has an input and what success means, including hard and adversarial cases.', nodes: ['t']},
+    {title: 'Run trials', text: 'Run each task several times; record every transcript.', nodes: ['a', 'tr'], edges: ['t>a', 'a>tr']},
+    {title: 'Grade', text: 'Code checks outcomes and tool order; a calibrated judge scores the reply.', nodes: ['g'], edges: ['tr>g']},
+    {title: 'Gate and grow', text: 'Ship only above the bar with no regressions; add new failures as tasks.', nodes: ['gate'], edges: ['g>gate', 'gate>t']},
+  ]}
+/>
+
+## Worked example: a claims agent, a baseline and a candidate
+
+The notebook evaluates a non-deterministic claims agent on 10 tasks, 4 trials each.
+
+| Version | pass@1 | pass@4 | pass^4 |
+| --- | --- | --- | --- |
+| v1 (baseline) | 60% | **100%** | **50%** |
+| v2 (candidate) | 100% | 100% | 70% |
+
+pass@4 says both are perfect; pass^4 shows that v1 fails half the tasks at least once. Reading v1’s transcripts finds the causes: **6** runs skipped the policy lookup and **4** paid a claim that needed approval.
+
+The rubric grader agreed with people **85%** of the time (Cohen’s kappa **0.63**) and passed 2 replies people rejected, so it needs calibrating before it can gate. The release gate **blocks** v2: pass^4 is 70% against an 80% bar, and task C-1, which v1 passed every time, now fails once.
+
+<TryIt notebook="notebooks/phase-18/18-1-agent-eval-harness.ipynb" minutes={20} title="An evaluation harness for an agent">
+
+You will write tasks, grade outcomes, trajectories and replies, compare pass@k with pass^k, check a grader against human labels and gate a release. Then raise the bar and add an adversarial task.
+
+</TryIt>
+
+## Common mistakes
+
+- **Grading only the final message.** *Symptom:* an agent that says “refund issued” but never issued it passes. *Fix:* grade the outcome in the system of record, and the transcript.
+- **One run per task.** *Symptom:* flaky behavior hides behind a lucky pass. *Fix:* run 3–5 trials and report pass^k.
+- **Trusting an uncalibrated judge.** *Symptom:* scores drift from what people would say. *Fix:* compare with human labels; recalibrate when agreement drops.
+- **Over-specifying the path.** *Symptom:* valid new solutions fail the eval. *Fix:* check required steps and outcomes, not one exact sequence.
+- **A suite that never grows.** *Symptom:* the same production failures return. *Fix:* turn every incident into a regression task.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Evals as model-risk evidence", problem: "A bank’s model-risk team would not approve a complaints-classification agent without evidence of accuracy and stability.", solution: "The team built 600 tasks from historic complaints, graded outcomes with code and explanations with a calibrated judge, ran five trials each and reported pass^5 per product line in the validation pack.", risk: "A single overall number can hide a product line where the agent misroutes regulated complaints."},
+  ]}
+  healthcare={[
+    {title: "Clinician-calibrated grading", problem: "A hospital’s discharge-summary assistant needed a quality score clinicians would trust.", solution: "Clinicians labeled 200 summaries against a rubric; the LLM judge was tuned until its agreement with them was high, then used for every release, with clinicians re-checking a sample monthly.", risk: "If the judge is never re-checked, a model update can shift its scores without anyone noticing."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Code grader", "Model grader (LLM-as-judge)", "Human grader"]}
+  rows={[
+    {aspect: "Speed and cost", values: ["Instant, near free", "Seconds, cents per item", "Minutes, expensive"]},
+    {aspect: "Best for", values: ["Outcomes, schemas, tool order, budgets", "Faithfulness, tone, rubric criteria", "Ground truth, edge cases"], decisive: true},
+    {aspect: "Main risk", values: ["Brittle to valid alternatives", "Bias and drift", "Inconsistency between people"]},
+    {aspect: "Role in CI", values: ["Blocking gate on every change", "Nightly or pre-release suite", "Calibration and audits"], decisive: true},
+  ]}
+  caption="Combine all three: code where possible, judges where needed, people to keep both honest."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.1"
+  questions={[
+    {q: "What is the difference between a transcript and an outcome?", options: ["None", "The transcript is what the agent did; the outcome is the final state of the world", "The outcome is the last message", "The transcript is the score"], answer: 1, why: "Grade both."},
+    {q: "An agent passes 4 trials of a task 3 times. Does it pass pass@4 and pass^4?", options: ["Both", "pass@4 yes, pass^4 no", "pass^4 yes, pass@4 no", "Neither"], answer: 1, why: "pass^k needs every trial to pass."},
+    {q: "When should you use a code grader?", options: ["Never", "When success can be checked exactly, such as an end state or tool order", "Only for tone", "Only in production"], answer: 1, why: "Fast, cheap and deterministic."},
+    {q: "In the notebook, why was v2 blocked?", options: ["It was slower", "pass^4 was below the bar and one task regressed", "The judge crashed", "It skipped every tool"], answer: 1, why: "70% against 80%, and C-1 regressed."},
+    {q: "What happens to a capability eval the system now masters?", options: ["Delete it", "It graduates into the regression suite", "Ignore it", "Raise its temperature"], answer: 1, why: "It guards against backsliding."},
+  ]}
+/>
+
+## Key takeaways
+
+- Tasks, trials, transcripts, outcomes, graders.
+- Code where possible, judges where needed, people to calibrate.
+- Report pass^k; gate releases; grow the suite from failures.
+
+**Next:** [18.2 The Forward Deployed Engineer](./18-2-the-forward-deployed-engineer.mdx), the role that builds these evals inside customer environments.
+
+<details>
+<summary><strong>Go deeper:</strong> designing tasks, grader patterns, judge calibration, statistics, online evals, tooling and regulated-industry notes</summary>
+
+### Designing tasks
+
+- **Start from real requests.** Twenty to fifty tasks drawn from actual failures and user requests are enough to start; grow from there.
+- **Write unambiguous success criteria.** Two experts should agree on whether a run passed. If they would not, the task (not the agent) needs fixing.
+- **Include hard cases:** boundaries (exactly 5,000), adversarial inputs (prompt injection in a document), refusals that *should* happen and ones that should not.
+- **Isolate the environment.** Each trial starts from a clean state, so one run cannot leak into another.
+- **Balance** the suite across segments (products, languages, customer types), and report per segment.
+
+### Grader patterns
+
+Outcome checks against the system of record; schema and argument validation; trajectory checks (required tools present and in order, step and cost budgets, forbidden tools never called); and rubric judges with one criterion per question. Let a judge answer “unknown” when the evidence is insufficient. Avoid grading one exact path: agents often find valid alternatives.
+
+### Calibrating LLM judges
+
+Label a sample (at least 50 items, more for rare failure types) with people who follow written guidelines. Measure agreement with the judge, using a chance-corrected statistic such as Cohen’s kappa, and inspect the disagreements. Pin the judge model and prompt version, test for verbosity and position bias, and re-check on a schedule and after any model change.
+
+### Statistics
+
+Agents are non-deterministic, so a single run is a sample, not a measurement. Run several trials, report pass^k alongside pass@1, and report uncertainty (for example, a confidence interval) when comparing versions. Small differences on small suites are often noise; a nine-point “improvement” can come from a lucky path or a changed environment.
+
+### Online evaluation
+
+Sample production traces (12.8) and score them with the same graders; track user signals (escalations, corrections, thumbs-down); watch for drift in inputs and scores. Feed every confirmed failure back into the offline suite.
+
+### Tooling
+
+Many platforms support this workflow, including MLflow (3.x) with built-in judges and tracing, LangSmith, Arize Phoenix and AX, Langfuse, DeepEval, TruLens and the agentevals trajectory evaluators. The concepts in this chapter carry across all of them; choose by where your traces already live.
+
+### Regulated industries
+
+Evals are validation evidence. For model-risk management (for example, the Federal Reserve’s SR 11-7 in the US), keep the task set, grader versions, results and sign-offs. For clinical use, involve clinicians in rubric design and calibration, and keep evals that check for unsafe advice and missing escalation.
+
+**Sources:** [Demystifying evals for AI agents (Anthropic, January 2026)](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) · [Evaluating AI agents (DataCamp, September 2026)](https://www.datacamp.com/tutorial/evaluating-ai-agents) · [MLflow agent evaluation guide](https://mlflow.org/articles/tags/agent-evaluations/)
+
+</details>
