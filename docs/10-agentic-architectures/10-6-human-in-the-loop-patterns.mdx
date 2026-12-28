@@ -4,101 +4,165 @@ sidebar_label: "10.6 Human-in-the-Loop Patterns: Approval Gates, Escalation & Ov
 sidebar_position: 6
 phase: 10
 chapter: "10.6"
-lms_presentation: "10.6-Human-in-the-Loop-Patterns-Slides.pptx"
 prerequisites: ["8.9", "10.3"]
 tags: ["agents", "human-in-the-loop", "approval-gates", "escalation", "oversight", "audit-trail", "interrupt", "checkpointing", "governance"]
+lms_summary: "Three ways people stay in control of agents: approval gates (a rule always pauses), escalation (the agent asks when unsure) and oversight (after-the-fact review that tunes the other two). Thresholds, timeouts and what to log."
+lms_interactive: "phase-10-agentic-architectures.html#29"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#29"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.9 Agent UX", to: "/docs/agents-foundations/8-9-conversational-and-agent-ux-design"}, {label: "10.3 Graph orchestration", to: "/docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration"}]}
+  objectives={[
+    "Distinguish gates, escalation and oversight",
+    "Set an escalation threshold from data",
+    "Design gate timeouts and context for approvers",
+    "Use oversight results to move thresholds",
+  ]}
+/>
 
-A competent new employee does not need a manager's sign-off on every action, but three
-different things still route work back to a person. First, a standing rule: some categories
-of action, wiring a large sum, discharging a patient, disconnecting a business's phone
-service, always go to a manager first, no matter how routine that specific case looks.
-Second, judgment: the employee sometimes is not sure, the case is unusual, the two plausible
-answers are close enough that guessing feels wrong, and asks for help even though no rule
-technically required it. Third, a manager who is not watching any single case in the moment
-at all, but periodically reviews a log of everything the employee did, how often their
-judgment calls were overturned, and adjusts the standing rules and how quickly the employee
-should ask for help based on what that log actually shows. Those three, a fixed rule that
-always pauses, judgment that sometimes pauses, and after-the-fact review that never pauses
-anything itself but reshapes the other two, are this chapter's approval gates, escalation
-paths, and oversight. Mechanically, the first two both rely on the same primitive Chapter
-10.3 built: a graph node that calls `interrupt()`, a checkpointer that durably persists the
-run's state while it waits, and a resume that carries a human's decision back in as though
-the node had never stopped. This chapter is about which nodes get that treatment, on what
-condition, and what happens when nobody answers in time.
+## In one minute
 
-## High-Level Explanation
+- **Approval gates**: a standing rule always pauses certain actions (large payments, discharges), however routine the case looks.
+- **Escalation**: the agent hands over when it is unsure; the threshold trades reviewer workload against errors.
+- **Oversight**: people review samples after the fact and adjust gates and thresholds from what they find.
 
-Chapter 10.3 established that a graph can pause mid-run and resume later without losing its
-place, and deliberately stopped there, naming the mechanism without saying which nodes should
-use it. This chapter fills that in with three distinct roles a human plays in an otherwise
-autonomous graph, distinguished by what triggers the pause and by when the human is involved
-relative to the action actually happening.
+## Why it matters
 
-An **approval gate** is a node that always pauses for a defined class of action, decided in
-advance and independent of how confident the agent is about this particular case. The trigger
-is a fixed rule, evaluated against the shared state: a payment above a threshold, a clinical
-recommendation about to be written into a patient record, a change to a customer's telecom
-service that involves a contract term. A gate does not ask whether the agent thinks it is
-right; it asks whether this class of action is one a human always reviews, which means a gate
-fires identically whether the agent's confidence in this specific case is high or low.
+Regulators and boards expect meaningful human oversight of consequential automated decisions. Oversight that sends everything to people collapses under its own volume; oversight that sends nothing is not oversight. These three patterns make it both real and sustainable.
 
-An **escalation path** is the opposite trigger: no fixed rule names this action as always
-requiring review, but something about executing this specific case autonomously right now
-looks unsafe, an evaluator's score came back low, the model's own reported confidence is
-below a working threshold, a fixed retry budget for resolving the ambiguity ran out, or the
-case simply falls outside the categories the system was built to handle. Where a gate is
-about *what kind of action this is*, an escalation is about *how sure the system is that it
-got this particular instance right*, and it can fire on an otherwise completely ordinary,
-low-stakes action if the system's own signals say it should not proceed unsupervised.
+## The idea in plain words
 
-**Oversight** is neither of those; it does not pause anything in the moment at all. It is the
-audit trail of every decision a gate or an escalation actually produced, who approved or
-rejected what and on what basis, aggregated into rates: what fraction of gated actions get
-approved, what fraction of escalations a human overturns, whether those rates are drifting.
-Oversight's output feeds back into the other two, tightening a threshold that is letting too
-much through, loosening one that is escalating routine cases nobody actually needed to see,
-which is the mechanism by which gates and escalation triggers are not set once and left alone
-but tuned against what actually happened.
+### Three patterns
 
-This is a different question from the one Chapter 8.9 answered. 8.9 asked, at the UX layer,
-whether a single pending action's consequence is reversible enough to auto-proceed without
-interrupting the user, a judgment about that one action's own effect. This chapter asks, at
-the orchestration layer, which node in the graph gets wired with an `interrupt()` call at all,
-under what condition that call actually fires, what context a reviewer needs to see to decide
-well, and what the graph does if nobody decides in time, questions 8.9 does not attempt and
-this chapter does not re-answer 8.9's. How many of a system's actions sit behind a gate or an
-escalation trigger, versus how many run unsupervised, is also one of the practical levers used
-to implement a given point on the autonomy spectrum Chapter 10.8 defines in full; this chapter
-does not define that spectrum, only notes that gate and escalation density is one of the knobs
-that moves a system along it.
+| Pattern | When it pauses | Example |
+| --- | --- | --- |
+| **Approval gate** | Always, by rule | Payments over 2,500; discharge orders |
+| **Escalation** | When the agent is unsure | Confidence below a threshold; conflicting evidence |
+| **Oversight** | Never in the moment | Weekly sample review; overturn rates |
 
-<figure>
-  <img src={require('@site/static/img/illustrations/10-6-approval-escalation-oversight.svg').default} alt="Three panels: an approval gate triggered by a fixed rule and paused for a human decision, an escalation path triggered by a runtime confidence or retry signal, and an oversight audit log that never pauses execution." />
-  <figcaption>What triggers each pattern is different: a fixed rule matched in advance, a signal measured at run time, or nothing at all, since oversight only ever logs.</figcaption>
-</figure>
+### Gates need context and timeouts
 
-A request enters the graph and is processed normally until it reaches one of two checks. The
-first checks it against a fixed rule; if it matches, the run pauses at an approval gate
-regardless of confidence. If it does not match, a second check looks at the agent's own
-confidence signal for this specific case; if that signal is low, or a retry budget carried in
-from upstream is exhausted, the run pauses at an escalation instead, for a different reason
-than the gate. Both pauses are drawn as the same `interrupt()`-plus-checkpointer shape from
-Chapter 10.3, and both eventually resume with a human's decision routed back into the graph's
-shared state, continuing to execution. A separate box below the whole graph represents
-oversight: every decision, gated, escalated, or auto-approved, writes to an audit log, and a
-periodic review of that log's aggregate approval and override rates feeds back, shown as a
-dashed line, into retuning the fixed rule's threshold and the confidence threshold that trigger
-the two pauses above.
+An approver needs the proposed action, the evidence and the risk in one view. A gate also needs a **timeout rule**: what happens if nobody answers (usually: do not proceed; notify).
 
-## Deep-Dive Explanation
+### What "low confidence" means
+
+Model confidence is useful only if it is **calibrated**: when it says 0.9, it should be right about 90% of the time. Check calibration on labeled data before trusting a threshold. Other escalation triggers: missing data, conflicting sources, a new kind of case.
+
+### Oversight closes the loop
+
+Log every automatic and human decision. Sample automatic ones; if reviewers overturn too many, raise the threshold or add a gate.
+
+Step through one decision.
+
+<FlowDiagram
+  title="Gates, escalation and oversight"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Proposed action', x: 90, y: 130, w: 150, kind: 'model'},
+    {id: 'g', label: 'Gate rule?', sub: 'amount, type', x: 270, y: 60, w: 150, kind: 'decision'},
+    {id: 'c', label: 'Confident?', sub: 'above threshold', x: 270, y: 210, w: 150, kind: 'decision'},
+    {id: 'p', label: 'Person decides', x: 480, y: 60, w: 160, kind: 'risk'},
+    {id: 'auto', label: 'Act automatically', x: 480, y: 210, w: 170, kind: 'process'},
+    {id: 'o', label: 'Oversight', sub: 'sample, adjust', x: 700, y: 130, w: 150, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'a', to: 'g'}, {from: 'g', to: 'p', label: 'yes'}, {from: 'g', to: 'c', label: 'no'}, {from: 'c', to: 'p', label: 'no'}, {from: 'c', to: 'auto', label: 'yes'}, {from: 'auto', to: 'o'}, {from: 'p', to: 'o'}, {from: 'o', to: 'c', dashed: true, label: 'tune'},
+  ]}
+  steps={[
+    {title: 'A rule first', text: 'If a standing rule covers the action, it always goes to a person.', nodes: ['a', 'g', 'p'], edges: ['a>g', 'g>p']},
+    {title: 'Then confidence', text: 'Otherwise, the agent acts if confident and escalates if not.', nodes: ['c', 'auto'], edges: ['g>c', 'c>p', 'c>auto']},
+    {title: 'Everything is logged', text: 'Automatic and human decisions feed oversight.', nodes: ['o'], edges: ['auto>o', 'p>o']},
+    {title: 'Oversight tunes the threshold', text: 'If reviewers overturn too many automatic decisions, the threshold rises.', nodes: ['o', 'c'], edges: ['o>c']},
+  ]}
+/>
+
+## Worked example: 2,000 refund decisions
+
+Refunds over 2,500 always go to a person (12 cases). For the rest, the escalation threshold trades workload against errors:
+
+| Confidence threshold | Sent to people | Wrong automatic decisions |
+| --- | --- | --- |
+| none | 12 | 408 |
+| 0.80 | 904 | 118 |
+| 0.90 | 1,518 | 23 |
+| 0.95 | 1,816 | 6 |
+
+Weekly oversight sampled automatic decisions; overturn rates above 3% raised the threshold from 0.80 to 0.92 over six weeks.
+
+<TryIt notebook="notebooks/phase-10/10-6-gates-and-escalation.ipynb" minutes={15} title="Approval gates, escalation and oversight">
+
+You will route 2,000 decisions through a gate and an escalation threshold, then let oversight move the threshold. Then lower the gate amount.
+
+</TryIt>
+
+## Common mistakes
+
+- **Gating everything.** *Symptom:* reviewers rubber-stamp under volume. *Fix:* gate by rule only what is consequential; escalate by confidence.
+- **Trusting uncalibrated confidence.** *Symptom:* a threshold that lets wrong decisions through. *Fix:* check calibration on labeled data first.
+- **No timeout rule.** *Symptom:* actions stall or proceed silently. *Fix:* define what happens when nobody answers.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Refund escalation tuned from overturn rates", problem: "A card-dispute agent auto-resolved small disputes but nobody checked how often it was wrong.", solution: "Weekly sampling now measures overturn rates; the escalation threshold rises when they exceed 3%.", risk: "Without oversight, error rates drift upward unnoticed."},
+  ]}
+  healthcare={[
+    {title: "Gates that always pause discharges", problem: "A discharge agent was trusted to finalize \"simple\" discharges, which occasionally were not simple.", solution: "All discharge orders now pass an approval gate showing medications, follow-ups and open results on one screen.", risk: "A wrong discharge can harm a patient; that decision stays with a clinician."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Approval Gate', 'Escalation Path', 'Pure Oversight (no in-the-moment pause)']}
+  rows={[
+    {aspect: 'What triggers it', values: ['A fixed rule checked against the action, decided in advance and independent of confidence', "A run-time signal about this specific case: low confidence (self-reported or evaluator-scored), an exhausted retry budget, or an unrecognized case shape", 'Nothing in the moment; it runs continuously against the completed audit log, never blocking a run'], decisive: true},
+    {aspect: 'When the human is involved', values: ['Before the specific action executes, every time the rule matches', 'Before the specific action executes, only when the run-time signal fires', 'After the fact, on a batch or a schedule, never mid-run'] },
+    {aspect: 'What the human sees', values: ['The proposed action, what state it would change, and why the fixed rule matched', 'The same context, plus the confidence score or retry history that made the system unsure', 'Aggregated rates: approval, rejection, and override rates across many past decisions, not one case'] },
+    {aspect: 'Cost if it fires too often', values: ['Reviewer fatigue on a known, bounded category of action; the rule can be tightened directly', 'Reviewer fatigue on cases the system was simply too cautious about; wastes attention without a compliance reason to', 'No direct cost; it is the mechanism that detects the other two firing too often or too rarely'] },
+    {aspect: 'Failure mode if skipped entirely', values: ['A high-stakes, rule-defined action executes unreviewed; the exact gap Article 14 exists to close for high-risk systems', 'A genuinely uncertain case is auto-approved with unwarranted confidence, the overconfidence gap the verbalized-confidence research documents', 'Gates and thresholds are set once and never revisited; they drift out of step with what the system actually does in production']},
+  ]}
+  caption="A gate and an escalation both pause a run using the same interrupt()/checkpointer mechanism from Chapter 10.3; what decides whether either fires at all is the deciding difference. Oversight fires on neither an action nor a case, only on the accumulated record of both."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.6"
+  questions={[
+    {q: "What triggers an approval gate?", options: ["Low confidence", "A standing rule about the action", "Random sampling", "User mood"], answer: 1, why: "Gates always pause by rule."},
+    {q: "What does escalation depend on?", options: ["The amount only", "The agent being unsure", "The time of day", "Nothing"], answer: 1, why: "Confidence, missing data, conflicts."},
+    {q: "What does oversight do?", options: ["Pauses each action", "Reviews after the fact and tunes gates and thresholds", "Writes prompts", "Trains models"], answer: 1, why: "It closes the loop."},
+    {q: "In the notebook, at threshold 0.90, how many wrong automatic decisions remained?", options: ["408", "118", "23", "0"], answer: 2, why: "With 1,518 sent to people."},
+    {q: "What must confidence be before you use it for escalation?", options: ["High", "Calibrated", "Hidden", "Rounded"], answer: 1, why: "It should match accuracy."},
+  ]}
+/>
+
+## Key takeaways
+
+- Gates by rule; escalation by uncertainty.
+- Calibrate before you set thresholds.
+- Oversight tunes both.
+
+**Next:** [10.7 Error Handling and Guardrails](./10-7-error-handling-self-correction-and-guardrails-in-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> gate design, what low confidence means, oversight logging and what to gate</summary>
 
 ### Approval Gates: Rule, Context, and Timeout
 
@@ -306,290 +370,4 @@ is the factor a fixed gate cannot substitute for, because a gate's rule is blind
 or atypical a specific instance is within the class it belongs to, and it is exactly the factor
 an escalation trigger exists to catch.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Approval Gate', 'Escalation Path', 'Pure Oversight (no in-the-moment pause)']}
-  rows={[
-    {aspect: 'What triggers it', values: ['A fixed rule checked against the action, decided in advance and independent of confidence', "A run-time signal about this specific case: low confidence (self-reported or evaluator-scored), an exhausted retry budget, or an unrecognized case shape", 'Nothing in the moment; it runs continuously against the completed audit log, never blocking a run'], decisive: true},
-    {aspect: 'When the human is involved', values: ['Before the specific action executes, every time the rule matches', 'Before the specific action executes, only when the run-time signal fires', 'After the fact, on a batch or a schedule, never mid-run'] },
-    {aspect: 'What the human sees', values: ['The proposed action, what state it would change, and why the fixed rule matched', 'The same context, plus the confidence score or retry history that made the system unsure', 'Aggregated rates: approval, rejection, and override rates across many past decisions, not one case'] },
-    {aspect: 'Cost if it fires too often', values: ['Reviewer fatigue on a known, bounded category of action; the rule can be tightened directly', 'Reviewer fatigue on cases the system was simply too cautious about; wastes attention without a compliance reason to', 'No direct cost; it is the mechanism that detects the other two firing too often or too rarely'] },
-    {aspect: 'Failure mode if skipped entirely', values: ['A high-stakes, rule-defined action executes unreviewed; the exact gap Article 14 exists to close for high-risk systems', 'A genuinely uncertain case is auto-approved with unwarranted confidence, the overconfidence gap the verbalized-confidence research documents', 'Gates and thresholds are set once and never revisited; they drift out of step with what the system actually does in production']},
-  ]}
-  caption="A gate and an escalation both pause a run using the same interrupt()/checkpointer mechanism from Chapter 10.3; what decides whether either fires at all is the deciding difference. Oversight fires on neither an action nor a case, only on the accumulated record of both."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A payment-processing graph with one fixed-rule gate, one confidence-triggered escalation, and an oversight layer that retunes both"
-  mermaid={`
-flowchart TD
-  REQUEST[Request arrives: a proposed action enters the graph]
-  PROCESS[Process node: agent handles the request, proposes an action, computes a confidence score]
-  RULE_GATE{Rule gate: does this action match a fixed high-stakes rule, e.g. amount over \$10,000?}
-  CONF_CHECK{Confidence check: is the score below threshold, or is the retry budget exhausted?}
-  APPROVAL_GATE[Approval-Gate node: calls interrupt, checkpointer persists state, always pauses on a rule match]
-  ESCALATION[Escalation node: calls interrupt, checkpointer persists state, pauses on low confidence or exhausted retries]
-  TIMEOUT{Did a human respond inside the response window?}
-  FAIL_SAFE[Fail-safe node: no response in time, action is denied rather than auto-proceeding]
-  EXECUTE[Execute node: applies the approved or auto-cleared action to the system of record]
-  AUDIT[Audit-log node: every path records the decision, who made it, and why]
-  DONE[Done]
-
-  REQUEST --> PROCESS --> RULE_GATE
-  RULE_GATE -- rule matches --> APPROVAL_GATE
-  RULE_GATE -- no rule matches --> CONF_CHECK
-  CONF_CHECK -- confidence high, case recognized --> EXECUTE
-  CONF_CHECK -- confidence low or retries exhausted --> ESCALATION
-  APPROVAL_GATE -- resumed: approved --> EXECUTE
-  APPROVAL_GATE -- resumed: rejected --> AUDIT
-  APPROVAL_GATE -- no response --> TIMEOUT
-  ESCALATION -- resumed: human decision --> EXECUTE
-  ESCALATION -- no response --> TIMEOUT
-  TIMEOUT -- yes, decision applied --> AUDIT
-  TIMEOUT -- no --> FAIL_SAFE
-  FAIL_SAFE --> AUDIT
-  EXECUTE --> AUDIT
-  AUDIT --> DONE
-  AUDIT -. periodic review of approval and override rates retunes .-> RULE_GATE
-  AUDIT -. periodic review of approval and override rates retunes .-> CONF_CHECK
-`}
-  components={[
-    {name: 'Process', responsibility: 'Runs the agent\'s ordinary reasoning, produces a proposed action, and attaches a confidence score computed by an evaluator, a self-report, or a retry count carried in from upstream.'},
-    {name: 'Rule gate', responsibility: 'A fixed, confidence-independent check; matching routes to the Approval-Gate node regardless of how sure Process was.'},
-    {name: 'Confidence check', responsibility: 'Only reached when no fixed rule matched; routes to Escalation when the run-time signal says this specific case should not proceed unsupervised.'},
-    {name: 'Approval-Gate node', responsibility: "Calls interrupt(); the checkpointer from Chapter 10.3 persists the shared state so the run can resume later, possibly in a different process, once a human supplies a decision."},
-    {name: 'Escalation node', responsibility: "The same interrupt()/checkpointer mechanism as the gate, reached for a different reason: a run-time uncertainty signal rather than a fixed rule."},
-    {name: 'Timeout check', responsibility: "Evaluated when a paused node's response window closes without an answer; routes to Fail-safe rather than treating silence as approval."},
-    {name: 'Fail-safe node', responsibility: 'Denies the action when no human decision arrived in time, on the principle that a wrong default should fail closed rather than open.'},
-    {name: 'Audit-log node', responsibility: 'Every path through the graph writes here: the proposed action, which check fired, who decided, and the outcome, the raw material oversight monitoring runs against.'},
-  ]}
-/>
-
-The two dashed arrows are the part of this diagram that never runs inside any single request:
-they represent a periodic, out-of-band review of the audit log's aggregate approval and
-override rates, feeding back into where the rule gate's threshold and the confidence check's
-threshold actually sit, exactly the tightening-or-loosening loop the Deep-Dive's oversight
-sub-section described. Nothing about the in-request path, Request through Audit, requires that
-review to have happened recently for a single run to complete correctly; the graph functions
-with stale thresholds, it just drifts further from what production data actually supports the
-longer that review is skipped.
-
-## Hands-On: A Batch Simulator for Gates, Escalation, and the Audit Trail They Produce
-
-The clearest way to see the difference between a rule-triggered gate and a confidence-triggered
-escalation, and to see what an audit trail built from both actually looks like, is to run a
-small batch of requests through a simulator that implements both pause types using the same
-`interrupt()`-shaped exception Chapter 10.3's Hands-On section used, with a human's response
-supplied as a fixed value rather than a live interrupt, exactly standing in for
-`Command(resume=...)`.
-
-**Step 1: The pause primitive and the audit log.** `PendingDecision` plays the role of Chapter
-10.3's `Interrupt`: raised to pause a request, carrying a reason (which of the two pause types
-fired) and a context payload a human reviewer actually needs.
-
-```python
-FIXED_RULE_THRESHOLD = 10_000     # dollars: always gate, regardless of confidence
-CONFIDENCE_THRESHOLD = 0.75       # below this, escalate instead of auto-approving
-MAX_RETRIES = 2                   # fixed retry budget exhausted upstream -> escalate
-KNOWN_CATEGORIES = {"routine_transfer", "refund", "subscription_change"}
-
-AUDIT_LOG = []
-
-
-def log(request_id, event, **fields):
-    AUDIT_LOG.append({"request_id": request_id, "event": event, **fields})
-
-
-class PendingDecision(Exception):
-    """Raised to pause the request for a human decision -- the same shape as
-    Chapter 10.3's Interrupt: a reason plus a context payload a human needs
-    to actually decide, not just an approve/reject button."""
-    def __init__(self, reason, context):
-        self.reason = reason      # "approval_gate" or "escalation"
-        self.context = context
-```
-
-**Step 2: The confidence signal.** A stand-in for a real evaluator score or self-reported
-confidence, deterministic here so the batch is reproducible; an unrecognized category is
-treated as inherently low-confidence, the distributional-fit factor from the Deep-Dive's gate-
-placement sub-section:
-
-```python
-def score_confidence(request):
-    """Stand-in for a real confidence signal. In production this is one of:
-    a self-reported/verbalized score from the acting model, an evaluator (a
-    separate judge model, or a self-consistency agreement ratio across
-    several samples), or a fixed retry-count exhaustion flag set upstream."""
-    if request["category"] not in KNOWN_CATEGORIES:
-        return 0.40  # unrecognized case type: treat as inherently low-confidence
-    return request["model_confidence"]
-```
-
-**Step 3: The two pause types.** `process_request` checks the fixed rule first, independent of
-confidence; only if no rule matches does it consult the confidence signal or the retry count
-carried in from upstream:
-
-```python
-def process_request(request, retries=0):
-    rid = request["id"]
-    amount = request["amount"]
-
-    # Approval gate: a fixed rule, checked before confidence ever enters it.
-    if amount >= FIXED_RULE_THRESHOLD:
-        log(rid, "rule_gate_triggered", amount=amount, threshold=FIXED_RULE_THRESHOLD)
-        raise PendingDecision("approval_gate", {
-            "why_this_paused": f"amount ${amount:,.2f} >= fixed gate threshold ${FIXED_RULE_THRESHOLD:,.2f}",
-            "request": request,
-        })
-
-    confidence = score_confidence(request)
-    log(rid, "confidence_scored", confidence=confidence, retries=retries)
-
-    # Escalation: not a fixed rule -- triggered by low confidence or an
-    # exhausted retry budget carried in from upstream.
-    if confidence < CONFIDENCE_THRESHOLD or retries >= MAX_RETRIES:
-        trigger = "retries_exhausted" if retries >= MAX_RETRIES else "low_confidence"
-        log(rid, "escalation_triggered", trigger=trigger, confidence=confidence, retries=retries)
-        raise PendingDecision("escalation", {
-            "why_this_paused": trigger,
-            "confidence": confidence,
-            "retries": retries,
-            "request": request,
-        })
-
-    log(rid, "auto_approved", confidence=confidence)
-    return {"status": "auto_approved", "request_id": rid, "confidence": confidence}
-```
-
-**Step 4: Resuming with a human decision, or failing safe on silence.** `resume_with_human`
-plays the role of `Command(resume=...)`: the simulated human answer re-enters the paused
-request exactly where it stopped. A request with no answer supplied represents a response
-window that closed unanswered.
-
-```python
-def resume_with_human(request, pending, human_response):
-    rid = request["id"]
-
-    if human_response is None:
-        # No answer arrived inside the response window: fail safe rather
-        # than auto-proceeding on a gated or escalated action.
-        log(rid, "timeout_fail_safe", paused_on=pending.reason)
-        return {"status": "denied_timeout", "request_id": rid, "paused_on": pending.reason}
-
-    log(rid, "human_decision", paused_on=pending.reason, decision=human_response)
-    status = "approved" if human_response == "approve" else "rejected"
-    return {"status": status, "request_id": rid, "paused_on": pending.reason}
-
-
-def run_batch(requests, human_responses):
-    results = []
-    for request in requests:
-        try:
-            result = process_request(request, retries=request.get("retries_in", 0))
-        except PendingDecision as pending:
-            human_response = human_responses.get(request["id"])
-            result = resume_with_human(request, pending, human_response)
-        results.append(result)
-    return results
-```
-
-**Step 5: A batch of seven requests**, spanning auto-approval, a fixed-rule gate that gets
-approved, one that gets rejected, an escalation from low confidence, one from an unrecognized
-category, one from an exhausted retry budget, and one whose response window closes unanswered:
-
-```python
-REQUESTS = [
-    {"id": "req-1", "category": "routine_transfer", "amount": 250.00, "model_confidence": 0.97},
-    {"id": "req-2", "category": "refund", "amount": 1_800.00, "model_confidence": 0.55},
-    {"id": "req-3", "category": "routine_transfer", "amount": 15_000.00, "model_confidence": 0.99},
-    {"id": "req-4", "category": "routine_transfer", "amount": 22_000.00, "model_confidence": 0.98},
-    {"id": "req-5", "category": "chargeback_dispute", "amount": 640.00, "model_confidence": None},
-    {"id": "req-6", "category": "subscription_change", "amount": 90.00, "model_confidence": 0.81, "retries_in": 2},
-    {"id": "req-7", "category": "refund", "amount": 3_200.00, "model_confidence": 0.40},
-]
-
-HUMAN_RESPONSES = {
-    "req-2": "approve",       # low-confidence escalation, human approves
-    "req-3": "approve",       # fixed-rule gate, human approves
-    "req-4": "reject",        # fixed-rule gate, human rejects
-    "req-5": "approve",       # unrecognized-category escalation, human approves
-    "req-6": "approve",       # retries-exhausted escalation, human approves
-    # req-7 has no entry: the response window closes before anyone answers
-}
-
-results = run_batch(REQUESTS, HUMAN_RESPONSES)
-for r in results:
-    print(r)
-```
-
-Running this exactly as written, confirmed by executing the code, not projected from what it
-should do, produces:
-
-```text
-{'status': 'auto_approved', 'request_id': 'req-1', 'confidence': 0.97}
-{'status': 'approved', 'request_id': 'req-2', 'paused_on': 'escalation'}
-{'status': 'approved', 'request_id': 'req-3', 'paused_on': 'approval_gate'}
-{'status': 'rejected', 'request_id': 'req-4', 'paused_on': 'approval_gate'}
-{'status': 'approved', 'request_id': 'req-5', 'paused_on': 'escalation'}
-{'status': 'approved', 'request_id': 'req-6', 'paused_on': 'escalation'}
-{'status': 'denied_timeout', 'request_id': 'req-7', 'paused_on': 'escalation'}
-```
-
-The corresponding audit log, printed by iterating `AUDIT_LOG`, shows exactly the sequence each
-request went through, `req-3` for instance recording `rule_gate_triggered` with the amount and
-threshold that matched, then `human_decision` with the approving reviewer's answer, while
-`req-6` recorded `confidence_scored` with `retries: 2` before `escalation_triggered` fired with
-`trigger: 'retries_exhausted'` rather than `'low_confidence'`, confirming the two escalation
-triggers are genuinely distinguished in the log rather than collapsed into one undifferentiated
-"escalated" event.
-
-**Step 6: Aggregate oversight metrics**, the kind of number the Deep-Dive's oversight
-sub-section described monitoring rather than any single request's outcome:
-
-```python
-total = len(results)
-by_status = {}
-for r in results:
-    by_status[r["status"]] = by_status.get(r["status"], 0) + 1
-
-gated = [r for r in results if r.get("paused_on") == "approval_gate"]
-escalated = [r for r in results if r.get("paused_on") == "escalation"]
-gate_rejections = sum(1 for r in gated if r["status"] in ("rejected", "denied_timeout"))
-escalation_rejections = sum(1 for r in escalated if r["status"] in ("rejected", "denied_timeout"))
-
-print(f"total requests: {total}")
-for status, count in sorted(by_status.items()):
-    print(f"  {status}: {count} ({count / total:.0%})")
-print(f"approval-gate override rate: {gate_rejections}/{len(gated)} = {gate_rejections / len(gated):.0%}")
-print(f"escalation override rate: {escalation_rejections}/{len(escalated)} = {escalation_rejections / len(escalated):.0%}")
-```
-
-Running this against the same batch produces:
-
-```text
-total requests: 7
-  approved: 4 (57%)
-  auto_approved: 1 (14%)
-  denied_timeout: 1 (14%)
-  rejected: 1 (14%)
-approval-gate override rate: 1/2 = 50%
-escalation override rate: 1/4 = 25%
-```
-
-Two numbers here are worth reading the way Galileo's guidance in the Deep-Dive said to read
-them: as a starting signal to investigate, not a verdict on their own. The approval-gate
-override rate of 50% (`req-4` rejected out of two gated requests) says nothing, on seven
-requests, about whether the \$10,000 threshold is set correctly; on a real production volume,
-a persistently high override rate on gated actions would be the signal to look at *which*
-gated actions are getting rejected, not to move the threshold blindly. The escalation override
-rate of 25% includes `req-7`'s `denied_timeout`, counted as an override here on the same
-fail-safe principle the Deep-Dive argued for: a request nobody reviewed in time is treated as
-not cleared, exactly the asymmetric-cost reasoning that made fail-safe the recommended timeout
-default rather than auto-approval. What this batch of seven cannot show, and what a real
-oversight system needs actual production volume to show, is whether 25% is high, low, or
-exactly what a well-tuned confidence threshold should produce; that judgment is precisely what
-the feedback arrows in this chapter's Reference Architecture diagram exist to make, on real
-data, over time, rather than once, by guess, at design time.
+</details>

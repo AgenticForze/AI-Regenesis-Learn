@@ -4,89 +4,166 @@ sidebar_label: "10.9 Cost, Latency & Reliability Engineering for Agents"
 sidebar_position: 9
 phase: 10
 chapter: "10.9"
-lms_presentation: "10.9-Cost-Latency-and-Reliability-Engineering-for-Agents-Slides.pptx"
 prerequisites: ["8.10", "9.2", "10.4", "10.6", "10.7"]
 tags: ["agents", "cost-engineering", "latency-budgeting", "reliability-engineering", "prompt-caching", "semantic-caching", "model-routing", "model-cascades", "batching", "sre", "slo", "error-budgets", "golden-signals", "token-economics"]
+lms_summary: "Engineering agents to a budget: token and cost accounting across a loop, latency budgets, prompt and semantic caching, model routing and cascades, batching, and reliability with percentiles, SLOs and error budgets."
+lms_interactive: "phase-10-agentic-architectures.html#44"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#44"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "4.5 Context, cost and latency", to: "/docs/generative-ai-foundations/4-5-context-windows-memory-limits-cost-latency-tradeoffs"}, {label: "10.7 Error handling", to: "/docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents"}]}
+  objectives={[
+    "Account for token cost across a multi-turn loop",
+    "Use prompt caching and cascades to cut cost",
+    "Budget latency and read p50, p95 and p99",
+    "Set an SLO and manage an error budget",
+  ]}
+/>
 
-A large customer-support operation does not route every incoming call to its most senior, most
-expensive specialist, and it does not decide whether it is doing a good job by checking whether
-any one particular call went smoothly. A first-tier agent, cheap and fast, handles the routine
-password reset or billing question; only the call that first-tier agent genuinely cannot resolve
-gets escalated to a senior specialist who costs more per minute and takes longer to reach. A
-caller asking the same question a colleague asked five minutes ago does not sit through the whole
-troubleshooting script again if the answer is still fresh in a shared knowledge base. And the
-floor manager does not listen to every call to know whether the operation is healthy; the manager
-watches a dashboard, a distribution of hold times rather than any single hold time, an agreed
-target for how many calls are allowed to run long each month before something is actually wrong,
-and a running number for exactly how much the whole floor is permitted to cost. None of that is
-new to production software: it is cost accounting, latency budgeting, caching, tiered routing, and
-reliability measured in percentiles and budgets rather than single numbers, the discipline Google's
-Site Reliability Engineering practice built for classical distributed systems
-([Google, *Site Reliability Engineering*, accessed September 2026](https://sre.google/sre-book/monitoring-distributed-systems/)).
-This chapter is that same discipline applied to an agent loop specifically: Chapter 8.10's
-multi-turn tool-calling agent loop, where a single user request can trigger many separate model and
-tool calls, each one costing real money and real wall-clock time, made worse or better by
-mechanisms this course has already built. Chapter 10.7's retry-with-backoff and circuit breaker
-trade latency for reliability on purpose; Chapter 10.6's human-in-the-loop pause trades an
-unbounded wait for a safety guarantee; and Chapter 10.4's choice of a hard-coded versus
-model-decided node was, underneath its architectural framing, already a cost and a latency
-decision. This chapter is where that decision finally gets a number attached to it.
+## In one minute
 
-## High-Level Explanation
+- In a loop, every turn resends the system prompt, tools and growing history: cost grows **faster than the number of turns**.
+- **Prompt caching** reuses an unchanged prefix cheaply; a **cascade** tries a small model first and escalates when unsure.
+- Manage reliability with **percentiles** (p95, p99), an **SLO** and an **error budget**, not single requests.
 
-Chapter 8.10's own single-agent loop, Plan, Act, Observe, repeated until the task finishes,
-already established that a single user request is not one model call; it is however many Act
-steps the loop actually takes, each one either a model call or a tool call, before Finish. That
-fact is this chapter's entire starting point, restated as an engineering problem rather than a
-control-flow one: the cost of a request is not the price of one API call, it is the sum of every
-call the loop actually made, and the latency of a request is not the time any single call took,
-it is the sum, or for a genuine fan-out, the maximum, of every call's own time, plus whatever
-ordinary network and parsing overhead sits between them. A ten-step agent loop whose each step
-costs \$0.002 and 400 milliseconds is not a \$0.002, 400-millisecond request; it is a \$0.02,
-four-second one, before anything has gone wrong at all.
+## Why it matters
 
-Two of this course's own mechanisms make that arithmetic worse, deliberately, in exchange for
-something the system needs more than speed or cheapness, and it is worth being precise that this
-chapter builds on both rather than re-deriving either. Chapter 10.7's retry-with-backoff and
-circuit breaker, wrapped around the parts of the loop that talk to the outside world, mean a
-transient failure does not just fail, it costs a second or third attempt's worth of latency and,
-if the failed attempt already generated tokens, cost too, an explicit reliability-for-latency
-trade this chapter budgets for by name rather than re-deriving 10.7's own retry schedule. Chapter
-10.6's approval gate and escalation path, wherever either fires, add a wait this chapter's own
-latency math cannot bound at all, because the wait is however long a human takes to look, not a
-distribution a backoff schedule was ever built to describe; this chapter's own percentile
-vocabulary, built out below, treats a Chapter 10.6 pause as a deliberate exclusion from the
-machine-controlled latency budget, not a rounding error inside it.
+An agent that is right but costs too much, or answers in 40 seconds, will not survive procurement or users. Cost and latency compound across loops; reliability must be measured as a distribution. These are the numbers a business owner signs off on.
 
-<figure>
-  <img src={require('@site/static/img/illustrations/10-9-three-levers.svg').default} alt="Three panels: avoiding a model call entirely through semantic and prompt caching, cheapening a call through a routing cascade to a cheap model that escalates to an expensive one, and measuring the result with a latency histogram, percentile markers, and an error-budget gauge, with a Chapter 10.6 human pause deliberately excluded from the budget." />
-  <figcaption>Three levers on one chain: skip the call, cheapen the call, or measure what the first two actually bought.</figcaption>
-</figure>
+## The idea in plain words
 
-Three genuinely different engineering responses to that arithmetic exist, and a real production
-system runs all three at once rather than picking one. The first is to avoid a call entirely when
-the answer is already known: caching, at either the prompt level, skip re-processing context the
-loop has already sent once, or the response level, skip the whole call when a semantically
-equivalent question was already answered. The second is to make a call that must happen cost and
-take less once it happens, either by sending it to a cheaper, faster model whenever that model's
-own confidence says it can handle the case, escalating only the fraction that genuinely needs the
-expensive model, or by batching many independent calls together to trade a slower turnaround for a
-lower per-call price. The third lever is not a way to spend less at all; it is the discipline of
-measuring whether the first two actually worked, borrowed directly from Google's Site Reliability
-Engineering practice: a service level objective stated as a percentile rather than an average, and
-an error budget that turns "how unreliable is this allowed to be" into a number a team can
-literally exhaust. Every Deep-Dive sub-section below is one of these three levers, or the
-measurement discipline that says whether the levers are earning their keep.
+### Cost accounting
 
-## Deep-Dive Explanation
+Per turn: input = system prompt + tool definitions + history + new input; output = the model’s reply. History grows each turn, so a 10-turn task costs far more than 10 single calls.
+
+### Four levers
+
+| Lever | How it saves |
+| --- | --- |
+| **Prompt caching** | Unchanged prefix (system prompt, tools, history) billed at a fraction |
+| **Semantic or response caching** | Reuse answers to repeated questions (6.7) |
+| **Routing and cascades** | Small model first; escalate hard cases to a large one |
+| **Batching** | Group non-urgent work for lower prices and higher throughput |
+
+### Latency budgets
+
+Add up model calls and tool calls along the critical path; parallelize independent calls (8.4); stream output so users see progress.
+
+### Reliability
+
+Report **p50, p95, p99** latency and success, not averages. Agree an **SLO** (for example, 99.5% of tasks succeed); the remaining 0.5% is the **error budget**. When the budget is nearly spent, slow risky changes.
+
+Step through the levers.
+
+<FlowDiagram
+  title="Cost, latency and reliability levers"
+  width={860}
+  height={260}
+  nodes={[
+    {id: 'req', label: 'Request', x: 80, y: 130, w: 110, kind: 'data'},
+    {id: 'ca', label: 'Cache?', sub: 'prefix or answer', x: 240, y: 130, w: 150, kind: 'decision'},
+    {id: 'sm', label: 'Small model', x: 430, y: 60, w: 140, kind: 'model'},
+    {id: 'lg', label: 'Large model', sub: 'if unsure', x: 430, y: 210, w: 150, kind: 'model'},
+    {id: 'ans', label: 'Answer', x: 620, y: 130, w: 110, kind: 'output'},
+    {id: 'slo', label: 'SLO dashboard', sub: 'p95, budget', x: 770, y: 130, w: 150, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'req', to: 'ca'}, {from: 'ca', to: 'ans', label: 'hit'}, {from: 'ca', to: 'sm', label: 'miss'}, {from: 'sm', to: 'ans', label: 'confident'}, {from: 'sm', to: 'lg', label: 'unsure'}, {from: 'lg', to: 'ans'}, {from: 'ans', to: 'slo', dashed: true},
+  ]}
+  steps={[
+    {title: 'Cache first', text: 'An unchanged prefix or a repeated question is served cheaply.', nodes: ['req', 'ca'], edges: ['req>ca', 'ca>ans']},
+    {title: 'Small model next', text: 'Most requests are handled by a cheaper, faster model.', nodes: ['sm'], edges: ['ca>sm', 'sm>ans']},
+    {title: 'Escalate when unsure', text: 'Hard cases go to the large model.', nodes: ['lg'], edges: ['sm>lg', 'lg>ans']},
+    {title: 'Measure the distribution', text: 'Track p95, p99 and the error budget, not single requests.', nodes: ['slo'], edges: ['ans>slo']},
+  ]}
+/>
+
+## Worked example: one agent loop, priced and timed
+
+A 10-turn task (illustrative prices: input 3, cached input 0.3, output 15 per million tokens):
+
+| | Input tokens | Cost per task |
+| --- | --- | --- |
+| No caching | 54,750 | 0.2018 |
+| Prompt caching | 54,750 | **0.0693** |
+
+A small-model-first cascade cost **0.0020** per task at 94.5% accuracy (41% escalated), against 0.0040 and 93.0% for the large model alone.
+
+Latency across four chained calls: p50 3.4 s, p95 6.1 s, **p99 11.3 s** (mean 3.7 s hides the tail). With a 99.5% SLO on 300,000 tasks, the error budget is 1,500 failures; 1,100 used (73%).
+
+<TryIt notebook="notebooks/phase-10/10-9-cost-latency-reliability.ipynb" minutes={15} title="Cost, latency and reliability for an agent loop">
+
+You will price a loop with and without caching, run a cascade, and read latency percentiles and an error budget. Then double the number of turns.
+
+</TryIt>
+
+## Common mistakes
+
+- **Pricing one call, not the loop.** *Symptom:* costs several times the estimate. *Fix:* account for history growth across turns.
+- **Reporting averages.** *Symptom:* slow tails hurt users unnoticed. *Fix:* track p95 and p99.
+- **Large model for everything.** *Symptom:* cost and latency without accuracy gains. *Fix:* cascade: small first, escalate when unsure.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A cascade for client-service volume", problem: "A bank’s service agent used its largest model for every message, including balance questions.", solution: "A small model now handles routine intents and escalates by confidence; prompt caching covers the long policy prefix.", risk: "Unchecked cost per conversation can make a successful pilot unaffordable at scale."},
+  ]}
+  healthcare={[
+    {title: "An SLO for a triage assistant", problem: "A symptom-triage assistant was \"usually fast\" but sometimes took over 30 seconds.", solution: "The team set an SLO on p95 latency and success, monitored the error budget, and froze releases when it ran low.", risk: "Slow tails in triage delay care for exactly the patients who wait longest."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Prompt Caching', 'Semantic / Response Caching', 'Model Routing & Cascade', 'Batch Processing']}
+  rows={[
+    {aspect: 'What it actually saves', values: ['Both cost and time-to-first-token, by skipping re-processing of an unchanged prefix', 'Both cost and full request latency, by skipping the model call entirely on a semantic hit', "Mostly cost; latency can go either way depending on whether escalation adds a second, sequential call", 'Cost only, in exchange for a turnaround measured in hours rather than seconds'], decisive: true},
+    {aspect: 'What decides a hit or a route', values: ['An exact-prefix hash match, plus a live TTL (5 minutes by default, up to 1 hour on Anthropic\'s API)', 'Embedding similarity above a chosen threshold, not an exact match', "A confidence signal about the cheap model's own answer, the same shape as Ch. 10.6's escalation trigger applied to model capability rather than a human reviewer", 'Nothing at request time; membership in a batch is decided upfront, before any result exists'] },
+    {aspect: 'Structural requirement', values: ['A stable, reused prefix (system prompt, tool defs, early turns) large enough to clear the model\'s minimum cacheable token count', 'A vector store and an embedding step in the request path, plus a deliberately chosen similarity threshold', 'Two or more models available behind one entry point, and a router itself cheap enough not to erase the savings', 'A workload that does not need its result back inside the same request-response cycle a live user is waiting on'] },
+    {aspect: 'Real risk if misapplied', values: ['Minimal within the TTL window; a cold cache simply pays the write multiplier once, as this chapter\'s Hands-On measures directly', 'A false-positive hit: two different questions land close enough in embedding space to serve each other\'s cached, and wrong, answer', "Over-escalating (Ch. 10.4's over-delegating failure mode, applied to model choice) erases the cost win; under-escalating serves a low-quality answer at the cheap model's expense", "Applying it to a live agent turn: a 24-hour turnaround is not a discount there, it is an outage"] },
+    {aspect: 'Documented real example', values: ["Anthropic's Claude API prompt caching", 'GPTCache (Zilliz)', 'RouteLLM (LMSYS / UC Berkeley); vLLM semantic-router', "OpenAI's Batch API"] },
+  ]}
+  caption="Four different levers on the same cost/latency arithmetic this chapter's Deep-Dive built; a production agent typically runs all four at once, each against the slice of its own traffic that actually fits its structural requirement."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.9"
+  questions={[
+    {q: "Why does a multi-turn loop cost more than its turns suggest?", options: ["Models get slower", "Each turn resends a growing history", "Tools are expensive", "Caching fails"], answer: 1, why: "Cost grows faster than turns."},
+    {q: "What does prompt caching reuse?", options: ["Answers", "An unchanged prompt prefix", "Models", "Users"], answer: 1, why: "Billed at a fraction."},
+    {q: "What is a cascade?", options: ["Many models voting", "Small model first, escalate when unsure", "Random routing", "Batch only"], answer: 1, why: "Cheap for easy cases."},
+    {q: "In the notebook, what was p99 latency?", options: ["3.4 s", "6.1 s", "11.3 s", "3.7 s"], answer: 2, why: "The mean hides it."},
+    {q: "What is an error budget?", options: ["Money for errors", "The share of failures an SLO allows", "A bug list", "A test set"], answer: 1, why: "1 − SLO."},
+  ]}
+/>
+
+## Key takeaways
+
+- Price the whole loop.
+- Cache, cascade, batch.
+- Manage percentiles, SLOs and error budgets.
+
+**Next:** [10.10 Reference Architectures](./10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> cost accounting, latency budgets, caching, routing, batching and SLOs in detail</summary>
 
 ### Token and Dollar Cost Accounting for a Multi-Turn Agent Loop
 
@@ -384,376 +461,4 @@ exhaustions has a specific, non-negotiable answer to "should we widen this agent
 loosen this gate's threshold this month": not yet, the same way Google's own practice freezes new
 releases against an exhausted budget rather than shipping them anyway.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Prompt Caching', 'Semantic / Response Caching', 'Model Routing & Cascade', 'Batch Processing']}
-  rows={[
-    {aspect: 'What it actually saves', values: ['Both cost and time-to-first-token, by skipping re-processing of an unchanged prefix', 'Both cost and full request latency, by skipping the model call entirely on a semantic hit', "Mostly cost; latency can go either way depending on whether escalation adds a second, sequential call", 'Cost only, in exchange for a turnaround measured in hours rather than seconds'], decisive: true},
-    {aspect: 'What decides a hit or a route', values: ['An exact-prefix hash match, plus a live TTL (5 minutes by default, up to 1 hour on Anthropic\'s API)', 'Embedding similarity above a chosen threshold, not an exact match', "A confidence signal about the cheap model's own answer, the same shape as Ch. 10.6's escalation trigger applied to model capability rather than a human reviewer", 'Nothing at request time; membership in a batch is decided upfront, before any result exists'] },
-    {aspect: 'Structural requirement', values: ['A stable, reused prefix (system prompt, tool defs, early turns) large enough to clear the model\'s minimum cacheable token count', 'A vector store and an embedding step in the request path, plus a deliberately chosen similarity threshold', 'Two or more models available behind one entry point, and a router itself cheap enough not to erase the savings', 'A workload that does not need its result back inside the same request-response cycle a live user is waiting on'] },
-    {aspect: 'Real risk if misapplied', values: ['Minimal within the TTL window; a cold cache simply pays the write multiplier once, as this chapter\'s Hands-On measures directly', 'A false-positive hit: two different questions land close enough in embedding space to serve each other\'s cached, and wrong, answer', "Over-escalating (Ch. 10.4's over-delegating failure mode, applied to model choice) erases the cost win; under-escalating serves a low-quality answer at the cheap model's expense", "Applying it to a live agent turn: a 24-hour turnaround is not a discount there, it is an outage"] },
-    {aspect: 'Documented real example', values: ["Anthropic's Claude API prompt caching", 'GPTCache (Zilliz)', 'RouteLLM (LMSYS / UC Berkeley); vLLM semantic-router', "OpenAI's Batch API"] },
-  ]}
-  caption="Four different levers on the same cost/latency arithmetic this chapter's Deep-Dive built; a production agent typically runs all four at once, each against the slice of its own traffic that actually fits its structural requirement."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="One agent turn through caching, a routing cascade, retry/circuit-breaker, and the metrics that feed an SLO dashboard"
-  mermaid={`
-flowchart TD
-  REQUEST[Incoming agent turn]
-  SEM_CACHE{Semantic cache: similar prior query on file?}
-  RETURN_CACHED[Return cached response — no model call at all]
-  PROMPT_CACHE{Prompt cache: exact-prefix hit within TTL?}
-  CHEAP_CALL["Cheap/fast model call — wrapped in Ch. 10.7 retry-with-backoff"]
-  CONF_CHECK{Router confidence: is the cheap model's answer good enough?}
-  ESCALATE["Escalate: expensive/slow model call — wrapped in Ch. 10.7 retry-with-backoff"]
-  TOOL_NEEDED{Tool call needed?}
-  SANDBOX["Sandboxed execution — Ch. 10.5, own cost and latency"]
-  HITL_CHECK{Ch. 10.6 gate or escalation fires?}
-  PAUSE["Paused for a human — excluded from this chapter's latency SLO"]
-  RESPOND[Response returned]
-  METRICS[Per-call cost and latency recorded]
-  DASHBOARD["SLO / error-budget dashboard: p50 / p95 / p99, golden signals"]
-
-  REQUEST --> SEM_CACHE
-  SEM_CACHE -- hit --> RETURN_CACHED --> METRICS
-  SEM_CACHE -- miss --> PROMPT_CACHE
-  PROMPT_CACHE -- hit: read at 0.1x price --> CHEAP_CALL
-  PROMPT_CACHE -- miss: write at 1.25x/2x price --> CHEAP_CALL
-  CHEAP_CALL --> CONF_CHECK
-  CONF_CHECK -- confident enough --> TOOL_NEEDED
-  CONF_CHECK -- escalate --> ESCALATE --> TOOL_NEEDED
-  TOOL_NEEDED -- yes --> SANDBOX --> HITL_CHECK
-  TOOL_NEEDED -- no --> HITL_CHECK
-  HITL_CHECK -- fires --> PAUSE --> RESPOND
-  HITL_CHECK -- no --> RESPOND
-  RESPOND --> METRICS --> DASHBOARD
-`}
-  components={[
-    {name: 'Semantic cache', responsibility: "A GPTCache-style embedding-similarity check, run first, since a hit here skips a model call outright rather than only skipping re-processing of a shared prefix."},
-    {name: 'Prompt cache', responsibility: "An exact-prefix, TTL-bound check against the request's own system prompt, tool definitions, and prior turns, at Anthropic's documented 0.1x read / 1.25x-2x write multipliers."},
-    {name: 'Router confidence check', responsibility: "The cascade's own escalation trigger, the same confidence-signal shape Ch. 10.6 uses for a human handoff, applied here to a model-capability handoff instead."},
-    {name: 'Escalate to expensive model', responsibility: "A second, sequential call, only for the fraction of requests the cheap model's own confidence flagged; this is where this chapter's Hands-On shows tail latency actually comes from."},
-    {name: 'Sandboxed execution', responsibility: "Where a tool call's own cost and latency (Ch. 10.5) enters this request's total; this diagram treats it as one more node in the same cost/latency sum, not a separate accounting."},
-    {name: 'Ch. 10.6 gate/escalation check', responsibility: "Deliberately drawn after every cost- and latency-bearing step, and its own pause is excluded from the metrics this diagram's dashboard tracks, per this chapter's Deep-Dive."},
-    {name: 'Metrics / dashboard', responsibility: "Every path through this diagram writes its own cost and latency here; the dashboard is where a percentile, an SLO, and an error budget actually get computed, this chapter's own Hands-On in miniature."},
-  ]}
-/>
-
-Two things are worth reading directly out of this diagram's shape. First, every box that costs money
-or time sits strictly upstream of the Ch. 10.6 gate check, and the gate's own pause sits strictly
-downstream of all of them, exactly the separation the Deep-Dive's reliability sub-section argued for:
-a human pause is never folded into the same latency number as a model or tool call. Second, the
-router's confidence check is the one decision point in this diagram that decides whether a request
-pays for one model call or two, sequential, which is precisely the node the Hands-On section below
-traces cost and tail latency back to.
-
-## Hands-On: A Cost/Latency/SLO Simulator for a Cached, Cascading Agent Loop
-
-The simulator below models one full agent turn exactly as the Reference Architecture draws it: a
-prompt-cache check against Anthropic's own documented pricing multipliers, a cheap-model call
-wrapped in Chapter 10.7's retry-with-backoff, a router's confidence check that escalates a fraction
-of requests to an expensive model for a second, sequential call, and a batch-level rollup checked
-against a stated latency SLO and cost ceiling. The base per-token prices, tokens-per-second
-generation rates, and network-overhead figures are illustrative round numbers, flagged as such in
-the code, the same way Chapter 10.7's Hands-On flagged its keyword-based guardrail as a stand-in for
-a real classifier; the cache pricing multipliers themselves are not illustrative, they are
-Anthropic's own documented 1.25x / 2x / 0.1x figures, used exactly as cited in the Deep-Dive above.
-
-**Step 1: illustrative model pricing and Anthropic's real cache multipliers.**
-
-```python
-import random
-import statistics
-
-random.seed(42)  # deterministic batch and transcript
-
-# Illustrative model pricing/throughput -- directionally realistic for a
-# "cheap/fast" vs. "expensive/slow" cascade pair, NOT live prices for any
-# specific real model.
-CHEAP_MODEL = {
-    "name": "cheap-fast",
-    "price_in_per_mtok": 0.25,
-    "price_out_per_mtok": 1.25,
-    "tokens_per_sec": 120,
-    "base_latency_ms": 150,
-}
-EXPENSIVE_MODEL = {
-    "name": "expensive-slow",
-    "price_in_per_mtok": 3.00,
-    "price_out_per_mtok": 15.00,
-    "tokens_per_sec": 60,
-    "base_latency_ms": 250,
-}
-
-# Anthropic's own documented prompt-caching multipliers (see this chapter's
-# "Caching Strategies" Deep-Dive for the citation and exact wording).
-CACHE_WRITE_MULTIPLIER = 1.25   # 5-minute ephemeral cache write
-CACHE_READ_MULTIPLIER = 0.10    # cache hit / read
-
-CACHED_CONTEXT_TOKENS = 3000   # system prompt + tool definitions + prior turns
-FRESH_USER_TOKENS = 200        # this turn's new content, never cached
-OUTPUT_TOKENS_PER_CALL = 300
-
-# Cascade escalation rate: the model-routing analogue of Ch. 10.6's
-# escalation rate, applied to model capability rather than a human reviewer.
-ESCALATION_RATE = 0.25
-
-# Most turns in a multi-turn loop reuse a very recent turn's own cache
-# write; a minority are a fresh conversation's first turn (a cold write).
-CACHE_HIT_RATE = 0.90
-
-# Ch. 10.7's own retry mechanics, reused rather than re-derived.
-TRANSIENT_FAILURE_RATE = 0.05
-MAX_RETRY_ATTEMPTS = 3
-BACKOFF_BASE_MS = 50
-BACKOFF_CAP_MS = 2000
-
-BATCH_SIZE = 2000
-```
-
-**Step 2: one model call's cost and latency, cache-aware.**
-
-```python
-def model_call_cost(model, input_tokens, output_tokens, cache_status):
-    """cache_status: 'none', 'write', or 'read'. Only the cacheable-context
-    portion of input_tokens is subject to the cache multiplier."""
-    cached_tokens = min(input_tokens, CACHED_CONTEXT_TOKENS)
-    fresh_tokens = input_tokens - cached_tokens
-    if cache_status == "write":
-        cached_price = model["price_in_per_mtok"] * CACHE_WRITE_MULTIPLIER
-    elif cache_status == "read":
-        cached_price = model["price_in_per_mtok"] * CACHE_READ_MULTIPLIER
-    else:
-        cached_price = model["price_in_per_mtok"]
-    return (
-        cached_tokens * cached_price / 1_000_000
-        + fresh_tokens * model["price_in_per_mtok"] / 1_000_000
-        + output_tokens * model["price_out_per_mtok"] / 1_000_000
-    )
-
-
-def model_call_latency_ms(model, output_tokens, cache_status):
-    """A cache hit skips re-processing the cached prefix -- modeled as a
-    flat reduction in base latency, matching Anthropic's documented
-    mechanic (not a specific timed claim) that a hit "reduc[es] processing
-    time."""
-    base = model["base_latency_ms"]
-    if cache_status == "read":
-        base *= 0.4
-    generation_ms = (output_tokens / model["tokens_per_sec"]) * 1000
-    jitter_ms = random.uniform(-20, 40)
-    return max(1.0, base + generation_ms + jitter_ms)
-
-
-def attempt_call_with_retry(model, input_tokens, output_tokens, cache_status):
-    """Ch. 10.7's retry-with-backoff loop, reused rather than re-derived.
-    Returns (cost, latency_ms, succeeded)."""
-    total_cost = 0.0
-    total_latency_ms = 0.0
-    for attempt in range(1, MAX_RETRY_ATTEMPTS + 1):
-        total_cost += model_call_cost(model, input_tokens, output_tokens, cache_status)
-        total_latency_ms += model_call_latency_ms(model, output_tokens, cache_status)
-        if random.random() >= TRANSIENT_FAILURE_RATE:
-            return total_cost, total_latency_ms, True
-        if attempt < MAX_RETRY_ATTEMPTS:
-            backoff = random.uniform(0, min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * (2 ** (attempt - 1))))
-            total_latency_ms += backoff
-    return total_cost, total_latency_ms, False  # retry budget exhausted
-```
-
-**Step 3: one full request through the cache-then-cascade pipeline.**
-
-```python
-def simulate_request():
-    cache_status = "read" if random.random() < CACHE_HIT_RATE else "write"
-    input_tokens = CACHED_CONTEXT_TOKENS + FRESH_USER_TOKENS
-
-    cost, latency_ms, ok = attempt_call_with_retry(
-        CHEAP_MODEL, input_tokens, OUTPUT_TOKENS_PER_CALL, cache_status
-    )
-    escalated = False
-    if not ok:
-        return {"cost": cost, "latency_ms": latency_ms, "escalated": escalated,
-                "slo_violation": True, "outcome": "failed_retry_budget"}
-
-    if random.random() < ESCALATION_RATE:
-        escalated = True
-        esc_cost, esc_latency_ms, esc_ok = attempt_call_with_retry(
-            EXPENSIVE_MODEL, input_tokens, OUTPUT_TOKENS_PER_CALL, "read"
-        )
-        cost += esc_cost
-        latency_ms += esc_latency_ms  # sequential: the cheap-model call already ran
-        if not esc_ok:
-            return {"cost": cost, "latency_ms": latency_ms, "escalated": escalated,
-                    "slo_violation": True, "outcome": "failed_retry_budget"}
-
-    return {"cost": cost, "latency_ms": latency_ms, "escalated": escalated,
-            "slo_violation": False, "outcome": "ok"}
-```
-
-**Step 4: run a 2,000-request batch, compute p50/p95/p99, and check it against a stated SLO,
-error budget, and cost ceiling.**
-
-```python
-def percentile(sorted_values, pct):
-    if not sorted_values:
-        return 0.0
-    k = max(0, min(len(sorted_values) - 1, int(round(pct / 100 * len(sorted_values))) - 1))
-    return sorted_values[k]
-
-LATENCY_SLO_MS = 6000
-LATENCY_SLO_PERCENTILE = 95
-COST_CEILING_PER_REQUEST = 0.02
-REQUESTS_PER_HOUR_ASSUMED = 4000
-
-results = [simulate_request() for _ in range(BATCH_SIZE)]
-costs = [r["cost"] for r in results]
-latencies = sorted(r["latency_ms"] for r in results)
-escalated_count = sum(1 for r in results if r["escalated"])
-failed_count = sum(1 for r in results if r["outcome"] == "failed_retry_budget")
-
-total_cost = sum(costs)
-avg_cost = statistics.mean(costs)
-p50, p95, p99 = percentile(latencies, 50), percentile(latencies, 95), percentile(latencies, 99)
-
-slo_violations = sum(1 for r in results if r["latency_ms"] > LATENCY_SLO_MS or r["slo_violation"])
-error_budget_count = round((1 - LATENCY_SLO_PERCENTILE / 100) * BATCH_SIZE)
-budget_remaining = error_budget_count - slo_violations
-over_cost_ceiling = sum(1 for c in costs if c > COST_CEILING_PER_REQUEST)
-max_latency = max(latencies)
-
-print("=" * 78)
-print(f"BATCH SUMMARY -- {BATCH_SIZE} requests through the cache/cascade pipeline")
-print("=" * 78)
-print(f"escalated to expensive model : {escalated_count:5d}  ({escalated_count / BATCH_SIZE:.1%})")
-print(f"failed (retry budget exhausted): {failed_count:5d}  ({failed_count / BATCH_SIZE:.1%})")
-print()
-print("--- Cost ---")
-print(f"total cost for batch          : ${total_cost:,.4f}")
-print(f"average cost per request       : ${avg_cost:.6f}")
-print(f"requests over ${COST_CEILING_PER_REQUEST:.2f} ceiling  : {over_cost_ceiling}")
-projected_monthly = avg_cost * REQUESTS_PER_HOUR_ASSUMED * 24 * 30
-print(f"projected monthly cost @ {REQUESTS_PER_HOUR_ASSUMED}/hr: ${projected_monthly:,.2f}")
-print()
-print("--- Latency (ms) ---")
-print(f"p50: {p50:8.1f}   p95: {p95:8.1f}   p99: {p99:8.1f}   max: {max_latency:8.1f}")
-print()
-print("--- SRE-style reliability check (Ch. 10.9's own subject) ---")
-print(f"latency SLO: p{LATENCY_SLO_PERCENTILE} <= {LATENCY_SLO_MS} ms")
-print(f"actual p{LATENCY_SLO_PERCENTILE}: {p95:.1f} ms -> "
-      f"{'MEETS' if p95 <= LATENCY_SLO_MS else 'MISSES'} the stated SLO target")
-print(f"error budget for this batch (5% of {BATCH_SIZE}): {error_budget_count} requests allowed to miss")
-print(f"actual SLO-missing requests: {slo_violations}")
-print(f"error budget remaining: {budget_remaining} "
-      f"({'BUDGET REMAINING' if budget_remaining >= 0 else 'BUDGET EXHAUSTED'})")
-```
-
-**Step 5: the same batch with prompt caching forced off**, replayed against the identical random
-draws (`random.seed(42)` again) so the only thing that differs is `cache_status`, to isolate what
-caching alone is actually buying this batch:
-
-```python
-print()
-print("--- What a cache-off comparison batch looks like (no prompt caching at all) ---")
-random.seed(42)  # identical draws, only cache_status forced to "none"
-
-def simulate_request_no_cache():
-    input_tokens = CACHED_CONTEXT_TOKENS + FRESH_USER_TOKENS
-    cost, latency_ms, ok = attempt_call_with_retry(
-        CHEAP_MODEL, input_tokens, OUTPUT_TOKENS_PER_CALL, "none"
-    )
-    if not ok:
-        return {"cost": cost, "latency_ms": latency_ms}
-    if random.random() < ESCALATION_RATE:
-        esc_cost, esc_latency_ms, esc_ok = attempt_call_with_retry(
-            EXPENSIVE_MODEL, input_tokens, OUTPUT_TOKENS_PER_CALL, "none"
-        )
-        cost += esc_cost
-        latency_ms += esc_latency_ms
-        if not esc_ok:
-            return {"cost": cost, "latency_ms": latency_ms}
-    return {"cost": cost, "latency_ms": latency_ms}
-
-no_cache_results = [simulate_request_no_cache() for _ in range(BATCH_SIZE)]
-no_cache_avg_cost = statistics.mean(r["cost"] for r in no_cache_results)
-no_cache_p95 = percentile(sorted(r["latency_ms"] for r in no_cache_results), 95)
-
-print(f"no-cache average cost per request: ${no_cache_avg_cost:.6f}  "
-      f"(cached batch: ${avg_cost:.6f}, {100 * (1 - avg_cost / no_cache_avg_cost):.1f}% lower with caching on)")
-print(f"no-cache p95 latency: {no_cache_p95:.1f} ms  "
-      f"(cached batch: {p95:.1f} ms, {100 * (1 - p95 / no_cache_p95):.1f}% lower with caching on)")
-```
-
-Running this exactly as written (`python3 agent_cost_latency_sim.py`, Steps 1 through 5
-concatenated into one file), confirmed by actually executing the code, not projected from what it
-should do, produces:
-
-```text
-==============================================================================
-BATCH SUMMARY -- 2000 requests through the cache/cascade pipeline
-==============================================================================
-escalated to expensive model :   540  (27.0%)
-failed (retry budget exhausted):     0  (0.0%)
-
---- Cost ---
-total cost for batch          : \$4.5793
-average cost per request       : \$0.002290
-requests over \$0.02 ceiling  : 0
-projected monthly cost @ 4000/hr: \$6,594.19
-
---- Latency (ms) ---
-p50:   2588.6   p95:   7726.0   p99:  12772.3   max:  12954.8
-
---- SRE-style reliability check (Ch. 10.9's own subject) ---
-latency SLO: p95 <= 6000 ms
-actual p95: 7726.0 ms -> MISSES the stated SLO target
-error budget for this batch (5% of 2000): 100 requests allowed to miss
-actual SLO-missing requests: 543
-error budget remaining: -443 (BUDGET EXHAUSTED)
-
---- What a cache-off comparison batch looks like (no prompt caching at all) ---
-no-cache average cost per request: \$0.004763  (cached batch: \$0.002290, 51.9% lower with caching on)
-no-cache p95 latency: 7951.7 ms  (cached batch: 7726.0 ms, 2.8% lower with caching on)
-```
-
-Four things are worth reading directly out of this trace, because each one is exactly the kind of
-finding this chapter's discipline exists to surface rather than let hide inside an average. First,
-the batch's per-request cost is comfortably inside its \$0.02 ceiling, average \$0.00229, zero
-requests over the line, but its p95 latency badly misses its own 6-second SLO at 7,726
-milliseconds, confirming this chapter's own argument that cost and latency are genuinely separate
-budgets that can fail independently: a system can be cheap and still be unreliable by its own
-stated latency target. Second, the error budget makes that miss concrete rather than a vague
-"latency looks a bit high": a p95 SLO on a 2,000-request batch allows exactly 100 requests to miss,
-and this batch produced 543, a budget not just spent but overdrawn by 443 requests, the same
-mechanism Google's own SRE practice uses to decide whether new releases should ship, applied here to
-decide whether this agent should, per Chapter 10.8's own vocabulary, be trusted with a wider scope
-this month; the honest answer this number gives is no, not yet. Third, the escalation count,
-540 requests, 27.0%, and the SLO-violation count, 543, are close enough to identical that the cause
-is directly attributable rather than mysterious: a request that escalates pays for a second,
-sequential model call on top of the first, and it is almost entirely the escalation path, not the
-cache or the retry mechanism, driving this batch's tail past its own SLO, exactly the kind of
-per-node attribution this chapter's latency-budgeting sub-section argued a chain needs and an
-end-to-end average cannot provide. Fourth, the cache-off comparison shows caching earning a real but
-asymmetric win: turning prompt caching off raises average cost per request by 51.9%, a large, direct
-hit exactly where Anthropic's documented multipliers predict it, but raises p95 latency by only
-2.8%, because this simulation's own cache-hit latency reduction only ever discounts the base
-network/prefix-processing portion of a call, not the output-generation time that actually dominates
-total latency here; prompt caching is, in this batch's own numbers, a cost lever considerably more
-than a latency lever, a distinction worth carrying forward rather than assuming caching helps both
-by the same amount.
-
-What this batch's own numbers suggest an engineer do next follows directly from the same failure
-modes this chapter's Deep-Dive already named rather than requiring a new idea: tighten the router's
-escalation threshold so fewer borderline cases pay for a second, sequential call (Chapter 10.4's
-over-delegating failure mode, checked against whether the escalated cases actually needed it);
-consider hedging the escalation call specifically, per the Tail-at-Scale technique cited above,
-since it is the one step this trace shows is actually driving the tail; or, failing either, widen the
-stated SLO to a number this architecture can actually hit and treat the gap between the old and new
-target as the concrete case for investing in either lever. What the batch's numbers do not license is
-treating the SLO miss as noise and shipping the next capability increase anyway; that is exactly the
-judgment call an exhausted error budget exists to take out of anyone's hands.
+</details>

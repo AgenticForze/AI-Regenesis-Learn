@@ -4,68 +4,163 @@ sidebar_label: "10.5 Agent Sandboxing & Code Execution Environments"
 sidebar_position: 5
 phase: 10
 chapter: "10.5"
-lms_presentation: "10.5-Agent-Sandboxing-and-Code-Execution-Environments-Slides.pptx"
 prerequisites: ["8.2", "8.4", "8.10", "10.3"]
 tags: ["agents", "sandboxing", "code-execution", "gvisor", "firecracker", "microvm", "webassembly", "wasm", "container-security", "isolation", "prompt-injection", "resource-limits"]
+lms_summary: "Why agents that run code need a sandbox, and four ways to build one: OS containers, gVisor, Firecracker microVMs and WebAssembly. What each boundary stops, where it fails, and how production systems combine them."
+lms_interactive: "phase-10-agentic-architectures.html#24"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#24"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.4 Tool use", to: "/docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive"}, {label: "8.10 Single-agent blueprint", to: "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint"}]}
+  objectives={[
+    "Explain why code execution is a different risk from a fixed tool",
+    "Compare containers, gVisor, Firecracker and WebAssembly",
+    "Apply time, memory, file and network limits",
+    "Choose a boundary for an agent’s code tool",
+  ]}
+/>
 
-An agent that only calls fixed, developer-defined tools is bounded by whatever those tools were
-built to do; an agent that executes code, or hands attacker-reachable input to a tool that
-executes code on its behalf, is running an arbitrary program with whatever reach that program's
-process has, unless something actively stops it. A sandbox is that something: a deliberately
-restricted place to run untrusted code, with narrow or no network access, a hard ceiling on CPU
-and memory, and a lifetime measured in seconds rather than the host system's uptime. Think of a
-sandbox as the interview room rather than the executive's office: a candidate can use the
-whiteboard and the coffee machine in that room, but the badge reader on its door does not open
-anything else in the building, and the room gets reset the moment the interview ends. There is no
-single "sandbox" technology; this chapter covers four genuinely different ways to draw that
-boundary, plain OS containers, gVisor, Firecracker microVMs, and WebAssembly, because each one
-puts the wall in a different place and fails differently when something tries to get through it.
-Get the boundary wrong and the "room" is an unlocked door with a sign on it: the rest of this
-chapter is about what breaking through each kind of door actually costs an attacker, and how real
-platforms, Anthropic's own code execution tool among them, put the pieces together.
+## In one minute
 
-## High-Level Explanation
+- A fixed tool does only what it was built for; **code execution** runs an arbitrary program with whatever reach its process has.
+- A **sandbox** restricts that program: little or no network, CPU and memory ceilings, a short life, nothing else reachable.
+- Boundaries differ in strength: **containers** share the host kernel; **gVisor** and **Firecracker** add kernel or hardware isolation; **WebAssembly** grants only explicit capabilities.
 
-Chapter 8.4 covered what a native function call actually is: the caller supplies a schema, the
-model returns a structured, typed request against that schema, and a validation step rejects
-anything malformed before it ever reaches real code. The developer who wrote the tool controls
-everything the tool can possibly do; the model only controls which tool gets picked and what
-argument values go into it. Code execution removes that ceiling. When an agent's action is "run
-this code" rather than "call this function," the thing the model supplies is not a handful of
-typed arguments checked against a schema, it is the logic itself, an open-ended program that can
-do anything the language it is written in and the process it runs in allow. That includes reading
-files the agent was never given a tool for, opening a network connection the agent was never given
-a tool for, or spawning more processes than the host can hold. Chapter 8.10's single-agent loop
-still applies: this is still one instance of Act, still one entry in Observe once it returns. What
-changes is what has to be true about the environment the Act step runs in, because a schema check
-cannot bound what an entire program does the way it can bound a handful of typed arguments.
+## Why it matters
 
-A sandbox handles that by controlling the environment instead of the input. The shape is the same
-across every technology this chapter covers: an agent decides code needs to run; that request goes
-to a broker that decides whether and how to grant it; an isolated environment gets created just
-for that one request, with resource limits and a network policy already attached before the code
-inside it executes; the code runs, its result (or its failure) gets captured; and the environment
-is destroyed, taking with it anything the code tried to leave behind. The technologies covered
-below (containers, gVisor, Firecracker, WebAssembly) are four different answers to one question
-inside that shape: what, concretely, stops code running inside the boundary from reaching anything
-outside it. They differ in how strong that boundary is, how long it takes to stand one up, and what
-an attacker actually needs to get through it, which is exactly what the Deep-Dive below goes
-through one technology at a time.
+Data-analysis agents, coding assistants and spreadsheet tools all execute model-written code, and prompt injection can make that code malicious. Without a strong sandbox, one poisoned document can read secrets, reach internal systems or exhaust a shared server.
 
-<figure>
-  <img src={require('@site/static/img/illustrations/10-5-tool-call-vs-code-execution.svg').default} alt="Two stacked tracks: a schema-checked tool call versus a broker-provisioned, resource-limited, network-policed, and eventually destroyed sandbox for code execution." />
-  <figcaption>A schema bounds a handful of typed arguments. A sandbox bounds an entire program, which is why the second track is longer and crosses an isolation boundary the first one never needs.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### The threat model
+
+Model-written code can be wrong (an infinite loop), greedy (a memory bomb) or hostile (steered by injected text to read secrets or call out to the internet). Assume all three.
+
+### Four boundaries
+
+| Boundary | How it isolates | Strength |
+| --- | --- | --- |
+| **Containers** | Linux namespaces and cgroups; shared kernel | Weakest: a kernel bug escapes |
+| **gVisor** | A user-space kernel intercepts system calls | Stronger: small kernel surface |
+| **Firecracker microVM** | Hardware virtualization, starts in about 100 ms | Strong: used for serverless |
+| **WebAssembly** | Capability-based: no file, network or clock unless granted | Strong for what it can run |
+
+### Always apply
+
+No network by default (allow-list if needed), CPU and memory ceilings, a wall-clock timeout, an empty filesystem destroyed afterwards, no credentials in the environment, and logs of what ran.
+
+Step through one execution.
+
+<FlowDiagram
+  title="Running model-written code safely"
+  width={830}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Model writes code', x: 100, y: 130, w: 160, kind: 'model'},
+    {id: 's', label: 'Sandbox', sub: 'isolated process or VM', x: 310, y: 130, w: 190, kind: 'risk'},
+    {id: 'l', label: 'Limits', sub: 'CPU, memory, time, files', x: 310, y: 230, w: 200, kind: 'process'},
+    {id: 'n', label: 'No network', sub: 'allow-list only', x: 310, y: 40, w: 170, kind: 'process'},
+    {id: 'r', label: 'Result only', sub: 'output, exit code', x: 560, y: 130, w: 170, kind: 'output'},
+    {id: 'd', label: 'Destroy', sub: 'nothing persists', x: 740, y: 130, w: 140, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'm', to: 's'}, {from: 'n', to: 's', dashed: true}, {from: 'l', to: 's', dashed: true}, {from: 's', to: 'r'}, {from: 'r', to: 'd'},
+  ]}
+  steps={[
+    {title: 'Untrusted code', text: 'Model-written code may be wrong, greedy or steered by injected text.', nodes: ['m']},
+    {title: 'Isolate it', text: 'Run it in a separate boundary that shares as little as possible with the host.', nodes: ['s'], edges: ['m>s']},
+    {title: 'Limit it', text: 'Cut the network and cap CPU, memory, time and file size.', nodes: ['n', 'l'], edges: ['n>s', 'l>s']},
+    {title: 'Return output, then destroy', text: 'Only the output leaves; the environment is discarded.', nodes: ['r', 'd'], edges: ['s>r', 'r>d']},
+  ]}
+/>
+
+## Worked example: five programs in a teaching sandbox
+
+The notebook runs code in a separate process with a 2-second CPU limit, a 256 MB memory limit, a 1 MB file limit, an empty working directory and an empty environment.
+
+| Program | Result |
+| --- | --- |
+| Normal analysis | Ran: printed the sum |
+| Infinite loop | **Killed by the CPU limit** |
+| Memory bomb (2 GB) | **MemoryError** |
+| Write a 50 MB file | **File too large** |
+| Look for an API key in the environment | Not found: environment is empty |
+
+This process sandbox still shares the host kernel and network. Production agents add gVisor, Firecracker or WebAssembly and cut the network.
+
+<TryIt notebook="notebooks/phase-10/10-5-sandbox-untrusted-code.ipynb" minutes={15} title="Run untrusted code inside limits">
+
+You will run five programs inside process limits and see which are stopped. Then try a network call and consider what would block it in production.
+
+</TryIt>
+
+## Common mistakes
+
+- **Running code in the agent’s own process.** *Symptom:* model-written code can read every secret the agent holds. *Fix:* always execute in a separate, isolated boundary.
+- **Network left open.** *Symptom:* data exfiltration or calls to internal systems. *Fix:* no network by default; allow-list if needed.
+- **Treating containers as a security boundary on their own.** *Symptom:* kernel exploits escape. *Fix:* add gVisor or a microVM for untrusted code.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A data-analysis agent with no network", problem: "An analyst assistant ran pandas code on trade data inside the same container as its API credentials.", solution: "Code now runs in short-lived microVMs with no network and only the dataset mounted read-only; results come back as files.", risk: "A prompt-injected comment in a CSV could have sent client data outside the bank."},
+  ]}
+  healthcare={[
+    {title: "Sandboxing a research coding assistant", problem: "Researchers wanted an agent to run analysis code on de-identified cohorts.", solution: "Execution uses a gVisor sandbox with CPU and memory ceilings, no outbound network and automatic deletion after each run.", risk: "Even de-identified data can be re-identified if it leaks alongside other datasets."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['OS Containers (Docker/OCI)', 'gVisor', 'Firecracker microVMs', 'WebAssembly (WASI)']}
+  rows={[
+    {aspect: 'What actually isolates the code', values: ['Kernel namespaces + cgroups; one kernel shared by every container on the host', 'A user-space "Sentry" reimplementing the Linux syscall surface, sitting between the workload and the real host kernel', 'A real, separate guest kernel per sandbox, under hardware virtualization (KVM)', "The WASM bytecode format's own bounds-checked memory and typed control flow, plus a capability-gated runtime"], decisive: true},
+    {aspect: 'What breaking out requires', values: ['One exploit in the shared host kernel or container runtime (e.g. CVE-2019-5736 in runc)', 'Exploiting both the gVisor Sentry and the underlying host kernel simultaneously', 'A hypervisor/VMM-level exploit against a much smaller, more scrutinized surface', "A bug in the WASM runtime's own implementation; no raw syscalls are reachable from inside a module by design"]},
+    {aspect: 'Typical startup time', values: ['Well under 1 second; no VM or extra kernel to boot', 'Comparable to a container; syscalls now cross into the Sentry rather than the host kernel', '< 125 ms on reference hardware for a default-sized microVM (AWS)', 'Fastest of the four; no VM or guest kernel boot at all'] },
+    {aspect: 'Where the performance cost lands', values: ['Minimal; native kernel performance', 'I/O- and network-heavy workloads see the most overhead; CPU-bound workloads see little to none (gVisor\'s own guidance)', 'Small, fixed per-microVM memory overhead (AWS reports < 5 MiB); real guest-kernel boot cost, kept small by a minimal device model', 'Runtime/toolchain-dependent; existing native interpreters (arbitrary Python, shell) don\'t run natively without a WASM-compiled build'] },
+    {aspect: 'Best fit for agent code execution', values: ['Trusted or low-risk code, or as the packaging format underneath a stronger layer', 'Untrusted code where container-speed startup matters and Google-scale production use is a reference point (GKE Sandbox, Cloud Run)', 'Genuinely adversarial or multi-tenant code where a shared kernel is unacceptable (AWS Lambda MicroVMs, E2B)', 'Isolating individually loaded third-party agent tools with fine-grained, explicit capability grants (Wassette/MCP), more than open-ended interpreter execution'] },
+  ]}
+  caption="These are not tiers of the same idea; each draws the isolation boundary in a different place, which is what actually determines what an attacker needs to get through it."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.5"
+  questions={[
+    {q: "Why is code execution riskier than a fixed tool?", options: ["It is slower", "It runs an arbitrary program with its process’s reach", "It is cheaper", "It uses more tokens"], answer: 1, why: "Anything the process can reach is at risk."},
+    {q: "Which boundary shares the host kernel?", options: ["Firecracker microVM", "OS containers", "WebAssembly", "None"], answer: 1, why: "Namespaces and cgroups only."},
+    {q: "What does WebAssembly grant by default?", options: ["Full file access", "Only capabilities explicitly granted", "Network", "Root"], answer: 1, why: "Capability-based."},
+    {q: "In the notebook, what stopped the infinite loop?", options: ["The memory limit", "The CPU limit", "The file limit", "Nothing"], answer: 1, why: "Killed after 2 s of CPU."},
+    {q: "What should the network be by default?", options: ["Open", "Off, with an allow-list if needed", "Faster", "Shared"], answer: 1, why: "Stops exfiltration."},
+  ]}
+/>
+
+## Key takeaways
+
+- Treat model-written code as hostile.
+- Isolate, limit, cut the network, destroy.
+- Containers alone are the weakest boundary.
+
+**Next:** [10.6 Human-in-the-Loop Patterns](./10-6-human-in-the-loop-patterns.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the threat model and each isolation technology in detail</summary>
 
 ### The Threat Model: Why Code Execution Is a Different Risk Than a Fixed Tool Call
 
@@ -331,195 +426,4 @@ structured error out, stays the same regardless of which isolation technology si
 is exactly what lets a system swap one for another as its risk tolerance or latency budget changes
 without touching the surrounding graph at all.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['OS Containers (Docker/OCI)', 'gVisor', 'Firecracker microVMs', 'WebAssembly (WASI)']}
-  rows={[
-    {aspect: 'What actually isolates the code', values: ['Kernel namespaces + cgroups; one kernel shared by every container on the host', 'A user-space "Sentry" reimplementing the Linux syscall surface, sitting between the workload and the real host kernel', 'A real, separate guest kernel per sandbox, under hardware virtualization (KVM)', "The WASM bytecode format's own bounds-checked memory and typed control flow, plus a capability-gated runtime"], decisive: true},
-    {aspect: 'What breaking out requires', values: ['One exploit in the shared host kernel or container runtime (e.g. CVE-2019-5736 in runc)', 'Exploiting both the gVisor Sentry and the underlying host kernel simultaneously', 'A hypervisor/VMM-level exploit against a much smaller, more scrutinized surface', "A bug in the WASM runtime's own implementation; no raw syscalls are reachable from inside a module by design"]},
-    {aspect: 'Typical startup time', values: ['Well under 1 second; no VM or extra kernel to boot', 'Comparable to a container; syscalls now cross into the Sentry rather than the host kernel', '< 125 ms on reference hardware for a default-sized microVM (AWS)', 'Fastest of the four; no VM or guest kernel boot at all'] },
-    {aspect: 'Where the performance cost lands', values: ['Minimal; native kernel performance', 'I/O- and network-heavy workloads see the most overhead; CPU-bound workloads see little to none (gVisor\'s own guidance)', 'Small, fixed per-microVM memory overhead (AWS reports < 5 MiB); real guest-kernel boot cost, kept small by a minimal device model', 'Runtime/toolchain-dependent; existing native interpreters (arbitrary Python, shell) don\'t run natively without a WASM-compiled build'] },
-    {aspect: 'Best fit for agent code execution', values: ['Trusted or low-risk code, or as the packaging format underneath a stronger layer', 'Untrusted code where container-speed startup matters and Google-scale production use is a reference point (GKE Sandbox, Cloud Run)', 'Genuinely adversarial or multi-tenant code where a shared kernel is unacceptable (AWS Lambda MicroVMs, E2B)', 'Isolating individually loaded third-party agent tools with fine-grained, explicit capability grants (Wassette/MCP), more than open-ended interpreter execution'] },
-  ]}
-  caption="These are not tiers of the same idea; each draws the isolation boundary in a different place, which is what actually determines what an attacker needs to get through it."
-/>
-
-Sandboxing is also easy to conflate with two adjacent controls this phase covers on their own:
-Chapter 10.6's confirmation gates decide whether a *permitted* action should pause for a human's
-approval before it runs at all, a decision made before code execution starts, while sandboxing
-governs what already-approved code can reach once it is running. Chapter 10.7's guardrail
-frameworks (see 0.5's glossary entry for NeMo Guardrails and Llama Guard) check prompt and response
-*content* against a safety taxonomy; a sandbox does not read or judge what the code says, it
-bounds what the code can do regardless of content. A system can have excellent content guardrails
-and a confirmation gate on every risky action and still be compromised by a resource-exhaustion or
-exfiltration failure inside an unsandboxed execution step, because none of those controls answer
-this chapter's question.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A sandboxed code-execution pipeline: from an agent's decision to run code to the sandbox's destruction"
-  mermaid={`
-flowchart TD
-  AGENT[Agent: Act step decides this task needs code execution]
-  REQUEST[Execution request: code, language, declared inputs]
-  BROKER[Sandbox broker: authorizes the request and selects an isolation tier]
-  POLICY{Policy check: language allowed, size within limits, network need declared?}
-  DENY[Request denied, no sandbox created, structured error returned]
-  PROVISION[Provision an isolated sandbox instance: container, gVisor, Firecracker microVM, or WASM runtime]
-  LIMITS[Resource limits attached: CPU time, memory ceiling, wall-clock timeout, process count]
-  NETPOLICY[Network policy attached: default-deny, or a narrow allow-list only]
-  EXEC[Code executes inside the isolated boundary]
-  CAPTURE[Stdout, stderr, exit code, and any produced files captured]
-  RESULT[Result or structured error returned to the agent's context, the Observe step]
-  DESTROY[Sandbox instance destroyed: no state persists past this one request]
-  LOG[Broker logs the run: what ran, resource usage, outcome]
-
-  AGENT --> REQUEST --> BROKER --> POLICY
-  POLICY -- fails --> DENY --> LOG
-  POLICY -- passes --> PROVISION --> LIMITS --> NETPOLICY --> EXEC --> CAPTURE --> RESULT --> DESTROY --> LOG
-`}
-  components={[
-    {name: 'Sandbox broker', responsibility: 'Decides whether a code-execution request is authorized at all and which isolation tier (container, gVisor, Firecracker, WASM) it gets routed to; distinct from a Chapter 10.6 confirmation gate, which asks whether a human should approve the action, not whether the environment it runs in is safe.'},
-    {name: 'Policy check', responsibility: "A fixed, deterministic gate (in Chapter 10.4's sense) on language, code size, and declared network need, run before any sandbox resources are provisioned, so a rejected request never costs a sandbox spin-up."},
-    {name: 'Provisioned sandbox instance', responsibility: 'One of this chapter\'s four isolation technologies, created fresh for this one request rather than reused across requests or tenants.'},
-    {name: 'Resource limits', responsibility: 'CPU-time, memory, wall-clock, and process-count ceilings enforced before the untrusted code\'s first instruction runs, bounding the resource-exhaustion failure mode regardless of what the code turns out to do.'},
-    {name: 'Network policy', responsibility: 'Default-deny outbound network access, or a narrow, explicit allow-list, verified against every egress path (DNS included) rather than assumed from a stated "no internet access" policy.'},
-    {name: 'Destroy', responsibility: "Tears the sandbox instance down after the result is captured, so no state, credential, or partial artifact from one request is reachable by the next one; this is what makes a sandbox's blast radius bounded even when the code inside it did something unwanted."},
-  ]}
-/>
-
-The broker-and-policy-check stage is deliberately drawn before provisioning, not after: a request
-that fails policy never costs the time or resources of standing up an isolated environment at all,
-the same fail-fast principle Chapter 8.4's schema validation applies to malformed tool calls,
-applied here one level up, to whether code execution should happen at all before deciding how.
-
-## Hands-On: Enforcing CPU-Time, Memory, and Wall-Clock Limits on a Subprocess
-
-None of the isolation technologies covered above, gVisor, a Firecracker microVM, a WASM runtime,
-can be spun up inside this course's own execution environment. What can be demonstrated honestly,
-on real, captured output, is the narrower principle every one of those technologies also applies
-underneath its stronger boundary: resource limits enforced *before* untrusted code's first
-instruction runs, so a runaway or memory-hungry program is stopped rather than left to exhaust the
-host. Python's `resource` module can set exactly these limits on a child process via
-`subprocess`'s `preexec_fn`. This is a genuinely useful control on its own, and it is also
-genuinely not a sandbox: the child process below still shares this same host's kernel, filesystem,
-and network with the parent, the shared-kernel weakness the Deep-Dive's OS-containers subsection
-described. Real agent code execution needs one of this chapter's four isolation technologies
-underneath resource limiting like this, not instead of it.
-
-```python
-"""
-Illustration only: resource.setrlimit() + subprocess enforce CPU-time, memory, and
-wall-clock limits on a *child process* running on the SAME host kernel as this script.
-This is NOT a security boundary -- it uses the same shared-kernel model the Deep-Dive
-Explanation calls the weakest of the four isolation technologies. A determined
-attacker with code execution inside the child can often still see the rest of the
-filesystem, the network, and other processes. Real agent sandboxing needs gVisor,
-a Firecracker microVM, or a WASM runtime underneath this kind of resource limiting,
-not instead of it. This script only demonstrates the *principle* of enforcing limits
-before letting untrusted code run -- one guardrail layer among several.
-"""
-import resource
-import subprocess
-import sys
-import time
-
-CPU_SECONDS = 2                    # RLIMIT_CPU: total CPU time the child may consume
-MEMORY_BYTES = 100 * 1024 * 1024   # RLIMIT_AS: 100 MiB address-space cap
-WALL_CLOCK_SECONDS = 5             # subprocess-level timeout: real-world elapsed time cap
-
-
-def _apply_limits():
-    """Runs inside the child, after fork(), before exec(). This is the
-    preexec_fn subprocess calls -- it sets limits on the child's own process
-    before the untrusted code ever starts running."""
-    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))
-    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
-
-
-def run_untrusted(code: str, label: str):
-    print(f"\n--- Running: {label} ---")
-    start = time.monotonic()
-    try:
-        result = subprocess.run(
-            [sys.executable, "-c", code],
-            preexec_fn=_apply_limits,
-            timeout=WALL_CLOCK_SECONDS,
-            capture_output=True,
-            text=True,
-        )
-        elapsed = time.monotonic() - start
-        print(f"exit code: {result.returncode}  (elapsed {elapsed:.2f}s)")
-        if result.stdout.strip():
-            print(f"stdout: {result.stdout.strip()[:300]}")
-        if result.stderr.strip():
-            print(f"stderr (last 300 chars): {result.stderr.strip()[-300:]}")
-    except subprocess.TimeoutExpired:
-        elapsed = time.monotonic() - start
-        print(f"KILLED by wall-clock timeout after {elapsed:.2f}s "
-              f"(limit was {WALL_CLOCK_SECONDS}s)")
-
-
-if __name__ == "__main__":
-    # 1. Well-behaved code: runs fine under every limit.
-    run_untrusted("print(2 + 2)", "well-behaved code")
-
-    # 2. CPU-exhausting infinite loop: RLIMIT_CPU should fire at or near
-    #    CPU_SECONDS, well inside the wall-clock timeout. Because the soft and
-    #    hard limits are set to the same value here, the kernel delivers
-    #    SIGXCPU and SIGKILL close enough together that only SIGKILL's effect
-    #    is observable -- Python reports that as return code -9.
-    run_untrusted(
-        "i = 0\nwhile True:\n    i += 1",
-        "CPU-exhausting infinite loop (fork-bomb-style runaway compute)",
-    )
-
-    # 3. Memory-exhausting allocation: RLIMIT_AS should raise MemoryError inside
-    #    the child well before it can exhaust the host's real memory.
-    run_untrusted(
-        "x = bytearray(1)\n"
-        "while True:\n"
-        "    x += bytearray(10 * 1024 * 1024)  # grow by 10 MiB per iteration",
-        "memory-exhausting allocation loop",
-    )
-```
-
-Running this exactly as written produced the following, captured output, not projected:
-
-```text
---- Running: well-behaved code ---
-exit code: 0  (elapsed 0.02s)
-stdout: 4
-
---- Running: CPU-exhausting infinite loop (fork-bomb-style runaway compute) ---
-exit code: -9  (elapsed 2.01s)
-
---- Running: memory-exhausting allocation loop ---
-exit code: 1  (elapsed 0.44s)
-stderr (last 300 chars): Traceback (most recent call last):
-  File "<string>", line 3, in <module>
-MemoryError
-```
-
-All three limits fired exactly where they should. The well-behaved code ran and exited normally in
-20 milliseconds. The infinite loop was killed at 2.01 seconds, right at the 2-second `RLIMIT_CPU`
-ceiling, and well before the 5-second wall-clock timeout ever had to intervene; exit code -9 means
-the child was killed by SIGKILL, the outcome noted in the comment above, because setting the soft
-and hard CPU limits to the same value collapses the usual two-stage warning-then-kill sequence into
-one. The memory-exhausting loop never reached the 100 MiB ceiling by exhausting real host memory,
-it was stopped from the inside: `RLIMIT_AS` made the next allocation past 100 MiB raise a
-`MemoryError` in ordinary Python control flow, caught here as a nonzero exit code and a captured
-traceback, in well under half a second.
-
-What this demonstrates, and what it does not, matters equally. It demonstrates that resource limits
-set *before* untrusted code runs are enforced reliably by the kernel regardless of what the code
-inside does, exactly the property every technology in this chapter's Deep-Dive relies on somewhere
-in its own design. It does not demonstrate isolation: the killed child process, for however brief a
-window it ran, was reading and writing the same filesystem, sharing the same network namespace, and
-subject to the same kernel as the script that spawned it. A gVisor Sentry, a Firecracker microVM's
-own guest kernel, or a WASM runtime's capability gate is what turns "this process cannot exceed
-these resource numbers" into "this process cannot reach anything outside this boundary at all,"
-and that second property is the one an agent actually executing untrusted, model-generated, or
-prompt-injected code needs before the first one is worth relying on by itself.
+</details>

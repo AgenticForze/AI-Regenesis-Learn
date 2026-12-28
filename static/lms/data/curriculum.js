@@ -973,9 +973,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-1-the-four-core-agentic-design-patterns",
-    "summary": "Between March 20 and April 17, 2024, Andrew Ng published a five-part series on DeepLearning.AI's *The Batch* naming four design patterns for agentic AI: Reflection, Tool Use, Planning, and Multi-Agent Collaboration. His framing is an analogy worth keeping: prompting an LLM once and taking whatever it produces is \"asking someone to compose an essay from start to finish, typing straight through with no backspacing allowed.\" An agentic workflow instead gives the model several passes, a chance to check its own work, call a tool for something it cannot compute reliably from memory, plan more than one step ahead, or hand pieces of a task to different roles, before anything is treated as final. Three of these four names are not new mechanisms; they are memorable labels for machinery Phase 8 already built in detail: Reflection is what Chapter 8.3 called Reflexion, Tool Use is Chapter 8.2 and 8.4's action-and-tools machinery, and Planning overlaps ReAct, Plan-and-Solve, and plan-and-execute from Chapters 8.3 and 8.7. Multi-Agent Collaboration is the one pattern genuinely new to this course, introduced here at survey depth and covered in full in Phase 11. This chapter's job is the mapping: naming which existing mechanism each label points to, and building the one piece that is not there yet.",
+    "summary": "Andrew Ng’s four agentic design patterns (reflection, tool use, planning and multi-agent collaboration), what each one fixes, and why they compound when combined.",
     "published": true,
-    "presentationUrl": "../slides/10.1-The-Four-Core-Agentic-Design-Patterns-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#4"
    },
    {
     "id": "10.2",
@@ -983,9 +983,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-2-reactive-vs-deliberative-vs-hybrid-agent-architectures",
-    "summary": "A thermostat never builds a model of the house; it senses the current temperature and switches the furnace on or off, and that one rule is the entire system. A general contractor never works that way; before a single wall goes up, a full plan exists on paper, sequenced, costed, and agreed to in advance. Robotics research spent the 1980s and 1990s arguing over exactly this split, well before any of it had anything to do with language models, and settled on a third answer for anything that had to work in the real world: keep a fast, reflexive layer for what must never wait, and a slower, plan-building layer for what genuinely needs to be thought through, with the two running side by side rather than one being a slower version of the other. This chapter is that argument, and where it came from. It is not Chapter 8.7's question again: 8.7 asked how far ahead one reasoning *strategy* commits before acting inside a single agent's Plan step; this chapter asks a layer above that, how an agent's whole control system is structured in the first place, whether it keeps an internal model of the world at all, and where a system built today should put the boundary between a fast path and a slow one.",
+    "summary": "Three ways to structure an agent’s control: reactive (fast rules, no world model), deliberative (model the world and plan) and hybrid (both, in layers). Where the ideas came from in robotics and how they map onto LLM agents.",
     "published": true,
-    "presentationUrl": "../slides/10.2-Reactive-vs-Deliberative-vs-Hybrid-Agent-Architectures-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#9"
    },
    {
     "id": "10.3",
@@ -993,9 +993,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration",
-    "summary": "Chapter 8.3's ReAct loop lets a model decide its own next move, turn by turn, from an open-ended set of possible actions. This chapter covers the alternative: drawing the possible next moves as a flowchart in advance, boxes for steps and arrows for the paths between them, and having the model (or plain code) choose only among the arrows a given box actually has. A claims processor working from a printed procedure on the wall, follow this box, check this condition, take this arrow, loop back to an earlier box if a document is missing, set the file aside for a manager's signature and pick it back up later exactly where it stopped, is doing the same kind of work a freeform adjuster working from memory and judgment is doing, but the wall chart makes every possible path visible, countable, and testable before a single case ever runs through it. In software terms this is a finite state machine generalized into a graph: named steps (nodes), the allowed transitions between them (edges, some conditional), the ability to revisit an earlier step (a cycle), and a mechanism for saving progress mid-flow so a run can pause and resume rather than restart from the beginning (checkpointing). LangGraph is this chapter's primary concrete example of a framework built directly around that model; Amazon Bedrock AgentCore's Step Functions integration shows the same idea implemented as managed cloud infrastructure rather than an in-process Python library.",
+    "summary": "Orchestrating agents as state machines and graphs: nodes, conditional edges, cycles and shared state; checkpointing so a run can pause for a person and resume; and how LangGraph and AWS Step Functions implement the idea.",
     "published": true,
-    "presentationUrl": "../slides/10.3-State-Machine-and-Graph-Based-Agent-Orchestration-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#14"
    },
    {
     "id": "10.4",
@@ -1005,9 +1005,9 @@ export const PHASES = [
     ],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-4-hybrid-deterministic-non-deterministic-orchestration",
-    "summary": "Chapter 8.8 already drew the line between a workflow, where fixed code decides what happens next, and an agent, where the model decides. Almost no production system sits at either pure end. Think of an airport: passport control follows the exact same fixed procedure for every traveler, no officer improvises a new sequence of checks, but the officer's judgment call on whether to pull someone aside for secondary screening cannot be reduced to a checklist. A real agentic system is built the same way: a deterministic scaffold of code that always does the same thing, with a small number of non-deterministic islands where the input space is too open to enumerate every branch in advance, so the decision is handed to the model instead. This chapter is about deciding, step by step, which parts of a system belong in which category, and about building that decision into the graph structure Chapter 10.3 already covered.",
+    "summary": "Deciding, step by step, what to hard-code and what to hand to the model: a deterministic scaffold with non-deterministic islands, a checklist for each step, the failure modes at both extremes, and how to test the result.",
     "published": true,
-    "presentationUrl": "../slides/10.4-Hybrid-Deterministic-Non-Deterministic-Orchestration-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#19"
    },
    {
     "id": "10.5",
@@ -1017,9 +1017,9 @@ export const PHASES = [
     ],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-5-agent-sandboxing-and-code-execution-environments",
-    "summary": "An agent that only calls fixed, developer-defined tools is bounded by whatever those tools were built to do; an agent that executes code, or hands attacker-reachable input to a tool that executes code on its behalf, is running an arbitrary program with whatever reach that program's process has, unless something actively stops it. A sandbox is that something: a deliberately restricted place to run untrusted code, with narrow or no network access, a hard ceiling on CPU and memory, and a lifetime measured in seconds rather than the host system's uptime. Think of a sandbox as the interview room rather than the executive's office: a candidate can use the whiteboard and the coffee machine in that room, but the badge reader on its door does not open anything else in the building, and the room gets reset the moment the interview ends. There is no single \"sandbox\" technology; this chapter covers four genuinely different ways to draw that boundary, plain OS containers, gVisor, Firecracker microVMs, and WebAssembly, because each one puts the wall in a different place and fails differently when something tries to get through it. Get the boundary wrong and the \"room\" is an unlocked door with a sign on it: the rest of this chapter is about what breaking through each kind of door actually costs an attacker, and how real platforms, Anthropic's own code execution tool among them, put the pieces together.",
+    "summary": "Why agents that run code need a sandbox, and four ways to build one: OS containers, gVisor, Firecracker microVMs and WebAssembly. What each boundary stops, where it fails, and how production systems combine them.",
     "published": true,
-    "presentationUrl": "../slides/10.5-Agent-Sandboxing-and-Code-Execution-Environments-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#24"
    },
    {
     "id": "10.6",
@@ -1027,9 +1027,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-6-human-in-the-loop-patterns",
-    "summary": "A competent new employee does not need a manager's sign-off on every action, but three different things still route work back to a person. First, a standing rule: some categories of action, wiring a large sum, discharging a patient, disconnecting a business's phone service, always go to a manager first, no matter how routine that specific case looks. Second, judgment: the employee sometimes is not sure, the case is unusual, the two plausible answers are close enough that guessing feels wrong, and asks for help even though no rule technically required it. Third, a manager who is not watching any single case in the moment at all, but periodically reviews a log of everything the employee did, how often their judgment calls were overturned, and adjusts the standing rules and how quickly the employee should ask for help based on what that log actually shows. Those three, a fixed rule that always pauses, judgment that sometimes pauses, and after-the-fact review that never pauses anything itself but reshapes the other two, are this chapter's approval gates, escalation paths, and oversight. Mechanically, the first two both rely on the same primitive Chapter 10.3 built: a graph node that calls `interrupt()`, a checkpointer that durably persists the run's state while it waits, and a resume that carries a human's decision back in as though the node had never stopped. This chapter is about which nodes get that treatment, on what condition, and what happens when nobody answers in time.",
+    "summary": "Three ways people stay in control of agents: approval gates (a rule always pauses), escalation (the agent asks when unsure) and oversight (after-the-fact review that tunes the other two). Thresholds, timeouts and what to log.",
     "published": true,
-    "presentationUrl": "../slides/10.6-Human-in-the-Loop-Patterns-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#29"
    },
    {
     "id": "10.7",
@@ -1037,9 +1037,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents",
-    "summary": "A commercial airliner does not rely on the pilots' judgment alone to keep passengers safe: a fuel-pump fault gets one automatic retry from a backup pump before the crew is alerted, a pre-flight checklist rejects takeoff outright if a required item is missing regardless of how confident anyone feels, and air traffic control can refuse a clearance no matter how well-reasoned the pilot's request sounds. None of that is about whether the flight plan is a *good* one; it is about what stops a *bad or dangerous* outcome from ever reaching the runway. This chapter is the agent-architecture equivalent: not Chapter 10.1's Reflection, which asks \"is this output good, and can the model make it better,\" but error handling and guardrails, which ask \"did something fail or go wrong, and what mechanism stops that failure, or an unsafe output, from ever reaching the user or the environment.\" A tool timeout gets retried with backoff; a malformed tool call gets rejected by a schema before it ever executes; unsafe content gets caught by a guardrail classifier no matter how fluent the sentence around it sounds. Three different failure classes, three different fixed mechanisms, none of them the model reflecting on its own work.",
+    "summary": "Keeping failures from reaching users: a taxonomy of agent errors, retries with exponential backoff and jitter, schema validation and constrained decoding, validation-driven self-correction, and guardrail frameworks such as NeMo Guardrails and Llama Guard.",
     "published": true,
-    "presentationUrl": "../slides/10.7-Error-Handling-Self-Correction-and-Guardrails-in-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#34"
    },
    {
     "id": "10.8",
@@ -1047,9 +1047,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-8-agent-autonomy-levels-l0-l5-framework-compared",
-    "summary": "The automotive industry needed a way to answer a question that \"self-driving\" alone could not: self-driving *how much*, exactly, and who is responsible for the rest. SAE International's answer, standardized as J3016 and currently in its 2021 revision, was a six-point numbered scale, L0 through L5, that says nothing about how good a car's software is and everything about how much of the driving task the software does versus how much a human still has to. L0 is a car with no automation at all, a human performs the entire driving task, every time. L5 is a car that performs the entire task under every condition a human driver could, with no expectation the human will ever need to take back over (SAE J3016-2021, summarized by ANSI, July 19, 2021, accessed September 2026). Agentic AI has since borrowed that exact numbering pattern, L0 through L5, for a question with the same shape: not how capable an agent is, but how much of a task it is trusted to complete before a human has to sign off. That is this chapter's subject, stated in the glossary's own terms: \"a framework for describing how much of a task an agent is trusted to complete without human approval, from L0 (no autonomy) to L5 (fully autonomous)\" (see the glossary's Autonomy Level entry). This is a genuinely different axis from Chapter 8.8's chatbot-assistant-copilot- agent spectrum, not a renumbering of it. 8.8 asked a coarse, four-point, qualitative question about an entire product category. This chapter asks a finer, six-point question about a specific system, or even a specific subsystem within one graph, that is already on the \"agent\" (and sometimes \"copilot\") end of 8.8's line: once a system has cleared 8.8's architectural bar, how far along the approval-to-autonomy line does it actually sit, and what, concretely, moved it there. The answer, this chapter argues, is not a vibe. It is two mechanisms this course already built in detail: Chapter 10.6's gate and escalation density, and Chapter 10.4's ratio of hard-coded to model-decided nodes in the graph. Turn those two knobs and a system's L-level moves with them.",
+    "summary": "Autonomy levels L0 to L5 for agents, borrowed from SAE J3016 for cars: how much of a task the agent does before a person signs off. The two knobs that set the level, mixed-level systems, and the risks of over- and under-claiming.",
     "published": true,
-    "presentationUrl": "../slides/10.8-Agent-Autonomy-Levels-L0-L5-Framework-Compared-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#39"
    },
    {
     "id": "10.9",
@@ -1057,9 +1057,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents",
-    "summary": "A large customer-support operation does not route every incoming call to its most senior, most expensive specialist, and it does not decide whether it is doing a good job by checking whether any one particular call went smoothly. A first-tier agent, cheap and fast, handles the routine password reset or billing question; only the call that first-tier agent genuinely cannot resolve gets escalated to a senior specialist who costs more per minute and takes longer to reach. A caller asking the same question a colleague asked five minutes ago does not sit through the whole troubleshooting script again if the answer is still fresh in a shared knowledge base. And the floor manager does not listen to every call to know whether the operation is healthy; the manager watches a dashboard, a distribution of hold times rather than any single hold time, an agreed target for how many calls are allowed to run long each month before something is actually wrong, and a running number for exactly how much the whole floor is permitted to cost. None of that is new to production software: it is cost accounting, latency budgeting, caching, tiered routing, and reliability measured in percentiles and budgets rather than single numbers, the discipline Google's Site Reliability Engineering practice built for classical distributed systems (Google, *Site Reliability Engineering*, accessed September 2026). This chapter is that same discipline applied to an agent loop specifically: Chapter 8.10's multi-turn tool-calling agent loop, where a single user request can trigger many separate model and tool calls, each one costing real money and real wall-clock time, made worse or better by mechanisms this course has already built. Chapter 10.7's retry-with-backoff and circuit breaker trade latency for reliability on purpose; Chapter 10.6's human-in-the-loop pause trades an unbounded wait for a safety guarantee; and Chapter 10.4's choice of a hard-coded versus model-decided node was, underneath its architectural framing, already a cost and a latency decision. This chapter is where that decision finally gets a number attached to it.",
+    "summary": "Engineering agents to a budget: token and cost accounting across a loop, latency budgets, prompt and semantic caching, model routing and cascades, batching, and reliability with percentiles, SLOs and error budgets.",
     "published": true,
-    "presentationUrl": "../slides/10.9-Cost-Latency-and-Reliability-Engineering-for-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#44"
    },
    {
     "id": "10.10",
@@ -1067,9 +1067,9 @@ export const PHASES = [
     "tags": [],
     "hours": 4,
     "url": "../docs/agentic-architectures/10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents",
-    "summary": "A reference desk, a back office, and a newsroom are answering three different questions with three different amounts of standing permission. The reference librarian looks something up and tells the patron what the shelf actually says, checking the citation before handing over the answer, but never touches the patron's own affairs. The back-office clerk can actually place the order, update the file, send the letter, but a large or irreversible transaction still needs a supervisor's signature, while looking something up on the same system needs nobody's approval at all. The investigative reporter is handed a story and a deadline, not a checklist of steps, files updates to an editor along the way, decides for themselves which lead to chase next, and only the editor's read of the finished draft, not a sign-off on every phone call, stands between the reporter and publication. Those are, in order, this chapter's three reference architectures: a **RAG agent**, a **tool-using agent**, and an **autonomous research agent**, and the difference between them is not how smart each one is, it is how the nine chapters before this one, plus Chapter 8.10's own blueprint, get assembled differently to fit what each job actually needs. This chapter builds nothing new; it is the parts list from Chapters 10.1 through 10.9, plus 8.10, wired into three complete, buildable machines, and its value is entirely in showing, mechanism by mechanism, how those parts click together, not in introducing a tenth part.",
+    "summary": "Three reference architectures that put Phase 10 together: a RAG agent (retrieve, grade, generate, check), a tool-using agent (route, validate, gate by action class, retry, execute) and an autonomous research agent (plan, search, reflect, report, under a budget).",
     "published": true,
-    "presentationUrl": "../slides/10.10-Reference-Architectures-RAG-Tool-Using-and-Autonomous-Research-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-10-agentic-architectures.html#49"
    }
   ]
  },

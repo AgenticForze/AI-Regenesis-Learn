@@ -8,6 +8,14 @@ sidebar_position: 0
 
 The four core agentic design patterns, hybrid deterministic/non-deterministic orchestration, sandboxing, autonomy levels, and reference architectures.
 
+**About 2.5 hours of reading and 2.4 hours of hands-on practice**, in ten chapters. Every chapter has objectives, an interactive diagram, a worked example, a Colab notebook (plain Python, no keys or installs) and a scored quiz. Each chapter keeps its full technical depth in a folded **Go deeper** section at the end.
+
+## Teaching deck
+
+[**Phase 10 slides: Agentic Architectures**](pathname:///decks/phase-10-agentic-architectures.html) is one 56-slide interactive deck for the whole phase. It has 12 modules: an introduction, one module per chapter and a wrap-up with a mini project. Each module opens with an overview and closes with the top 5 production anti-patterns.
+
+Use **← →** to move between slides, **M** for the module menu, **N** for presenter notes and **A** to switch animation on or off. Every chapter also has a **Slides for this chapter** button that opens the deck at its module.
+
 ## Chapters
 
 - [10.1 The Four Core Agentic Design Patterns](./10-1-the-four-core-agentic-design-patterns.mdx)
@@ -20,3 +28,7 @@ The four core agentic design patterns, hybrid deterministic/non-deterministic or
 - [10.8 Agent Autonomy Levels (L0–L5 Framework) — Compared](./10-8-agent-autonomy-levels-l0-l5-framework-compared.mdx)
 - [10.9 Cost, Latency & Reliability Engineering for Agents](./10-9-cost-latency-and-reliability-engineering-for-agents.mdx)
 - [10.10 Reference Architectures: RAG Agent, Tool-Using Agent, Autonomous Research Agent](./10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents.mdx)
+
+## Hands-on notebooks
+
+All ten notebooks live in the [`notebooks/phase-10`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-10) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly. They cover compounding patterns, layered control, a checkpointed claims graph, a process sandbox, escalation thresholds, retries with jitter, autonomy profiles, cost and latency accounting, and three reference agents.

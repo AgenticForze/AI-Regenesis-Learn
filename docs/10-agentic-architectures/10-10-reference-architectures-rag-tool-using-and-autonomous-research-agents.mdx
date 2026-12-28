@@ -4,78 +4,163 @@ sidebar_label: "10.10 Reference Architectures: RAG, Tool-Using & Research Agents
 sidebar_position: 10
 phase: 10
 chapter: "10.10"
-lms_presentation: "10.10-Reference-Architectures-RAG-Tool-Using-and-Autonomous-Research-Agents-Slides.pptx"
 prerequisites: ["8.10", "10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8", "10.9"]
 tags: ["agents", "reference-architecture", "rag-agent", "tool-using-agent", "autonomous-research-agent", "retrieval-augmented-generation", "semantic-caching", "approval-gates", "reflection", "capstone"]
+lms_summary: "Three reference architectures that put Phase 10 together: a RAG agent (retrieve, grade, generate, check), a tool-using agent (route, validate, gate by action class, retry, execute) and an autonomous research agent (plan, search, reflect, report, under a budget)."
+lms_interactive: "phase-10-agentic-architectures.html#49"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#49"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.10 Single-agent blueprint", to: "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint"}, {label: "6.9 RAG blueprint", to: "/docs/rag-knowledge-systems/6-9-rag-reference-architecture-blueprint"}]}
+  objectives={[
+    "Describe the RAG agent reference architecture",
+    "Describe the tool-using agent reference architecture",
+    "Describe the autonomous research agent reference architecture",
+    "Explain what the three share and how they differ in standing permission",
+  ]}
+/>
 
-A reference desk, a back office, and a newsroom are answering three different questions with
-three different amounts of standing permission. The reference librarian looks something up and
-tells the patron what the shelf actually says, checking the citation before handing over the
-answer, but never touches the patron's own affairs. The back-office clerk can actually place the
-order, update the file, send the letter, but a large or irreversible transaction still needs a
-supervisor's signature, while looking something up on the same system needs nobody's approval at
-all. The investigative reporter is handed a story and a deadline, not a checklist of steps, files
-updates to an editor along the way, decides for themselves which lead to chase next, and only the
-editor's read of the finished draft, not a sign-off on every phone call, stands between the
-reporter and publication. Those are, in order, this chapter's three reference architectures: a
-**RAG agent**, a **tool-using agent**, and an **autonomous research agent**, and the difference
-between them is not how smart each one is, it is how the nine chapters before this one, plus
-Chapter 8.10's own blueprint, get assembled differently to fit what each job actually needs. This
-chapter builds nothing new; it is the parts list from Chapters 10.1 through 10.9, plus 8.10,
-wired into three complete, buildable machines, and its value is entirely in showing, mechanism by
-mechanism, how those parts click together, not in introducing a tenth part.
+## In one minute
 
-## High-Level Explanation
+- **RAG agent**: retrieve, grade the sources, generate with citations, check before answering. It reads; it never acts.
+- **Tool-using agent**: route, validate, **gate by action class** (read, reversible, irreversible), retry, execute.
+- **Research agent**: plan, search, reflect, report, **under a budget**; it decides what to do next.
 
-All three architectures start from the same place, Chapter 8.10's single-agent loop of Plan,
-Act, Observe, repeated until the task finishes, and diverge from there based on one question:
-what does a wrong action actually cost, and how much of the loop can run before a human needs to
-see it. A **RAG agent** retrieves from a knowledge base and generates a grounded answer, but,
-unlike a fixed retrieval pipeline, it decides for itself whether a given query even needs fresh
-retrieval, can re-query when the first pass came back thin, and knows when to stop and answer, or
-stop and refuse. Its only output is text; nothing it does is destructive, so its shape is a short,
-tightly bounded cycle and its autonomy sits low almost by construction. A **tool-using agent**
-holds several real tools, a calendar, a CRM, an email sender, decides which to call and in what
-order, validates every call before it runs, and executes some of those calls against systems a
-mistake actually damages. Its shape is mostly linear per request with one meaningful branch, on
-whether the chosen action is reversible, and its autonomy is not one number at all but a different
-number per tool, exactly the mixed-level pattern Chapter 10.8 named directly. An **autonomous
-research agent** plans its own multi-step investigation, searches, reads, and reasons across many
-sources with minimal per-step oversight, and produces a report a human reviews only once it is
-already written. Its shape is a genuinely open-ended cycle, plan, search, evaluate, re-plan,
-bounded only by a cost and latency ceiling rather than a small fixed retry count, and it is the
-highest-autonomy system of the three because its human touchpoint moved from approving actions to
-monitoring outcomes.
+## Why it matters
 
-<figure>
-  <img src={require('@site/static/img/illustrations/10-10-three-architectures-two-questions.svg').default} alt="Three panels, a RAG agent, a tool-using agent, and an autonomous research agent, each showing its graph shape, its Chapter 10.8 autonomy reading, and what bounds it. A bottom strip plots all three against two axes: how reversible a wrong action is (Chapter 10.6) and how enumerable the next step is in advance (Chapter 10.4)." />
-  <figcaption>All three start from Chapter 8.10's Plan/Act/Observe loop; what diverges is cost-if-wrong and how far ahead the next step can be enumerated.</figcaption>
-</figure>
+Most production agents are one of these three shapes, or a combination. Starting from a reference architecture means the controls from Phases 8 and 10 are already in the right places, and reviewers recognize the design.
 
-Reading the three side by side, the pattern that actually determines an architecture's shape is
-not the task's subject matter, it is two questions this phase already gave a name to: how
-reversible is a wrong action (Chapter 10.6's blast-radius factor), and how enumerable is the
-correct next step in advance (Chapter 10.4's hard-code-or-delegate checklist). A RAG agent's
-wrong action is a bad sentence, cheap to ignore or correct, so its non-deterministic surface can
-stay small and its human touchpoint can stay light. A tool-using agent's wrong action ranges from
-a harmless lookup to a sent email nobody can unsend, so its architecture has to treat different
-tools differently rather than applying one uniform policy. An autonomous research agent's
-individual steps are each cheap to get wrong, one bad search is not a real cost, but its
-*aggregate* trajectory can run long and expensive with nothing forcing it to stop, so its
-architecture needs a budget where the other two need a gate. The rest of this chapter works
-through each of the three in the detail the introduction above only gestures at, naming, for every
-mechanism in each architecture, exactly which prior chapter it comes from and exactly what job it
-is doing.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Three shapes, three amounts of standing permission
+
+Like a reference librarian (looks things up), a back-office clerk (acts, with sign-off for big items) and an investigative reporter (decides which lead to chase).
+
+| | RAG agent | Tool-using agent | Research agent |
+| --- | --- | --- | --- |
+| Can act on systems | No | Yes, gated by action class | Mostly reads; reports |
+| Decides its own steps | Little | Within a routed flow | Yes, under a budget |
+| Key controls | Grading, citation check | Validation, gates, retries | Budgets, reflection, final review |
+| Built from | 6.9, 10.7 | 8.4, 10.3, 10.6, 10.7 | 8.7, 10.1, 10.9 |
+
+### What they share
+
+Input and output guardrails, logs at every step, budgets and a defined stop, and an honest "I don’t know" or escalation path.
+
+Step through the three.
+
+<FlowDiagram
+  title="Three reference agents"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'q', label: 'Request', x: 90, y: 130, w: 110, kind: 'data'},
+    {id: 'rag', label: 'RAG agent', sub: 'retrieve, grade, cite', x: 330, y: 50, w: 200, kind: 'model'},
+    {id: 'tool', label: 'Tool-using agent', sub: 'validate, gate, retry', x: 330, y: 130, w: 200, kind: 'process'},
+    {id: 'res', label: 'Research agent', sub: 'plan, search, reflect', x: 330, y: 210, w: 200, kind: 'model'},
+    {id: 'ctl', label: 'Shared controls', sub: 'guards, logs, budgets', x: 620, y: 130, w: 200, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'q', to: 'rag'}, {from: 'q', to: 'tool'}, {from: 'q', to: 'res'}, {from: 'rag', to: 'ctl', dashed: true}, {from: 'tool', to: 'ctl', dashed: true}, {from: 'res', to: 'ctl', dashed: true},
+  ]}
+  steps={[
+    {title: 'Answer from sources', text: 'The RAG agent retrieves, grades, generates with citations and checks before answering.', nodes: ['q', 'rag'], edges: ['q>rag']},
+    {title: 'Act with gates', text: 'The tool-using agent validates every call and gates irreversible actions.', nodes: ['tool'], edges: ['q>tool']},
+    {title: 'Investigate under a budget', text: 'The research agent plans, searches, reflects and reports, and stops at its budget.', nodes: ['res'], edges: ['q>res']},
+    {title: 'Shared controls', text: 'All three log every step, cap budgets and have a defined stop.', nodes: ['ctl'], edges: ['rag>ctl', 'tool>ctl', 'res>ctl']},
+  ]}
+/>
+
+## Worked example: three agents run end to end
+
+**RAG agent.** "What fee applies to international transfers?" → "0.5% with a minimum fee of 5 EUR [source: fee-policy]". "Can I trade crypto here?" → "I don’t have a source for that."
+
+**Tool-using agent.**
+
+| Call | Result |
+| --- | --- |
+| get_balance (read) | done after 2 attempts (one retry) |
+| freeze_card (reversible) | done |
+| send_payment, not approved | **paused: needs approval** |
+| send_payment, approved | done after 2 attempts |
+| wire_all_funds | **rejected: unknown tool** |
+
+**Research agent.** Searched regulation and market sources, found nothing on risk, reflected and widened the search once, then flagged the gap. Used 4 of 5 searches.
+
+<TryIt notebook="notebooks/phase-10/10-10-three-reference-agents.ipynb" minutes={15} title="Three reference agents, side by side">
+
+You will run a RAG agent, a tool-using agent and a research agent. Then shrink the research budget and read the report.
+
+</TryIt>
+
+## Common mistakes
+
+- **Giving a RAG agent write tools.** *Symptom:* a question-answering system that can change records. *Fix:* keep RAG agents read-only.
+- **One gate for every action.** *Symptom:* either too slow or too loose. *Fix:* gate by action class: read, reversible, irreversible.
+- **Research agents without budgets.** *Symptom:* runaway searches and cost. *Fix:* cap searches, time and spend; report gaps honestly.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Picking the right shape for three requests", problem: "A bank’s AI team was building one \"super-agent\" for policy questions, account servicing and market research.", solution: "It split into a read-only RAG agent, a gated tool-using servicing agent and a budgeted research agent, each reviewed separately.", risk: "One agent with all permissions is hard to secure and harder to approve."},
+  ]}
+  healthcare={[
+    {title: "A research agent that reports its gaps", problem: "A literature agent produced confident summaries even when key evidence was missing.", solution: "It now runs under a search budget, reflects on empty searches, and lists gaps explicitly in the report.", risk: "Silent gaps in evidence summaries can mislead clinical decisions."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['RAG Agent', 'Tool-Using Agent', 'Autonomous Research Agent']}
+  rows={[
+    {aspect: 'Typical autonomy level (Ch. 10.8)', values: ['L0 to a low L1: the only crossed-into-the-world action is a delivered answer, Ch. 10.6\'s most forgiving reversibility case', 'No single number: near-zero gate density on read-only tools, a fixed L1-style gate on every destructive tool, exactly Ch. 10.8\'s own Mixed-Level Systems pattern', 'L4: broad scope under monitoring; the human sets the question and budget once, then reviews the trail, not each search'], decisive: true},
+    {aspect: 'Dominant cost/latency lever (Ch. 10.9)', values: ['Semantic caching: a repeated or near-duplicate query skips retrieval and generation entirely', 'Retry with backoff and a circuit breaker on flaky tool APIs; prompt caching on the shared routing context', "A hard cost/latency ceiling on the search-evaluate-replan cycle, which has no natural stopping point of its own"]},
+    {aspect: 'Graph shape (Ch. 10.3)', values: ['A short cycle: retrieve, grade, optionally re-query once or twice, generate, check', 'Mostly linear per request, branching once on action risk; the only cycle is a single bounded validation-correction retry', 'A deep, open-ended cycle: plan, search, evaluate, re-plan, repeated until the budget or the plan itself says stop']},
+    {aspect: 'Chapters this architecture leans on hardest', values: ['10.3 (retrieve/grade cycle), 10.7 (grounding guardrail), 10.9 (semantic cache), 10.6 (fail-safe refusal)', '8.2/8.4 (tool-calling contract), 10.4 (routing and risk lookup), 10.6 (approval gate), 10.7 (retry/circuit breaker), 10.5 (sandboxing, conditionally)', '10.2 (hybrid architecture), 10.3 (deep cycle), 10.1 (Reflection on the draft), 10.6 (oversight), 10.9 (cost/latency budget)']},
+    {aspect: 'Where the real risk lives', values: ['A confidently-worded but ungrounded answer a reader trusts without checking the citations', 'A destructive action executed on bad information before a human ever sees it, or a degraded tool failing silently', 'A trajectory that never converges and burns its budget, or a fluent report whose Reflection pass missed a real gap']},
+    {aspect: 'Primary human-in-the-loop pattern (Ch. 10.6)', values: ["None in the strict sense — the grounding guardrail's fail-safe refusal stands in, since the stakes rarely justify a human gate", 'Approval gate, fixed per action class, on destructive tools; a catch-all escalation on requests no tool can be matched to', 'Oversight: periodic, after-the-fact review of the trail and the finished report, never a mid-run pause']},
+  ]}
+  caption="Three systems built from the same nine chapters' worth of parts, assembled in different proportions depending on one question each: what does a wrong action cost, and how much of the loop can run before a human needs to see it."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.10"
+  questions={[
+    {q: "What does a RAG agent never do?", options: ["Retrieve", "Cite", "Act on systems", "Answer"], answer: 2, why: "It is read-only."},
+    {q: "How does the tool-using agent gate actions?", options: ["All the same", "By action class: read, reversible, irreversible", "Randomly", "Not at all"], answer: 1, why: "Irreversible actions need approval."},
+    {q: "What keeps the research agent in check?", options: ["A bigger model", "Budgets, reflection and a final review", "More tools", "Nothing"], answer: 1, why: "It decides its own steps."},
+    {q: "In the notebook, what happened to wire_all_funds?", options: ["Executed", "Paused", "Rejected: unknown tool", "Retried"], answer: 2, why: "Not in the allow-list."},
+    {q: "What do all three share?", options: ["Write access", "Guards, logs, budgets and a defined stop", "The same prompt", "No controls"], answer: 1, why: "Shared controls."},
+  ]}
+/>
+
+## Key takeaways
+
+- RAG agent: read, grade, cite, check.
+- Tool-using agent: validate, gate by class, retry.
+- Research agent: plan, reflect, report under a budget.
+
+**Next:** Phase 11, [Multi-Agent Systems](../11-multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each reference architecture step by step, and what they share</summary>
 
 ### The RAG Agent: Retrieve, Grade, Generate, Check
 
@@ -298,525 +383,4 @@ architecture is not a separate design choice layered on top of all this; it is a
 consequence of exactly these choices, which is precisely why the Comparison table below can report
 it as a reading rather than a claim.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['RAG Agent', 'Tool-Using Agent', 'Autonomous Research Agent']}
-  rows={[
-    {aspect: 'Typical autonomy level (Ch. 10.8)', values: ['L0 to a low L1: the only crossed-into-the-world action is a delivered answer, Ch. 10.6\'s most forgiving reversibility case', 'No single number: near-zero gate density on read-only tools, a fixed L1-style gate on every destructive tool, exactly Ch. 10.8\'s own Mixed-Level Systems pattern', 'L4: broad scope under monitoring; the human sets the question and budget once, then reviews the trail, not each search'], decisive: true},
-    {aspect: 'Dominant cost/latency lever (Ch. 10.9)', values: ['Semantic caching: a repeated or near-duplicate query skips retrieval and generation entirely', 'Retry with backoff and a circuit breaker on flaky tool APIs; prompt caching on the shared routing context', "A hard cost/latency ceiling on the search-evaluate-replan cycle, which has no natural stopping point of its own"]},
-    {aspect: 'Graph shape (Ch. 10.3)', values: ['A short cycle: retrieve, grade, optionally re-query once or twice, generate, check', 'Mostly linear per request, branching once on action risk; the only cycle is a single bounded validation-correction retry', 'A deep, open-ended cycle: plan, search, evaluate, re-plan, repeated until the budget or the plan itself says stop']},
-    {aspect: 'Chapters this architecture leans on hardest', values: ['10.3 (retrieve/grade cycle), 10.7 (grounding guardrail), 10.9 (semantic cache), 10.6 (fail-safe refusal)', '8.2/8.4 (tool-calling contract), 10.4 (routing and risk lookup), 10.6 (approval gate), 10.7 (retry/circuit breaker), 10.5 (sandboxing, conditionally)', '10.2 (hybrid architecture), 10.3 (deep cycle), 10.1 (Reflection on the draft), 10.6 (oversight), 10.9 (cost/latency budget)']},
-    {aspect: 'Where the real risk lives', values: ['A confidently-worded but ungrounded answer a reader trusts without checking the citations', 'A destructive action executed on bad information before a human ever sees it, or a degraded tool failing silently', 'A trajectory that never converges and burns its budget, or a fluent report whose Reflection pass missed a real gap']},
-    {aspect: 'Primary human-in-the-loop pattern (Ch. 10.6)', values: ["None in the strict sense — the grounding guardrail's fail-safe refusal stands in, since the stakes rarely justify a human gate", 'Approval gate, fixed per action class, on destructive tools; a catch-all escalation on requests no tool can be matched to', 'Oversight: periodic, after-the-fact review of the trail and the finished report, never a mid-run pause']},
-  ]}
-  caption="Three systems built from the same nine chapters' worth of parts, assembled in different proportions depending on one question each: what does a wrong action cost, and how much of the loop can run before a human needs to see it."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="RAG Agent: semantic cache, decide-to-retrieve, retrieve/grade cycle, and a grounding guardrail"
-  mermaid={`
-flowchart TD
-  REQUEST[User query arrives]
-  SEM_CACHE{Semantic cache: similar prior query on file?}
-  CACHED[Return cached grounded answer, no retrieval or generation]
-  DECIDE{Decide to retrieve: does this query need fresh evidence?}
-  DIRECT[Answer from conversation context alone, no retrieval]
-  RETRIEVE[Retrieve passages from the knowledge base]
-  GRADE{Grade retrieval: is the evidence sufficient?}
-  REQUERY[Reformulate the query, bounded by a retry-count guard]
-  GENERATE[Generate an answer with citations to retrieved passages]
-  GROUND_CHECK{Grounding guardrail: does every claim trace to a passage?}
-  REFUSE[Refuse: insufficient evidence to answer confidently]
-  DELIVER[Deliver the grounded, cited answer]
-
-  REQUEST --> SEM_CACHE
-  SEM_CACHE -- hit --> CACHED --> DELIVER
-  SEM_CACHE -- miss --> DECIDE
-  DECIDE -- needs retrieval --> RETRIEVE
-  DECIDE -- answerable from context --> DIRECT --> GROUND_CHECK
-  RETRIEVE --> GRADE
-  GRADE -- sufficient --> GENERATE
-  GRADE -- thin, retries remain --> REQUERY --> RETRIEVE
-  GRADE -- thin, retries exhausted --> REFUSE
-  GENERATE --> GROUND_CHECK
-  GROUND_CHECK -- grounded --> DELIVER
-  GROUND_CHECK -- ungrounded, first attempt --> GENERATE
-  GROUND_CHECK -- ungrounded, already retried --> REFUSE
-`}
-  components={[
-    {name: 'Semantic cache', responsibility: "Ch. 10.9's response-level cache, checked first: an embedding-similarity hit skips retrieval and generation entirely rather than only discounting a shared prefix."},
-    {name: 'Decide to retrieve', responsibility: "Ch. 10.4's model-decided node: whether this specific query needs fresh evidence at all is a judgment call, not a rule a fixed table could enumerate."},
-    {name: 'Retrieve / Grade / Re-query', responsibility: "Ch. 10.3's cycle-with-guard shape: grading evidence sufficiency is a second model-decided node (Ch. 10.4), and an insufficient result loops back through a bounded, not unbounded, re-query."},
-    {name: 'Grounding guardrail', responsibility: "Ch. 10.7's output guardrail, applied to the generated answer: a fixed, mechanical check of claims against retrieved passages, with exactly one validation-driven correction attempt before falling to refusal."},
-    {name: 'Refuse', responsibility: "Ch. 10.6's fail-safe principle without a human on the other end of it: when confidence (here, grounding) is negative, withhold the answer rather than guess, since the stakes rarely justify a full approval gate."},
-  ]}
-/>
-
-The RAG agent's diagram has exactly two nodes where a model's own judgment, not a fixed rule,
-decides the next edge, decide-to-retrieve and grade-retrieval, and one fixed, mechanical check,
-the grounding guardrail, gating everything before it reaches the user; nowhere in this graph does a
-human sit in the loop, because Chapter 10.6's own reversibility factor rarely justifies one for a
-system whose only output is text.
-
-<ArchitectureDiagram
-  title="Tool-Using Agent: hard-coded routing, per-action-class approval gate, and retry/circuit-breaker execution"
-  mermaid={`
-flowchart TD
-  REQUEST[Incoming request]
-  VALIDATE_IN[Parse and validate request shape]
-  KNOWN{Known-pattern lookup: fixed, enumerable request type?}
-  FASTPATH[Fixed handler, deterministic, no tool call needed]
-  ROUTE[Route to tool: model decides which tool and order]
-  VALIDATE_ARGS{Validate tool-call arguments against schema}
-  CORRECT[One validation-driven correction attempt]
-  RISK{Action-risk lookup: destructive or irreversible?}
-  GATE[Approval gate: always pauses, checkpointed state]
-  FAILSAFE[Fail-safe: deny the action, no response in time]
-  CODE_CHECK{Does this tool execute code?}
-  SANDBOX[Sandboxed execution: isolated, resource-limited, network-denied]
-  EXECUTE[Execute tool call: retry with backoff, gated by a circuit breaker]
-  RESULT[Result captured and logged to the audit trail]
-  RESPOND[Response returned to the user]
-
-  REQUEST --> VALIDATE_IN --> KNOWN
-  KNOWN -- matches a known pattern --> FASTPATH --> RESPOND
-  KNOWN -- no match, needs judgment --> ROUTE --> VALIDATE_ARGS
-  VALIDATE_ARGS -- invalid, first attempt --> CORRECT --> VALIDATE_ARGS
-  VALIDATE_ARGS -- invalid, already corrected --> RESULT
-  VALIDATE_ARGS -- valid --> RISK
-  RISK -- destructive or irreversible --> GATE
-  RISK -- safe and reversible --> CODE_CHECK
-  GATE -- approved --> CODE_CHECK
-  GATE -- rejected --> RESULT
-  GATE -- no response in time --> FAILSAFE --> RESULT
-  CODE_CHECK -- yes --> SANDBOX --> RESULT
-  CODE_CHECK -- no --> EXECUTE --> RESULT
-  RESULT --> RESPOND
-`}
-  components={[
-    {name: 'Known-pattern lookup', responsibility: "Ch. 10.4's fixed lookup table: the small slice of requests whose routing is always the same short-circuits the graph before any model call runs."},
-    {name: 'Route to tool', responsibility: "The one genuinely model-decided node (Ch. 10.4), constrained to a small, closed set of tool names, not an open-ended plan."},
-    {name: 'Validate / Correct', responsibility: "Ch. 10.7's structural validation plus exactly one validation-driven correction attempt, run before any tool call reaches a real system."},
-    {name: 'Action-risk lookup + Approval gate', responsibility: "A fixed, Ch. 10.4-style table keyed on the tool, not the request, feeding Ch. 10.6's approval gate: destructive tools are gated every time, regardless of routing confidence."},
-    {name: 'Sandboxed execution', responsibility: "Ch. 10.5's isolation, entered only when the chosen tool executes code rather than calling a fixed API."},
-    {name: 'Execute (retry + circuit breaker)', responsibility: "Ch. 10.7's transient-failure handling around any call to a real, flaky external API, distinct from the destructive-action gate above."},
-  ]}
-/>
-
-The tool-using agent's diagram has exactly one branch this phase has not already given a name to
-nowhere: `RISK`, the point where the graph stops treating every tool call the same way. Everything
-downstream of an approved or ungated call still runs through the same retry-and-circuit-breaker
-machinery regardless of which branch it came from, because a flaky API does not care whether the
-call that reached it needed a human's sign-off first.
-
-<ArchitectureDiagram
-  title="Autonomous Research Agent: a deliberative planning cycle, a cost/latency budget, and Reflection before delivery"
-  mermaid={`
-flowchart TD
-  REQUEST[Research question and cost/latency budget set by a human]
-  PLAN[Deliberative layer: decompose into an initial set of sub-questions]
-  SEARCH[Search a source for the current sub-question]
-  READ[Read and extract candidate evidence]
-  EVALUATE{Evidence sufficient for this sub-question?}
-  BUDGET{Cost/latency budget remaining?}
-  REPLAN[Re-plan: reformulate the query or open a new sub-question]
-  MORE{More open sub-questions?}
-  DRAFT[Draft the report from accumulated evidence]
-  REFLECT{Self-critique: complete, well-supported, consistent?}
-  REVISE[Revise the draft]
-  FINALIZE[Finalize the report with citations]
-  AUDIT[Full trace written to the audit log]
-  DELIVER[Deliver the report to the human]
-
-  REQUEST --> PLAN --> SEARCH --> READ --> EVALUATE
-  EVALUATE -- thin, insufficient --> BUDGET
-  EVALUATE -- sufficient --> MORE
-  BUDGET -- remaining --> REPLAN --> SEARCH
-  BUDGET -- exhausted --> DRAFT
-  MORE -- yes --> SEARCH
-  MORE -- no --> DRAFT
-  DRAFT --> REFLECT
-  REFLECT -- gaps found --> REVISE --> REFLECT
-  REFLECT -- passes --> FINALIZE --> AUDIT --> DELIVER
-`}
-  components={[
-    {name: 'Deliberative layer (Plan / Re-plan)', responsibility: "Ch. 10.2's hybrid architecture's slow layer: builds and revises the search strategy, free to take multiple turns because nothing downstream blocks waiting on it."},
-    {name: 'Search / Read / Evaluate', responsibility: "Ch. 10.3's cycle: evidence judged thin routes back through re-planning rather than through Ch. 10.7's transient-failure retry, since the trigger is a quality judgment, not an environment failure."},
-    {name: 'Budget check', responsibility: "Ch. 10.9's cost/latency ceiling as the cycle's second exit condition: an open-ended investigation has no natural stopping point of its own, so the guard is a budget, not only a fixed step count."},
-    {name: 'Reflect / Revise', responsibility: "Ch. 10.1's Reflection, used here specifically because the draft report's quality is a genuinely open-ended question no fixed schema or grounding check can settle, unlike the other two architectures' checks."},
-    {name: 'Audit log', responsibility: "Ch. 10.6's oversight pattern: the human reviews this trail and the finished report after the fact, never pausing the run mid-investigation."},
-  ]}
-/>
-
-The research agent's diagram is the only one of the three with two independent exit conditions on
-its main cycle, the plan itself being satisfied and the budget running out, and it is the only one
-that routes through a Reflection node at all, for the reason the Deep-Dive gave directly: a
-research report's quality has no fixed, checkable definition the way a grounded citation or a valid
-tool-call schema does, so it is the one output in this chapter genuinely worth the cost of an
-open-ended self-critique pass rather than a mechanical check.
-
-## Hands-On: A Runnable Tool-Using Agent, Four Tools, One Gate, One Flaky API
-
-The tool-using agent is the architecture this chapter can actually simulate end to end without a
-live model, a real retrieval index, or live web search: four stub tools, a hard-coded router
-standing in for an LLM's routing decision (the same substitution Chapter 10.4's own Hands-On made
-for `decide_intent()`), a fixed approval gate on the two destructive tools, and a retry-with-
-backoff-plus-circuit-breaker wrapper around one deliberately flaky tool call, reused directly from
-Chapter 10.7's own implementation of the pattern.
-
-**The four tools and the fixed pieces around them.** `calendar_lookup` and `crm_lookup` are
-non-destructive reads; `crm_update` and `send_email` are destructive and sit in a fixed lookup
-table, `DESTRUCTIVE_TOOLS`, exactly Chapter 10.4's hard-coded-rule pattern applied to action risk
-rather than intent. `crm_lookup` additionally calls a simulated flaky API that times out on its
-first two attempts before succeeding, giving the retry-and-circuit-breaker machinery something real
-to do:
-
-```python
-import random
-import time
-
-random.seed(11)
-
-
-class ValidationError(Exception):
-    """Raised when a tool call is missing a required argument -- Ch. 10.7's
-    structural-validation layer, checked before anything executes."""
-
-
-REQUIRED_ARGS = {
-    "calendar_lookup": {"date"},
-    "crm_lookup": {"customer_id"},
-    "crm_update": {"customer_id", "field", "value"},
-    "send_email": {"to", "subject", "body"},
-}
-
-# Ch. 10.4's fixed lookup table, applied here to action risk rather than
-# intent: which tools are destructive/irreversible enough to always gate,
-# independent of the router's own confidence in a given request.
-DESTRUCTIVE_TOOLS = {"crm_update", "send_email"}
-
-
-def validate_args(tool, args):
-    missing = REQUIRED_ARGS[tool] - args.keys()
-    if missing:
-        raise ValidationError(f"{tool} missing required field(s): {sorted(missing)}")
-
-
-def route_request(text):
-    """Hard-coded router -- a stand-in for an LLM tool-routing call, in the
-    same spirit as Ch. 10.4's decide_intent(). A real deployment replaces
-    this function's body with a model call constrained to the same four
-    labels; the keyword matching here only exists so the example runs
-    offline and deterministically."""
-    lowered = text.lower()
-    if "schedule" in lowered or "availability" in lowered:
-        return "calendar_lookup"
-    if "look up" in lowered or "check" in lowered:
-        return "crm_lookup"
-    if "update" in lowered and "account" in lowered:
-        return "crm_update"
-    if "email" in lowered:
-        return "send_email"
-    return None
-```
-
-**The circuit breaker and retry loop**, reused directly from Chapter 10.7's own Hands-On
-implementation of the Azure Architecture Center's Circuit Breaker pattern rather than re-derived:
-
-```python
-class CircuitOpenError(Exception):
-    pass
-
-
-class CircuitBreaker:
-    """Closed/Open/Half-Open, the same three-state machine Ch. 10.7's
-    Hands-On built directly from the Azure Architecture Center's Circuit
-    Breaker pattern."""
-
-    def __init__(self, failure_threshold=3, reset_after_s=5.0):
-        self.failure_threshold = failure_threshold
-        self.reset_after_s = reset_after_s
-        self.failure_count = 0
-        self.state = "closed"
-        self.opened_at = None
-
-    def before_call(self, now):
-        if self.state == "open":
-            if now - self.opened_at >= self.reset_after_s:
-                self.state = "half_open"
-            else:
-                raise CircuitOpenError("circuit open, refusing call")
-
-    def on_success(self):
-        self.failure_count = 0
-        self.state = "closed"
-
-    def on_failure(self, now):
-        self.failure_count += 1
-        if self.state == "half_open" or self.failure_count >= self.failure_threshold:
-            self.state = "open"
-            self.opened_at = now
-
-
-def call_with_backoff(fn, breaker, max_attempts=4, base=0.01, cap=0.5, log=None):
-    """Exponential backoff with full jitter (Brooker, 2015), gated by the
-    circuit breaker above -- Ch. 10.7's retry mechanism, reused rather than
-    re-derived."""
-    attempt = 0
-    while True:
-        attempt += 1
-        now = time.monotonic()
-        try:
-            breaker.before_call(now)
-        except CircuitOpenError:
-            if log is not None:
-                log.append(f"attempt {attempt}: circuit open, failing fast")
-            return {"status": "circuit_open", "attempts": attempt}
-        try:
-            result = fn()
-            breaker.on_success()
-            if log is not None:
-                log.append(f"attempt {attempt}: succeeded")
-            return {"status": "ok", "result": result, "attempts": attempt}
-        except TimeoutError as exc:
-            breaker.on_failure(time.monotonic())
-            if log is not None:
-                log.append(f"attempt {attempt}: transient failure ({exc}), breaker={breaker.state}")
-            if attempt >= max_attempts:
-                if log is not None:
-                    log.append(f"attempt {attempt}: retry limit reached, escalating")
-                return {"status": "failed_over", "attempts": attempt}
-            backoff = min(cap, base * (2 ** (attempt - 1)))
-            time.sleep(random.uniform(0, backoff))
-```
-
-**The stub tools and the request pipeline itself.** `process_request` is a simplified version of the
-graph from the Reference Architecture above, written as one function: route, validate, gate
-destructive tools regardless of confidence, retry the flaky non-destructive call, respond. Two
-simplifications are worth naming rather than leaving implicit, so the code below is read as what it
-actually is rather than a claim of one-to-one fidelity to the diagram: `route_request` stands in for
-both the diagram's `KNOWN` fast-path lookup and its model-decided `ROUTE` node in a single function,
-since the point being demonstrated is the router boundary itself, not which of the two decided a
-given case; and a malformed call escalates on its first failure rather than getting the one
-validation-driven correction attempt the diagram's `CORRECT` node shows, so this simulation can stay
-short enough to run start to finish in one sitting. A production system builds both distinctions
-back in; neither changes anything about the gate, the retry logic, or the circuit breaker that the
-eight scenarios below actually exercise.
-
-```python
-def calendar_lookup(args):
-    return {"date": args["date"], "available_slots": ["09:00", "14:00"]}
-
-
-def crm_lookup_flaky(args, fail_calls_remaining):
-    if fail_calls_remaining[0] > 0:
-        fail_calls_remaining[0] -= 1
-        raise TimeoutError("CRM API timed out")
-    return {"customer_id": args["customer_id"], "plan": "Pro", "balance_due": 0.0}
-
-
-def crm_update(args):
-    return {"customer_id": args["customer_id"], "field": args["field"], "new_value": args["value"]}
-
-
-def send_email(args):
-    return {"to": args["to"], "subject": args["subject"], "status": "sent"}
-
-
-def process_request(request_id, text, args, fail_calls_remaining=None, breaker=None, human_responses=None):
-    print(f"\n--- {request_id}: {text!r} ---")
-    tool = route_request(text)
-    print(f"  router (Ch. 10.4 stand-in): -> {tool}")
-    if tool is None:
-        print("  ESCALATE: no tool matched this request")
-        return {"status": "escalated_unrouted"}
-
-    try:
-        validate_args(tool, args)
-    except ValidationError as exc:
-        print(f"  schema validation REJECTED: {exc}")
-        print("  ESCALATE: malformed call, not retried (Ch. 10.7)")
-        return {"status": "escalated_invalid_args"}
-
-    if tool in DESTRUCTIVE_TOOLS:
-        print(f"  approval gate (Ch. 10.6): {tool} is destructive, always gated regardless of confidence")
-        decision = (human_responses or {}).get(request_id)
-        if decision is None:
-            print("  no human response within the window -> fail-safe denies the action (Ch. 10.6)")
-            return {"status": "denied_timeout"}
-        print(f"  human decision: {decision}")
-        if decision != "approve":
-            print("  action REJECTED by human reviewer, never executed")
-            return {"status": "rejected"}
-        result = crm_update(args) if tool == "crm_update" else send_email(args)
-        print(f"  EXECUTED: {result}")
-        return {"status": "executed", "result": result}
-
-    if tool == "calendar_lookup":
-        result = calendar_lookup(args)
-        print(f"  EXECUTED (no gate needed, read-only): {result}")
-        return {"status": "executed", "result": result}
-
-    # tool == "crm_lookup": non-destructive, but a flaky external API --
-    # exactly Ch. 10.7's retry/circuit-breaker territory, not Ch. 10.6's.
-    log = []
-    outcome = call_with_backoff(
-        lambda: crm_lookup_flaky(args, fail_calls_remaining), breaker, log=log
-    )
-    for line in log:
-        print(f"  retry/backoff (Ch. 10.7): {line}")
-    if outcome["status"] == "ok":
-        print(f"  EXECUTED: {outcome['result']}")
-        return {"status": "executed", "result": outcome["result"]}
-    print(f"  ESCALATE: {outcome['status']} after {outcome['attempts']} attempt(s)")
-    return {"status": f"escalated_{outcome['status']}", "attempts": outcome["attempts"]}
-```
-
-**Eight scenarios**, covering a read-only tool that needs no gate, a flaky read that recovers, a
-destructive call the human approves, one the human rejects, a genuinely down endpoint that trips
-the circuit breaker, a malformed destructive call caught before the gate ever fires, a destructive
-call nobody answers in time, and a request no tool matches at all:
-
-```python
-if __name__ == "__main__":
-    HUMAN_RESPONSES = {
-        "req-3": "approve",   # CRM update, human approves
-        "req-4": "reject",    # email send, human rejects
-        # req-7 has no entry: the approval window closes unanswered
-    }
-
-    breaker_healthy = CircuitBreaker(failure_threshold=3, reset_after_s=5.0)
-    breaker_down = CircuitBreaker(failure_threshold=3, reset_after_s=5.0)
-
-    order = ["req-1", "req-2", "req-3", "req-4", "req-5", "req-6", "req-7", "req-8"]
-    results = {}
-
-    results["req-1"] = process_request(
-        "req-1", "What's my availability for a call next week?",
-        {"date": "2026-09-15"},
-    )
-    results["req-2"] = process_request(
-        "req-2", "Can you look up account AC-8842's plan?",
-        {"customer_id": "AC-8842"}, fail_calls_remaining=[2], breaker=breaker_healthy,
-    )
-    results["req-3"] = process_request(
-        "req-3", "Please update account AC-8842's billing email.",
-        {"customer_id": "AC-8842", "field": "billing_email", "value": "new@example.com"},
-        human_responses=HUMAN_RESPONSES,
-    )
-    results["req-4"] = process_request(
-        "req-4", "Send an email to the customer confirming cancellation.",
-        {"to": "customer@example.com", "subject": "Cancellation confirmed", "body": "..."},
-        human_responses=HUMAN_RESPONSES,
-    )
-    results["req-5"] = process_request(
-        "req-5", "Check account AC-9931's balance.",
-        {"customer_id": "AC-9931"}, fail_calls_remaining=[99], breaker=breaker_down,
-    )
-    results["req-6"] = process_request(
-        "req-6", "Update account AC-1200's plan.",
-        {"customer_id": "AC-1200", "field": "plan"},  # missing 'value'
-        human_responses=HUMAN_RESPONSES,
-    )
-    results["req-7"] = process_request(
-        "req-7", "Send an email thanking the customer for their patience.",
-        {"to": "customer2@example.com", "subject": "Thank you", "body": "..."},
-        human_responses=HUMAN_RESPONSES,
-    )
-    results["req-8"] = process_request(
-        "req-8", "What's the weather going to be like tomorrow?",
-        {},
-    )
-
-    print("\n" + "=" * 70)
-    print("SUMMARY")
-    print("=" * 70)
-    for rid in order:
-        print(f"  {rid}: {results[rid]['status']}")
-```
-
-Running this exactly as written (`python3 tool_agent_sim.py`), confirmed by actually executing the
-code, not projected from what it should do, produces:
-
-```text
---- req-1: "What's my availability for a call next week?" ---
-  router (Ch. 10.4 stand-in): -> calendar_lookup
-  EXECUTED (no gate needed, read-only): {'date': '2026-09-15', 'available_slots': ['09:00', '14:00']}
-
---- req-2: "Can you look up account AC-8842's plan?" ---
-  router (Ch. 10.4 stand-in): -> crm_lookup
-  retry/backoff (Ch. 10.7): attempt 1: transient failure (CRM API timed out), breaker=closed
-  retry/backoff (Ch. 10.7): attempt 2: transient failure (CRM API timed out), breaker=closed
-  retry/backoff (Ch. 10.7): attempt 3: succeeded
-  EXECUTED: {'customer_id': 'AC-8842', 'plan': 'Pro', 'balance_due': 0.0}
-
---- req-3: "Please update account AC-8842's billing email." ---
-  router (Ch. 10.4 stand-in): -> crm_update
-  approval gate (Ch. 10.6): crm_update is destructive, always gated regardless of confidence
-  human decision: approve
-  EXECUTED: {'customer_id': 'AC-8842', 'field': 'billing_email', 'new_value': 'new@example.com'}
-
---- req-4: 'Send an email to the customer confirming cancellation.' ---
-  router (Ch. 10.4 stand-in): -> send_email
-  approval gate (Ch. 10.6): send_email is destructive, always gated regardless of confidence
-  human decision: reject
-  action REJECTED by human reviewer, never executed
-
---- req-5: "Check account AC-9931's balance." ---
-  router (Ch. 10.4 stand-in): -> crm_lookup
-  retry/backoff (Ch. 10.7): attempt 1: transient failure (CRM API timed out), breaker=closed
-  retry/backoff (Ch. 10.7): attempt 2: transient failure (CRM API timed out), breaker=closed
-  retry/backoff (Ch. 10.7): attempt 3: transient failure (CRM API timed out), breaker=open
-  retry/backoff (Ch. 10.7): attempt 4: circuit open, failing fast
-  ESCALATE: circuit_open after 4 attempt(s)
-
---- req-6: "Update account AC-1200's plan." ---
-  router (Ch. 10.4 stand-in): -> crm_update
-  schema validation REJECTED: crm_update missing required field(s): ['value']
-  ESCALATE: malformed call, not retried (Ch. 10.7)
-
---- req-7: 'Send an email thanking the customer for their patience.' ---
-  router (Ch. 10.4 stand-in): -> send_email
-  approval gate (Ch. 10.6): send_email is destructive, always gated regardless of confidence
-  no human response within the window -> fail-safe denies the action (Ch. 10.6)
-
---- req-8: "What's the weather going to be like tomorrow?" ---
-  router (Ch. 10.4 stand-in): -> None
-  ESCALATE: no tool matched this request
-
-======================================================================
-SUMMARY
-======================================================================
-  req-1: executed
-  req-2: executed
-  req-3: executed
-  req-4: rejected
-  req-5: escalated_circuit_open
-  req-6: escalated_invalid_args
-  req-7: denied_timeout
-  req-8: escalated_unrouted
-```
-
-Every line above is real, captured output, not a projection of what the code should do. Four
-things are worth reading directly out of it, because each one is exactly the composition claim the
-Deep-Dive made rather than a decorative feature of the simulation. First, `req-1`, a calendar
-lookup, never comes near an approval gate at all: Chapter 10.4's risk lookup routes it straight to
-execution, exactly the point that a read-only tool earns none of Chapter 10.6's machinery. Second,
-`req-2` and `req-5` both call the identical flaky `crm_lookup` tool, and both are non-destructive,
-so neither ever reaches the approval gate either, but they diverge sharply on Chapter 10.7's own
-mechanism: `req-2`'s endpoint recovers on the third attempt, while `req-5`'s stays down long enough
-to trip the circuit breaker after three consecutive failures, failing the fourth attempt fast rather
-than sleeping through a fourth backoff only to fail again. Third, `req-3`, `req-4`, and `req-7` are
-the three destructive calls, and all three reach the identical approval-gate check regardless of
-how routine the request text sounds, diverging only on what happens after: a human approves, a
-human rejects, or nobody answers in time and the fail-safe default denies the action rather than
-guessing, exactly Chapter 10.6's asymmetric-cost reasoning. Fourth, `req-6`, also destructive, never
-reaches the gate at all, because Chapter 10.7's schema validation catches its missing `value` field
-first; a malformed call is rejected before it is ever worth a human's attention, the same
-before-execution ordering this chapter's Tool-Using Agent diagram draws explicitly. The eight
-outcomes together are a complete, working instance of exactly what this chapter's Deep-Dive claimed
-in prose: one router, one risk lookup, one gate, one retry-and-circuit-breaker wrapper, composed
-from four prior chapters, producing eight genuinely different, individually correct outcomes.
+</details>

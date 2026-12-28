@@ -4,87 +4,166 @@ sidebar_label: "10.4 Hybrid Deterministic / Non-Deterministic Orchestration"
 sidebar_position: 4
 phase: 10
 chapter: "10.4"
-lms_presentation: "10.4-Hybrid-Deterministic-Non-Deterministic-Orchestration-Slides.pptx"
 prerequisites: ["8.1", "8.2", "8.3", "8.8", "9.2", "10.2", "10.3"]
 tags: ["hybrid-orchestration", "deterministic", "non-deterministic", "workflows", "agents", "langgraph", "state-machines", "orchestrator-workers"]
+lms_summary: "Deciding, step by step, what to hard-code and what to hand to the model: a deterministic scaffold with non-deterministic islands, a checklist for each step, the failure modes at both extremes, and how to test the result."
+lms_interactive: "phase-10-agentic-architectures.html#19"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#19"
+  level="Intermediate"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "8.8 Workflow vs agent", to: "/docs/agents-foundations/8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot"}, {label: "10.3 Graph orchestration", to: "/docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration"}]}
+  objectives={[
+    "Explain the scaffold-and-islands design",
+    "Decide per step: hard-code or model",
+    "Recognize over-hard-coding and over-delegating",
+    "Test deterministic and model steps differently",
+  ]}
+/>
 
-Chapter 8.8 already drew the line between a workflow, where fixed code decides what happens
-next, and an agent, where the model decides. Almost no production system sits at either pure
-end. Think of an airport: passport control follows the exact same fixed procedure for every
-traveler, no officer improvises a new sequence of checks, but the officer's judgment call on
-whether to pull someone aside for secondary screening cannot be reduced to a checklist. A real
-agentic system is built the same way: a deterministic scaffold of code that always does the
-same thing, with a small number of non-deterministic islands where the input space is too open
-to enumerate every branch in advance, so the decision is handed to the model instead. This
-chapter is about deciding, step by step, which parts of a system belong in which category, and
-about building that decision into the graph structure Chapter 10.3 already covered.
+## In one minute
 
-One naming note before going further: this is a different sense of "hybrid" than Chapter 10.2's.
-10.2's hybrid architecture is about clock speed, a fast reactive layer running alongside a slower
-deliberative layer, neither blocking the other. This chapter's hybrid is about which single
-decision, node by node, gets hard-coded versus handed to the model, the same per-node question
-10.2's own Reference Architecture diagram already showed at its `GATE`: a hard-coded rule check
-deciding whether to bypass the LLM planner entirely. 10.2 asked whether an agent's control system
-should run reactive and deliberative layers on the same clock at all; this chapter asks, within
-whatever control flow already exists, which specific steps are worth paying a model call for. The
-two questions compose rather than compete: a system can be a 10.2-style hybrid architecture and,
-within its deliberative layer, still face this chapter's node-by-node hard-code-or-delegate choice.
+- Real systems are a **deterministic scaffold** (code that always behaves the same) with **model islands** where inputs are too open for rules.
+- Hard-code steps with enumerable inputs, known rules and outputs that must be identical every time; give the model genuinely open-ended steps.
+- Over-hard-coding makes brittle rules; over-delegating adds random errors to steps code would never get wrong.
 
-## High-Level Explanation
+## Why it matters
 
-Picture any multi-step agentic system as a sequence of decision points, one per step: "what
-happens next." At each point, a system designer has exactly two choices for how that decision
-gets made. It can be **hard-coded**: a human writes the branching logic in advance, the same
-input always produces the same routing, and the step is as cheap, fast, and testable as any
-other line of code. Or it can be **left to the model**: the LLM reads the current state and
-decides the next step itself, which costs a model call's latency and money, cannot be
-guaranteed to produce the same output twice, and is harder to test, but can handle an input the
-designer never anticipated. Chapter 8.8's workflow/agent distinction is this same choice applied
-to an entire system at once, every step hard-coded, or the model directing all of them. A hybrid
-system applies the choice step by step instead: most of the graph is hard-coded control flow,
-and one or a few nodes, exactly where the input space is genuinely too open to enumerate, hand
-the routing decision to the model.
+Every step given to a model adds a small error rate and makes testing harder; every open-ended step forced into rules breaks on the first unusual case. Getting the split right is the single biggest lever on an agent’s reliability, and it is what auditors examine first.
 
-The diagram below shows the shape this takes in the state-machine and graph vocabulary from
-Chapter 10.3: nodes and edges, some nodes fixed code, one node an LLM decision that picks which
-edge to follow.
+## The idea in plain words
 
-```mermaid
-flowchart TD
-  START[Incoming request]
-  VALIDATE["validate() — fixed code"]
-  RULETABLE{"known pattern? — fixed lookup table"}
-  FASTPATH["fixed handler for the known case"]
-  LLMNODE["LLM decides: which branch? — non-deterministic"]
-  BRANCHA["fixed handler A"]
-  BRANCHB["fixed handler B"]
-  BRANCHC["fixed handler: escalate to a human"]
-  DONE[Response returned]
+### Scaffold and islands
 
-  START --> VALIDATE --> RULETABLE
-  RULETABLE -- yes, matches a fixed rule --> FASTPATH --> DONE
-  RULETABLE -- no, ambiguous --> LLMNODE
-  LLMNODE -- branch A --> BRANCHA --> DONE
-  LLMNODE -- branch B --> BRANCHB --> DONE
-  LLMNODE -- unclear or high-risk --> BRANCHC --> DONE
-```
+Like passport control: the procedure is fixed for every traveler, but the officer’s judgment on who gets secondary screening is not a checklist. Code runs the procedure; the model makes the judgment calls.
 
-Everything upstream and downstream of the single `LLMNODE` box is ordinary code: it runs the
-same way every time, it can be unit-tested, and it costs nothing per request beyond compute.
-Only the one box in the middle costs a model call and returns an answer that can genuinely vary
-between two structurally identical inputs. The engineering decision this chapter covers is what
-determines the boundary of that one box: how large or small it should be, and where exactly it
-belongs in the graph.
+### A checklist per step
 
-## Deep-Dive Explanation
+| Question | If yes |
+| --- | --- |
+| Are the inputs enumerable and the rule known? | Hard-code |
+| Must the output be identical every time (limits, calculations)? | Hard-code |
+| Is the input open-ended (free text, documents)? | Model |
+| Is the output regulated or customer-facing? | Model **plus** validation and a human gate |
+
+### Two failure modes
+
+- **Over-hard-coding**: endless rules for free text; breaks on new phrasing.
+- **Over-delegating**: the model checks limits or routes by amount; occasional random errors on trivial steps.
+
+### Testing
+
+Unit-test deterministic steps exhaustively; evaluate model steps statistically with test sets; test the graph’s paths (10.3).
+
+Step through one case.
+
+<FlowDiagram
+  title="Deterministic scaffold, model islands"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'v', label: 'Validate format', sub: 'code', x: 90, y: 130, w: 150, kind: 'process'},
+    {id: 'l', label: 'Check limit', sub: 'code', x: 250, y: 130, w: 130, kind: 'process'},
+    {id: 'r', label: 'Read reason', sub: 'model', x: 410, y: 60, w: 140, kind: 'model'},
+    {id: 'rt', label: 'Route by amount', sub: 'code', x: 410, y: 210, w: 160, kind: 'process'},
+    {id: 'n', label: 'Draft note', sub: 'model + check', x: 600, y: 130, w: 150, kind: 'model'},
+    {id: 'o', label: 'Done', x: 750, y: 130, w: 90, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'v', to: 'l'}, {from: 'l', to: 'r'}, {from: 'l', to: 'rt'}, {from: 'r', to: 'n'}, {from: 'rt', to: 'n'}, {from: 'n', to: 'o'},
+  ]}
+  steps={[
+    {title: 'Code for clear rules', text: 'Format and limit checks always behave the same and can be fully tested.', nodes: ['v', 'l'], edges: ['v>l']},
+    {title: 'Model for open input', text: 'Reading a free-text reason needs the model.', nodes: ['r'], edges: ['l>r']},
+    {title: 'Code again for routing', text: 'Routing by amount is a rule: no reason to risk a model error.', nodes: ['rt'], edges: ['l>rt']},
+    {title: 'Model with a check', text: 'The note is drafted by the model and validated before use.', nodes: ['n', 'o'], edges: ['r>n', 'rt>n', 'n>o']},
+  ]}
+/>
+
+## Worked example: 2,000 payment exceptions, two designs
+
+Five steps per case: three rule-able (format, limit, routing) and two open-ended (read the reason, draft a note). The stand-in model is wrong 3% of the time on any step.
+
+| Design | Errors on rule-able steps | Errors on open steps | Unit-testable steps |
+| --- | --- | --- | --- |
+| Everything to the model | 186 | 127 | 0 of 5 |
+| Hybrid scaffold | **0** | 126 | **3 of 5** |
+
+The hybrid removes every error on steps that never needed a model, and makes three steps exhaustively testable.
+
+<TryIt notebook="notebooks/phase-10/10-4-hybrid-orchestration.ipynb" minutes={12} title="Hard-code it or hand it to the model?">
+
+You will compare an all-model design with a hybrid and apply the checklist to three steps. Then move one rule-able step back to the model.
+
+</TryIt>
+
+## Common mistakes
+
+- **Letting the model do arithmetic and limits.** *Symptom:* rare but random errors on trivial steps. *Fix:* hard-code calculations, limits and routing.
+- **Regex for free text.** *Symptom:* brittle rules break on new phrasing. *Fix:* give open-ended input to the model, with validation.
+- **One test strategy for both.** *Symptom:* model steps over-trusted or code steps under-tested. *Fix:* unit-test code; evaluate model steps statistically.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Taking limit checks away from the model", problem: "A payments agent occasionally approved transfers above the client’s limit after long conversations.", solution: "Limit checks moved into code before the model sees the case; the model only explains the decision to the client.", risk: "A 1-in-300 error on a limit check is a regulatory breach at scale."},
+  ]}
+  healthcare={[
+    {title: "Free-text referral reasons, structured routing", problem: "A referral router used keyword rules that missed most real referral wording.", solution: "The model reads the free text into a fixed set of categories; code routes by category and urgency rules.", risk: "Rule-only routing silently misclassified urgent referrals with unusual wording."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Fully Deterministic Workflow', 'Fully Autonomous Agent', 'Hybrid Graph']}
+  rows={[
+    {aspect: 'Who decides each step\'s next edge', values: ['Fixed code, every step, no exceptions', 'The model, every step, no exceptions', 'Fixed code by default; the model only at named decision nodes']},
+    {aspect: 'Cost and latency per request', values: ['Lowest: no per-step model calls', 'Highest: every step pays a model call', 'Proportional to how few nodes are model-decided'], decisive: true},
+    {aspect: 'Handles input the designer never anticipated', values: ['No: an unenumerated case has no branch to take', 'Yes, by design, everywhere in the task', 'Yes, but only at the specific nodes built to expect novelty'] },
+    {aspect: 'Testing discipline', values: ['Unit tests over enumerated branches', 'Statistical eval: success rate over a held-out set, or a judge model', 'Both, applied to different nodes of the same graph, kept as separate suites'] },
+    {aspect: 'Where Chapter 8.8\'s architectural question lands', values: ['Workflow, unambiguously', 'Agent, unambiguously', "Neither extreme; the same graph mixes both node types Chapter 8.8's decision procedure would classify separately"] },
+    {aspect: 'Representative production example', values: ["Anthropic's routing pattern for a fixed set of downstream prompts", "A research agent planning its own searches until it has an answer (Ch. 8.8's example)", "Anthropic's orchestrator-worker research system: fixed lead/worker structure, model-decided task count and scope"] },
+  ]}
+  caption="Most production agentic systems, including Anthropic's own published example, are the third column: the extremes are useful as reference points, but rarely the actual engineering target."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.4"
+  questions={[
+    {q: "What is the scaffold-and-islands design?", options: ["All model", "Deterministic code with model steps where input is open-ended", "All rules", "Two models"], answer: 1, why: "Code runs the procedure; the model judges."},
+    {q: "Which step should be hard-coded?", options: ["Reading a complaint", "Checking an amount against a limit", "Drafting a letter", "Summarizing a call"], answer: 1, why: "Enumerable, known, must be identical."},
+    {q: "What is over-delegating?", options: ["Too many people", "Giving rule-able steps to the model", "Too many tests", "Too few tools"], answer: 1, why: "Adds needless random errors."},
+    {q: "In the notebook, how many rule-able errors did the hybrid make?", options: ["186", "127", "0", "3"], answer: 2, why: "Code does not slip."},
+    {q: "How should model steps be tested?", options: ["Not at all", "Statistically, with evaluation sets", "One example", "In production only"], answer: 1, why: "Model outputs vary."},
+  ]}
+/>
+
+## Key takeaways
+
+- Code for clear rules; model for open input.
+- Regulated outputs: model plus validation plus a gate.
+- Unit-test code; evaluate model steps.
+
+**Next:** [10.5 Agent Sandboxing](./10-5-agent-sandboxing-and-code-execution-environments.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the decision checklist, failure modes, testing and documented patterns</summary>
 
 ### Why Not Just Pick One
 
@@ -293,278 +372,4 @@ mechanical detail that makes the Reference Architecture diagram below buildable 
 nothing in the graph's edges needs to know or care which of its nodes are deterministic and which
 are not.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Fully Deterministic Workflow', 'Fully Autonomous Agent', 'Hybrid Graph']}
-  rows={[
-    {aspect: 'Who decides each step\'s next edge', values: ['Fixed code, every step, no exceptions', 'The model, every step, no exceptions', 'Fixed code by default; the model only at named decision nodes']},
-    {aspect: 'Cost and latency per request', values: ['Lowest: no per-step model calls', 'Highest: every step pays a model call', 'Proportional to how few nodes are model-decided'], decisive: true},
-    {aspect: 'Handles input the designer never anticipated', values: ['No: an unenumerated case has no branch to take', 'Yes, by design, everywhere in the task', 'Yes, but only at the specific nodes built to expect novelty'] },
-    {aspect: 'Testing discipline', values: ['Unit tests over enumerated branches', 'Statistical eval: success rate over a held-out set, or a judge model', 'Both, applied to different nodes of the same graph, kept as separate suites'] },
-    {aspect: 'Where Chapter 8.8\'s architectural question lands', values: ['Workflow, unambiguously', 'Agent, unambiguously', "Neither extreme; the same graph mixes both node types Chapter 8.8's decision procedure would classify separately"] },
-    {aspect: 'Representative production example', values: ["Anthropic's routing pattern for a fixed set of downstream prompts", "A research agent planning its own searches until it has an answer (Ch. 8.8's example)", "Anthropic's orchestrator-worker research system: fixed lead/worker structure, model-decided task count and scope"] },
-  ]}
-  caption="Most production agentic systems, including Anthropic's own published example, are the third column: the extremes are useful as reference points, but rarely the actual engineering target."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A hybrid ticket-routing graph: fixed code before and after one LLM-decided node"
-  mermaid={`
-flowchart TD
-  IN[Incoming ticket]
-  VALIDATE["validate_ticket() — deterministic"]
-  REJECT["reject: malformed input — deterministic"]
-  LOOKUP{"check_known_pattern() — deterministic lookup table"}
-  FASTPATH["fixed handler: known pattern — deterministic"]
-  CLASSIFY["decide_intent() — LLM call, non-deterministic"]
-  BILLING["handle_billing() — deterministic"]
-  TECHNICAL["handle_technical() — deterministic"]
-  ESCALATE["escalate_to_human() — deterministic"]
-  LOG["log_and_return() — deterministic"]
-
-  IN --> VALIDATE
-  VALIDATE -- malformed --> REJECT --> LOG
-  VALIDATE -- well-formed --> LOOKUP
-  LOOKUP -- matches a known phrase --> FASTPATH --> LOG
-  LOOKUP -- no match, ambiguous --> CLASSIFY
-  CLASSIFY -- billing --> BILLING --> LOG
-  CLASSIFY -- technical --> TECHNICAL --> LOG
-  CLASSIFY -- unclear or urgent --> ESCALATE --> LOG
-`}
-  components={[
-    {name: 'validate_ticket()', responsibility: 'Deterministic node: checks required fields are present. Every malformed input fails the identical way, so this never needs a model call.'},
-    {name: 'check_known_pattern()', responsibility: 'Deterministic node: a fixed lookup table that short-circuits the graph for the small set of requests whose routing is always the same, before the LLM node ever runs.'},
-    {name: 'decide_intent()', responsibility: 'The one non-deterministic node. Reads free-text the fixed lookup table could not match and returns one of a small, closed set of labels; in production this is a real model call, constrained to those same labels.'},
-    {name: 'handle_billing() / handle_technical() / escalate_to_human()', responsibility: "Deterministic branches. The model only picks which one runs; what each one actually does is fixed, testable code, not something the model authors at runtime."},
-    {name: 'log_and_return()', responsibility: 'Deterministic node every path rejoins at, so every outcome, whichever branch produced it, is logged and returned the same way.'},
-  ]}
-/>
-
-The shape to notice: exactly one box in this graph, `decide_intent()`, is where two structurally
-similar tickets could route differently. Every other box is ordinary code, and the graph's edges
-themselves, per LangGraph's own conditional-edge and `Command` mechanism cited above, do not
-distinguish a deterministic node's routing decision from the LLM node's; both are read the same
-way by the surrounding scaffold. Confining the model to a single, constrained decision point,
-rather than letting it decide the shape of the whole graph at runtime, is what keeps this system
-testable as a workflow with one controlled exception rather than becoming, in Chapter 8.8's
-terms, an agent by default.
-
-## Hands-On: A Hybrid Ticket Router, Deterministic Nodes Plus One Rule-Based Stand-In
-
-The example below implements the graph from the Reference Architecture directly as Python
-functions. Four nodes are genuinely deterministic code with no model involved anywhere. One node,
-`decide_intent()`, is a **stand-in for an LLM call**, marked as such in its own docstring and
-comments, in the same spirit as Chapter 10.1's Hands-On section using real arithmetic in place of
-a live model call: a small keyword-scoring rule returns one of the same three labels a real
-classification call would return, so the whole pipeline runs offline, deterministically, and
-without an API key, while still demonstrating exactly where a real LLM call would be wired in and
-what it would be constrained to return.
-
-```python
-"""
-Hybrid deterministic / non-deterministic pipeline for a support-ticket router.
-
-Node types, matching the graph vocabulary from Chapter 10.3:
-  - DETERMINISTIC nodes are plain Python functions. Same input, same output, every time.
-  - The ONE non-deterministic node (decide_intent) is a STAND-IN for an LLM call, exactly
-    the way Chapter 10.1's Hands-On used real arithmetic instead of a live model call.
-    A real deployment would replace decide_intent's body with an actual model call
-    (e.g. a structured-output request to Claude or GPT) that reads the ticket text and
-    returns one of the same three labels. The keyword scoring below stands in for that
-    judgment so the whole pipeline runs offline and deterministically for this chapter,
-    while still demonstrating the SHAPE of a hybrid graph: fixed code before and after
-    one routing decision that, in production, an LLM would make.
-"""
-
-# ---------------------------------------------------------------------------
-# Deterministic node 1: validate and normalize. Every malformed ticket fails
-# the same way, every well-formed ticket passes the same way. No judgment
-# call here, so no reason to spend a model call on it.
-# ---------------------------------------------------------------------------
-def validate_ticket(ticket):
-    text = ticket.get("text", "").strip()
-    if not text:
-        return {"ok": False, "reason": "empty_ticket_body"}
-    return {"ok": True, "text": text}
-
-
-# ---------------------------------------------------------------------------
-# Deterministic node 2: a fixed lookup table for the small set of requests
-# that always route the same way regardless of phrasing nuance. This is the
-# "hard-code wherever the decision is always the same" half of the chapter's
-# argument: a password-reset request never needs a model's judgment to know
-# where it goes, so paying an LLM call's latency and cost for it would be
-# pure waste. This node short-circuits the graph before the LLM node runs.
-# ---------------------------------------------------------------------------
-KNOWN_PATTERNS = {
-    "password reset": "handle_password_reset",
-    "reset my password": "handle_password_reset",
-    "forgot my password": "handle_password_reset",
-    "cancel my subscription": "handle_cancellation",
-}
-
-def check_known_pattern(text):
-    lowered = text.lower()
-    for phrase, handler in KNOWN_PATTERNS.items():
-        if phrase in lowered:
-            return handler
-    return None
-
-
-# ---------------------------------------------------------------------------
-# The ONE non-deterministic node, STANDING IN for an LLM call.
-# Everything a fixed rule table cannot enumerate in advance lands here: free-
-# text tickets whose wording varies too much to pattern-match reliably. In
-# production this function's body is replaced by a real model call; the
-# keyword scoring below only exists so this chapter's example runs without
-# network access or an API key, while still returning one of the same three
-# labels a real classification call would return.
-# ---------------------------------------------------------------------------
-BILLING_WORDS = ("invoice", "charge", "charged", "refund", "billing", "payment")
-TECHNICAL_WORDS = ("error", "bug", "crash", "not working", "broken", "500")
-URGENT_WORDS = ("urgent", "immediately", "furious", "lawsuit", "legal")
-
-def decide_intent(text):  # STAND-IN for an LLM classification call
-    lowered = text.lower()
-    if any(w in lowered for w in URGENT_WORDS):
-        return "escalate_to_human"
-    billing_score = sum(w in lowered for w in BILLING_WORDS)
-    technical_score = sum(w in lowered for w in TECHNICAL_WORDS)
-    if billing_score == 0 and technical_score == 0:
-        return "escalate_to_human"  # too ambiguous to route confidently
-    return "billing" if billing_score >= technical_score else "technical"
-
-
-# ---------------------------------------------------------------------------
-# Deterministic branches: fixed code once the routing decision (from either
-# the lookup table or the LLM stand-in) is known. Nothing past this point
-# needs judgment; it needs to execute a known procedure correctly.
-# ---------------------------------------------------------------------------
-def handle_password_reset(text):
-    return {"handler": "handle_password_reset", "action": "sent_password_reset_link"}
-
-def handle_cancellation(text):
-    return {"handler": "handle_cancellation", "action": "opened_cancellation_workflow"}
-
-def handle_billing(text):
-    return {"handler": "handle_billing", "action": "routed_to_billing_queue"}
-
-def handle_technical(text):
-    return {"handler": "handle_technical", "action": "opened_technical_support_ticket"}
-
-def escalate_to_human(text):
-    return {"handler": "escalate_to_human", "action": "queued_for_human_agent"}
-
-DISPATCH = {
-    "handle_password_reset": handle_password_reset,
-    "handle_cancellation": handle_cancellation,
-    "billing": handle_billing,
-    "technical": handle_technical,
-    "escalate_to_human": escalate_to_human,
-}
-
-
-# ---------------------------------------------------------------------------
-# The graph itself: deterministic nodes wired around exactly one
-# non-deterministic decision point, in the sense of Chapter 10.3's graph
-# model. run() is the fixed control flow; decide_intent is the only node
-# whose branch choice a fixed flowchart could not have enumerated for every
-# possible free-text ticket in advance.
-# ---------------------------------------------------------------------------
-def run(ticket):
-    trace = []
-
-    validated = validate_ticket(ticket)
-    trace.append(("validate_ticket", validated))
-    if not validated["ok"]:
-        return {"trace": trace, "result": {"handler": "reject", "action": validated["reason"]}}
-    text = validated["text"]
-
-    known = check_known_pattern(text)
-    trace.append(("check_known_pattern", known))
-    if known is not None:
-        result = DISPATCH[known](text)
-        trace.append(("dispatch", result))
-        return {"trace": trace, "result": result}
-
-    intent = decide_intent(text)
-    trace.append(("decide_intent (LLM stand-in)", intent))
-    result = DISPATCH[intent](text)
-    trace.append(("dispatch", result))
-    return {"trace": trace, "result": result}
-
-
-if __name__ == "__main__":
-    tickets = [
-        {"text": "Please reset my password, I'm locked out."},
-        {"text": "I was charged twice on my last invoice, please refund the duplicate."},
-        {"text": "The export button throws a 500 error every time I click it, it's broken."},
-        {"text": "This is unacceptable, I'm furious and considering legal action immediately."},
-        {"text": "   "},
-    ]
-
-    for i, t in enumerate(tickets, start=1):
-        outcome = run(t)
-        print(f"--- Ticket {i}: {t['text']!r} ---")
-        for step, detail in outcome["trace"]:
-            print(f"  {step}: {detail}")
-        print(f"  FINAL: {outcome['result']}")
-        print()
-```
-
-Running this exactly as written (`python3 hybrid_router.py`) produces:
-
-```
---- Ticket 1: "Please reset my password, I'm locked out." ---
-  validate_ticket: {'ok': True, 'text': "Please reset my password, I'm locked out."}
-  check_known_pattern: handle_password_reset
-  dispatch: {'handler': 'handle_password_reset', 'action': 'sent_password_reset_link'}
-  FINAL: {'handler': 'handle_password_reset', 'action': 'sent_password_reset_link'}
-
---- Ticket 2: 'I was charged twice on my last invoice, please refund the duplicate.' ---
-  validate_ticket: {'ok': True, 'text': 'I was charged twice on my last invoice, please refund the duplicate.'}
-  check_known_pattern: None
-  decide_intent (LLM stand-in): billing
-  dispatch: {'handler': 'handle_billing', 'action': 'routed_to_billing_queue'}
-  FINAL: {'handler': 'handle_billing', 'action': 'routed_to_billing_queue'}
-
---- Ticket 3: "The export button throws a 500 error every time I click it, it's broken." ---
-  validate_ticket: {'ok': True, 'text': "The export button throws a 500 error every time I click it, it's broken."}
-  check_known_pattern: None
-  decide_intent (LLM stand-in): technical
-  dispatch: {'handler': 'handle_technical', 'action': 'opened_technical_support_ticket'}
-  FINAL: {'handler': 'handle_technical', 'action': 'opened_technical_support_ticket'}
-
---- Ticket 4: "This is unacceptable, I'm furious and considering legal action immediately." ---
-  validate_ticket: {'ok': True, 'text': "This is unacceptable, I'm furious and considering legal action immediately."}
-  check_known_pattern: None
-  decide_intent (LLM stand-in): escalate_to_human
-  dispatch: {'handler': 'escalate_to_human', 'action': 'queued_for_human_agent'}
-  FINAL: {'handler': 'escalate_to_human', 'action': 'queued_for_human_agent'}
-
---- Ticket 5: '   ' ---
-  validate_ticket: {'ok': False, 'reason': 'empty_ticket_body'}
-  FINAL: {'handler': 'reject', 'action': 'empty_ticket_body'}
-```
-
-Two things are worth reading closely in this trace. First, ticket 1 never reaches the
-non-deterministic node at all: `check_known_pattern()` matches "reset my password" and dispatches
-straight to the fixed handler, exactly the cost-and-latency win this chapter's Deep-Dive argued
-for wherever a decision is always the same, no model call, no possibility of the router
-misclassifying a request whose correct answer was never in doubt. Second, ticket 5 fails at
-`validate_ticket()` before either the lookup table or the LLM stand-in ever runs; a hybrid graph's
-deterministic front door catches malformed input the same way whether or not the request would
-eventually have needed judgment, so the expensive, non-deterministic node never has to see a
-blank string in the first place.
-
-The point worth carrying forward from this small example to a production system: the graph has
-five nodes, and only one of them, `decide_intent()`, is a place where two runs on similar-looking
-input could produce different routing. Everything else in this trace, including the decision of
-*whether to even reach* the non-deterministic node, is exactly as testable and exactly as
-predictable as any other Python function, which is the entire engineering case this chapter has
-been making: a hybrid graph does not trade away predictability across the board to gain
-flexibility somewhere, it buys flexibility at exactly the one node that needs it and keeps
-everything else's cost, latency, and testability intact.
+</details>

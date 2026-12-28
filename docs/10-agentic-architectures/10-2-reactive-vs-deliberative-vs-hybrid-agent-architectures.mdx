@@ -4,69 +4,165 @@ sidebar_label: "10.2 Reactive vs. Deliberative vs. Hybrid Agent Architectures"
 sidebar_position: 2
 phase: 10
 chapter: "10.2"
-lms_presentation: "10.2-Reactive-vs-Deliberative-vs-Hybrid-Agent-Architectures-Slides.pptx"
 prerequisites: ["5.5", "8.2", "8.3", "8.7", "8.10"]
 tags: ["agent-architecture", "reactive-architecture", "deliberative-architecture", "subsumption-architecture", "hybrid-architecture", "three-layer-architecture", "sense-plan-act", "robotics", "control-architecture"]
+lms_summary: "Three ways to structure an agent’s control: reactive (fast rules, no world model), deliberative (model the world and plan) and hybrid (both, in layers). Where the ideas came from in robotics and how they map onto LLM agents."
+lms_interactive: "phase-10-agentic-architectures.html#9"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#9"
+  level="Intermediate"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "8.7 Planning strategies", to: "/docs/agents-foundations/8-7-planning-and-reasoning-strategies-for-agents"}, {label: "10.1 Four patterns", to: "/docs/agentic-architectures/10-1-the-four-core-agentic-design-patterns"}]}
+  objectives={[
+    "Describe reactive, deliberative and hybrid control",
+    "Trace each to its robotics origin",
+    "Map the three layers onto an LLM agent",
+    "Decide which events belong in which layer",
+  ]}
+/>
 
-A thermostat never builds a model of the house; it senses the current temperature and
-switches the furnace on or off, and that one rule is the entire system. A general
-contractor never works that way; before a single wall goes up, a full plan exists on
-paper, sequenced, costed, and agreed to in advance. Robotics research spent the 1980s and
-1990s arguing over exactly this split, well before any of it had anything to do with
-language models, and settled on a third answer for anything that had to work in the real
-world: keep a fast, reflexive layer for what must never wait, and a slower, plan-building
-layer for what genuinely needs to be thought through, with the two running side by side
-rather than one being a slower version of the other. This chapter is that argument, and
-where it came from. It is not Chapter 8.7's question again: 8.7 asked how far ahead one
-reasoning *strategy* commits before acting inside a single agent's Plan step; this chapter
-asks a layer above that, how an agent's whole control system is structured in the first
-place, whether it keeps an internal model of the world at all, and where a system built
-today should put the boundary between a fast path and a slow one.
+## In one minute
 
-## High-Level Explanation
+- **Reactive**: fast condition-action rules, no world model (a thermostat; Brooks’ subsumption).
+- **Deliberative**: build a model and plan before acting (Shakey and STRIPS): thorough but slow.
+- **Hybrid**: a fast reactive layer for what can’t wait, a planning layer for what needs thought, and a sequencer between them.
 
-Three control philosophies, not one continuum with a strategy sitting somewhere between
-them. A **reactive architecture** has no internal model of the world it is acting in at
-all: the current sensor reading (or, for an LLM agent, the current observation) maps
-directly to an action, and nothing separate gets built, stored, or reasoned over before
-that action fires. A **deliberative architecture** does the opposite: it first senses the
-environment into an explicit internal model, then searches that model for a complete
-sequence of actions expected to reach the goal, and only then starts executing that
-sequence, one step at a time, against the real world. This is the classical **sense-plan-act**
-loop, and its defining property is not that it plans, it is that planning happens
-*entirely before* acting starts, as a separate, blocking phase. A **hybrid architecture**
-rejects the choice: it runs a reactive layer that can always respond immediately,
-underneath or alongside a deliberative layer that is free to take as long as it needs,
-because the two are not on the same clock. The deliberative layer's job is not to control
-every action moment to moment; it is to set goals, build plans, and hand a fast-executing
-layer something to work from, revising that guidance only when it actually needs to.
+## Why it matters
 
-What decides which of the three fits a given system is a single, concrete question: is
-there anything in this task the agent needs to remember or reason about that is not
-directly observable in the current moment? If the answer is no, a reactive architecture
-is simpler, cheaper, and immune to an entire category of failure the other two are prone
-to, a plan going stale. If the answer is yes, some deliberative capacity is unavoidable,
-and the only remaining question is whether it should sit in the same critical path as
-every action (deliberative) or off to the side, informing but not blocking a fast layer
-that keeps running underneath it (hybrid).
+Some decisions must happen in milliseconds (blocking a fraudulent card), others deserve minutes of reasoning (resolving a dispute). An agent that plans everything is too slow; one that only reacts can’t handle anything complex. Production systems need both, deliberately layered.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/10-2-reactive-deliberative-hybrid.svg').default}
-    alt="Three side-by-side panels sharing one visual grammar of a sensor icon, an arrow, and an action icon. Panel 1, Reactive: a single direct arrow from sensor to action with nothing in between, plus a small inset showing Brooks' subsumption architecture as three stacked layers, each its own sensor-to-action arrow, with a higher layer able to suppress a lower layer's output. Panel 2, Deliberative: sensor feeds into a World Model box, which feeds into a Plan box, which feeds into action, one straight chain with no arrows pointing backward. Panel 3, Hybrid: two stacked tracks sharing the same sensor and action; a short bold top track goes sensor to reactive layer to action; a longer, thinner, dashed bottom track goes sensor to a world-model-and-planning box to a sequencing layer box, which also feeds into action; the sequencing layer is what tells the fast layer new instructions when old ones stop applying."
-  />
-  <figcaption>Same sensor, same action. What differs is only what a control architecture puts, or refuses to put, between the two.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Three architectures
+
+| | Reactive | Deliberative | Hybrid |
+| --- | --- | --- | --- |
+| World model | None | Explicit | In the planning layer |
+| Speed | Milliseconds | Seconds to minutes | Both |
+| Strength | Never waits | Handles complex goals | Both |
+| Origin | Brooks’ subsumption (1986) | Shakey, STRIPS (1966–72) | Three-layer architectures (Gat 1998) |
+
+### Not the same as 8.7
+
+Chapter 8.7 compared reasoning strategies **inside** one plan step. This chapter is about how the **whole control system** is layered.
+
+### In LLM agents
+
+- **Reactive layer**: code, rules or a small classifier: block, hold, route.
+- **Deliberative layer**: the LLM loop that plans and reasons.
+- **Sequencer**: the orchestration that decides which layer handles an event (Chapter 10.3).
+
+A useful hybrid trick: take a **safe reflex now** (hold the card) and **deliberate after** (review and release).
+
+Step through the layers.
+
+<FlowDiagram
+  title="A hybrid agent in three layers"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'ev', label: 'Event', sub: 'alert or dispute', x: 90, y: 130, w: 150, kind: 'data'},
+    {id: 'sq', label: 'Sequencer', sub: 'which layer?', x: 280, y: 130, w: 140, kind: 'decision'},
+    {id: 're', label: 'Reactive layer', sub: 'rules, ms', x: 480, y: 50, w: 170, kind: 'process'},
+    {id: 'de', label: 'Deliberative layer', sub: 'LLM plan, seconds', x: 480, y: 210, w: 190, kind: 'model'},
+    {id: 'ac', label: 'Action', x: 720, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'ev', to: 'sq'}, {from: 'sq', to: 're', label: 'urgent'}, {from: 'sq', to: 'de', label: 'complex'}, {from: 're', to: 'ac'}, {from: 'de', to: 'ac'}, {from: 're', to: 'de', dashed: true, label: 'review'},
+  ]}
+  steps={[
+    {title: 'An event arrives', text: 'A fraud alert or a customer dispute.', nodes: ['ev']},
+    {title: 'The sequencer routes it', text: 'Urgent and clear goes to the reactive layer; complex goes to planning.', nodes: ['sq'], edges: ['ev>sq']},
+    {title: 'React or deliberate', text: 'Rules act in milliseconds; the LLM plans in seconds.', nodes: ['re', 'de'], edges: ['sq>re', 'sq>de']},
+    {title: 'Safe reflex, then review', text: 'Ambiguous alerts get a safe immediate action, then a planned review.', nodes: ['ac'], edges: ['re>ac', 'de>ac', 're>de']},
+  ]}
+/>
+
+## Worked example: fraud alerts and disputes
+
+1,000 events: 70% fraud alerts that must be acted on within 0.2 s (15% of them ambiguous), 30% disputes that need 2 to 6 s of planning.
+
+| Design | Alerts acted on in 0.2 s | Alerts handled correctly | Disputes solved |
+| --- | --- | --- | --- |
+| Reactive only | 100% | 91.6% | 0% |
+| Deliberative only | 0% | 98.9% | 100% |
+| Hybrid | **100%** | **98.3%** | **100%** |
+
+The hybrid holds ambiguous cards at once (a safe reflex), then reviews them with the planning layer.
+
+<TryIt notebook="notebooks/phase-10/10-2-reactive-deliberative-hybrid.ipynb" minutes={12} title="Reactive, deliberative and hybrid control">
+
+You will run three control designs on alerts and disputes and compare speed and correctness. Then map your own agent’s steps onto the layers.
+
+</TryIt>
+
+## Common mistakes
+
+- **Putting the LLM on the fast path.** *Symptom:* deadlines missed on urgent events. *Fix:* use rules or a small classifier for millisecond decisions.
+- **Rules for complex judgment.** *Symptom:* brittle decisions on cases nobody anticipated. *Fix:* send complex cases to the planning layer.
+- **No safe default for ambiguous events.** *Symptom:* either a risky guess or a missed deadline. *Fix:* take a reversible safe action, then deliberate.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Card holds within milliseconds, reviews within minutes", problem: "A card issuer’s LLM-based fraud agent could not respond inside the authorization window.", solution: "Rules now hold or allow at authorization time; the LLM agent reviews held transactions and releases or escalates them.", risk: "An LLM on the authorization path either times out or forces a guess."},
+  ]}
+  healthcare={[
+    {title: "Alarm handling in a monitoring agent", problem: "A ward-monitoring assistant tried to reason about every vital-sign alarm before notifying anyone.", solution: "Hard thresholds page a nurse immediately; the planning layer summarizes context and trends for the responder.", risk: "Deliberating before a critical alarm delays care."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Reactive', 'Deliberative', 'Hybrid (three-layer)']}
+  rows={[
+    {aspect: 'Classical origin', values: ["Brooks' subsumption architecture (1986, 1991)", 'Sense-plan-act; Shakey and STRIPS (Fikes and Nilsson, 1971)', "Gat's ATLANTIS and Bonasso et al.'s 3T (1997-1998)"]},
+    {aspect: 'Internal world model', values: ['None — action is a direct function of the current percept', 'An explicit, persistent model, built and updated before every plan', 'A model only inside the top, deliberative layer; the fast layer holds none'] },
+    {aspect: 'When planning happens relative to acting', values: ['Never, in the classical sense — no separate planning phase exists', 'Entirely before acting starts; a full sequence is fixed, then executed', 'Off to the side, continuously, without blocking the fast layer\'s own responses'] },
+    {aspect: 'Characteristic failure mode', values: ['Cannot pursue a goal that needs memory of something no longer sensed', "A plan invalidated by a world that changed while the plan executed (Gat, 1998)", 'Coordination overhead if the sequencing layer is too thin to reconcile the other two'] },
+    {aspect: 'Closest modern LLM-agent analogue', values: ['A bare ReAct loop: one action per cycle, no committed plan (Ch. 8.3, 8.7)', 'Plan-and-Solve: one upfront plan, no revision mechanism (Ch. 8.3, 8.7)', "plan-and-execute (Ch. 8.7); a guardrail or moderation classifier under an LLM planner (Ch. 5.5, 8.10); SayCan (Ahn et al., 2022)"] },
+    {aspect: 'When to reach for it in a production agent', values: ['The task never needs anything not currently observable, and latency matters most', 'The task is genuinely one-shot, cheap to redo, and the environment holds still while it runs', "The task has both a hard real-time or safety requirement and a genuine multi-step goal — most real agents that act on anything consequential"], decisive: true},
+  ]}
+  caption="Three architectures for one recurring question: does this system need to remember or reason about something it cannot currently observe, and if so, does that reasoning have to sit on the same clock as every action?"
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.2"
+  questions={[
+    {q: "What does a reactive architecture lack?", options: ["Speed", "A world model", "Rules", "Sensors"], answer: 1, why: "It acts on the current input only."},
+    {q: "Which classic system is deliberative?", options: ["A thermostat", "Shakey with STRIPS planning", "Subsumption robots", "A light switch"], answer: 1, why: "Sense, model, plan, act."},
+    {q: "What does a hybrid add between the layers?", options: ["A database", "A sequencer that routes events", "A second LLM", "Nothing"], answer: 1, why: "It decides which layer handles what."},
+    {q: "In the notebook, what did the hybrid achieve on alerts?", options: ["0% within 0.2 s", "100% within 0.2 s and 98.3% correct", "50% correct", "100% wrong"], answer: 1, why: "Fast and accurate."},
+    {q: "What should an ambiguous urgent event get?", options: ["A slow plan", "A safe reversible action now, then review", "Nothing", "A random choice"], answer: 1, why: "Safe reflex, then deliberate."},
+  ]}
+/>
+
+## Key takeaways
+
+- Reactive for what can’t wait.
+- Deliberative for what needs thought.
+- Hybrid layers both, with a sequencer.
+
+**Next:** [10.3 State Machines and Graph Orchestration](./10-3-state-machine-and-graph-based-agent-orchestration.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> subsumption, Shakey and STRIPS, three-layer architectures and the LLM mapping</summary>
 
 ### Subsumption: Reactive Control With No World Model (Brooks, 1986 and 1991)
 
@@ -280,342 +376,4 @@ robot's real, current situation before it is allowed to execute, the same functi
 3T drew between its planning layer and its skill layer twenty-five years earlier, now with an
 LLM standing in for the search-based planner.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Reactive', 'Deliberative', 'Hybrid (three-layer)']}
-  rows={[
-    {aspect: 'Classical origin', values: ["Brooks' subsumption architecture (1986, 1991)", 'Sense-plan-act; Shakey and STRIPS (Fikes and Nilsson, 1971)', "Gat's ATLANTIS and Bonasso et al.'s 3T (1997-1998)"]},
-    {aspect: 'Internal world model', values: ['None — action is a direct function of the current percept', 'An explicit, persistent model, built and updated before every plan', 'A model only inside the top, deliberative layer; the fast layer holds none'] },
-    {aspect: 'When planning happens relative to acting', values: ['Never, in the classical sense — no separate planning phase exists', 'Entirely before acting starts; a full sequence is fixed, then executed', 'Off to the side, continuously, without blocking the fast layer\'s own responses'] },
-    {aspect: 'Characteristic failure mode', values: ['Cannot pursue a goal that needs memory of something no longer sensed', "A plan invalidated by a world that changed while the plan executed (Gat, 1998)", 'Coordination overhead if the sequencing layer is too thin to reconcile the other two'] },
-    {aspect: 'Closest modern LLM-agent analogue', values: ['A bare ReAct loop: one action per cycle, no committed plan (Ch. 8.3, 8.7)', 'Plan-and-Solve: one upfront plan, no revision mechanism (Ch. 8.3, 8.7)', "plan-and-execute (Ch. 8.7); a guardrail or moderation classifier under an LLM planner (Ch. 5.5, 8.10); SayCan (Ahn et al., 2022)"] },
-    {aspect: 'When to reach for it in a production agent', values: ['The task never needs anything not currently observable, and latency matters most', 'The task is genuinely one-shot, cheap to redo, and the environment holds still while it runs', "The task has both a hard real-time or safety requirement and a genuine multi-step goal — most real agents that act on anything consequential"], decisive: true},
-  ]}
-  caption="Three architectures for one recurring question: does this system need to remember or reason about something it cannot currently observe, and if so, does that reasoning have to sit on the same clock as every action?"
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A three-layer hybrid agent, Gat's controller/sequencer/deliberator split mapped onto an LLM-based stack"
-  mermaid={`
-flowchart TD
-  ENV[Environment or application state]
-  SENSE[Observation: this turn's input]
-  REACT[Reactive layer: rule-based guardrail or moderation classifier, no LLM call]
-  GATE{Hard rule or safety check matched?}
-  SEQ[Sequencing layer: tracks the active plan step, dispatches the matching tool]
-  DELIB[Deliberative layer: LLM planner, builds or revises the multi-step plan]
-  ACT[Actuator: tool call or response sent back to the environment]
-
-  ENV --> SENSE
-  SENSE --> REACT
-  REACT --> GATE
-  GATE -- yes: block or reroute, bypass the LLM planner --> ACT
-  GATE -- no --> SEQ
-  SEQ -- current plan step still valid --> ACT
-  SEQ -- step done, blocked, or no plan yet --> DELIB
-  DELIB -- new or revised plan --> SEQ
-  ACT --> ENV
-`}
-  components={[
-    {name: 'Reactive layer', responsibility: "Cheap, always-on checks with no LLM call in the loop, structurally Gat's reactive/controller layer and Brooks' subsumption idea; Ch. 5.5's runtime moderation classifiers and Ch. 8.10's guardrails are concrete examples."},
-    {name: 'Sequencing layer', responsibility: "Tracks which step of the current plan is active and routes execution to the right tool; the same role Ch. 8.3 and 8.10's orchestration 'run' loop already plays, renamed here to Gat's own vocabulary."},
-    {name: 'Deliberative layer', responsibility: "The LLM's own planning calls, Plan-and-Solve or plan-and-execute's planner (Ch. 8.7); free to take multiple turns because nothing downstream blocks waiting on it."},
-    {name: 'Gate', responsibility: 'The decision point that lets the reactive layer act with authority over the deliberative layer\'s own plan, rather than only ever running as a step the LLM itself has to remember to take.'},
-    {name: 'Actuator', responsibility: "Where a decision, from either the reactive layer directly or the sequencing layer executing the deliberative layer's plan, actually reaches the environment."},
-  ]}
-/>
-
-The diagram's asymmetry is the point: the reactive layer sits directly between every
-observation and the gate, on the shortest possible path to the actuator, while the
-deliberative layer sits at the end of a longer path that only runs when the sequencing
-layer actually needs a new or revised plan. Nothing routes through the deliberative layer
-by default, exactly the property Gat's own three-layer design and Brooks' subsumption
-architecture both depend on: a fast, cheap layer that never waits on a slow one, with the
-slow one free to take as long as real planning requires precisely because it is not on that
-fast layer's critical path.
-
-## Hands-On: The Same Environment, Three Control Architectures, One Change Mid-Run
-
-The clearest way to see what Gat's 1998 critique of sense-plan-act actually costs, and what
-a hybrid architecture buys back, is to run all three architectures against the identical toy
-task and watch what happens when the world changes after a plan has already been built. The
-task: a small grid, a fixed start and goal, a static wall with a gap the shortest path has to
-cross, and one deliberate twist, the gap the shortest path uses closes partway through the
-run, simulating exactly the situation Gat named, "the world may change during the planning
-process in a way that invalidates the resulting plan."
-
-**The shared environment.** A 6x6 grid; a wall at column 3 blocking rows 2 through 5, leaving
-rows 0 and 1 open as crossings; and a cell that becomes blocked partway through execution,
-closing the row-0 crossing every plan built at the start would have used:
-
-```python
-from collections import deque
-
-GRID_SIZE = 6
-START = (0, 0)
-GOAL = (5, 5)
-
-# A wall at column 3 blocking rows 2-5. Rows 0 and 1 are open crossings at t=0.
-STATIC_OBSTACLES = {(2, 3), (3, 3), (4, 3), (5, 3)}
-
-# The world changes mid-run: this cell becomes blocked starting at SURPRISE_STEP,
-# closing the crossing every plan computed at t=0 would have used. SURPRISE_STEP
-# is expressed in move-index terms (0-indexed: the index of the move about to be
-# attempted), the same clock all three agents check against below.
-SURPRISE_OBSTACLE = (0, 3)
-SURPRISE_STEP = 2
-
-MAX_STEPS = 30
-
-
-def in_bounds(cell):
-    r, c = cell
-    return 0 <= r < GRID_SIZE and 0 <= c < GRID_SIZE
-
-
-def neighbors(cell):
-    r, c = cell
-    # Fixed preference order: right, down, up, left.
-    for dr, dc in [(0, 1), (1, 0), (-1, 0), (0, -1)]:
-        nxt = (r + dr, c + dc)
-        if in_bounds(nxt):
-            yield nxt
-
-
-def obstacles_at(step):
-    """What is actually blocked in the world at a given simulation step."""
-    obs = set(STATIC_OBSTACLES)
-    if step >= SURPRISE_STEP:
-        obs.add(SURPRISE_OBSTACLE)
-    return obs
-
-
-def bfs_plan(start, goal, obstacles):
-    """The deliberative layer: build a full path before anything moves."""
-    if start == goal:
-        return [start]
-    frontier = deque([start])
-    came_from = {start: None}
-    while frontier:
-        cur = frontier.popleft()
-        if cur == goal:
-            break
-        for nxt in neighbors(cur):
-            if nxt in obstacles or nxt in came_from:
-                continue
-            came_from[nxt] = cur
-            frontier.append(nxt)
-    if goal not in came_from:
-        return None
-    path = [goal]
-    while path[-1] != start:
-        path.append(came_from[path[-1]])
-    path.reverse()
-    return path
-
-
-def manhattan(a, b):
-    return abs(a[0] - b[0]) + abs(a[1] - b[1])
-```
-
-**The reactive agent.** No stored plan, no world model; every move is chosen from whatever
-is currently sensed at the agent's own position, checked fresh against the live world on
-every single step:
-
-```python
-def run_reactive():
-    """No stored plan, no world model. Every step is chosen from what is
-    currently sensed at the agent's own position, against the live world."""
-    trace = ["REACTIVE"]
-    pos = START
-    step = 0
-    visited_recent = deque(maxlen=4)  # break simple back-and-forth oscillation
-    while pos != GOAL and step < MAX_STEPS:
-        live_obstacles = obstacles_at(step)
-        candidates = [n for n in neighbors(pos) if n not in live_obstacles]
-        candidates = [n for n in candidates if n not in visited_recent] or candidates
-        if not candidates:
-            trace.append(f"  step {step}: stuck at {pos}, no sensed move available")
-            break
-        nxt = min(candidates, key=lambda n: manhattan(n, GOAL))
-        trace.append(f"  step {step}: at {pos}, senses {sorted(live_obstacles)}, moves to {nxt}")
-        visited_recent.append(pos)
-        pos = nxt
-        step += 1
-    outcome = "REACHED GOAL" if pos == GOAL else "DID NOT REACH GOAL"
-    trace.append(f"  result: {outcome} in {step} steps, no plan was ever built")
-    return trace, pos == GOAL, step
-```
-
-**The deliberative agent.** A full path is planned once, against the world as it looks at
-t=0, then followed blindly. Nothing checks whether that plan is still valid once it starts
-executing, because sense-plan-act, by definition, has no step that does:
-
-```python
-def run_deliberative():
-    """Plan once against the world as known at t=0. Execute the plan blindly;
-    no mechanism exists to notice the world changed after planning."""
-    trace = ["DELIBERATIVE"]
-    plan = bfs_plan(START, GOAL, obstacles_at(0))
-    trace.append(f"  t=0: planned full path before moving: {plan}")
-    pos = START
-    move_idx = 0  # 0-indexed: which move is about to be attempted
-    for target in plan[1:]:
-        live_obstacles = obstacles_at(move_idx)
-        if target in live_obstacles:
-            trace.append(
-                f"  move {move_idx}: plan says move to {target}, but the world "
-                f"changed and {target} is now blocked. No re-planning step exists "
-                f"in this architecture, so the agent halts at {pos}."
-            )
-            return trace, False, move_idx
-        pos = target
-        move_idx += 1
-        trace.append(f"  move {move_idx - 1}: at {pos} (plan step {move_idx}/{len(plan) - 1})")
-    trace.append(f"  result: REACHED GOAL in {move_idx} steps, plan never revised")
-    return trace, pos == GOAL, move_idx
-```
-
-**The hybrid agent.** The same deliberative layer plans once, but a thin reactive check runs
-before every step and re-invokes deliberation, from wherever the agent currently is, only
-when the plan's next cell has actually become unusable — Gat's sequencing layer, deciding
-when the deliberative layer needs to be consulted again rather than the deliberative layer
-being on the hook for every single step:
-
-```python
-def run_hybrid():
-    """Deliberative layer plans once; a thin reactive check runs before each
-    step and re-invokes the deliberative layer only when the next planned
-    cell has actually become unusable."""
-    trace = ["HYBRID"]
-    plan = bfs_plan(START, GOAL, obstacles_at(0))
-    trace.append(f"  t=0 (deliberative layer): planned full path: {plan}")
-    pos = START
-    replans = 0
-    move_idx = 0  # 0-indexed: which move is about to be attempted
-    plan_idx = 1  # index into the current plan of the next target cell
-    while pos != GOAL and move_idx < MAX_STEPS:
-        live_obstacles = obstacles_at(move_idx)
-        nxt = plan[plan_idx]
-        if nxt in live_obstacles:
-            trace.append(
-                f"  move {move_idx} (reactive check): plan's next cell {nxt} is "
-                f"now blocked. Re-invoking the deliberative layer from {pos}."
-            )
-            new_plan = bfs_plan(pos, GOAL, live_obstacles)
-            replans += 1
-            if new_plan is None:
-                trace.append(f"  move {move_idx}: no path exists from {pos}; halting.")
-                return trace, False, move_idx, replans
-            plan = new_plan
-            plan_idx = 1  # new_plan[0] is the agent's current position
-            trace.append(f"  move {move_idx} (deliberative layer): revised path: {plan}")
-            continue  # re-check the fresh plan; replanning itself is not a move
-        pos = nxt
-        plan_idx += 1
-        move_idx += 1
-        trace.append(f"  move {move_idx - 1}: at {pos}")
-    outcome = "REACHED GOAL" if pos == GOAL else "DID NOT REACH GOAL"
-    trace.append(
-        f"  result: {outcome} in {move_idx} steps, deliberative layer re-invoked {replans} time(s)"
-    )
-    return trace, pos == GOAL, move_idx, replans
-```
-
-**Running all three against the identical scenario:**
-
-```python
-if __name__ == "__main__":
-    print(f"Grid {GRID_SIZE}x{GRID_SIZE}, start {START}, goal {GOAL}")
-    print(f"Static wall (column 3, rows 2-5): {sorted(STATIC_OBSTACLES)}")
-    print(f"World change at step {SURPRISE_STEP}: {SURPRISE_OBSTACLE} becomes blocked\n")
-
-    reactive_trace, reactive_ok, reactive_steps = run_reactive()
-    for line in reactive_trace:
-        print(line)
-    print()
-
-    delib_trace, delib_ok, delib_steps = run_deliberative()
-    for line in delib_trace:
-        print(line)
-    print()
-
-    hybrid_trace, hybrid_ok, hybrid_steps, hybrid_replans = run_hybrid()
-    for line in hybrid_trace:
-        print(line)
-    print()
-
-    print("Summary:")
-    print(f"  reactive:     reached_goal={reactive_ok}  steps={reactive_steps}")
-    print(f"  deliberative: reached_goal={delib_ok}  steps={delib_steps}")
-    print(f"  hybrid:       reached_goal={hybrid_ok}  steps={hybrid_steps}  replans={hybrid_replans}")
-```
-
-Running this exactly as written prints, in full:
-
-```text
-Grid 6x6, start (0, 0), goal (5, 5)
-Static wall (column 3, rows 2-5): [(2, 3), (3, 3), (4, 3), (5, 3)]
-World change at step 2: (0, 3) becomes blocked
-
-REACTIVE
-  step 0: at (0, 0), senses [(2, 3), (3, 3), (4, 3), (5, 3)], moves to (0, 1)
-  step 1: at (0, 1), senses [(2, 3), (3, 3), (4, 3), (5, 3)], moves to (0, 2)
-  step 2: at (0, 2), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (1, 2)
-  step 3: at (1, 2), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (1, 3)
-  step 4: at (1, 3), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (1, 4)
-  step 5: at (1, 4), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (1, 5)
-  step 6: at (1, 5), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (2, 5)
-  step 7: at (2, 5), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (3, 5)
-  step 8: at (3, 5), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (4, 5)
-  step 9: at (4, 5), senses [(0, 3), (2, 3), (3, 3), (4, 3), (5, 3)], moves to (5, 5)
-  result: REACHED GOAL in 10 steps, no plan was ever built
-
-DELIBERATIVE
-  t=0: planned full path before moving: [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]
-  move 0: at (0, 1) (plan step 1/10)
-  move 1: at (0, 2) (plan step 2/10)
-  move 2: plan says move to (0, 3), but the world changed and (0, 3) is now blocked. No re-planning step exists in this architecture, so the agent halts at (0, 2).
-
-HYBRID
-  t=0 (deliberative layer): planned full path: [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]
-  move 0: at (0, 1)
-  move 1: at (0, 2)
-  move 2 (reactive check): plan's next cell (0, 3) is now blocked. Re-invoking the deliberative layer from (0, 2).
-  move 2 (deliberative layer): revised path: [(0, 2), (1, 2), (1, 3), (1, 4), (1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]
-  move 2: at (1, 2)
-  move 3: at (1, 3)
-  move 4: at (1, 4)
-  move 5: at (1, 5)
-  move 6: at (2, 5)
-  move 7: at (3, 5)
-  move 8: at (4, 5)
-  move 9: at (5, 5)
-  result: REACHED GOAL in 10 steps, deliberative layer re-invoked 1 time(s)
-
-Summary:
-  reactive:     reached_goal=True  steps=10
-  deliberative: reached_goal=False  steps=2
-  hybrid:       reached_goal=True  steps=10  replans=1
-```
-
-Every line above was produced by actually running this code, not projected from what it
-should do. Read against this chapter's three architectures, the outcome is exactly what
-each one's own theory predicts, not a coincidence of this particular grid. The reactive
-agent never notices anything changed, because it never committed to anything to have
-invalidated; it senses (0, 3) is blocked the instant it is adjacent to it and picks a
-different neighbor on the spot, reaching the goal in 10 steps with zero planning overhead.
-The deliberative agent fails outright, not because BFS found a bad plan, its plan was the
-correct shortest path against the world as it stood at t=0, but because sense-plan-act has
-no mechanism to notice, mid-execution, that the assumption behind step three of that plan
-stopped holding; it halts at (0, 2), exactly Gat's 1998 critique made concrete. The hybrid
-agent reaches the same 10-step outcome the reactive agent found, but by a structurally
-different route: it keeps the deliberative layer's plan for every step that plan is still
-valid, and re-invokes that same deliberative layer, paying its cost exactly once, only at
-the one step where the plan actually broke. That single replan event is the entire
-practical argument for a hybrid architecture in one line of output: all of sense-plan-act's
-ability to commit to a real multi-step plan, none of its blindness to a world that changed
-while the plan was running.
+</details>

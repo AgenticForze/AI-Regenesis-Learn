@@ -4,71 +4,164 @@ sidebar_label: "10.1 The Four Core Agentic Design Patterns"
 sidebar_position: 1
 phase: 10
 chapter: "10.1"
-lms_presentation: "10.1-The-Four-Core-Agentic-Design-Patterns-Slides.pptx"
 prerequisites: ["8.2", "8.3", "8.4", "8.6", "8.7", "8.10", "9.2"]
 tags: ["agents", "agentic-design-patterns", "reflection", "tool-use", "planning", "multi-agent-collaboration", "reflexion", "self-refine", "critic", "chatdev"]
+lms_summary: "Andrew Ng’s four agentic design patterns (reflection, tool use, planning and multi-agent collaboration), what each one fixes, and why they compound when combined."
+lms_interactive: "phase-10-agentic-architectures.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-10-agentic-architectures.html#4"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.3 The agent loop", to: "/docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond"}, {label: "8.10 Single-agent blueprint", to: "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint"}]}
+  objectives={[
+    "Name the four agentic design patterns",
+    "Link each pattern to the Phase 8 mechanism behind it",
+    "Explain which errors each pattern removes",
+    "Explain why the patterns compound",
+  ]}
+/>
 
-Between March 20 and April 17, 2024, Andrew Ng published a five-part series on DeepLearning.AI's
-*The Batch* naming four design patterns for agentic AI: Reflection, Tool Use, Planning, and
-Multi-Agent Collaboration. His framing is an analogy worth keeping: prompting an LLM once and
-taking whatever it produces is "asking someone to compose an essay from start to finish, typing
-straight through with no backspacing allowed." An agentic workflow instead gives the model several
-passes, a chance to check its own work, call a tool for something it cannot compute reliably from
-memory, plan more than one step ahead, or hand pieces of a task to different roles, before
-anything is treated as final. Three of these four names are not new mechanisms; they are
-memorable labels for machinery Phase 8 already built in detail: Reflection is what Chapter 8.3
-called Reflexion, Tool Use is Chapter 8.2 and 8.4's action-and-tools machinery, and Planning
-overlaps ReAct, Plan-and-Solve, and plan-and-execute from Chapters 8.3 and 8.7. Multi-Agent
-Collaboration is the one pattern genuinely new to this course, introduced here at survey depth and
-covered in full in Phase 11. This chapter's job is the mapping: naming which existing mechanism
-each label points to, and building the one piece that is not there yet.
+## In one minute
 
-## High-Level Explanation
+- Four patterns (Ng, 2024): **reflection** (check and improve), **tool use** (call what the model can’t do reliably), **planning** (think several steps ahead), **multi-agent collaboration** (split work across roles).
+- Three are labels for Phase 8 machinery; multi-agent collaboration is new and gets Phase 11.
+- They **compound** because each removes a different kind of error.
 
-Picture Chapter 8.10's single-agent loop running one task: context is assembled, a planner
-decides the next action, that action executes, the result is observed, and the cycle either
-continues or finishes. Three of Ng's four patterns are not new stages bolted onto that loop; they
-are existing stages, looked at through a specific lens. Tool Use is what happens at the loop's
-Act step whenever the chosen action is a real function call rather than more generated text — Ng's
-own examples are a web-search call for "the best coffee maker according to reviewers" and a
-Python-interpreter call to compute compound interest exactly rather than have the model estimate
-it. Planning is what happens at the loop's Plan step whenever deciding the next action means
-deciding more than one step at a time — Ng's examples are a research agent that decomposes a
-broad topic into subtopics, sources, and a synthesis step, and an image-editing agent that plans
-pose detection before pose transfer, two ordered steps rather than one. Reflection is a step Ng
-adds after Observe and before Finish: before the loop reports a result as done, the model examines
-its own output and decides whether it actually holds up — his own description is direct, an
-agentic workflow "prompts the LLM multiple times, giving it opportunities to build step by step to
-higher-quality output," with the model "automatically criticiz[ing] its own output" rather than a
-person doing that critique by hand.
+## Why it matters
 
-Multi-Agent Collaboration does not fit anywhere inside that single loop, and that is the point of
-naming it separately. Ng's own description breaks a task "into subtasks to be executed by
-different roles — such as a software engineer, product manager, designer, QA engineer, and so
-on," each one built by "prompting one LLM... to carry out different tasks." His example is
-ChatDev, an open-source system that runs what its own materials call a virtual software company:
-several role-prompted agents handing work to each other rather than one agent doing everything
-itself. Where the other three patterns sit inside Chapter 8.10's blueprint, Multi-Agent
-Collaboration sits outside it: it is several complete instances of that blueprint, each with its
-own context, its own planner, its own tools, coordinating on pieces of one larger task.
+Most agent designs in production are combinations of these four patterns. Naming them gives teams a shared vocabulary for design reviews, and knowing what each fixes stops teams adding a pattern that cannot help with the failure they actually have.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/10-1-four-agentic-design-patterns.svg').default}
-    alt="A single agent's loop runs left to right: Context, Plan, Act which calls Tools below it, Observe, then Reflect, then Finish. Reflect can loop back to Plan for a revision rather than finishing. Three colored labels mark where three of the four patterns attach: the Planning pattern at Plan, the Tool Use pattern at Act and Tools, and the Reflection pattern at Reflect. Below the whole loop, a dashed box labeled the Multi-Agent Collaboration pattern contains three small copies of this same loop, labeled Agent A, Agent B, and Agent C, connected to each other, showing that this fourth pattern is several such single-agent loops coordinating rather than a step inside any one of them."
-  />
-  <figcaption>Three patterns are places inside one agent's loop. The fourth is several such loops working together.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Writing with a backspace
+
+Andrew Ng compared a single model call to writing an essay "with no backspacing allowed". Agentic workflows give the model several passes.
+
+| Pattern | What it adds | Phase 8 link | Removes |
+| --- | --- | --- | --- |
+| **Reflection** | Critique and retry | Reflexion (8.3) | Errors a checker can spot |
+| **Tool use** | Calculators, search, APIs | Tools and function calling (8.2, 8.4) | Errors in what models do badly (arithmetic, lookups) |
+| **Planning** | Several steps ahead | ReAct, plan-and-execute (8.3, 8.7) | Skipped or out-of-order steps |
+| **Multi-agent** | Specialized roles | New: Phase 11 | Overloaded prompts and contexts |
+
+### Why they compound
+
+Each pattern targets a **different** failure, so their gains stack. Adding the same kind of fix twice gives little.
+
+### When not to add one
+
+Every pattern costs latency and tokens. Add one only when evaluation shows the failure it removes.
+
+Step through the patterns stacking.
+
+<FlowDiagram
+  title="Four patterns, four kinds of error"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'one', label: 'One pass', sub: 'no backspace', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 'tu', label: 'Tool use', sub: 'arithmetic, lookups', x: 270, y: 60, w: 170, kind: 'process'},
+    {id: 'rf', label: 'Reflection', sub: 'check and retry', x: 460, y: 60, w: 160, kind: 'process'},
+    {id: 'pl', label: 'Planning', sub: 'no skipped steps', x: 650, y: 60, w: 170, kind: 'process'},
+    {id: 'ma', label: 'Multi-agent', sub: 'Phase 11', x: 460, y: 210, w: 150, kind: 'data'},
+    {id: 'ok', label: 'Fewer errors', x: 720, y: 210, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'one', to: 'tu'}, {from: 'tu', to: 'rf'}, {from: 'rf', to: 'pl'}, {from: 'pl', to: 'ok'}, {from: 'ma', to: 'ok', dashed: true},
+  ]}
+  steps={[
+    {title: 'One pass', text: 'The model answers in one go; any slip survives.', nodes: ['one']},
+    {title: 'Tool use', text: 'A calculator or API does what the model does badly.', nodes: ['tu'], edges: ['one>tu']},
+    {title: 'Reflection and planning', text: 'A check catches remaining errors; a plan stops skipped steps.', nodes: ['rf', 'pl'], edges: ['tu>rf', 'rf>pl']},
+    {title: 'Combined', text: 'Each removes a different error, so gains stack. Multi-agent comes in Phase 11.', nodes: ['ok', 'ma'], edges: ['pl>ok', 'ma>ok']},
+  ]}
+/>
+
+## Worked example: 1,000 multi-step fee questions
+
+The stand-in model slips on 4% of reasoning steps, 6% of arithmetic steps, and skips a step on a quarter of long tasks.
+
+| Design | Correct |
+| --- | --- |
+| One pass | 55.9% |
+| + tool use (calculator) | 71.4% |
+| + reflection (a critic catches 70% of wrong answers; one retry) | 85.4% |
+| + planning | **93.8%** |
+
+Each step up removes a different kind of error.
+
+<TryIt notebook="notebooks/phase-10/10-1-four-patterns-compound.ipynb" minutes={15} title="The four patterns, and how they compound">
+
+You will add tool use, reflection and planning one at a time and see which errors each removes. Then weaken the critic.
+
+</TryIt>
+
+## Common mistakes
+
+- **Adding patterns without a measured failure.** *Symptom:* more latency and cost for no gain. *Fix:* add a pattern only for an error you can see in evaluation.
+- **Reflection without an external check.** *Symptom:* the model approves its own mistakes. *Fix:* ground the critic in tests, tools or sources.
+- **Multi-agent by default.** *Symptom:* coordination overhead on a simple task. *Fix:* start single-agent; split only when needed (Phase 11).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A fee calculator that stopped guessing", problem: "A client-service assistant computed account fees in its head and was wrong often enough to cause complaints.", solution: "Tool use moved arithmetic to the fee engine; a reflection step compares the answer with the fee schedule before replying.", risk: "Model arithmetic on money is a predictable source of small, costly errors."},
+  ]}
+  healthcare={[
+    {title: "Planning a discharge checklist", problem: "A discharge assistant sometimes skipped medication reconciliation on complex cases.", solution: "A planning step lists every required section before drafting; reflection checks the draft against the list.", risk: "A skipped step in a discharge summary can harm a patient after they leave."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Reflection', 'Tool Use', 'Planning', 'Multi-Agent Collaboration']}
+  rows={[
+    {aspect: 'What it adds over a single-pass answer', values: ['A check on the answer before it is called final', 'A real computation or lookup instead of a recalled guess', 'More than one step decided together instead of one at a time', 'Several specialized roles instead of one generalist doing everything'], decisive: true},
+    {aspect: 'Where it attaches to Ch. 8.10\'s single-agent loop', values: ['Between Observe and Finish', 'At the Act step, whenever the action is a real function call', 'At the Plan step, whenever the next decision spans more than one action', 'Outside the loop entirely: several full loops coordinating'] },
+    {aspect: 'Extra cost for an n-step task', values: ['At least one extra pass per checked attempt', 'One tool call per action that needs one', 'Varies by strategy (Ch. 8.7): one call to many, depending on branching', 'Roughly n times a single agent\'s cost, one full stack per agent'] },
+    {aspect: 'Ng\'s own maturity assessment', values: ['Established; "relatively quick to implement" with visible gains', 'Established; expanded from a couple of tools to "hundreds" in production use', '"A less mature technology," hard to predict in advance', 'Output quality "hard to predict... when allowing agents to interact freely"'] },
+    {aspect: 'Composability', values: ['Combines readily with Tool Use (CRITIC is exactly this)', 'The substrate every other pattern eventually calls', 'Can run inside a single agent that also reflects and uses tools', 'Each participating agent can itself use any of the other three patterns'], decisive: true},
+  ]}
+  caption="These are not four competing choices; a real system typically stacks more than one, which is what Ng's own HumanEval figure is evidence for rather than evidence for any single pattern alone."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="10.1"
+  questions={[
+    {q: "Which four patterns did Ng name?", options: ["Train, test, tune, deploy", "Reflection, tool use, planning, multi-agent collaboration", "RAG, fine-tuning, prompting, caching", "Graph, crew, handoff, chain"], answer: 1, why: "From The Batch, 2024."},
+    {q: "Which pattern removes arithmetic slips?", options: ["Reflection", "Tool use", "Planning", "Multi-agent"], answer: 1, why: "A calculator never slips."},
+    {q: "Which pattern is genuinely new to this course?", options: ["Reflection", "Tool use", "Planning", "Multi-agent collaboration"], answer: 3, why: "Phase 11 covers it."},
+    {q: "In the notebook, what did all three patterns reach?", options: ["55.9%", "71.4%", "93.8%", "100%"], answer: 2, why: "From 55.9% with one pass."},
+    {q: "Why do the patterns compound?", options: ["They use bigger models", "Each removes a different kind of error", "They are cheaper", "They skip evaluation"], answer: 1, why: "Different errors, stacked gains."},
+  ]}
+/>
+
+## Key takeaways
+
+- Reflection, tool use, planning, multi-agent.
+- Each removes a different error.
+- Add a pattern only for a measured failure.
+
+**Next:** [10.2 Reactive vs Deliberative vs Hybrid](./10-2-reactive-vs-deliberative-vs-hybrid-agent-architectures.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each pattern traced to its source, and the evidence for compounding</summary>
 
 ### Reflection: Ng's Umbrella Term for What Chapter 8.3 Already Built
 
@@ -221,147 +314,4 @@ it to verify correctness before finalizing, which is exactly this chapter's Hand
 demonstrates on a much smaller scale: the improvement is not one pattern's contribution measured
 alone, it is what patterns composed together buy over any single one used by itself.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Reflection', 'Tool Use', 'Planning', 'Multi-Agent Collaboration']}
-  rows={[
-    {aspect: 'What it adds over a single-pass answer', values: ['A check on the answer before it is called final', 'A real computation or lookup instead of a recalled guess', 'More than one step decided together instead of one at a time', 'Several specialized roles instead of one generalist doing everything'], decisive: true},
-    {aspect: 'Where it attaches to Ch. 8.10\'s single-agent loop', values: ['Between Observe and Finish', 'At the Act step, whenever the action is a real function call', 'At the Plan step, whenever the next decision spans more than one action', 'Outside the loop entirely: several full loops coordinating'] },
-    {aspect: 'Extra cost for an n-step task', values: ['At least one extra pass per checked attempt', 'One tool call per action that needs one', 'Varies by strategy (Ch. 8.7): one call to many, depending on branching', 'Roughly n times a single agent\'s cost, one full stack per agent'] },
-    {aspect: 'Ng\'s own maturity assessment', values: ['Established; "relatively quick to implement" with visible gains', 'Established; expanded from a couple of tools to "hundreds" in production use', '"A less mature technology," hard to predict in advance', 'Output quality "hard to predict... when allowing agents to interact freely"'] },
-    {aspect: 'Composability', values: ['Combines readily with Tool Use (CRITIC is exactly this)', 'The substrate every other pattern eventually calls', 'Can run inside a single agent that also reflects and uses tools', 'Each participating agent can itself use any of the other three patterns'], decisive: true},
-  ]}
-  caption="These are not four competing choices; a real system typically stacks more than one, which is what Ng's own HumanEval figure is evidence for rather than evidence for any single pattern alone."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="The four patterns mapped onto Chapter 8.10's single-agent blueprint, plus what sits outside it"
-  mermaid={`
-flowchart TD
-  CONTEXT[Context: this turn's assembled input]
-  PLAN[Plan — Planning pattern attaches here]
-  ACT[Act]
-  TOOLS[Tools — Tool Use pattern attaches here]
-  OBSERVE[Observe]
-  REFLECT[Reflect — Reflection pattern attaches here]
-  CHECK{Good enough to finish?}
-  DONE[Finish: this one agent's task ends here]
-  AGENTB[Agent B: a separate full instance of this same loop, a different role]
-  AGENTC[Agent C: a separate full instance of this same loop, a different role]
-
-  CONTEXT --> PLAN --> ACT --> TOOLS --> OBSERVE --> REFLECT --> CHECK
-  CHECK -- no, revise --> PLAN
-  CHECK -- yes --> DONE
-  DONE -. Multi-Agent Collaboration: this loop coordinates with others .-> AGENTB
-  AGENTB <--> AGENTC
-`}
-  components={[
-    {name: 'Plan', responsibility: "Chapter 8.7's planning strategies live here; Ng's Planning pattern is this step whenever the decision spans more than one action."},
-    {name: 'Act / Tools', responsibility: "Chapter 8.2's Action and Chapter 8.4's function-calling mechanics; Ng's Tool Use pattern is this step whenever the chosen action is a real call."},
-    {name: 'Reflect', responsibility: 'A check on the candidate result before Finish is reached; Self-Refine, Reflexion, and CRITIC are three different ways to implement this one step.'},
-    {name: 'Context through Finish', responsibility: "Chapter 8.10's full six-layer blueprint compressed to one loop; every one of the first three patterns is a specific point inside this one loop."},
-    {name: 'Agent B / Agent C', responsibility: 'Separate, complete instances of the same blueprint, each with its own role; Multi-Agent Collaboration is the coordination between loops like this, not a step inside any one of them.'},
-  ]}
-/>
-
-The diagram's shape is the point worth taking away: Reflection, Tool Use, and Planning are all
-steps inside the one loop running from Context to Finish, three different places a real system can
-add structure to one agent's own cycle. Multi-Agent Collaboration is drawn reaching outside that
-loop entirely, connecting whole agents to each other, because no amount of adding structure inside
-one agent's loop produces a second agent; that requires a second full instance of the same
-blueprint and a decision about how the two coordinate, exactly the boundary Chapter 8.10 drew and
-exactly what Phase 11 covers from here.
-
-## Hands-On: Composing Tool Use and Reflection in One Small Pipeline
-
-Ng's HumanEval figure credits an "agent loop" without specifying which patterns it combines. The
-clearest way to see what composing even two of them buys, on a scale small enough to check by
-hand, is to build a tiny agent that calls a real tool for a number it should not estimate, drafts
-an answer, and then reflects on that draft against a fixed checklist before deciding whether it
-actually answers the question asked.
-
-**Step 1: The tool.** Compound interest, computed exactly rather than guessed, the same
-calculation Ng's own Tool Use example named, reused below for two different questions:
-
-```python
-def compound_interest(principal, rate, years):  # Tool: the exact calculation, not an estimate
-    return round(principal * (1 + rate) ** years, 2)
-```
-
-**Step 2: A draft answer.** This first pass is deliberately incomplete: it reports the number the
-tool returned but does not yet check whether that number actually answers what was asked.
-
-```python
-def draft_answer(question, tool_result):  # Reasoning: a first pass, not yet checked
-    return f'After {question["years"]} years, the investment is worth ${tool_result}.'
-```
-
-**Step 3: Reflection.** A fixed checklist stands in for a model critiquing its own draft: did the
-answer actually use the tool's number rather than an estimate, and, if the question asked for a
-comparison against some target, did the draft address that comparison at all.
-
-```python
-def critique(draft, question, tool_result):  # Reflection: check the draft against fixed criteria
-    failures = []
-    if str(tool_result) not in draft:
-        failures.append("used_tool_not_estimate")
-    if "target" in question and not any(w in draft.lower() for w in ("enough", "short", "target")):
-        failures.append("answers_the_comparison")
-    return failures
-
-def revise(draft, failures, question, tool_result):  # Reflection: a second pass fixing what critique found
-    if "answers_the_comparison" in failures:
-        target = question["target"]
-        if tool_result >= target:
-            verdict = f"That covers the ${target} target, with ${round(tool_result - target, 2)} to spare."
-        else:
-            verdict = f"That falls short of the ${target} target by ${round(target - tool_result, 2)}."
-        draft = f"{draft} {verdict}"
-    return draft
-```
-
-**Step 4: Wire it together.** The loop only revises when critique actually finds something
-missing; a draft that already passes goes straight through unchanged.
-
-```python
-def run(question):
-    tool_result = compound_interest(question["principal"], question["rate"], question["years"])
-    draft = draft_answer(question, tool_result)
-    failures = critique(draft, question, tool_result)
-    final = revise(draft, failures, question, tool_result) if failures else draft
-    return {"tool_result": tool_result, "draft": draft, "failures": failures, "final": final}
-```
-
-**Step 5: Run two questions**, one that needs a revision and one that does not, to see both paths:
-
-```python
-q1 = {"text": "If I invest \$100 at 7% for 12 years, will that be enough for a \$220 laptop?",
-      "principal": 100, "rate": 0.07, "years": 12, "target": 220}
-q2 = {"text": "If I invest \$500 at 5% for 8 years, what will it be worth?",
-      "principal": 500, "rate": 0.05, "years": 8}
-
-print(run(q1))
-print(run(q2))
-```
-
-Running this exactly as written and checking both results: the tool computes `q1`'s value as
-exactly \$225.22, the draft reports that number but never says whether it is enough for the \$220
-laptop, critique correctly flags `answers_the_comparison`, and revise appends "That covers the
-\$220 target, with \$5.22 to spare." to produce the final answer, `After 12 years, the investment is
-worth \$225.22. That covers the \$220 target, with \$5.22 to spare.` `q2` has no target to check
-against, critique finds nothing missing, and the draft is returned unchanged as the final answer,
-`After 8 years, the investment is worth \$738.73.` Both dollar figures were produced by the tool
-function actually running, not estimated by hand, and both traces were confirmed by running this
-exact code, not projected from what it should do.
-
-The point worth sitting with is what `q1`'s draft alone would have shipped without the Reflection
-step: a factually correct number, \$225.22, computed correctly by the tool, that still fails to
-answer the actual question asked. Tool Use alone caught the arithmetic; it took Reflection,
-checking the draft against what the question actually required rather than only checking whether
-the tool ran, to catch that the draft was answering the wrong question. That is a small-scale,
-fully verifiable version of the same point Ng's HumanEval figure makes at a much larger scale: what
-a wrapped agent loop buys is not any one pattern's contribution in isolation, it is what patterns
-composed together catch that no single one of them catches alone.
+</details>
