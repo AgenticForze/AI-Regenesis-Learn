@@ -1188,8 +1188,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria",
-    "summary": "Phase 9 named the field, and Chapter 11.7 measured it: four frameworks, each fingerprinted against five multi-agent capabilities and verified line by line against its own documentation. Neither answers the question a platform team actually has to bring to a budget meeting, which framework to actually commit to, and for how long. Buying a car from a spec sheet and a crash-test report still leaves out what it costs to run for five years, whether the manufacturer will still support it, and whether your mechanic has ever worked on one. This chapter is that missing layer: maturity and release-health signals, total cost of ownership, ecosystem and governance signals, and what changes when the buyer is a regulated bank, hospital, or telecom operator rather than a generic enterprise. It closes with a worked, reproducible scoring exercise you can adapt to your own team's weights, because the goal of a selection chapter is a documented decision, not a winner.",
-    "published": true
+    "summary": "Choosing an agent framework you can defend: maturity and release-health signals, ecosystem and governance, total cost of ownership, regulated-industry requirements, and a reproducible weighted scorecard.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-12-frameworks-protocols-deep-dive.html#4"
    },
    {
     "id": "12.2",

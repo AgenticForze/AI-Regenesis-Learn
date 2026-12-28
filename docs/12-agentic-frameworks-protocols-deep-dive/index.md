@@ -14,6 +14,12 @@ Content is added incrementally — see the [Contribution Guide](/docs/capstones-
 to propose or draft one. Check the [Recently Added](/docs) page for what has shipped so far.
 :::
 
+**About 15 minutes of reading and 15 minutes of hands-on practice** for the live chapter, with objectives, an interactive diagram, a worked example, a Colab notebook and a scored quiz.
+
+## Teaching deck
+
+[**Phase 12 slides: Framework Selection**](pathname:///decks/phase-12-frameworks-protocols-deep-dive.html) is a short interactive deck for the live chapter, with an overview, the four selection lenses, a worked scorecard and the top 5 anti-patterns. Use **← →**, **M** for modules and **N** for presenter notes.
+
 ## Chapters
 
 - [12.1 Framework Landscape Recap & Selection Criteria](./12-1-framework-landscape-recap-and-selection-criteria.mdx)

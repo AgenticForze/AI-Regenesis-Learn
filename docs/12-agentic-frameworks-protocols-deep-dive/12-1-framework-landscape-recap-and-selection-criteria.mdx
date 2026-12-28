@@ -6,70 +6,161 @@ phase: 12
 chapter: "12.1"
 prerequisites: ["9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "11.7"]
 tags: ["agents", "frameworks", "selection-criteria", "langgraph", "crewai", "microsoft-agent-framework", "openai-agents-sdk", "mcp", "a2a", "total-cost-of-ownership", "model-risk-management"]
+lms_summary: "Choosing an agent framework you can defend: maturity and release-health signals, ecosystem and governance, total cost of ownership, regulated-industry requirements, and a reproducible weighted scorecard."
+lms_interactive: "phase-12-frameworks-protocols-deep-dive.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-12-frameworks-protocols-deep-dive.html#4"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "9.6 Picking a starting point", to: "/docs/agentic-frameworks-landscape/9-6-how-to-pick-a-starting-framework-for-your-first-project"}, {label: "11.7 Frameworks on five dimensions", to: "/docs/multi-agent-systems/11-7-multi-agent-orchestration-frameworks-compared"}]}
+  objectives={[
+    "Read maturity and release-health signals",
+    "Estimate total cost of ownership for self-hosted and managed options",
+    "Add regulated-industry requirements to the criteria",
+    "Produce a documented, reproducible weighted decision",
+  ]}
+/>
 
-Phase 9 named the field, and Chapter 11.7 measured it: four frameworks, each fingerprinted
-against five multi-agent capabilities and verified line by line against its own documentation.
-Neither answers the question a platform team actually has to bring to a budget meeting, which
-framework to actually commit to, and for how long. Buying a car from a spec sheet and a
-crash-test report still leaves out what it costs to run for five years, whether the manufacturer
-will still support it, and whether your mechanic has ever worked on one. This chapter is that
-missing layer: maturity and release-health signals, total cost of ownership, ecosystem and
-governance signals, and what changes when the buyer is a regulated bank, hospital, or telecom
-operator rather than a generic enterprise. It closes with a worked, reproducible scoring exercise
-you can adapt to your own team's weights, because the goal of a selection chapter is a documented
-decision, not a winner.
+## In one minute
 
-## High-Level Explanation
+- 9.6 gives a quick starting point; 11.7 verifies capabilities. This chapter turns both into a **decision you can defend** in a budget or risk review.
+- Add four lenses: **maturity** (release history, stars, commits), **ecosystem and governance**, **total cost of ownership**, and **regulated-industry needs** (isolation, BAAs, residency, audit).
+- Score with **explicit weights** for your team. Different teams rightly reach different answers from the same facts.
 
-Chapter 9.6 already gave this course's readers a starting point: four questions about what a
-team already has, existing cloud commitment, existing model commitment, whether the first
-project needs multi-agent coordination, and fit with an existing enterprise stack, each pointing
-toward a specific framework or platform. Those four questions are deliberately about *today's*
-constraints. They say nothing about whether the framework a team lands on will still be
-well-maintained in eighteen months, what it will actually cost once a pilot becomes five
-production agents, or whether it survives a bank examiner's or a hospital compliance officer's
-questions. This chapter adds four more dimensions on top of 9.6's four, none of which override
-an existing-stack fit that's already decisive, but all of which can break a tie 9.6 leaves open,
-or override a naive read of it:
+## Why it matters
 
-<div className="mermaid">
-{`flowchart LR
-  A[9.6's four questions:<br/>cloud, model, multi-agent need, stack fit] --> B{Still tied,<br/>or stack fit says<br/>"it depends"?}
-  B -- no, 9.6 already decided it --> Z[Go build: Ch. 12.2-12.5]
-  B -- yes --> C[Maturity & release health]
-  B -- yes --> D[Ecosystem & governance signals]
-  B -- yes --> E[Total cost of ownership]
-  B -- yes --> F[Regulated-industry fit]
-  C --> G[Weighted, documented decision]
-  D --> G
-  E --> G
-  F --> G
-  G --> Z`}
-</div>
+A framework commitment lasts years and touches security, procurement and model-risk reviews. Teams that pick by popularity or a demo end up re-platforming; teams with a documented, weighted decision can explain it, revisit it when facts change, and pass review.
 
-Two things changed the ground this chapter stands on since Phase 9 was written. First, Chapter
-11.7 did real comparative work across these same four frameworks, LangGraph, CrewAI, Microsoft
-Agent Framework, and OpenAI's Agents SDK, verified against each one's own live documentation as
-of September 2026: what each one can actually do, across topology, communication, role design,
-coordination and consensus, and shared state. That is capability territory. This chapter does
-not re-run it; where a use case below turns on what a framework *can do*, it points back to
-11.7 rather than re-deriving the answer. Second, the ecosystem itself moved: Microsoft Agent
-Framework went from release candidate to a shipped 1.0, the Agentic AI Foundation gained a
-second founding protocol, and U.S. bank examiners' own model risk guidance was rewritten,
-each covered below with its own date, because a chapter about picking a framework has to be at
-least as careful about its own currency as it is about the frameworks it's comparing.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Four lenses beyond capability
+
+| Lens | What to check (as of September 2026) |
+| --- | --- |
+| **Maturity** | Release history (Microsoft Agent Framework: RC Feb 2026, 1.0 GA Apr 2026), stars and commits, what happened to predecessors (AutoGen and Semantic Kernel moved to maintenance) |
+| **Ecosystem and governance** | Integrations, community, who controls the roadmap, protocol support (MCP, A2A) |
+| **Total cost of ownership** | Engineering ramp and maintenance for self-hosting vs platform fees that grow with usage |
+| **Regulated needs** | Network isolation, BAAs for health data, data residency, audit logging, model-risk documentation |
+
+### Lock-in is not uniform
+
+Orchestration logic (your graphs, crews and agents) is the most expensive layer to leave; observability is the cheapest to swap. A common hybrid: self-host the orchestration, buy managed observability.
+
+### A reproducible scorecard
+
+Pick dimensions, set **weights that sum to 1** for your team, score each option 1 to 5 **with cited evidence**, and keep the record. When facts change, re-run it.
+
+Step through a decision.
+
+<FlowDiagram
+  title="From starting point to a defensible decision"
+  width={870}
+  height={260}
+  nodes={[
+    {id: 'q', label: '9.6 questions', sub: 'starting point', x: 100, y: 60, w: 160, kind: 'data'},
+    {id: 'c', label: '11.7 capabilities', sub: 'verified', x: 100, y: 210, w: 170, kind: 'data'},
+    {id: 'l', label: 'Four lenses', sub: 'maturity, ecosystem, TCO, regulated', x: 360, y: 130, w: 260, kind: 'process'},
+    {id: 'w', label: 'Weights', sub: 'for this team', x: 600, y: 60, w: 140, kind: 'decision'},
+    {id: 's', label: 'Scorecard', sub: 'cited scores', x: 600, y: 210, w: 150, kind: 'model'},
+    {id: 'r', label: 'Decision record', sub: 'revisit when facts change', x: 760, y: 130, w: 190, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'q', to: 'l'}, {from: 'c', to: 'l'}, {from: 'l', to: 'w'}, {from: 'l', to: 's'}, {from: 'w', to: 'r'}, {from: 's', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Start from what you have', text: 'The four starting questions (9.6) and verified capabilities (11.7).', nodes: ['q', 'c']},
+    {title: 'Apply four lenses', text: 'Maturity, ecosystem and governance, total cost of ownership, regulated needs.', nodes: ['l'], edges: ['q>l', 'c>l']},
+    {title: 'Weight and score', text: 'Weights reflect this team; every score cites its evidence.', nodes: ['w', 's'], edges: ['l>w', 'l>s']},
+    {title: 'Keep the record', text: 'A documented decision you can defend and re-run when facts change.', nodes: ['r'], edges: ['w>r', 's>r']},
+  ]}
+/>
+
+## Worked example: a healthcare payer vs a fintech, same facts
+
+A healthcare payer on Azure, with health data in scope and several agents from day one, weights multi-agent maturity 0.30, isolation 0.30, Azure fit 0.20, maturity 0.10 and iteration speed 0.10:
+
+| Framework | Payer score | Fintech score |
+| --- | --- | --- |
+| Microsoft Agent Framework | **4.70** | 3.80 |
+| LangGraph | 4.10 | 3.80 |
+| CrewAI | 4.00 | **4.70** |
+| OpenAI Agents SDK | 2.50 | 3.80 |
+
+A cloud-neutral fintech building one agent fast (iteration speed 0.50) gets a different winner from the **same scores**.
+
+**Three-year cost (illustrative):** self-hosting about 80,500 in year 1 then 50,000 a year (180,500 total); managed fees of 60,000 growing 35% a year with usage (250,350 total).
+
+<TryIt notebook="notebooks/phase-12/12-1-framework-selection-scorecard.ipynb" minutes={15} title="A reproducible framework scorecard">
+
+You will score four frameworks for two teams, see the ranking change with the weights, and model three-year cost. Then add a dimension of your own.
+
+</TryIt>
+
+## Common mistakes
+
+- **Choosing by stars or a demo.** *Symptom:* a framework that fails security or cost review later. *Fix:* apply all four lenses with documented evidence.
+- **Hidden weights.** *Symptom:* decisions nobody can explain or revisit. *Fix:* write weights down and make them sum to 1.
+- **Ignoring growth in managed fees.** *Symptom:* a pricing cliff after a successful pilot. *Fix:* model cost at three times today’s usage.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Fraud-detection team choosing OpenAI Agents SDK over LangGraph', problem: 'The team is deep in OpenAI’s model ecosystem and wants the fastest path to a working agent, but SR 26-2’s by-analogy MRM expectations still apply to a fraud pipeline’s decisions.', solution: 'Pick OpenAI Agents SDK for iteration speed, per Ch. 9.6, but wrap it in a purpose-built governance layer supplying the immutable, structured audit trail neither the SDK nor SR 26-2’s formal carve-out provides by default.', risk: 'Treating the by-analogy examiner expectation as optional guidance and under-investing in the audit layer until an exam finds the gap after deployment.'},
+  ]}
+  healthcare={[
+    {title: 'Clinical documentation agent: BAA availability gap', problem: 'An engineering team selects a framework purely on capability fit, without first confirming the vendor will sign a Business Associate Agreement for the specific workflow being built.', solution: "Apply BAA availability as a hard filter before capability scoring, exactly as this chapter's healthcare section describes, disqualifying any option a vendor will not cover regardless of how well it otherwise scores.", risk: 'A well-scoring framework choice stalls in procurement for months once legal discovers no BAA path exists, after engineering has already built substantially on it.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['LangGraph', 'CrewAI', 'Microsoft Agent Framework', 'OpenAI Agents SDK']}
+  rows={[
+    {aspect: 'GitHub stars (Sept. 2026)', values: ['38.1k', '58.9k', '12.6k', '28.6k']},
+    {aspect: 'Commits on main (Sept. 2026)', values: ['7,010', '2,902', '2,709', 'Not separately surfaced; younger repo, launched with the SDK itself'] },
+    {aspect: 'Release-maturity milestone', values: ['Continuously released; no single RC/GA gate, versioned incrementally since launch', 'Continuously released; no single RC/GA gate, versioned incrementally since launch', 'Release Candidate (Feb. 2026) → 1.0 GA (Apr. 2, 2026) → Agent Harness, GitHub Copilot SDK and Claude Agent SDK connectors, and multi-agent orchestration patterns stabilized at Build 2026 (June 2-3, 2026)', 'GA to all customers via the API from launch; a major capability update (model-native harness, provider-agnostic sandbox execution) shipped Apr. 15, 2026'], decisive: true},
+    {aspect: 'What happens to the predecessor(s)', values: ['N/A, not a successor project', 'N/A, not a successor project', "AutoGen and Semantic Kernel both moved to maintenance mode at 1.0 GA: stable API, critical fixes only, no significant new features", 'Swarm, its own predecessor, was already retired before this course’s Phase 9 snapshot'] },
+  ]}
+  caption="Star and commit counts read directly from each project's own GitHub repository, https://github.com/langchain-ai/langgraph, https://github.com/crewAIInc/crewAI, https://github.com/microsoft/agent-framework, and https://github.com/openai/openai-agents-python, as of September 2026; re-check before relying on them, since all four are still growing quickly."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="12.1"
+  questions={[
+    {q: "What does this chapter add to 9.6 and 11.7?", options: ["A new framework", "A documented, weighted decision across four more lenses", "A benchmark", "A protocol"], answer: 1, why: "Defensible, not just quick."},
+    {q: "Which layer is usually most expensive to leave?", options: ["Observability", "Orchestration logic", "Logging", "Dashboards"], answer: 1, why: "Your graphs and agents encode business logic."},
+    {q: "Why must weights be documented?", options: ["For style", "Different teams rightly reach different answers", "Law requires 1.0", "They don’t matter"], answer: 1, why: "The weights are the decision."},
+    {q: "In the notebook, which framework led for the payer?", options: ["LangGraph", "CrewAI", "Microsoft Agent Framework", "OpenAI Agents SDK"], answer: 2, why: "Azure fit and isolation weighted heavily."},
+    {q: "What does a regulated buyer add?", options: ["Nothing", "Isolation, BAAs, residency, audit and model-risk documentation", "Only price", "Only speed"], answer: 1, why: "These can be deciding factors."},
+  ]}
+/>
+
+## Key takeaways
+
+- Four lenses: maturity, ecosystem, cost, regulation.
+- Explicit weights, cited scores.
+- Keep and re-run the record.
+
+**Next:** [18.0 Foundations to Production: the Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx), which ties every phase together. More Phase 12 chapters are planned.
+
+<details>
+<summary><strong>Go deeper:</strong> maturity signals, ecosystem and governance, total cost of ownership, regulated-industry considerations and the full scoring script</summary>
 
 ### Maturity and release-health signals
 
@@ -351,84 +442,4 @@ workload that does not touch PHI, or a first project with no multi-agent require
 reweight this table and very plausibly land on a different framework, which is the entire point
 of running the exercise rather than reading a single ranked list off this page.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['This chapter (12.1)', "9.6's four questions", "11.7's capability comparison", 'A generic vendor RFP scorecard']}
-  rows={[
-    {aspect: 'What it answers', values: ['A weighted, documented decision, once a starting point is unclear or contested', "A fast, four-question starting point from what a team already has", "What each framework can verifiably do, across five multi-agent dimensions", "What a vendor claims about itself, typically unverified against source"], decisive: true},
-    {aspect: 'When to use it', values: ['9.6 leaves a tie, or the decision needs to survive a budget or compliance review', 'First-project triage, in minutes, before writing any code', 'Once a candidate shortlist exists and a specific capability question needs a verified answer', "Rarely; treat vendor self-reported claims as a lead to verify, not a source"] },
-    {aspect: 'Inputs it needs', values: ['Existing-stack fit (from 9.6), a capability shortlist (from 11.7), plus TCO, maturity, governance, and regulatory weights', 'Cloud commitment, model commitment, multi-agent need, stack fit', "The specific dimension in question: topology, communication, role design, coordination/consensus, shared state", 'Whatever the vendor chose to publish'] },
-    {aspect: 'Output', values: ['A reproducible, re-runnable weighted score, like this chapter’s worked exercise', 'A single named starting framework or platform', "A verified yes/no/partial per framework per dimension", "A scorecard whose numbers you cannot independently check"], decisive: true},
-  ]}
-  caption="These four tools compose rather than compete: 9.6 for a fast start, 11.7 for verified capability, this chapter for the weighted decision behind it, and a vendor RFP only ever as a lead to verify against the other three."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A repeatable selection process: from 9.6's starting point to a documented, weighted decision"
-  mermaid={`
-flowchart TD
-  IN[Team profile: existing cloud/model commitment,<br/>multi-agent need, industry]
-  Q96[Run 9.6's four questions]
-  TIE{Clear winner,<br/>or a genuine tie/contested call?}
-  SHORTLIST[Shortlist 2-4 candidates]
-  CAP[Pull verified capability data<br/>from Ch. 11.7 per candidate]
-  DIMS[Score each candidate on this chapter's dimensions:<br/>maturity, governance, TCO, regulated-industry fit]
-  WEIGHT[Assign weights specific to THIS team's profile<br/>not a universal default]
-  SCORE[Compute weighted score, per this chapter's worked exercise]
-  DECIDE[Documented decision + weights, kept with the project]
-  BUILD[Proceed to Ch. 12.2-12.5's implementation depth]
-  REVISIT[Re-run on a fixed cadence:<br/>maturity and governance signals age]
-
-  IN --> Q96 --> TIE
-  TIE -- clear winner --> DECIDE
-  TIE -- tie or contested --> SHORTLIST --> CAP --> DIMS --> WEIGHT --> SCORE --> DECIDE
-  DECIDE --> BUILD
-  DECIDE --> REVISIT
-`}
-  components={[
-    {name: "Run 9.6's four questions", responsibility: "The fast, existing-commitment-based starting point; most first-project decisions should stop here."},
-    {name: "Pull verified capability data (Ch. 11.7)", responsibility: "Supplies the 'can it actually do this' answer per candidate, already verified against each framework's own documentation, so this process never re-derives capability claims."},
-    {name: "Score this chapter's dimensions", responsibility: "Maturity/release health, ecosystem/governance signals, total cost of ownership, and regulated-industry fit, each scored 1-5 per candidate against a specific, dated fact rather than impression."},
-    {name: "Assign weights specific to this team", responsibility: "The step most selection processes skip: weights are not universal, and copying another team's weights without restating them for your own profile silently imports their priorities."},
-    {name: 'Documented decision', responsibility: 'The actual deliverable: not just a framework name, but the weights and scores that produced it, kept with the project so a later reviewer, or examiner, can see the reasoning rather than only the outcome.'},
-    {name: 'Re-run on a fixed cadence', responsibility: "Maturity, governance, and pricing signals in this ecosystem move on a scale of months, not years, per this chapter's own currency updates to Ch. 9.1-9.7; a decision frozen at one point in time ages out of date quietly."},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Multi-product-line framework standardization', problem: 'Five product teams at a regional bank each picked a different orchestration framework independently, with no shared audit trail or governance pattern across them.', solution: "A platform team runs this chapter's scoring exercise across all five teams' workloads, weighting SR 26-2's audit-trail and effective-challenge expectations heavily, and standardizes on one framework enterprise-wide.", risk: 'Standardizing too early locks the bank into gaps that only surface once a model risk examiner scrutinizes a live production deployment, after the migration cost of changing course has already grown.'},
-    {title: 'Fraud-detection team choosing OpenAI Agents SDK over LangGraph', problem: 'The team is deep in OpenAI’s model ecosystem and wants the fastest path to a working agent, but SR 26-2’s by-analogy MRM expectations still apply to a fraud pipeline’s decisions.', solution: 'Pick OpenAI Agents SDK for iteration speed, per Ch. 9.6, but wrap it in a purpose-built governance layer supplying the immutable, structured audit trail neither the SDK nor SR 26-2’s formal carve-out provides by default.', risk: 'Treating the by-analogy examiner expectation as optional guidance and under-investing in the audit layer until an exam finds the gap after deployment.'},
-    {title: 'Wealth-management chatbot: managed platform pricing cliff', problem: 'A managed platform’s per-execution pricing looked inexpensive in a small pilot, but scaled sharply once the chatbot reached production call volume.', solution: "Apply this chapter's TCO section's per-node and per-seat math before committing budget, to surface the volume cliff during evaluation rather than after the first production invoice.", risk: 'Running the TCO calculation once at launch and never revisiting it as usage scales well past the point the original estimate assumed.'},
-    {title: 'Post-merger framework consolidation', problem: 'Two banks merging pre-selected different frameworks (LangGraph and Microsoft Agent Framework) independently before the merger closed.', solution: "Apply this chapter's weighted scoring process to the combined organization's actual profile after the merger, rather than defaulting to whichever bank was the formal acquirer.", risk: 'Political pressure to standardize on the acquirer’s framework overrides the documented scoring criteria, and the losing team quietly keeps maintaining shadow infrastructure on their original choice.'},
-  ]}
-  healthcare={[
-    {title: 'Hospital system: platform commitment versus current GA status', problem: 'A platform team defaults to Microsoft Foundry Agent Service purely from existing Azure commitment, without checking which specific capabilities a PHI-touching workload needs are actually GA rather than preview.', solution: "Check the specific capability's current GA status before committing a compliance-sensitive workload to it, per this chapter's own currency-check discipline, rather than assuming the whole platform is uniformly production-ready.", risk: 'Building a compliance program on a preview-labeled capability (guardrails or monitoring features still in preview as of this chapter’s own snapshot) that changes materially, or is pulled, before the program ships.'},
-    {title: 'Clinical documentation agent: BAA availability gap', problem: 'An engineering team selects a framework purely on capability fit, without first confirming the vendor will sign a Business Associate Agreement for the specific workflow being built.', solution: "Apply BAA availability as a hard filter before capability scoring, exactly as this chapter's healthcare section describes, disqualifying any option a vendor will not cover regardless of how well it otherwise scores.", risk: 'A well-scoring framework choice stalls in procurement for months once legal discovers no BAA path exists, after engineering has already built substantially on it.'},
-    {title: 'Multi-hospital IT consortium standardization', problem: 'Five hospital systems sharing an IT consortium want to agree on one shared framework for a platform they expect to run for years.', solution: "Weight this chapter's maturity and release-health dimension heavily, since a shared, long-lived platform depends on the chosen framework still being actively maintained years from now, not just popular today.", risk: 'Optimizing for today’s star count without checking the release-cadence trend, and picking a framework that was popular at decision time but has since slowed toward maintenance mode.'},
-    {title: 'Payer prior-authorization pilot-to-production drift', problem: 'A payer wants the fastest possible path from pilot to production, citing published deployment-time reductions elsewhere in the industry.', solution: "Weight fast-iteration frameworks (CrewAI, OpenAI Agents SDK, per Ch. 9.6) heavily for the pilot phase specifically, while treating the pilot's framework choice as provisional rather than final.", risk: 'The pilot’s framework becomes the de facto production choice by inertia, without ever re-running this chapter’s fuller regulated-industry and TCO criteria for what is now a compliance-sensitive production system.'},
-  ]}
-  telecom={[
-    {title: 'Staged rollout: customer experience before network operations', problem: 'An operator wants to move directly into agentic automation of BSS/OSS network-operations workflows, the highest-stakes domain, without a staged rollout.', solution: "Apply this chapter's selection criteria per stage rather than uniformly, starting with lower-stakes customer-experience and IT workflows before extending into network operations, per the staged-adoption pattern documented at MWC 2026.", risk: 'Applying one framework decision, and one risk tolerance, uniformly across a low-stakes customer-support agent and a high-stakes network-provisioning agent that warrant very different weightings.'},
-    {title: 'Sovereign-cloud, data-residency-constrained deployment', problem: 'A national regulator requires agent processing to stay within-border, and the operator needs to choose a framework and hosting model that can actually satisfy that.', solution: 'Weight self-hosted, open-source frameworks deployed inside the operator’s own sovereign infrastructure higher than a hyperscaler platform whose regional footprint does not yet fully cover the jurisdiction in question.', risk: '"Sovereignty" has no universal definition; a team that solves for data residency alone can still miss a processing-location or supply-chain requirement the same regulator separately expects.'},
-    {title: 'Customer-support agent RFP missing this chapter’s dimensions', problem: 'A vendor RFP is structured entirely around 9.6’s four questions, with no total-cost-of-ownership or maturity scoring included.', solution: "Extend the RFP scorecard with this chapter's TCO and maturity dimensions before finalizing a vendor, rather than relying on 9.6's starting-point questions alone for a multi-year commitment.", risk: 'Without those dimensions, the RFP under-weights a cheap-looking managed option that becomes an expensive per-execution-fee commitment once usage scales, exactly the pricing cliff this chapter’s TCO section describes.'},
-    {title: 'Multi-country carrier group standardization', problem: 'Each national subsidiary of a carrier group picked its own orchestration framework independently, with no shared data-residency review.', solution: "Run this chapter's scoring process once at the group level, but weight data-residency and sovereignty criteria per subsidiary rather than applying one group-wide default.", risk: 'Forcing one group-wide framework choice onto a subsidiary whose national regulator has materially stricter data-residency requirements than the group’s default assumed.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: "Why does this chapter add maturity, governance, TCO, and regulated-industry criteria instead of just reusing 9.6's four questions?", answer: "9.6's four questions are a fast, reasonable starting point based on what a team already has, but they say nothing about what a framework costs to run at scale, how likely it is to still be well-maintained later, or whether it survives a compliance review. None of this chapter's four dimensions override an existing-stack fit 9.6 already made decisive; they exist to break a tie 9.6 leaves open, or to catch a case where a naive read of 9.6 alone would be a mistake."},
-    {question: "A bank's fraud-detection team is told SR 26-2 formally excludes agentic AI from model risk management scope. Does that mean their agent is exempt from governance review?", answer: "No. Examiners are documented as applying MRM principles “by analogy” to generative and agentic systems despite the formal carve-out, so a framework choice with strong audit-trail and effective-challenge support is the safer choice regardless of the formal exemption."},
-    {question: "Why does this chapter's TCO analysis recommend a hybrid of self-hosted orchestration plus managed observability, rather than picking one extreme?", answer: "Lock-in is not uniform across a stack's layers. Self-hosted orchestration logic, your actual agent or graph definitions, is the layer that costs the most to leave, since leaving means rewriting that logic against a different framework. An observability vendor sitting on top is comparatively cheap to swap. Paying for convenience only at the layer that's cheap to leave later minimizes both cost and lock-in at once."},
-    {question: "What changed about A2A's governance since Phase 9's snapshot, and does it mean MCP and A2A can now be treated as interchangeable?", answer: "A2A joined the Agentic AI Foundation on August 17, 2026, joining MCP under the same neutral governance home. That settles who stewards each protocol's specification, a genuine maturity and longevity signal, but it explicitly does not standardize enterprise authorization policy across them. Shared governance is not a reason to skip reviewing each protocol's own access-control model."},
-    {question: "In the worked scoring exercise, why does Microsoft Agent Framework outscore OpenAI Agents SDK for the healthcare-payer profile even though OpenAI Agents SDK scores higher on iteration speed?", answer: "Because the weights reflect this specific team's profile: Azure commitment and PHI-driven isolation control together carry sixty percent of the total weight, and Microsoft Agent Framework scores highest on exactly those two dimensions. A team with a different cloud commitment or a workload that doesn't touch PHI would reweight the exercise and could reasonably land on a different framework; the method, not this one ranking, is what carries over."},
-  ]}
-/>
+</details>
