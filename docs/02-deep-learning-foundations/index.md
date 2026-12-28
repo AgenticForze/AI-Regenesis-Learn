@@ -8,7 +8,7 @@ sidebar_position: 0
 
 From the perceptron to the Transformer: neural network mechanics, optimization, and the architectures every modern LLM is built on.
 
-:::info Chapter shells
+:::info[Chapter shells]
 The chapters below marked "Planned" are tracked but not yet written. Content is added
 incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
 draft one. Check the [Recently Added](/docs) page for what has shipped so far.

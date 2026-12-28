@@ -8,7 +8,7 @@ sidebar_position: 0
 
 Regulatory/operational landscape plus core use cases: Network-Ops/AIOps Agent, Customer-Care Agent, Churn-Prevention Agent, Field-Service Dispatch Agent, TM Forum Open API integration, and Network Slice Management & SLA Optimization.
 
-:::info Chapter shell
+:::info[Chapter shell]
 This capstone-depth module is planned but not yet written — see the
 [Contribution Guide](/docs/capstones-and-contributing) to propose or draft it.
 :::

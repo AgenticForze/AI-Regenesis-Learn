@@ -171,6 +171,10 @@
 html, body { background: #161826; }
 .navbar { border-bottom: 1px solid var(--regai-hairline); box-shadow: none; }
 .menu, .table-of-contents, .pagination-nav__link, .alert { background: #232532; }
+/* Admonitions: the forced-dark .alert background above needs light text, or the
+   default Infima foreground (dark) makes info/note boxes unreadable. */
+.alert { --ifm-alert-foreground-color: var(--ifm-font-color-base); color: var(--ifm-font-color-base); }
+.alert a { color: var(--ifm-color-primary-lighter); }
 .menu__link--active, .menu__link:hover { color: #d2cefd; background: rgba(145, 132, 217, 0.14); }
 .markdown h2 { border-bottom-color: var(--regai-hairline); }
 /* Inline code only — fenced code blocks get their own background and text

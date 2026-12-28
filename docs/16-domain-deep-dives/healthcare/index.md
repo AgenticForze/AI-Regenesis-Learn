@@ -8,7 +8,7 @@ sidebar_position: 0
 
 Regulatory landscape (HIPAA, FDA SaMD, Clinical Safety) plus core use cases: Clinical Documentation Agent, Prior-Authorization Agent, Care-Coordination Agent, Clinical-Trial-Matching Agent.
 
-:::info Chapter shell
+:::info[Chapter shell]
 This capstone-depth module is planned but not yet written — see the
 [Contribution Guide](/docs/capstones-and-contributing) to propose or draft it.
 :::

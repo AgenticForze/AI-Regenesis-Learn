@@ -8,7 +8,7 @@ sidebar_position: 0
 
 An optional, advanced infrastructure track: pretraining data pipelines, distributed training, synthetic data, inference optimization, and SLMs — for readers who need to build, not just fine-tune, a model.
 
-:::info Chapter shells
+:::info[Chapter shells]
 The chapters below are planned and tracked, but not yet written. Content is added
 incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
 draft one. Check the [Recently Added](/docs) page for what has shipped so far.

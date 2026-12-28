@@ -8,7 +8,7 @@ sidebar_position: 0
 
 The Phase 9 landscape survey, now with implementation depth: LangGraph, CrewAI, AutoGen, MCP, A2A, and the wider tool ecosystem.
 
-:::info Chapter shells
+:::info[Chapter shells]
 Chapters below marked as links are live; the rest are planned and tracked but not yet written.
 Content is added incrementally — see the [Contribution Guide](/docs/capstones-and-contributing)
 to propose or draft one. Check the [Recently Added](/docs) page for what has shipped so far.

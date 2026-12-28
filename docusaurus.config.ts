@@ -13,6 +13,9 @@ const config: Config = {
 
   markdown: {
     mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'throw',
+    },
   },
   themes: ['@docusaurus/theme-mermaid'],
 
@@ -23,7 +26,6 @@ const config: Config = {
   projectName: 'AI-Regenesis-Learn',
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'throw',
 
   i18n: {
     defaultLocale: 'en',
@@ -104,7 +106,8 @@ const config: Config = {
           items: [
             {label: 'Phase 8 — Agent Foundations', to: '/docs/agents-foundations'},
             {label: 'Phase 10 — Agentic Architectures', to: '/docs/agentic-architectures'},
-            {label: 'Phase 16 — Domain Deep Dives', to: '/docs/domain-deep-dives'},
+            {label: 'Phase 11 — Multi-Agent Systems', to: '/docs/multi-agent-systems'},
+            {label: 'Phase 6 — RAG Interactive Course', to: '/docs/rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production'},
           ],
         },
         {

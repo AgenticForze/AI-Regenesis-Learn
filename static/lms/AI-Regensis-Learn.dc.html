@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re-genesis Learn — build the AI curriculum your next role needs</title>
+<meta name="description" content="Pick a target AI role, assemble phases and chapters into a week-by-week plan, and read every chapter in the built-in reader.">
+<meta property="og:title" content="Re-genesis Learn — build the AI curriculum your next role needs">
+<meta property="og:description" content="Pick a target AI role, assemble phases and chapters into a week-by-week plan, and read every chapter in the built-in reader.">
+<meta property="og:image" content="https://agenticforze.github.io/AI-Regenesis-Learn/img/social-card.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <script src="./support.js"></script>
 </head>
 <body>
@@ -18,6 +25,14 @@
   ::selection { background:var(--color-accent-800); }
   button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
   @media print { .no-print { display:none !important; } }
+  @media (max-width: 900px) {
+    .rgl-grid { grid-template-columns:minmax(0,1fr) !important; gap:24px !important; }
+    .rgl-hero-visual { display:none !important; }
+    .rgl-h1 { font-size:40px !important; }
+    .rgl-nav { flex-wrap:wrap; gap:10px !important; }
+    .rgl-nav-links { order:3; width:100%; overflow-x:auto; margin-left:0 !important; }
+    .rgl-tagline, .rgl-kbd { display:none !important; }
+  }
 
   /* Curriculum tree (catalog route): phases + chapters as a connected tree
      instead of a stack of boxed cards. */
@@ -40,7 +55,7 @@
 <div style="min-height:100vh;background:var(--color-bg)">
 
 <div class="no-print" style="position:sticky;top:0;z-index:40;background:color-mix(in srgb, var(--color-bg) 88%, transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--color-divider)">
-  <div style="max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:20px">
+  <div class="rgl-nav" style="max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:20px">
     <button onClick="{{ goHome }}" style="display:flex;align-items:center;gap:10px;background:none;border:none;cursor:pointer;padding:0;color:var(--color-text)">
       <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
         <circle cx="20" cy="20" r="18.5" fill="none" stroke="var(--color-neutral-800)"></circle>
@@ -50,10 +65,10 @@
       </svg>
       <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1">
         <span style="font-size:16px;font-weight:600;letter-spacing:-0.01em">Re-genesis Learn</span>
-        <span style="font-size:9.5px;letter-spacing:0.11em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:3px">Evolving Intelligence · Engineered to Lead</span>
+        <span class="rgl-tagline" style="font-size:9.5px;letter-spacing:0.11em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:3px">Evolving Intelligence · Engineered to Lead</span>
       </span>
     </button>
-    <div style="display:flex;gap:2px;margin-left:6px">
+    <div class="rgl-nav-links" style="display:flex;gap:2px;margin-left:6px">
       <button onClick="{{ goCatalog }}" class="btn btn-ghost" style="font-size:13.5px">Curriculum</button>
       <button onClick="{{ goRoles }}" class="btn btn-ghost" style="font-size:13.5px">Roles</button>
       <button onClick="{{ goCohorts }}" class="btn btn-ghost" style="font-size:13.5px">Cohorts</button>
@@ -63,7 +78,7 @@
     <button onClick="{{ openSearch }}" class="btn btn-secondary" style="font-size:13px;gap:7px">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4.5-4.5"></path></svg>
       Search
-      <span style="font-size:11px;color:var(--color-neutral-500)">⌘K</span>
+      <span class="rgl-kbd" style="font-size:11px;color:var(--color-neutral-500)">⌘K</span>
     </button>
     <button onClick="{{ goPlan }}" class="btn btn-primary" style="font-size:13px;gap:8px">
       My Curriculum
@@ -74,25 +89,28 @@
 
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
 <div>
-  <div style="max-width:1280px;margin:0 auto;padding:72px 24px 40px;display:grid;grid-template-columns:1.08fr 0.92fr;gap:52px;align-items:center">
+  <div class="rgl-grid" style="max-width:1280px;margin:0 auto;padding:72px 24px 40px;display:grid;grid-template-columns:1.08fr 0.92fr;gap:52px;align-items:center">
     <div>
-      <span class="tag tag-accent" style="margin-bottom:20px;display:inline-block">19 phases · 157 chapters · 15 market roles</span>
-      <h1 style="font-size:58px;line-height:1.04;letter-spacing:-0.025em;margin-bottom:18px;text-wrap:pretty">Build the curriculum your next role actually needs.</h1>
+      <span class="tag tag-accent" style="margin-bottom:20px;display:inline-block">{{ heroTag }}</span>
+      <h1 class="rgl-h1" style="font-size:58px;line-height:1.04;letter-spacing:-0.025em;margin-bottom:18px;text-wrap:pretty">Build the curriculum your next role actually needs.</h1>
       <p style="font-size:17.5px;line-height:1.62;color:var(--color-neutral-300);max-width:34em;margin:0 0 26px">Select phases and chapters across the full AI and agentic curriculum. Re-genesis Learn assembles them into a week-by-week schedule, flags the prerequisites you skipped, and scores how much of a real job role you cover.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button onClick="{{ goCatalog }}" class="btn btn-primary" style="font-size:15px;padding:11px 22px">Browse the curriculum</button>
         <button onClick="{{ goRoles }}" class="btn btn-secondary" style="font-size:15px;padding:11px 22px">Start from a role</button>
       </div>
       <div style="display:flex;gap:34px;margin-top:40px;flex-wrap:wrap">
-        <div><div style="font-size:27px;font-weight:500">{{ statChapters }}</div><div style="font-size:11.5px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:4px">Chapters</div></div>
+        <div><div style="font-size:27px;font-weight:500">{{ statChapters }}</div><div style="font-size:11.5px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:4px">Live chapters</div></div>
         <div><div style="font-size:27px;font-weight:500">{{ statHours }}</div><div style="font-size:11.5px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:4px">Est. study hours</div></div>
         <div><div style="font-size:27px;font-weight:500">{{ statRoles }}</div><div style="font-size:11.5px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:4px">Roles mapped</div></div>
         <div><div style="font-size:27px;font-weight:500">3</div><div style="font-size:11.5px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-neutral-500);margin-top:4px">Guided tracks</div></div>
       </div>
     </div>
-    <div style="position:relative">
-      <div class="lighten" style="border-radius:var(--radius-lg);overflow:hidden">
-        <image-slot id="rgl-hero" shape="rounded" radius="14" style="width:100%;height:400px" placeholder="Drop a hero photograph (dark background works best)"></image-slot>
+    <div class="rgl-hero-visual" style="position:relative">
+      <div class="card" style="height:440px;box-sizing:border-box;padding:36px 34px;display:flex;flex-direction:column;justify-content:flex-start;gap:22px">
+        <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--color-neutral-500)">How it works</div>
+        <div style="display:flex;gap:16px;align-items:flex-start"><span class="tree-badge">1</span><div><div style="font-size:17px;font-weight:600">Pick a target role</div><div style="font-size:14px;color:var(--color-neutral-400);margin-top:3px">See exactly which chapters that job needs.</div></div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start"><span class="tree-badge">2</span><div><div style="font-size:17px;font-weight:600">Add phases or single chapters</div><div style="font-size:14px;color:var(--color-neutral-400);margin-top:3px">Skipped prerequisites are flagged for you.</div></div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start"><span class="tree-badge">3</span><div><div style="font-size:17px;font-weight:600">Follow your weekly plan</div><div style="font-size:14px;color:var(--color-neutral-400);margin-top:3px">Read every chapter in the built-in reader.</div></div></div>
       </div>
       <div class="card elev-md" style="position:absolute;bottom:-26px;left:-26px;width:274px;padding:14px 16px;background:var(--color-surface)">
         <div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-500)">Role coverage</div>
@@ -117,7 +135,7 @@
   <div style="max-width:1280px;margin:0 auto;padding:64px 24px 8px">
     <h2 style="font-size:30px;margin-bottom:6px">Three ways in</h2>
     <p style="color:var(--color-neutral-400);font-size:15.5px;margin:0 0 24px">Start from where you are, from the job you want, or from a single chapter.</p>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+    <div class="rgl-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
       <sc-for list="{{ tracks }}" as="tr" hint-placeholder-count="3">
         <div class="card elev-sm" style="padding:22px 20px;display:flex;flex-direction:column;gap:10px">
           <div style="width:32px;height:32px;border-radius:999px;border:1px solid var(--color-accent-700);color:var(--color-accent-300);display:flex;align-items:center;justify-content:center;font-size:13px">{{ tr.step }}</div>
@@ -142,7 +160,7 @@
       </div>
       <button onClick="{{ goRoles }}" class="btn btn-secondary" style="flex:none;font-size:13px">All 15 roles</button>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+    <div class="rgl-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
       <sc-for list="{{ featuredRoles }}" as="r" hint-placeholder-count="6">
         <button onClick="{{ r.open }}" class="card" style="padding:18px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:7px" style-hover="box-shadow:var(--shadow-md)">
           <div class="card-kicker">{{ r.family }}</div>
@@ -155,7 +173,7 @@
   </div>
 
   <div style="background:linear-gradient(180deg, var(--color-surface), var(--color-bg));border-top:1px solid var(--color-divider);padding:62px 24px">
-    <div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:center">
+    <div class="rgl-grid" style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:center">
       <div>
         <h2 style="font-size:30px;margin-bottom:12px">For teams, the same map</h2>
         <p style="font-size:16.5px;line-height:1.65;color:var(--color-neutral-300);margin:0 0 20px">Assemble one plan, assign it to a cohort with a start date and a weekly cadence, then watch coverage fill in per person against the role they were hired into.</p>
@@ -186,7 +204,7 @@
 </sc-if>
 
 <sc-if value="{{ isCatalog }}" hint-placeholder-val="{{ false }}">
-<div style="max-width:1280px;margin:0 auto;padding:32px 24px 80px;display:grid;grid-template-columns:250px 1fr;gap:32px;align-items:start">
+<div class="rgl-grid" style="max-width:1280px;margin:0 auto;padding:32px 24px 80px;display:grid;grid-template-columns:250px 1fr;gap:32px;align-items:start">
   <div style="position:sticky;top:88px;display:flex;flex-direction:column;gap:18px">
     <div>
       <h1 style="font-size:30px;margin-bottom:4px">Curriculum</h1>
@@ -283,7 +301,7 @@
         <div style="flex:1;height:1px;background:linear-gradient(90deg, var(--color-neutral-800), transparent)"></div>
         <span style="font-size:12.5px;color:var(--color-neutral-500)">{{ f.countLabel }}</span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+      <div class="rgl-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
         <sc-for list="{{ f.roles }}" as="r" hint-placeholder-count="3">
           <div class="card elev-sm" style="padding:18px;display:flex;flex-direction:column;gap:9px">
             <div style="font-size:17px;font-weight:500;line-height:1.25">{{ r.title }}</div>
@@ -308,7 +326,7 @@
 <sc-if value="{{ isRole }}" hint-placeholder-val="{{ false }}">
 <div style="max-width:1140px;margin:0 auto;padding:28px 24px 80px">
   <button onClick="{{ goRoles }}" class="btn btn-ghost" style="font-size:12.5px;margin-bottom:16px">← All roles</button>
-  <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:40px;align-items:start">
+  <div class="rgl-grid" style="display:grid;grid-template-columns:1.35fr 1fr;gap:40px;align-items:start">
     <div>
       <span class="tag tag-accent" style="margin-bottom:12px;display:inline-block">{{ role.family }}</span>
       <h1 style="font-size:38px;line-height:1.06;margin-bottom:6px">{{ role.title }}</h1>
@@ -374,7 +392,7 @@
       <button onClick="{{ chap.next }}" class="btn btn-icon btn-secondary" aria-label="Next chapter" title="{{ chap.nextLabel }}">›</button>
     </div>
   </div>
-  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start">
+  <div class="rgl-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start">
     <div>
       <h1 style="font-size:32px;line-height:1.12;margin-bottom:12px;text-wrap:pretty">{{ chap.title }}</h1>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:24px">
@@ -471,7 +489,7 @@
   </sc-if>
 
   <sc-if value="{{ planFilled }}" hint-placeholder-val="{{ false }}">
-  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:start">
+  <div class="rgl-grid" style="display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:start">
     <div style="display:flex;flex-direction:column;gap:24px">
       <div>
         <h2 style="font-size:23px;margin-bottom:12px">Selected chapters</h2>
@@ -601,7 +619,7 @@
   </div>
 
   <sc-if value="{{ dash.isMe }}" hint-placeholder-val="{{ true }}">
-  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:26px;align-items:start">
+  <div class="rgl-grid" style="display:grid;grid-template-columns:1.5fr 1fr;gap:26px;align-items:start">
     <div style="display:flex;flex-direction:column;gap:22px">
       <div class="card elev-md" style="padding:20px;display:flex;gap:20px;align-items:center">
         <div style="flex:1;min-width:0">
@@ -676,7 +694,7 @@
 
   <sc-if value="{{ dash.isTeam }}" hint-placeholder-val="{{ false }}">
   <div style="display:flex;flex-direction:column;gap:20px">
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
+    <div class="rgl-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">
       <sc-for list="{{ team.stats }}" as="s" hint-placeholder-count="4">
         <div class="card" style="padding:16px">
           <div style="font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-500)">{{ s.label }}</div>
@@ -715,7 +733,7 @@
 <div style="max-width:1280px;margin:0 auto;padding:32px 24px 80px">
   <h1 style="font-size:38px;margin-bottom:6px">Cohorts</h1>
   <p style="font-size:15.5px;color:var(--color-neutral-400);max-width:52em;margin:0 0 26px">Scheduled runs of a fixed set of phases, with a live cadence and a seat cap. Enrolling adds the cohort's phases to your curriculum.</p>
-  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
+  <div class="rgl-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
     <sc-for list="{{ cohorts }}" as="c" hint-placeholder-count="4">
       <div class="card elev-sm" style="padding:20px;display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;align-items:flex-start;gap:12px">
@@ -901,7 +919,8 @@ class Component extends DCLogic {
       cartCountLabel: S.cart.length + (S.cart.length === 1 ? ' chapter' : ' chapters'),
       cartHoursLabel: cartHours + ' hrs',
       cartWeeksLabel: weeksN + (weeksN === 1 ? ' week' : ' weeks'),
-      statChapters: this.flat().length, statHours: totalHours, statRoles: roles.length,
+      statChapters: this.flat().filter(x => x.c.published).length, statHours: totalHours, statRoles: roles.length,
+      heroTag: this.flat().filter(x => x.c.published).length + ' chapters live · ' + this.flat().length + ' planned · ' + roles.length + ' market roles',
       hpw: S.hpw, target: S.target,
       setHpw: (e) => this.set({ hpw: Math.max(2, Math.min(30, Number(e.target.value) || 6)) }),
       setTarget: (e) => this.set({ target: e.target.value }),

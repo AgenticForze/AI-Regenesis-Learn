@@ -8,7 +8,7 @@ sidebar_position: 0
 
 The building blocks: what AI/ML actually is, the classical algorithm landscape, evaluation metrics, and the math and data-pipeline foundations every later phase assumes.
 
-:::info Chapter shells
+:::info[Chapter shells]
 Chapters below marked as links are live; the rest are planned and tracked but not yet written.
 Content is added incrementally — see the [Contribution Guide](/docs/capstones-and-contributing)
 to propose or draft one. Check the [Recently Added](/docs) page for what has shipped so far.

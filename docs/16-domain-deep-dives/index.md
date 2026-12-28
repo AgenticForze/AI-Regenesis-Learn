@@ -20,6 +20,6 @@ backtesting for Finance) that don't fit the general concept-chapter template.
   Churn-Prevention, Field-Service Dispatch, TM Forum Open API integration, and Network Slice
   Management & SLA Optimization.
 
-:::info Chapter shell
+:::info[Chapter shell]
 16.4 (Cross-Domain Patterns & Lessons Learned) is also planned but not yet written.
 :::

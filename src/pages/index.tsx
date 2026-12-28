@@ -5,11 +5,15 @@ import AltitudeGauge from '@site/src/components/AltitudeGauge';
 import LearningPathCard from '@site/src/components/LearningPathCard';
 import PrincipleCard from '@site/src/components/PrincipleCard';
 import styles from './index.module.css';
+import phases from '@site/static/lms/data/phases.json';
 
+// Counts come from the LMS catalogue, which `npm run build` regenerates from chapter front matter,
+// so the homepage never drifts from what is actually published.
+const ALL_CHAPTERS = (phases as Array<{chapters: Array<{published?: boolean}>}>).flatMap((p) => p.chapters);
 const STATS = [
-  {value: '19', label: 'Phases, FL00 → FL18'},
-  {value: '165+', label: 'Chapters planned'},
-  {value: '12', label: 'Use cases per concept'},
+  {value: String(phases.length), label: 'Phases, FL00 → FL18'},
+  {value: String(ALL_CHAPTERS.filter((c) => c.published).length), label: 'Chapters live'},
+  {value: String(ALL_CHAPTERS.length), label: 'Chapters planned'},
   {value: '3', label: 'Industries: Finance, Health, Telco'},
 ];
 

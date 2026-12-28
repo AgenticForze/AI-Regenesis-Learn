@@ -8,7 +8,7 @@ sidebar_position: 0
 
 From zero-shot prompting through schema-enforced structured outputs to your first production LLM app architecture.
 
-:::info Phase complete
+:::info[Phase complete]
 All eight chapters of Phase 5 are now published.
 :::
 
