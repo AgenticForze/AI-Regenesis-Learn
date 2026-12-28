@@ -4,65 +4,166 @@ sidebar_label: "8.8 Terminology Untangled"
 sidebar_position: 8
 phase: 8
 chapter: "8.8"
-lms_presentation: "8.8-Terminology-Untangled-Slides.pptx"
 prerequisites: ["8.1", "8.3"]
 tags: ["agents", "terminology", "workflow", "chatbot", "assistant", "copilot", "agentic-ai"]
+lms_summary: "Agent, workflow, assistant, copilot, chatbot: two questions that separate them. Who decides the next step at runtime (code or the model), and how much the system does on its own (answers, suggests, or acts)."
+lms_interactive: "phase-8-agents-foundations.html#39"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#39"
+  level="Beginner"
+  minutes={10}
+  handsOn={10}
+  prereqs={[{label: "8.1 What is an agent", to: "/docs/agents-foundations/8-1-what-is-an-agent-classical-ai-to-llm-agents"}]}
+  objectives={[
+    "Ask the two questions that separate the five terms",
+    "Distinguish a workflow from an agent",
+    "Classify a system by its behavior, not its name",
+    "Link each type to the controls it needs",
+  ]}
+/>
 
-Chapter 8.1 closed by promising to show how to "tell an agent apart from a workflow, an
-assistant, or a chatbot that only looks like one," and this chapter, plus a fifth term,
-copilot, is that promise kept. All five words get used almost interchangeably in product
-marketing, which makes them feel like synonyms or, worse, like a vague progression from
-"simple" to "impressive." They are not synonyms, and the real distinctions between them
-answer two genuinely separate, checkable questions rather than one fuzzy one. The first
-question is architectural: does a human-written program decide the sequence of steps in
-code, or does the model itself decide what happens next at runtime? That question is what
-actually separates a workflow from an agent, and it has nothing to do with how impressive
-the system looks from the outside. The second question is about autonomy and scope: once
-the model is in control, how many actions can it take, and how much does it take, before a
-human has to look at what it did? That question is what separates a chatbot from an
-assistant from a copilot from an agent, and it is a spectrum, not a single line. Holding
-both questions separately, rather than collapsing them into one vague axis of
-sophistication, is what lets you look at an unfamiliar system's actual behavior and name it
-correctly, regardless of what its product page calls it.
+## In one minute
 
-## High-Level Explanation
+- **Question 1:** does **code** decide the sequence of steps (a workflow), or does the **model** decide at runtime (an agent)?
+- **Question 2:** does it only **answer** (chatbot, assistant), **suggest** for a person to accept (copilot), or **act** on its own (agent)?
+- Classify by **behavior**: product names often say otherwise.
 
-Four of this chapter's five terms, chatbot, assistant, copilot, and agent, describe roughly
-how much a system does on its own before a human has to step back in, from doing almost
-nothing without approval to running an entire multi-step task unsupervised. A chatbot sits
-at the low end: it answers in text, one request at a time, and takes no action beyond
-generating that reply. An assistant sits further along: it interprets what a user actually
-wants and can take one concrete action per turn, booking a slot, sending a message, but
-still checks back in after each one. A copilot sits further still: it can chain several
-actions together in a single pass, but by design keeps a human closely paired with it,
-reviewing before anything final happens, the same relationship a human copilot has to a
-pilot who remains in command. An agent sits at the high end: the model itself decides the
-sequence of actions at runtime and can carry a multi-step task all the way to completion
-with no human reviewing each intermediate step. The fifth term, workflow, is not a fifth
-point on that same line at all. It answers the architectural question instead: whether a
-human-written program fixes the sequence of steps in code, or whether the model decides
-that sequence itself. A chatbot, an assistant, and a copilot are, in practice, almost always
-workflows under the hood, since their limited scope rarely needs runtime-decided branching.
-An agent is the one label on the autonomy spectrum that can genuinely go either way, and
-Chapter 8.7's entire planning-and-reasoning map assumed exactly this kind of system.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-8-terminology-spectrum.svg').default}
-    alt="A horizontal spectrum runs from low autonomy, where a human approves or performs every action, to high autonomy, where the system runs a multi-step task to completion on its own. Chatbot sits at the low end, conversational text only, one request at a time. Assistant sits next, interpreting intent and taking one action per user turn. Copilot sits further along, chaining several actions but designed to keep a human closely paired with it. Agent sits at the high end, directing its own multi-step process with no human reviewing each step. A separate note box below states that workflow is not a fifth point on this spectrum, but describes whether a human-written program fixes the sequence of steps in code, a question that applies underneath any of the four labels above; a chatbot, an assistant, and a copilot are almost always workflows, while only an agent can be one or not."
-  />
-  <figcaption>Four terms sit on one autonomy spectrum. Workflow answers a different, architectural question that applies underneath any of them.</figcaption>
-</figure>
+Controls follow the type. An assistant needs answer-quality checks; a copilot needs a person who reviews suggestions; an agent that acts needs action limits, confirmation and audit trails. Buying or approving a system by its marketing name puts the wrong controls on it.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Two questions
+
+1. **Who decides the next step at runtime?** A **workflow** follows a path written in code, even if LLMs do some of the steps. An **agent** lets the model decide which step comes next.
+2. **How much does it do on its own?**
+   - **Answers** in conversation: a **chatbot** (often scripted) or an **assistant** (model-driven, helps with questions and tasks).
+   - **Suggests** for a person to accept: a **copilot**, working alongside a person in their tool.
+   - **Acts** toward a goal with tools: an **agent**.
+
+### A quick map
+
+| Term | Who decides steps | What it does on its own |
+| --- | --- | --- |
+| Chatbot | Code (scripts) | Answers |
+| Assistant | Model | Answers, helps |
+| Copilot | Model | Suggests; a person accepts |
+| Workflow | Code | Runs fixed steps |
+| Agent | Model | Acts toward a goal |
+
+Anthropic’s guidance draws the same line: workflows follow predefined code paths; agents direct their own process and tool use. Start with the simplest that works.
+
+Step through the two questions.
+
+<FlowDiagram
+  title="Two questions, five names"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'q1', label: 'Who decides steps?', x: 120, y: 130, w: 170, kind: 'decision'},
+    {id: 'wf', label: 'Workflow or chatbot', sub: 'code decides', x: 330, y: 50, w: 190, kind: 'process'},
+    {id: 'q2', label: 'How much on its own?', x: 340, y: 210, w: 180, kind: 'decision'},
+    {id: 'as', label: 'Assistant', sub: 'answers', x: 560, y: 130, w: 130, kind: 'output'},
+    {id: 'cp', label: 'Copilot', sub: 'suggests', x: 560, y: 210, w: 130, kind: 'output'},
+    {id: 'ag', label: 'Agent', sub: 'acts', x: 720, y: 210, w: 110, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'q1', to: 'wf', label: 'code'}, {from: 'q1', to: 'q2', label: 'model'}, {from: 'q2', to: 'as'}, {from: 'q2', to: 'cp'}, {from: 'q2', to: 'ag'},
+  ]}
+  steps={[
+    {title: 'Who decides?', text: 'If code fixes the sequence of steps, it is a workflow (or a scripted chatbot), however clever its steps are.', nodes: ['q1', 'wf'], edges: ['q1>wf']},
+    {title: 'The model decides', text: 'If the model chooses what happens next, ask how much it does without a person.', nodes: ['q2'], edges: ['q1>q2']},
+    {title: 'Answers or suggests', text: 'An assistant answers; a copilot suggests and a person accepts.', nodes: ['as', 'cp'], edges: ['q2>as', 'q2>cp']},
+    {title: 'Acts', text: 'If it takes actions toward a goal on its own, it is an agent and needs agent controls.', nodes: ['ag'], edges: ['q2>ag']},
+  ]}
+/>
+
+## Worked example: eight systems, classified by behavior
+
+| System as described | Classified as |
+| --- | --- |
+| "AI Agent" that routes emails with a fixed if/else after one classification | **workflow** |
+| Scripted FAQ bot with an LLM rewriting answers | chatbot |
+| Chat helper answering policy questions from a document set | assistant |
+| Editor that suggests the next lines for the developer to accept | copilot |
+| Claims "copilot" that files the claim on its own after choosing tools | **agent** |
+| Nightly extract → summarize → email pipeline | workflow |
+| Research tool that decides what to search and when to stop | agent |
+| Analyst tool that drafts a memo for review | copilot |
+
+Two of the eight are named for something they are not.
+
+<TryIt notebook="notebooks/phase-8/8-8-classify-systems.ipynb" minutes={10} title="Classify systems by behavior, not by name">
+
+You will apply the two questions to eight systems and find the mislabeled ones. Then classify systems from your own organization.
+
+</TryIt>
+
+## Common mistakes
+
+- **Trusting the product name.** *Symptom:* an acting system is reviewed like a chat helper. *Fix:* ask the two questions about behavior.
+- **Building an agent where a workflow would do.** *Symptom:* less predictable, harder to test, more expensive. *Fix:* use a workflow when the steps are known.
+- **Assuming "copilot" means a person approves everything.** *Symptom:* actions happen without review. *Fix:* check which actions run without a person.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A \"copilot\" that was really an agent", problem: "A claims tool marketed as a copilot submitted claims after choosing which systems to query, with no human step.", solution: "Reclassified as an agent: added a confirmation step for submissions, action logging and per-claim limits before rollout.", risk: "The marketing label would have exempted it from the agent controls it needed."},
+  ]}
+  healthcare={[
+    {title: "Choosing a workflow over an agent for discharge letters", problem: "A team planned an autonomous agent to produce discharge letters, though the steps never varied.", solution: "A workflow: extract fields → draft with an LLM → clinician review → send. Predictable and easy to validate.", risk: "An agent adds unpredictability with no benefit when the path is fixed."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Chatbot', 'Assistant', 'Copilot']}
+  rows={[
+    {aspect: 'Takes action beyond generating a text reply', values: ['No, text only', 'Yes, one action per user turn', 'Yes, several actions chained together'], decisive: true},
+    {aspect: 'Human involvement per interaction', values: ['Reviews every reply by reading it', 'Reviews after each single action', "Reviews before a chained sequence's result is finalized, by design"]},
+    {aspect: 'Underlying architecture', values: ['Almost always a fixed workflow', 'Almost always a fixed workflow', 'Usually a fixed workflow, occasionally model-directed']},
+    {aspect: 'What the label promises about supervision', values: ['No action to supervise at all', 'A checkpoint after every action', 'A checkpoint before anything ships, as a design commitment'], decisive: true},
+  ]}
+  caption="These three sit on the same autonomy spectrum as agent, one notch apart each; a full row for agent and one for workflow appear in the next section's decision procedure instead, since agent is the one label that can be built either way architecturally."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.8"
+  questions={[
+    {q: "What separates a workflow from an agent?", options: ["The model size", "Whether code or the model decides the next step", "The interface", "The price"], answer: 1, why: "Workflows follow code paths."},
+    {q: "A tool suggests text that a person accepts or rejects. What is it?", options: ["Agent", "Copilot", "Workflow", "Chatbot"], answer: 1, why: "Suggestions with a person in control."},
+    {q: "A fixed if/else pipeline calls an LLM in two steps. What is it?", options: ["Agent", "Workflow", "Copilot", "Assistant"], answer: 1, why: "Code decides the path."},
+    {q: "In the notebook, how many of eight systems were mislabeled?", options: ["0", "2", "5", "8"], answer: 1, why: "The “AI Agent” and the “copilot”."},
+    {q: "Why does the classification matter?", options: ["For branding", "Controls follow the type", "It changes the model", "It does not"], answer: 1, why: "Agents need action controls."},
+  ]}
+/>
+
+## Key takeaways
+
+- Who decides the steps: code or model?
+- Answers, suggests or acts?
+- Classify by behavior; controls follow the type.
+
+**Next:** [8.9 Conversational and Agent UX Design](./8-9-conversational-and-agent-ux-design.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the history of each term and primary-source definitions</summary>
 
 ### Two Questions That Actually Separate These Five Words
 
@@ -313,170 +414,4 @@ out a routine return with no human confirmation at all, it is an agent, regardle
 whether its interface is styled to look like a chat window a customer would recognize as a
 "copilot."
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Chatbot', 'Assistant', 'Copilot']}
-  rows={[
-    {aspect: 'Takes action beyond generating a text reply', values: ['No, text only', 'Yes, one action per user turn', 'Yes, several actions chained together'], decisive: true},
-    {aspect: 'Human involvement per interaction', values: ['Reviews every reply by reading it', 'Reviews after each single action', "Reviews before a chained sequence's result is finalized, by design"]},
-    {aspect: 'Underlying architecture', values: ['Almost always a fixed workflow', 'Almost always a fixed workflow', 'Usually a fixed workflow, occasionally model-directed']},
-    {aspect: 'What the label promises about supervision', values: ['No action to supervise at all', 'A checkpoint after every action', 'A checkpoint before anything ships, as a design commitment'], decisive: true},
-  ]}
-  caption="These three sit on the same autonomy spectrum as agent, one notch apart each; a full row for agent and one for workflow appear in the next section's decision procedure instead, since agent is the one label that can be built either way architecturally."
-/>
-
-Autonomous, agentic, and copilot-branded are often used as if they were three separate
-technical categories in marketing copy, but only the architectural question this chapter
-opened with, who decides the sequence of steps, actually distinguishes an agent from
-everything else. "Autonomous" and "agentic" are near-synonyms for the same idea Anthropic's
-guidance names precisely: the model directing its own process. "Copilot," as the previous
-section detailed, names something else entirely, a commitment to human review, which is why
-a system can be simultaneously agentic in its architecture and marketed as a copilot in its
-product positioning, a combination that only looks contradictory until the two questions are
-separated.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A decision procedure for classifying any system you're handed"
-  mermaid={`
-flowchart TD
-  Q1{Who decides the sequence of steps: fixed code, or the model at runtime?}
-  WORKFLOW[Workflow: a human-written program orchestrates LLM calls through predefined code paths]
-  Q2{Once the model is in control, does it take actions beyond generating a text reply?}
-  CHATBOT[Chatbot: conversational text only, one request answered at a time]
-  Q3{Can it chain several actions together before a human reviews the result?}
-  ASSISTANT[Assistant: interprets intent, executes one action per user turn]
-  Q4{Is staying paired with a supervising human part of the design, or is running unsupervised the point?}
-  COPILOT[Copilot: multi-step, but built to keep a human closely in the loop]
-  AGENT[Agent: the model directs its own multi-step process toward a goal]
-
-  Q1 -- fixed code path --> WORKFLOW
-  Q1 -- model decides at runtime --> Q2
-  Q2 -- text only --> CHATBOT
-  Q2 -- calls tools or takes actions --> Q3
-  Q3 -- no, one action per turn --> ASSISTANT
-  Q3 -- yes, several actions in a row --> Q4
-  Q4 -- paired with a human by design --> COPILOT
-  Q4 -- runs unsupervised toward the goal --> AGENT
-`}
-  components={[
-    {name: 'Q1', responsibility: "The architectural question, checked first: does fixed code or the model itself decide what happens next. Answers this chapter's first, most rigorous question."},
-    {name: 'Workflow', responsibility: 'Every branch was enumerated by a human in code ahead of time; applies underneath any of the four autonomy labels below, not only to non-agents.'},
-    {name: 'Q2', responsibility: 'Checks whether the model-directed system takes any action beyond generating text at all.'},
-    {name: 'Chatbot', responsibility: 'Conversational text only; there is no action for a human to review.'},
-    {name: 'Q3', responsibility: 'Checks whether multiple actions chain together in one pass, or whether control returns to a human after each single action.'},
-    {name: 'Assistant', responsibility: 'Interprets intent and executes one action per user turn, checking back in every time.'},
-    {name: 'Q4', responsibility: "The design-intent question: whether human review before finalization is a deliberate part of the system's design, or whether running unsupervised is the point."},
-    {name: 'Copilot', responsibility: 'Chains several actions together but is built to keep a human reviewing the result before anything is finalized.'},
-    {name: 'Agent', responsibility: "The model directs its own multi-step process to completion with no human reviewing intermediate steps, whatever the product's name claims."},
-  ]}
-/>
-
-Notice that this decision procedure never once asks what the system is called. The
-architectural question and the two autonomy checks that follow it are all answerable from a
-system's actual behavior, which is exactly what makes them useful against a product whose
-name was chosen for reasons that have nothing to do with this chapter's taxonomy.
-
-## Hands-On: Classifying Systems by Behavior, Not by Name
-
-The clearest way to see that these five labels answer checkable questions, not vibes, is to
-turn the decision procedure above directly into code and run it against systems whose
-descriptions sound similar to real products, including one deliberately named to see whether
-the code cares about the name at all.
-
-**Step 1: The decision procedure as a function.** Each system is described by exactly the
-facts the previous section's checklist asks for, nothing about its name or marketing:
-
-```python
-def classify(system):
-    if system["fixed_code_path"]:
-        return "workflow"
-    if not system["takes_actions"]:
-        return "chatbot"
-    if not system["chains_multiple_actions"]:
-        return "assistant"
-    if system["designed_for_human_supervision"]:
-        return "copilot"
-    return "agent"
-```
-
-**Step 2: Six systems, described by behavior alone.** The last one is deliberately named
-`branded_copilot_agent` and described as being marketed as a "Copilot agent," specifically to
-check whether the function classifies by the name in its description string or by the actual
-fields:
-
-```python
-SYSTEMS = {
-    "faq_bot": {
-        "description": "Answers billing questions from a fixed FAQ, one question at a time.",
-        "fixed_code_path": False,
-        "takes_actions": False,
-        "chains_multiple_actions": False,
-        "designed_for_human_supervision": True,
-    },
-    "meeting_scheduler": {
-        "description": "Interprets a scheduling request and books one calendar slot per request.",
-        "fixed_code_path": False,
-        "takes_actions": True,
-        "chains_multiple_actions": False,
-        "designed_for_human_supervision": True,
-    },
-    "code_completion_tool": {
-        "description": "Suggests multi-line code completions inline, always reviewed before landing.",
-        "fixed_code_path": False,
-        "takes_actions": True,
-        "chains_multiple_actions": True,
-        "designed_for_human_supervision": True,
-    },
-    "email_triage_pipeline": {
-        "description": "A human-written if/elif chain routes each email in a fixed order.",
-        "fixed_code_path": True,
-        "takes_actions": True,
-        "chains_multiple_actions": True,
-        "designed_for_human_supervision": False,
-    },
-    "research_agent": {
-        "description": "Plans its own searches and keeps going until it has an answer.",
-        "fixed_code_path": False,
-        "takes_actions": True,
-        "chains_multiple_actions": True,
-        "designed_for_human_supervision": False,
-    },
-    "branded_copilot_agent": {
-        "description": "Marketed as a 'Copilot agent'; runs a multi-step task in the background with no human reviewing intermediate steps.",
-        "fixed_code_path": False,
-        "takes_actions": True,
-        "chains_multiple_actions": True,
-        "designed_for_human_supervision": False,
-    },
-}
-```
-
-**Step 3: Run it and check the results against what each description implies.**
-
-```python
-for name, system in SYSTEMS.items():
-    print(name, "->", classify(system))
-```
-
-Running this classifies all six exactly as their behavioral fields imply: `faq_bot` as
-`chatbot`, `meeting_scheduler` as `assistant`, `code_completion_tool` as `copilot`,
-`email_triage_pipeline` as `workflow`, and `research_agent` as `agent`. The result worth
-sitting with is the sixth one: `branded_copilot_agent` also classifies as `agent`, not
-`copilot`, even though its description string contains the word "Copilot," because the
-function never reads the description at all, only the four behavioral fields. This is the
-entire chapter compressed into one runnable assertion: `classify()` produces the correct
-label from a system's actual architecture and behavior, and it would produce the exact same
-answer if every string in that dictionary called the same system something else entirely.
-That is precisely the property a product's own name does not have.
-
-The detail worth being honest about is what this code cannot do: in practice, nobody hands
-you a dictionary with `fixed_code_path` and `designed_for_human_supervision` already filled
-in. Determining those four fields for a real, unfamiliar system is the actual work, reading
-its documentation, its source code if available, or its observed behavior across several
-runs, closely enough to answer the architectural question and the three autonomy checks
-honestly. `classify()` is not a shortcut around that work; it is a precise statement of
-which four facts that work needs to establish, and, just as importantly, which fact,
-the system's own name, it does not need at all.
+</details>

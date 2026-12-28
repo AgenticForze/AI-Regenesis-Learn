@@ -8,6 +8,14 @@ sidebar_position: 0
 
 What an agent actually is, the agent loop, tool use, memory, context engineering, and agent UX — the flagship phase most Practitioners come for.
 
+**About 2.25 hours of reading and 2.2 hours of hands-on practice**, in ten chapters. Every chapter has objectives, an interactive diagram, a worked example, a Colab notebook (plain Python, no keys or downloads) and a scored quiz.
+
+## Teaching deck
+
+[**Phase 8 slides: AI Agents Foundations**](pathname:///decks/phase-8-agents-foundations.html) is one 56-slide interactive deck for the whole phase. It has 12 modules: an introduction, one module per chapter and a wrap-up with a mini project. Each module opens with an overview and closes with the top 5 production anti-patterns.
+
+Use **← →** to move between slides, **M** for the module menu, **N** for presenter notes and **A** to switch animation on or off. Every chapter also has a **Slides for this chapter** button that opens the deck at its module.
+
 ## Chapters
 
 - [8.1 What Is an "Agent"? From Classical AI Agents to LLM Agents](./8-1-what-is-an-agent-classical-ai-to-llm-agents.mdx)
@@ -20,3 +28,7 @@ What an agent actually is, the agent loop, tool use, memory, context engineering
 - [8.8 Terminology Untangled: Agent vs. Workflow vs. Assistant vs. Copilot vs. Chatbot](./8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot.mdx)
 - [8.9 Conversational and Agent UX Design](./8-9-conversational-and-agent-ux-design.mdx)
 - [8.10 Single-Agent Reference Architecture Blueprint](./8-10-single-agent-reference-architecture-blueprint.mdx)
+
+## Hands-on notebooks
+
+All ten notebooks live in the [`notebooks/phase-8`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-8) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly. A small rule-based stand-in plays the LLM, so every loop, tool call, memory lookup and guardrail is visible and repeatable without an API key.

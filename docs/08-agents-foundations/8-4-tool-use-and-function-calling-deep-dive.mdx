@@ -4,58 +4,173 @@ sidebar_label: "8.4 Tool Use & Function Calling"
 sidebar_position: 4
 phase: 8
 chapter: "8.4"
-lms_presentation: "8.4-Tool-Use-and-Function-Calling-Slides.pptx"
 prerequisites: ["8.2", "8.3"]
 tags: ["agents", "tool-use", "function-calling", "json-schema", "llm-agents"]
+lms_summary: "How agents use tools safely: a tool definition with a name, description and schema; structured calls instead of parsed prose; validation before execution; sending errors back so the model can correct itself; and parallel calls."
+lms_interactive: "phase-8-agents-foundations.html#19"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#19"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.3 The agent loop", to: "/docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond"}, {label: "5.3 Structured outputs", to: "/docs/prompt-engineering/5-3-structured-outputs-tool-function-calling-basics"}]}
+  objectives={[
+    "Write a clear tool definition",
+    "Explain how a model emits a structured call",
+    "Validate calls before they run and return useful errors",
+    "Decide when calls can run in parallel",
+  ]}
+/>
 
-Chapter 8.2 said a tool needs a name, a description, and an argument schema. Chapter 8.3
-used tools as the thing Act calls and Observe reads from. Neither chapter asked how a
-model actually produces a call in the first place, or what stands between "the model
-wants to call a tool" and "the tool actually ran." This chapter answers both. A native
-function-calling API is what lets a model emit a structured, typed call directly, instead
-of a caller having to parse one out of free-form prose. A schema is not just
-documentation; it is what a validation step checks a proposed call against before
-anything is allowed to execute, and a call that fails that check never reaches the real
-function at all. A model can call more than one tool in the same turn, which is not the
-same problem as calling one tool correctly. And every one of these mechanisms fails in a
-distinct, nameable way: a badly written description gets the wrong tool picked, a
-malformed call gets caught by validation (or, worse, does not), and a tool that runs but
-errors has to report that error back in a form reasoning can actually use on the next
-turn.
+## In one minute
 
-## High-Level Explanation
+- A tool needs a **name**, a **description** that says when to use it, and an **argument schema**.
+- Every proposed call is **validated** against the schema before it runs; invalid calls never reach the real system.
+- Send the **error message back** as the tool result: the model usually fixes its own call. Independent calls can run **in parallel**.
 
-Picture reasoning, inside Chapter 8.3's Plan step, deciding that the next action is a
-specific tool call: convert a temperature, look something up, send a message. What
-happens between that decision and something actually happening in the world is this
-chapter's entire subject. First, the decision has to come out of the model in a form a
-program can act on, not a sentence a program has to guess the meaning of; that is what a
-native function-calling API provides. Second, whatever comes out has to be checked
-against the tool's schema before anything runs, because a model's output, structured or
-not, is not automatically well-formed; that check is validation, and it happens before
-execution, not after. Third, only a call that passes validation actually reaches the
-underlying function, and either way, whether the call succeeded, failed validation, or
-executed and then errored, something has to come back in a shape reasoning can read on
-the next turn. That returned shape is a tool result, and Chapter 8.2's and 8.3's Observe
-step is what does the reading.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-4-tool-call-validation.svg').default}
-    alt="Reasoning proposes a tool call with a name and arguments. Validate checks the call against the tool's schema: a valid call proceeds to Execute, where the real function runs, while an invalid call is rejected without ever reaching the function. Either path produces a tool_result carrying is_error and content, which becomes the next turn's perception, closing the loop back to Reasoning. A note states that validation happens before execution, not after, and that a malformed call is caught and reported as an error result rather than reaching the real function."
-  />
-  <figcaption>A proposed call is validated before it is executed. Whether it succeeds, fails validation, or executes and then errors, a tool_result comes back either way.</figcaption>
-</figure>
+Tools are where an agent touches real systems: payments, records, calendars. A badly described or unchecked tool is the most direct way for a model’s mistake to become a real-world error. Validation and good descriptions are cheap; a wrong refund or a booking in the wrong patient’s record is not.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### A tool definition
+
+```json
+{"name": "refund_payment",
+ "description": "Refund a card payment. Use only after the dispute is approved.",
+ "input_schema": {"type": "object", "required": ["payment_id", "amount", "reason"],
+   "properties": {"payment_id": {"type": "string", "pattern": "P-\\d{4}"},
+                  "amount": {"type": "number", "maximum": 5000},
+                  "reason": {"type": "string", "enum": ["duplicate", "fraud", "not_received"]}}}}
+```
+
+### The round trip
+
+1. The model receives the tool definitions with the request.
+2. It replies with a **structured call** (name plus arguments), not prose to be parsed.
+3. Your code **validates** the call. Invalid → return the error as the tool result.
+4. Valid → run the tool and return its result. The model continues.
+
+### Good tool design
+
+- Describe **when** to use the tool, not only what it does.
+- Prefer a few clear tools over many overlapping ones.
+- Use enums and patterns so invalid values are caught automatically.
+- Put business rules (approval limits) in code, not only in the description.
+
+### Parallel calls
+
+When one step needs several **independent** lookups, run them at the same time. Calls that depend on each other, or that change state, run in order.
+
+Step through one call.
+
+<FlowDiagram
+  title="From proposed call to result"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Model', sub: 'proposes a call', x: 100, y: 130, w: 150, kind: 'model'},
+    {id: 'v', label: 'Validate', sub: 'schema and rules', x: 300, y: 130, w: 160, kind: 'decision'},
+    {id: 'e', label: 'Error message', sub: 'back to the model', x: 300, y: 230, w: 170, kind: 'risk'},
+    {id: 't', label: 'Run tool', sub: 'real system', x: 500, y: 130, w: 150, kind: 'process'},
+    {id: 'r', label: 'Result', sub: 'back to the model', x: 700, y: 130, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'm', to: 'v'}, {from: 'v', to: 'e', label: 'invalid'}, {from: 'e', to: 'm', dashed: true}, {from: 'v', to: 't', label: 'valid'}, {from: 't', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Propose', text: 'The model returns a structured call: a tool name and arguments.', nodes: ['m']},
+    {title: 'Validate', text: 'Code checks the arguments against the schema and business rules before anything runs.', nodes: ['v'], edges: ['m>v']},
+    {title: 'Correct', text: 'An invalid call never runs. The error goes back and the model usually fixes it.', nodes: ['e'], edges: ['v>e', 'e>m']},
+    {title: 'Run', text: 'A valid call runs against the real system and its result returns to the model.', nodes: ['t', 'r'], edges: ['v>t', 't>r']},
+  ]}
+/>
+
+## Worked example: 500 refund calls, validated
+
+The notebook’s stand-in model gets the arguments wrong on about 15% of first attempts (a malformed payment ID, the amount as text, a reason outside the list, a missing field).
+
+| Stage | Calls |
+| --- | --- |
+| Invalid first attempts caught before execution | 69 of 500 |
+| Corrected after one retry with the error message | 62 |
+| Still invalid: escalate to a person | 7 |
+| **Valid calls executed** | **493 (98.6%)** |
+
+Not one invalid call reached the refund system. Three independent lookups took **2.0 s** one after another and **0.9 s** in parallel.
+
+<TryIt notebook="notebooks/phase-8/8-4-validated-tool-calls.ipynb" minutes={15} title="Validate, correct, run in parallel">
+
+You will define a tool, validate 500 proposed calls, let the model correct itself, and time parallel lookups. Then add an approval rule for large refunds.
+
+</TryIt>
+
+## Common mistakes
+
+- **Vague tool descriptions.** *Symptom:* the model calls the wrong tool or at the wrong time. *Fix:* say when to use it and when not to.
+- **Executing calls without validation.** *Symptom:* malformed or out-of-policy calls reach real systems. *Fix:* validate every call against schema and rules first.
+- **Running state-changing calls in parallel.** *Symptom:* race conditions and double actions. *Fix:* parallelize only independent reads.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A refund limit enforced in code, not in the prompt", problem: "A dispute agent’s prompt said \"never refund more than $5,000\", but a long conversation once led it to propose $7,200.", solution: "The limit moved into the schema and validator; above-limit calls return an error that routes to a human approver.", risk: "Rules that live only in a prompt can be talked around; rules in code cannot."},
+  ]}
+  healthcare={[
+    {title: "Structured calls for lab orders", problem: "An ordering assistant parsed free text such as \"order a CBC for Mr Lee\", occasionally matching the wrong patient.", solution: "The order tool now requires a patient ID and a test code from an enum; validation rejects ambiguous calls and asks the clinician to choose.", risk: "Parsing prose into actions invites silent mismatches in safety-critical fields."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['ReAct-style text convention (Chapter 8.3)', 'Native function-calling API', 'What is genuinely different']}
+  rows={[
+    {aspect: 'How a call is produced', values: ["Free text matching a prompted format, such as search[query]", 'A structured tool_use block the model outputs directly', "The caller reads a field instead of parsing a string, removing an entire class of parsing bugs"], decisive: true},
+    {aspect: 'How malformed output is caught', values: ['Whatever the hand-written parser happens to check for, if anything', "Schema validation against input_schema, checked before execution", 'A precise, machine-checkable contract replaces ad hoc parser logic'], decisive: true},
+    {aspect: 'How a caller knows generation stopped for a tool call', values: ['Inferred from the text matching the expected pattern', 'A dedicated stop_reason: "tool_use" field', 'Intent is read directly off a field rather than inferred from content'] },
+    {aspect: 'How failure is reported back', values: ['Whatever shape the calling code chooses to feed back into the prompt', 'A tool_result with an explicit is_error flag', 'Failure is legible to reasoning without inferring it from tone or shape'] },
+    {aspect: 'Calling more than one tool per turn', values: ['Not addressed by the pattern itself; one action per loop iteration', 'Natively supported; multiple tool_use blocks in one response', 'Raises a new design question (independent vs. dependent calls) the single-action loop never had to answer'] },
+  ]}
+  caption="A native function-calling API does not change what a tool call fundamentally is, a name and a set of arguments chosen by reasoning. It changes how reliably that call can be produced, checked, and reported on, replacing several places where a text-based convention relied on hand-written glue code with a machine-checkable contract."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.4"
+  questions={[
+    {q: "What three things does a tool definition need?", options: ["Name, description and argument schema", "Price, owner and logo", "A model and a GPU", "Only a name"], answer: 0, why: "The description says when to use it; the schema constrains arguments."},
+    {q: "What happens to an invalid call?", options: ["It runs anyway", "It is rejected and the error is returned to the model", "The agent stops forever", "It is logged and ignored"], answer: 1, why: "The model usually corrects it."},
+    {q: "In the notebook, how many invalid calls reached the refund system?", options: ["69", "7", "0", "62"], answer: 2, why: "Validation stopped all of them."},
+    {q: "Which calls are safe to run in parallel?", options: ["Any calls", "Independent reads", "State-changing calls", "Calls that depend on each other"], answer: 1, why: "Dependencies and writes need order."},
+    {q: "Where should a refund limit live?", options: ["Only in the prompt", "In code: schema or validator", "In the tool name", "Nowhere"], answer: 1, why: "Code cannot be talked around."},
+  ]}
+/>
+
+## Key takeaways
+
+- Describe when to use each tool; constrain arguments with a schema.
+- Validate every call; return errors so the model can fix them.
+- Parallelize only independent reads.
+
+**Next:** [8.5 Memory Systems for Agents](./8-5-memory-systems-for-agents-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> tool definitions, structured calls, the result round trip, parallel calls and tool design in detail</summary>
 
 ### What a Tool Definition Actually Requires
 
@@ -304,194 +419,4 @@ with others, that determines how much of this chapter's machinery, validation, p
 execution, error reporting, actually protects an agent in practice rather than existing
 unused.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['ReAct-style text convention (Chapter 8.3)', 'Native function-calling API', 'What is genuinely different']}
-  rows={[
-    {aspect: 'How a call is produced', values: ["Free text matching a prompted format, such as search[query]", 'A structured tool_use block the model outputs directly', "The caller reads a field instead of parsing a string, removing an entire class of parsing bugs"], decisive: true},
-    {aspect: 'How malformed output is caught', values: ['Whatever the hand-written parser happens to check for, if anything', "Schema validation against input_schema, checked before execution", 'A precise, machine-checkable contract replaces ad hoc parser logic'], decisive: true},
-    {aspect: 'How a caller knows generation stopped for a tool call', values: ['Inferred from the text matching the expected pattern', 'A dedicated stop_reason: "tool_use" field', 'Intent is read directly off a field rather than inferred from content'] },
-    {aspect: 'How failure is reported back', values: ['Whatever shape the calling code chooses to feed back into the prompt', 'A tool_result with an explicit is_error flag', 'Failure is legible to reasoning without inferring it from tone or shape'] },
-    {aspect: 'Calling more than one tool per turn', values: ['Not addressed by the pattern itself; one action per loop iteration', 'Natively supported; multiple tool_use blocks in one response', 'Raises a new design question (independent vs. dependent calls) the single-action loop never had to answer'] },
-  ]}
-  caption="A native function-calling API does not change what a tool call fundamentally is, a name and a set of arguments chosen by reasoning. It changes how reliably that call can be produced, checked, and reported on, replacing several places where a text-based convention relied on hand-written glue code with a machine-checkable contract."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A proposed call, validated, then executed or rejected"
-  mermaid={`
-flowchart TD
-  REASON[Reasoning proposes a call: name and arguments]
-  VALIDATE{Valid against the tool's input_schema?}
-  EXECUTE[Execute: the real function runs]
-  REJECT[Reject: no execution; an error result is built instead]
-  RESULT[tool_result: is_error, plus content]
-
-  REASON --> VALIDATE
-  VALIDATE -- valid --> EXECUTE --> RESULT
-  VALIDATE -- invalid --> REJECT --> RESULT
-  RESULT --> REASON
-`}
-  components={[
-    {name: 'Reasoning', responsibility: 'Decides whether to call a tool and proposes its arguments, exactly Chapter 8.3\'s Plan step.'},
-    {name: 'Validate', responsibility: 'Checks the proposed call against the tool\'s input_schema before anything executes; the gate this chapter adds.'},
-    {name: 'Execute', responsibility: 'Runs the real function, only ever reached by a call that already passed validation.'},
-    {name: 'Reject', responsibility: 'Builds an error result directly from the validation failure, without the underlying function ever running.'},
-    {name: 'tool_result', responsibility: 'Carries is_error plus content back to Reasoning, becoming Chapter 8.3\'s next Observe step either way.'},
-  ]}
-/>
-
-The diagram deliberately gives Reject its own box rather than folding it into Execute,
-because that is exactly the distinction this chapter keeps returning to: a rejected call
-and a call that executed and then failed both end up at the same `tool_result` shape, but
-only one of them ever touched the real function. Everything downstream of that box,
-Chapter 8.3's Plan step reading the result and deciding what to do next, cannot tell the
-difference between those two paths from the result alone unless the error message itself
-says which one happened, which is one more reason a validation error's message needs to
-be specific rather than generic.
-
-## Hands-On: A Tool Call That Gets Rejected, Corrected, and Then Succeeds
-
-The fastest way to see validation actually doing something is to give it a call it
-should reject, watch it reject that call before the underlying function ever runs, and
-then watch a corrected call succeed. This extends Chapter 8.3's loop with one real
-`input_schema`, real validation logic, and a `tool_result` shape carrying `is_error`
-exactly the way Anthropic's documentation specifies it.
-
-**Step 1: The tool's schema and its real implementation.** `convert_temperature` is a
-plain function; `CONVERT_TEMPERATURE_SCHEMA` is the contract a proposed call has to
-satisfy before that function is ever allowed to run.
-
-```python
-CONVERT_TEMPERATURE_SCHEMA = {
-    "name": "convert_temperature",
-    "description": "Converts a numeric temperature value from one unit to another.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "value": {"type": "number"},
-            "from_unit": {"type": "string", "enum": ["celsius", "fahrenheit"]},
-            "to_unit": {"type": "string", "enum": ["celsius", "fahrenheit"]},
-        },
-        "required": ["value", "from_unit", "to_unit"],
-    },
-}
-
-def convert_temperature(value, from_unit, to_unit):  # Tool: the actual function
-    if from_unit == to_unit:
-        return value
-    if from_unit == "celsius" and to_unit == "fahrenheit":
-        return value * 9 / 5 + 32
-    if from_unit == "fahrenheit" and to_unit == "celsius":
-        return (value - 32) * 5 / 9
-    raise ValueError(f"Unsupported unit pair: {from_unit} -> {to_unit}")
-```
-
-**Step 2: Validate, checked before execution, exactly as this chapter describes.** Every
-required field has to be present; every present field has to have the right type and, if
-the schema restricts it, an allowed value. Nothing here calls the real function.
-
-```python
-def validate_call(schema, call_input):
-    """Returns (is_valid, error_message). Never calls the underlying function."""
-    props = schema["input_schema"]["properties"]
-    required = schema["input_schema"]["required"]
-
-    for field in required:
-        if field not in call_input:
-            return False, f'Missing required field "{field}".'
-
-    for field, value in call_input.items():
-        if field not in props:
-            return False, f'Unexpected field "{field}" is not part of this tool\'s schema.'
-        expected_type = props[field]["type"]
-        if expected_type == "number" and not isinstance(value, (int, float)):
-            return False, f'Field "{field}" must be a number, got {type(value).__name__}.'
-        if expected_type == "string" and not isinstance(value, str):
-            return False, f'Field "{field}" must be a string, got {type(value).__name__}.'
-        if "enum" in props[field] and value not in props[field]["enum"]:
-            return False, f'Field "{field}" must be one of {props[field]["enum"]}, got "{value}".'
-
-    return True, None
-```
-
-**Step 3: Act, producing a `tool_result` shape either way.** A rejected call never
-reaches `convert_temperature` at all; only a validated call does.
-
-```python
-def act(schema, call_input):
-    is_valid, error = validate_call(schema, call_input)
-    if not is_valid:
-        return {"is_error": True, "content": error}
-    try:
-        result = convert_temperature(**call_input)
-        return {"is_error": False, "content": f"{result}"}
-    except Exception as exc:
-        return {"is_error": True, "content": str(exc)}
-```
-
-**Step 4: Plan, reading the trajectory exactly the way Chapter 8.3 described.** On the
-first turn it proposes a call; if the last observation was an error, it corrects the call
-based on what the error actually said, rather than repeating it unchanged.
-
-```python
-import copy
-
-def reason(question, scratchpad):
-    if not scratchpad:
-        if "32" in question and "fahrenheit" in question.lower():
-            return {"thought": "Convert 32 fahrenheit to celsius.",
-                     "call": {"value": 32, "from_unit": "fahrenheit"}}  # deliberately missing to_unit
-        return {"thought": "Convert 100 celsius to fahrenheit.",
-                "call": {"value": 100, "from_unit": "celsius", "to_unit": "fahrenheit"}}
-
-    last = scratchpad[-1]
-    if last["observation"]["is_error"]:
-        corrected = copy.deepcopy(last["call"])
-        if "to_unit" not in corrected:
-            corrected["to_unit"] = "celsius" if corrected["from_unit"] == "fahrenheit" else "fahrenheit"
-        return {"thought": f'That call was rejected: {last["observation"]["content"]} Retrying with a corrected call.',
-                "call": corrected}
-    return {"thought": "Already succeeded; nothing further to do.", "call": last["call"]}
-
-def run_loop(question, max_steps=3):
-    scratchpad = []
-    for step in range(1, max_steps + 1):
-        decision = reason(question, scratchpad)
-        observation = act(CONVERT_TEMPERATURE_SCHEMA, decision["call"])
-        scratchpad.append({**decision, "observation": observation})
-        if not observation["is_error"]:
-            return observation["content"], step
-    return None, max_steps
-```
-
-**Two runs, traced end to end.**
-
-```python
-print(run_loop("Convert 100 celsius to fahrenheit."))
-print(run_loop("Convert 32 fahrenheit to celsius."))
-```
-
-Run 1 succeeds in a single step: the call is well-formed on the first attempt, validation
-passes, `convert_temperature` executes, and the result, `212.0`, comes back with
-`is_error: False`. Run 2 needs two steps, and this is the one that actually exercises
-validation: the first proposed call is missing the required `to_unit` field, so
-`validate_call` catches it before `convert_temperature` ever runs and returns a result
-with `is_error` set to true and content stating that the required `to_unit` field is
-missing. Plan reads that observation on the next turn, sees `is_error` is true, reads what
-the message actually said was wrong, and
-corrects specifically that field rather than retrying the identical call or guessing at
-something unrelated. The corrected call, now complete, passes validation, executes, and
-returns `0.0` with `is_error: False`. Both runs were executed exactly as written and their
-output checked against this description line by line.
-
-The detail worth sitting with is what never happened in Run 2: `convert_temperature` was
-never called with an incomplete argument set, never raised an unhandled exception, and
-never silently produced a wrong answer from a missing field defaulting to something
-unintended. The failure was caught at the boundary this chapter has been describing the
-whole way through, before execution, reported in a form Plan could act on, corrected once,
-and resolved, which is the entire case for treating validation as a distinct step rather
-than trusting a schema to enforce itself.
+</details>

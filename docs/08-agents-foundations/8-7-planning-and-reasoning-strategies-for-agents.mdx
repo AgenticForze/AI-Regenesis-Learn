@@ -4,61 +4,164 @@ sidebar_label: "8.7 Planning and Reasoning Strategies"
 sidebar_position: 7
 phase: 8
 chapter: "8.7"
-lms_presentation: "8.7-Planning-and-Reasoning-Strategies-Slides.pptx"
 prerequisites: ["8.3", "8.4", "8.6"]
 tags: ["agents", "planning", "react", "reflexion", "plan-and-execute", "graph-of-thought", "llm-agents"]
+lms_summary: "A map of agent planning strategies on two axes: how far ahead the agent commits (step by step vs a full plan) and the shape of reasoning (chain, tree, graph). Plan-and-execute, re-planning and how to choose by cost and reliability."
+lms_interactive: "phase-8-agents-foundations.html#34"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#34"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.3 The agent loop", to: "/docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond"}, {label: "5.2 Advanced prompting", to: "/docs/prompt-engineering/5-2-advanced-prompting-patterns-chain-of-thought-self-consistency-tree-of-thought"}]}
+  objectives={[
+    "Place strategies on two axes",
+    "Explain plan-and-execute and re-planning",
+    "Compare step-by-step and plan-first on cost and success",
+    "Choose a strategy for a task",
+  ]}
+/>
 
-By this point in the course, chain-of-thought, self-consistency, tree-of-thought, and
-least-to-most prompting have all appeared in Phase 5, and ReAct, Reflexion, and
-Plan-and-Solve have all appeared in Chapter 8.3. Each was introduced on its own, as a specific
-mechanism. This chapter does not re-derive any of them; it places them on one shared map so
-their real differences and real similarities become visible at once, and it introduces the
-two names still missing from that map, plan-and-execute and graph-of-thought. Every
-strategy this chapter covers differs along exactly two independent questions. First, how
-far ahead does it commit before acting: does it decide one step at a time, reacting to
-whatever the last step returned, or does it produce a full plan upfront and then carry it
-out? Second, what shape does its reasoning take: a single chain of steps, a branching tree
-of alternatives, or a graph where branches can merge back together? Once a strategy's
-position on both axes is fixed, most of what matters about it, its cost, its ability to
-recover from a bad early decision, whether it even needs a real environment to run at all,
-follows from that position rather than needing to be learned separately for each name.
+## In one minute
 
-## High-Level Explanation
+- Strategies differ on **when they commit** (one step at a time, or a full plan first) and **the shape of reasoning** (chain, tree, graph).
+- **ReAct** decides each step after seeing the last; **plan-and-execute** plans once and runs the plan with a cheaper executor.
+- **Re-planning** on failure keeps most of plan-first’s savings and most of step-by-step’s reliability.
 
-Treat the two questions above as two axes and every strategy this course has covered lands
-somewhere on the resulting map. Chain-of-thought commits nothing at all to an environment,
-it plans and reasons entirely inside one model response, no tool calls, no observations, so
-it sits at the fully deliberative end and, being a single chain of reasoning steps, at the
-linear end too. ReAct sits at the opposite end of the first axis, deciding one action at a
-time and reading a real observation back before deciding the next, while remaining linear,
-one sequence of steps, on the second. Reflexion occupies the same reactive, linear position
-as ReAct but adds a loop back to the start when an attempt fails outright. Tree-of-thought
-keeps chain-of-thought's fully deliberative, no-environment character but trades its linear
-shape for a branching one, exploring several candidate continuations rather than committing
-to one. Graph-of-thought, introduced in this chapter, keeps that same deliberative,
-branching character but changes what a branch is allowed to do: two branches can be merged
-back into one. Plan-and-execute, this chapter's other new name, is the one strategy that
-does not sit still on the first axis: it produces a full plan upfront, deliberative, then
-executes that plan step by step against a real environment, and re-plans reactively the
-moment a step's result contradicts what the plan assumed.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-7-planning-strategy-quadrant.svg').default}
-    alt="A two-axis map places six planning and reasoning strategies. The horizontal axis runs from reactive, committing to one action at a time, to deliberative, planning every step upfront before acting. The vertical axis runs from linear, one chain of steps, to graph-shaped, where branches can merge back together. ReAct and Reflexion sit reactive and linear, with Reflexion adding a retry loop; Reflexion and ReAct are labeled as covered in Chapter 8.3. Chain-of-thought sits deliberative and linear, labeled as covered in Phase 5. Tree-of-thought sits deliberative and branching, also labeled Phase 5. Plan-and-execute sits deliberative, then reactive when re-planning fires, positioned between the linear and branching rows. Graph-of-thought sits deliberative and graph-shaped, the only strategy whose branches can merge. A closing note states that every strategy is a specific point on this map, not a wholly separate idea, and that plan-and-execute is the only one that moves during a single run."
-  />
-  <figcaption>Every strategy in this course is a specific point on two axes, not a separate idea requiring its own mental model.</figcaption>
-</figure>
+The strategy sets the bill and the failure rate. Calling a large model at every step of a 50-step back-office task is slow and expensive; following a fixed plan blindly fails whenever a system is down. Choosing deliberately keeps agents affordable and dependable.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Two axes
+
+| | Chain | Tree / graph |
+| --- | --- | --- |
+| **Step by step** | ReAct | Search over next steps (tree-of-thought style) |
+| **Plan first** | Plan-and-execute | Graph-of-thought: plans whose branches merge |
+
+### Plan-and-execute
+
+A planner (a capable model) writes the full plan once. An executor (cheaper model or plain code) runs each step. Few expensive calls, predictable and easy to review, but brittle if a step fails.
+
+### Re-planning
+
+When a step fails or its result surprises, call the planner again for the remaining steps. You pay for planning only when reality differs from the plan.
+
+### Choosing
+
+- Stable, well-understood process → plan first, re-plan on failure.
+- Unpredictable environment, each step depends on the last → step by step.
+- Several candidate approaches worth comparing → tree search, at higher cost.
+
+Step through plan-and-execute with re-planning.
+
+<FlowDiagram
+  title="Plan, execute, re-plan on failure"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'g', label: 'Goal', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 'pl', label: 'Planner', sub: 'capable model', x: 270, y: 130, w: 150, kind: 'model'},
+    {id: 'ex', label: 'Executor', sub: 'cheap model or code', x: 470, y: 130, w: 170, kind: 'process'},
+    {id: 'ok', label: 'Step ok?', x: 660, y: 130, w: 120, kind: 'decision'},
+    {id: 'rp', label: 'Re-plan', sub: 'remaining steps', x: 470, y: 230, w: 160, kind: 'risk'},
+    {id: 'dn', label: 'Done', x: 660, y: 40, w: 100, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'g', to: 'pl'}, {from: 'pl', to: 'ex'}, {from: 'ex', to: 'ok'}, {from: 'ok', to: 'dn', label: 'all done'}, {from: 'ok', to: 'rp', label: 'failed'}, {from: 'rp', to: 'pl', dashed: true},
+  ]}
+  steps={[
+    {title: 'Plan once', text: 'A capable model turns the goal into a list of steps.', nodes: ['g', 'pl'], edges: ['g>pl']},
+    {title: 'Execute cheaply', text: 'An executor runs each step without calling the planner.', nodes: ['ex', 'ok'], edges: ['pl>ex', 'ex>ok']},
+    {title: 'Re-plan on failure', text: 'If a step fails, the planner rewrites only the remaining steps.', nodes: ['rp'], edges: ['ok>rp', 'rp>pl']},
+    {title: 'Finish', text: 'When every step succeeds, the task is done with few expensive calls.', nodes: ['dn'], edges: ['ok>dn']},
+  ]}
+/>
+
+## Worked example: 2,000 six-step tasks where steps sometimes fail
+
+Each step fails 15% of the time (a system is down, data is missing). A failed step can be worked around if the agent notices.
+
+| Strategy | Success | Expensive model calls per task |
+| --- | --- | --- |
+| ReAct (step by step) | 100.0% | 6.90 |
+| Plan-and-execute, no re-planning | 38.7% | 1.00 |
+| Plan-and-execute + re-planning | **94.7%** | **1.84** |
+
+At a 2% failure rate, plan + re-plan reaches 100% with 1.13 calls per task, against 6.13 for ReAct.
+
+<TryIt notebook="notebooks/phase-8/8-7-plan-vs-react.ipynb" minutes={15} title="A plan that gets revised, not just followed">
+
+You will compare step-by-step, plan-first and plan-with-re-planning on success and model calls. Then raise the failure rate to 40%.
+
+</TryIt>
+
+## Common mistakes
+
+- **Following a plan blindly.** *Symptom:* one failed step fails the whole task. *Fix:* check each step and re-plan when it fails.
+- **Using the biggest model for every step.** *Symptom:* cost and latency balloon on routine steps. *Fix:* plan with a capable model; execute with a cheaper one or code.
+- **Tree search everywhere.** *Symptom:* many times the cost for little gain on simple tasks. *Fix:* reserve branching for problems with real alternatives.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Plan-first for a KYC refresh", problem: "A periodic KYC refresh followed the same eight steps for most clients, but a ReAct agent called the large model at every step.", solution: "A planner writes the eight-step plan once; a cheaper executor runs it and calls the planner only when a check fails or a document is missing.", risk: "A blind plan would mark refreshes complete even when a screening service was down."},
+  ]}
+  healthcare={[
+    {title: "Step-by-step for referral triage", problem: "Referral letters vary widely; a fixed plan often asked for information the letter already contained or missed what it lacked.", solution: "Triage uses a step-by-step loop: each lookup depends on what the letter and the previous result showed.", risk: "Forcing a fixed plan on variable inputs adds steps and still misses cases."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['ReAct / Reflexion (Chapter 8.3)', 'Plan-and-execute', 'Graph-of-thought']}
+  rows={[
+    {aspect: 'How far ahead it commits before acting', values: ['One action at a time', 'A full multi-step plan upfront, revised via re-planning', 'N/A: no real environment or tool calls at all'], decisive: true},
+    {aspect: 'What happens when a step contradicts an assumption', values: ['The next reasoning step simply sees the new observation', 'A re-planning call explicitly revises the remaining plan', 'Not applicable in the same sense; a weak thought is pruned or merged, not "corrected"'] },
+    {aspect: 'Model calls for an n-step task', values: ['Roughly one per step', 'One planning call plus roughly one per step', 'A multiple of one per step, one per candidate thought explored'] },
+    {aspect: 'Needs a real environment to run at all', values: ['Yes, by definition', "Yes, for the executor and re-planner halves", 'No; can run entirely on the model\'s own generated text'], decisive: true },
+  ]}
+  caption="These three are not ranked best to worst; they occupy genuinely different positions on this chapter's two-axis map, and a real agent's design often uses more than one of them for different parts of the same task."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.7"
+  questions={[
+    {q: "What are the two axes for planning strategies?", options: ["Speed and price", "When to commit, and the shape of reasoning", "Model size and context", "Users and tools"], answer: 1, why: "Step-by-step vs plan-first; chain vs tree or graph."},
+    {q: "What does plan-and-execute save?", options: ["Memory", "Expensive model calls", "Tools", "Nothing"], answer: 1, why: "A cheap executor runs the plan."},
+    {q: "What is plan-and-execute’s weakness?", options: ["It is slow", "A failed step breaks a blind plan", "It needs no model", "It cannot use tools"], answer: 1, why: "Hence re-planning."},
+    {q: "In the notebook at 15% failures, what did plan + re-plan achieve?", options: ["38.7% with 1.0 calls", "94.7% with 1.84 calls", "100% with 6.9 calls", "50% with 3 calls"], answer: 1, why: "Most of the reliability, a fraction of the calls."},
+    {q: "When is step-by-step the better choice?", options: ["Stable processes", "Unpredictable environments where each step depends on the last", "Always", "Never"], answer: 1, why: "It adapts at every step."},
+  ]}
+/>
+
+## Key takeaways
+
+- Choose when to commit and how to branch.
+- Plan with a capable model; execute cheaply.
+- Re-plan when reality differs from the plan.
+
+**Next:** [8.8 Terminology Untangled](./8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the two axes, plan-and-execute, graph-of-thought, reactive vs deliberative and choosing by cost</summary>
 
 ### Two Independent Axes: When to Commit, and What Shape Reasoning Takes
 
@@ -293,150 +396,4 @@ chapter's map should be treated as a default: the right choice is a property of 
 own cost of being wrong, not a property of which strategy happens to be newest or most
 sophisticated on paper.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['ReAct / Reflexion (Chapter 8.3)', 'Plan-and-execute', 'Graph-of-thought']}
-  rows={[
-    {aspect: 'How far ahead it commits before acting', values: ['One action at a time', 'A full multi-step plan upfront, revised via re-planning', 'N/A: no real environment or tool calls at all'], decisive: true},
-    {aspect: 'What happens when a step contradicts an assumption', values: ['The next reasoning step simply sees the new observation', 'A re-planning call explicitly revises the remaining plan', 'Not applicable in the same sense; a weak thought is pruned or merged, not "corrected"'] },
-    {aspect: 'Model calls for an n-step task', values: ['Roughly one per step', 'One planning call plus roughly one per step', 'A multiple of one per step, one per candidate thought explored'] },
-    {aspect: 'Needs a real environment to run at all', values: ['Yes, by definition', "Yes, for the executor and re-planner halves", 'No; can run entirely on the model\'s own generated text'], decisive: true },
-  ]}
-  caption="These three are not ranked best to worst; they occupy genuinely different positions on this chapter's two-axis map, and a real agent's design often uses more than one of them for different parts of the same task."
-/>
-
-Least-to-most prompting, covered in Phase 5, decomposes a problem into ordered subproblems
-and solves them in sequence, which sounds similar to plan-and-execute's ordered list of
-steps but differs on the environment axis the same way chain-of-thought differs from ReAct:
-least-to-most solves every subproblem inside the model's own reasoning, with no tool calls
-and nothing to re-plan against, while plan-and-execute's steps are executed against a real
-environment specifically so that a step's real result can trigger real re-planning.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A plan is produced once, then executed and revised step by step"
-  mermaid={`
-flowchart TD
-  PLANNER[Planner: produces an ordered, multi-step plan]
-  EXECUTOR[Executor: runs the next step's tool call]
-  OBSERVE[Observation: the step's real result]
-  CHECK{Does the result match what the plan assumed?}
-  REPLAN[Re-planner: revises the remaining steps]
-  DONE[Finish: respond with the result]
-
-  PLANNER --> EXECUTOR --> OBSERVE --> CHECK
-  CHECK -- yes, plan holds --> EXECUTOR
-  CHECK -- no, revise --> REPLAN --> EXECUTOR
-  CHECK -- no steps remain --> DONE
-`}
-  components={[
-    {name: 'Planner', responsibility: 'Produces the full ordered plan upfront, before any tool has been called; the chapter\'s deliberative half.'},
-    {name: 'Executor', responsibility: 'Runs one step\'s tool call at a time, exactly Chapter 8.4\'s tool-calling mechanism applied to a plan\'s next item.'},
-    {name: 'Observation', responsibility: 'The step\'s real result, becoming Chapter 8.3\'s Observe step for this one step of the plan.'},
-    {name: 'Check', responsibility: 'Decides whether the plan still holds, needs revision, or is complete; the hinge between this architecture\'s deliberative and reactive halves.'},
-    {name: 'Re-planner', responsibility: 'Revises the remaining steps when a result contradicts what the original plan assumed, without restarting the whole plan.'},
-    {name: 'Finish', responsibility: 'Reached only once the check finds no steps remaining; responds with the result rather than looping back to the executor.'},
-  ]}
-/>
-
-The loop only ever revises the plan's remaining steps, never the steps already executed;
-re-planning is forward-looking by construction, because a tool call already made cannot be
-unmade the way a purely deliberative strategy's untried candidate can simply be discarded.
-
-## Hands-On: A Plan That Gets Revised, Not Just Followed
-
-The clearest way to see what re-planning actually buys over a plan that can only ever be
-followed is to give a fixed three-step plan a result partway through that violates one of
-its assumptions, and watch the difference between a system that notices and one that does
-not.
-
-**Step 1: A plan, and the state it operates on.** The plan books a flight, books a hotel,
-and checks the combined cost against a budget; nothing about the plan itself anticipates
-that the hotel choice might need to change:
-
-```python
-FLIGHTS = {"flight": 450}
-HOTELS = {"standard": 900, "budget": 500}
-BUDGET_LIMIT = 1200
-
-def make_plan():
-    return ["find_flight", "find_hotel", "check_budget"]
-
-def execute_step(step, state):
-    if step == "find_flight":
-        state["flight_cost"] = FLIGHTS["flight"]
-        return f"Booked flight for ${state['flight_cost']}."
-    if step == "find_hotel":
-        state["hotel_cost"] = HOTELS[state["hotel_choice"]]
-        return f"Booked {state['hotel_choice']} hotel for ${state['hotel_cost']}."
-    if step == "check_budget":
-        total = state["flight_cost"] + state["hotel_cost"]
-        state["total"] = total
-        if total > BUDGET_LIMIT:
-            return f"Over budget: ${total} exceeds limit ${BUDGET_LIMIT}."
-        return f"Within budget: ${total} is under limit ${BUDGET_LIMIT}."
-    raise ValueError(f"unknown step: {step}")
-```
-
-**Step 2: A re-planner that only fires when the plan's assumption is actually violated.**
-It checks the observation, not a fixed schedule, and returns corrective steps only when
-needed:
-
-```python
-def replan(observation, state):
-    """Returns a list of corrective steps to append, or [] if none needed."""
-    if "Over budget" in observation and state["hotel_choice"] != "budget":
-        state["hotel_choice"] = "budget"
-        return ["find_hotel", "check_budget"]
-    return []
-
-def run_plan_and_execute():
-    state = {"flight_cost": 0, "hotel_cost": 0, "hotel_choice": "standard"}
-    plan = make_plan()
-    history = []
-    replans = 0
-    i = 0
-    while i < len(plan):
-        step = plan[i]
-        obs = execute_step(step, state)
-        history.append((step, obs))
-        if step == "check_budget":
-            extra = replan(obs, state)
-            if extra:
-                replans += 1
-                plan = plan[: i + 1] + extra
-        i += 1
-    return history, replans, state
-```
-
-**Step 3: Run it.** The initial plan assumes a standard hotel, which turns out to exceed
-budget once combined with the flight:
-
-```python
-history, replans, state = run_plan_and_execute()
-```
-
-Running this executes five steps in total, not the original plan's three:
-`find_flight`, `find_hotel`, `check_budget`, then, because the first `check_budget` result
-was `"Over budget: \$1350 exceeds limit \$1200."`, a re-planned `find_hotel` and a second
-`check_budget`, this time reporting `"Within budget: \$950 is under limit \$1200."`. Exactly
-one re-plan fires, the hotel choice switches from standard to budget, and the final state's
-total is 950. All of this was confirmed by actually running the code, including the exact
-sequence of five steps and the exact dollar figures at each one, not predicted by hand.
-
-The detail worth sitting with is what would have happened under Plan-and-Solve instead of
-plan-and-execute, given the identical starting plan. Plan-and-Solve produces its plan and
-carries it out within a single pass of reasoning, with no real tool call and no real
-observation to notice that the standard hotel plus the flight actually exceeds budget until
-the whole thing is already reasoned through; there is no step in that architecture
-positioned to catch the problem and revise just the hotel choice, only to report a finished
-answer that is wrong, or to restart the entire plan from scratch, which is the least
-efficient way this chapter's map describes to recover from one bad assumption two steps in.
-Re-planning is not "using tools" that Plan-and-Solve lacks; ReAct alone could catch the same
-overage, one action at a time, but only after re-deciding everything about the flight step
-too, since it never had a distinct kept plan for re-planning to leave untouched in the first
-place. Plan-and-execute's specific advantage is narrower and more precise than either
-alternative: it revises exactly the part of an existing plan that a real result invalidated,
-and nothing else.
+</details>

@@ -4,65 +4,167 @@ sidebar_label: "8.9 Conversational & Agent UX Design"
 sidebar_position: 9
 phase: 8
 chapter: "8.9"
-lms_presentation: "8.9-Conversational-and-Agent-UX-Design-Slides.pptx"
 prerequisites: ["8.3", "8.5", "8.6", "8.7", "8.8"]
 tags: ["agents", "ux", "human-ai-interaction", "conversational-ai", "trust", "transparency"]
+lms_summary: "Designing how people experience agents: setting expectations before the first message, showing status by how long work takes, confirming only risky actions, handling mistakes, and remembering without surprising the user."
+lms_interactive: "phase-8-agents-foundations.html#44"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#44"
+  level="Intermediate"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "8.8 Terminology", to: "/docs/agents-foundations/8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot"}]}
+  objectives={[
+    "Set accurate expectations of what the agent can do",
+    "Choose status feedback from expected duration",
+    "Decide when to ask for confirmation",
+    "Design for errors and for memory over time",
+  ]}
+/>
 
-Every chapter so far in Phase 8 has been about what happens inside an agent: how it
-perceives, reasons, remembers, plans, and acts. None of that determines whether a person
-using the finished system actually trusts it, understands what it is doing, or can recover
-when it gets something wrong, and a system that is architecturally excellent by every
-standard this phase has covered can still fail in production for reasons that are purely
-about its interface. This chapter grounds agent UX in two evidence-based sources rather than
-design intuition: Jakob Nielsen's decades-old "visibility of system status" heuristic,
-extended with concrete timing thresholds for exactly when a waiting user needs feedback, and
-Amershi et al.'s eighteen guidelines for human-AI interaction, empirically validated against
-real products and organized around four moments, before first use, during the interaction,
-when the system is wrong, and over repeated use. Ordinary chatbot UX already has to answer
-most of these questions, since a chatbot's only output is text. An acting agent adds exactly
-one new question a chatbot never faced: before a specific action runs, does it need a
-human's approval first, a question this chapter answers by tying directly back to Chapter
-8.8's autonomy spectrum and Anthropic's own finding that requiring approval for every action
-creates friction without reliably improving safety.
+## In one minute
 
-## High-Level Explanation
+- **Before**: say what the agent can and cannot do. **During**: show status that fits how long the work takes.
+- **Confirm** only actions that are irreversible or high impact; confirming everything trains people to click "yes".
+- **When wrong**: make it easy to see why, correct it and undo. **Over time**: show what is remembered.
 
-Treat human-AI interaction design as a sequence of four moments rather than a single design
-problem, because the concrete question a designer has to answer is different at each one.
-Initially, before a user has sent a first message, the interface's job is to set accurate
-expectations: what can this system actually do, and how often should the user expect it to
-be wrong. During the interaction, the interface's job shifts to visibility and control: show
-what is happening as it happens, at a level of detail matched to how long each step takes,
-and, for a system that can take real actions rather than only generate text, decide which of
-those actions can simply run and which need to pause for a human first. When the system gets
-something wrong, which every non-trivial system eventually does, the interface's job is to
-make the mistake easy to notice, easy to explain, and easy to correct, rather than leaving a
-user to discover it downstream. Over time, across many sessions, the interface's job becomes
-memory and restraint: remembering enough recent context to avoid repeating a user, adapting
-to how that user actually works, and never silently changing behavior a user has come to
-depend on. These four moments are not this chapter's invention; they are exactly how Amershi
-et al.'s eighteen guidelines organize themselves. What changes for an agent specifically,
-compared to a chatbot that only ever produces text, is that the During moment gains a
-genuinely new question: given a specific pending action, should it simply run, or does its
-consequence justify pausing for a human first?
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-9-four-moments-of-agent-ux.svg').default}
-    alt="A horizontal timeline runs through four moments of using an agent. Initially, before the first message, the interface sets accurate expectations about capability and error rate. During the interaction, it shows status appropriate to how long each step takes and gates consequential actions behind confirmation based on reversibility. When the system is wrong, it makes correction easy and explains why the mistake happened. Over time, across sessions, it remembers recent context, adapts cautiously, and never silently changes behavior the user relies on. A note states these four moments are Amershi et al.'s own organizing categories for their eighteen guidelines for human-AI interaction, and that what changes for an acting agent, versus a text-only chatbot, is the During moment gaining a reversibility-based confirmation gate a chatbot never needed."
-  />
-  <figcaption>Four moments organize human-AI interaction design; only the During moment needs a genuinely new question for an acting agent.</figcaption>
-</figure>
+A technically excellent agent still fails if people do not trust it, cannot tell what it is doing, or cannot recover when it is wrong. In regulated settings, good UX is also a control: a clear confirmation before a payment, and a visible record of what the agent did, are what make human oversight real.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Four moments
+
+Amershi et al.’s guidelines for human-AI interaction (CHI 2019) group design into four moments:
+
+1. **Before**: make clear what the system can do and how well.
+2. **During**: show what it is doing; time services to context.
+3. **When wrong**: support efficient correction, dismissal and explanation.
+4. **Over time**: remember recent interactions, and tell users how their actions change its behavior.
+
+### Status by duration
+
+Nielsen’s response-time limits guide feedback:
+
+| Expected time | Show |
+| --- | --- |
+| Under 0.1 s | Nothing extra |
+| 0.1 to 1 s | A subtle indicator |
+| 1 to 10 s | A spinner and what it is doing |
+| Over 10 s | Progress steps, and let the user leave and come back |
+
+### Confirmation from two properties
+
+Ask before an action if it is **irreversible** (a payment, a sent email) or **high impact** (an address change). Do not ask for reads and drafts. Undo can replace confirmation when it is real and immediate.
+
+Step through one action.
+
+<FlowDiagram
+  title="Status and confirmation for one action"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Agent action', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 't', label: 'How long?', x: 270, y: 60, w: 120, kind: 'decision'},
+    {id: 's', label: 'Status', sub: 'indicator, steps', x: 450, y: 60, w: 150, kind: 'output'},
+    {id: 'r', label: 'Irreversible or high impact?', x: 300, y: 210, w: 230, kind: 'decision'},
+    {id: 'c', label: 'Confirm', sub: 'show exactly what', x: 560, y: 210, w: 160, kind: 'risk'},
+    {id: 'x', label: 'Run', x: 730, y: 130, w: 100, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'a', to: 't'}, {from: 't', to: 's'}, {from: 'a', to: 'r'}, {from: 'r', to: 'c', label: 'yes'}, {from: 'c', to: 'x'}, {from: 'r', to: 'x', label: 'no'}, {from: 's', to: 'x', dashed: true},
+  ]}
+  steps={[
+    {title: 'An action is coming', text: 'The agent is about to look up, draft, send or pay.', nodes: ['a']},
+    {title: 'Show status', text: 'Choose feedback from the expected duration: nothing, an indicator, a spinner with detail, or progress steps.', nodes: ['t', 's'], edges: ['a>t', 't>s']},
+    {title: 'Check risk', text: 'Is it irreversible or high impact? Reads and drafts are neither.', nodes: ['r'], edges: ['a>r']},
+    {title: 'Confirm or run', text: 'Risky actions show exactly what will happen and wait for a yes; others just run.', nodes: ['c', 'x'], edges: ['r>c', 'c>x', 'r>x']},
+  ]}
+/>
+
+## Worked example: a policy for ten actions
+
+| Action | Status shown | Confirm? |
+| --- | --- | --- |
+| Look up balance (0.3 s) | subtle indicator | no |
+| Search 40 documents (6 s) | spinner + what it is doing | no |
+| Send reply email (0.5 s) | subtle indicator | **yes**, irreversible |
+| Reconcile a month of transactions (90 s) | progress steps; user can leave | no |
+| Update mailing address (1.2 s) | spinner + detail | **yes**, high impact |
+| Submit payment of 25,000 (2 s) | spinner + detail | **yes** |
+
+Across a realistic mix of 100 actions, "confirm everything" asks 100 times; the two-property policy asks **47** times, all of them for actions that matter.
+
+<TryIt notebook="notebooks/phase-8/8-9-status-and-confirmation.ipynb" minutes={10} title="A status and confirmation policy from two properties">
+
+You will turn duration and risk into a status and confirmation policy and count prompts against "confirm everything". Then add undo to email and re-check.
+
+</TryIt>
+
+## Common mistakes
+
+- **Confirming everything.** *Symptom:* people approve without reading. *Fix:* confirm only irreversible or high-impact actions.
+- **Silent long tasks.** *Symptom:* users retry, abandon or assume failure. *Fix:* show progress and let them leave and return.
+- **Overclaiming ability.** *Symptom:* users trust it on tasks it does badly. *Fix:* state what it can and cannot do up front.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Confirmation fatigue on a treasury assistant", problem: "A treasury assistant asked for confirmation on every lookup and draft; users began approving payments without reading the details.", solution: "Only payments and limit changes now require confirmation, and the confirmation shows payee, amount and value date prominently.", risk: "Rubber-stamped confirmations give a false sense of control over the actions that matter."},
+  ]}
+  healthcare={[
+    {title: "Setting expectations for a patient chatbot", problem: "Patients asked a hospital’s appointment chatbot for medical advice and treated its general replies as guidance.", solution: "The first message says what it can do (book, move, cancel appointments) and what it cannot (medical advice), with a route to a nurse line.", risk: "Unclear limits lead users to rely on a system for decisions it was never designed to support."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Assistant', 'Copilot', 'Agent']}
+  rows={[
+    {aspect: 'Default confirmation posture (Ch. 8.8 autonomy spectrum)', values: ['Confirms after every single action, by definition', 'Confirms before a chained sequence finalizes, as a design commitment', 'Confirms only for the reversibility-gated minority of actions'], decisive: true},
+    {aspect: 'What a status update needs to convey', values: ['Which one action is being taken right now', 'Which step of a short chain is executing, and what remains', 'Which step of a longer plan is executing, and whether a re-plan occurred'] },
+    {aspect: 'Cost of a silent behavior change (guideline 14, 16, 18)', values: ['Low: the next single action simply looks different', 'Moderate: a chained sequence the user expected to review may finalize differently', 'High: the reversibility gate itself may have shifted without notice'], decisive: true},
+  ]}
+  caption="These three sit on Chapter 8.8's same autonomy spectrum; what changes across them here is not whether Amershi et al.'s guidelines apply, all eighteen do, but how much is at stake when any one of them is skipped."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.9"
+  questions={[
+    {q: "Which four moments organize human-AI interaction guidelines?", options: ["Build, test, ship, monitor", "Before, during, when wrong, over time", "Input, output, cost, speed", "Day, week, month, year"], answer: 1, why: "Amershi et al. (2019)."},
+    {q: "A task takes about 30 seconds. What status fits?", options: ["Nothing", "A subtle indicator", "Progress steps, letting the user leave", "An error"], answer: 2, why: "Over 10 seconds needs progress."},
+    {q: "Which action should require confirmation?", options: ["Looking up a balance", "Drafting an email", "Submitting a payment", "Searching documents"], answer: 2, why: "Irreversible and high impact."},
+    {q: "In the notebook, how many prompts did the two-property policy ask per 100 actions?", options: ["100", "47", "0", "10"], answer: 1, why: "Only for actions that matter."},
+    {q: "Why not confirm everything?", options: ["It is slower to build", "People learn to approve without reading", "It is illegal", "Models dislike it"], answer: 1, why: "Confirmation fatigue."},
+  ]}
+/>
+
+## Key takeaways
+
+- Set expectations before the first message.
+- Match status to duration.
+- Confirm only irreversible or high-impact actions.
+
+**Next:** [8.10 Single-Agent Reference Architecture](./8-10-single-agent-reference-architecture-blueprint.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> expectations, status timing, correction, memory over time and whole-system design</summary>
 
 ### Before the First Message: Setting Accurate Expectations
 
@@ -302,141 +404,4 @@ internally instead. None of these four moments was handled by a separate feature
 the same underlying agent loop, the same status emitter, and the same reversibility check,
 applied consistently across a session that happened to pass through all four in sequence.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Assistant', 'Copilot', 'Agent']}
-  rows={[
-    {aspect: 'Default confirmation posture (Ch. 8.8 autonomy spectrum)', values: ['Confirms after every single action, by definition', 'Confirms before a chained sequence finalizes, as a design commitment', 'Confirms only for the reversibility-gated minority of actions'], decisive: true},
-    {aspect: 'What a status update needs to convey', values: ['Which one action is being taken right now', 'Which step of a short chain is executing, and what remains', 'Which step of a longer plan is executing, and whether a re-plan occurred'] },
-    {aspect: 'Cost of a silent behavior change (guideline 14, 16, 18)', values: ['Low: the next single action simply looks different', 'Moderate: a chained sequence the user expected to review may finalize differently', 'High: the reversibility gate itself may have shifted without notice'], decisive: true},
-  ]}
-  caption="These three sit on Chapter 8.8's same autonomy spectrum; what changes across them here is not whether Amershi et al.'s guidelines apply, all eighteen do, but how much is at stake when any one of them is skipped."
-/>
-
-Trust calibration, the general concept that a user's confidence in a system should track that
-system's actual reliability rather than running ahead of or behind it, is the thread running
-through guideline two's error-rate disclosure, the reversibility-based confirmation gate, and
-the over-time guidelines against silent change all at once. A system a user over-trusts skips
-confirmations it should have required and ignores explanations it should have sought out; a
-system a user under-trusts gets second-guessed even when it is right, forfeiting exactly the
-efficiency gains Chapter 8.7's planning strategies and Chapter 8.4's tool use were built to
-provide. Every guideline this chapter has covered is, from this angle, a specific mechanism
-for keeping a user's trust calibrated to a system's real, current, and possibly time-varying
-reliability, rather than a scattered list of independent interface conveniences.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A confirmation gate wired directly into the agent's own loop"
-  mermaid={`
-flowchart TD
-  AGENTLOOP[Agent loop: Plan, Act, Observe]
-  STATUS[Status emitter: turns each step into a visible update]
-  CHECK{Is the next action reversible and low-stakes?}
-  AUTOACT[Auto-proceed: the action runs, status updates the user]
-  CONFIRM[Confirmation gate: a human approves before the action runs]
-  RESULT[Result surfaced with a plain-language explanation]
-  REVISE[Agent revises its plan and tries a different step]
-
-  AGENTLOOP --> STATUS --> CHECK
-  CHECK -- yes, reversible and low-stakes --> AUTOACT
-  CHECK -- no, irreversible or high-stakes --> CONFIRM
-  CONFIRM -- approved --> AUTOACT
-  CONFIRM -- denied --> REVISE
-  AUTOACT --> RESULT
-  REVISE --> AGENTLOOP
-  RESULT --> AGENTLOOP
-`}
-  components={[
-    {name: 'Agent loop', responsibility: "Chapter 8.3's Plan, Act, Observe cycle; the source of every step this architecture makes visible or gates."},
-    {name: 'Status emitter', responsibility: 'Converts each step into a status update sized to that step\'s own estimated duration, per this chapter\'s timing thresholds.'},
-    {name: 'Reversibility check', responsibility: "The one question a chatbot never had to ask: does this specific pending action need a human's approval before it runs?"},
-    {name: 'Auto-proceed', responsibility: 'Runs a reversible, low-stakes action immediately, with only a status update, no interruption.'},
-    {name: 'Confirmation gate', responsibility: "Pauses an irreversible or high-stakes action for a human's explicit approval before it runs."},
-    {name: 'Result explanation', responsibility: 'Surfaces the outcome in plain language, including a visible note whenever a re-plan changed the original approach.'},
-    {name: 'Revise', responsibility: "On a denied confirmation, hands control back to the agent's own re-planning mechanism (Ch. 8.7) rather than aborting the whole task."},
-  ]}
-/>
-
-Notice that denial does not exit the loop; it feeds back into the same re-planning mechanism
-Chapter 8.7 already established, which means a user declining one specific action is treated
-as exactly the kind of contradicted assumption a plan-and-execute architecture already knows
-how to recover from, not as a special UX-only escape hatch bolted on separately from the
-agent's actual reasoning.
-
-## Hands-On: A Status and Confirmation Policy From Two Properties
-
-The clearest way to see that status timing and confirmation gating both reduce to a small,
-checkable policy is to write that policy as a function and run it against a handful of
-realistically varied actions, including one specifically chosen to show that reversibility
-alone is not always sufficient.
-
-**Step 1: The policy function.** Two properties of a pending action, how long it takes and
-how easy it is to undo, decide both what status to show and whether to gate it:
-
-```python
-def ux_policy(action):
-    seconds = action["est_seconds"]
-    if seconds < 1:
-        status = "no indicator needed"
-    elif seconds <= 10:
-        status = "indeterminate spinner"
-    else:
-        status = "determinate, step-by-step progress"
-
-    if action["reversible"] and not action.get("high_stakes", False):
-        gate = "auto-proceed"
-    else:
-        gate = "confirm before proceeding"
-
-    return {"status": status, "gate": gate}
-```
-
-**Step 2: Seven actions spanning the interesting cases**, from an instant lookup to a
-publicly visible post that is technically reversible but still earns a confirmation:
-
-```python
-ACTIONS = {
-    "lookup_definition": {"est_seconds": 0.2, "reversible": True},
-    "web_search": {"est_seconds": 4, "reversible": True},
-    "generate_report_draft": {"est_seconds": 25, "reversible": True},
-    "send_email_to_customer": {"est_seconds": 2, "reversible": False},
-    "delete_stale_records": {"est_seconds": 6, "reversible": False},
-    "reformat_internal_scratch_note": {"est_seconds": 0.5, "reversible": True, "high_stakes": False},
-    "post_to_public_status_page": {"est_seconds": 3, "reversible": True, "high_stakes": True},
-}
-```
-
-**Step 3: Run the policy across all seven.**
-
-```python
-for name, action in ACTIONS.items():
-    print(name, "->", ux_policy(action))
-```
-
-Running this produces exactly the mapping this chapter's thresholds predict: the
-sub-second lookup and the private scratch-note edit both need no status indicator and
-auto-proceed; the four-second search and the six-second deletion both fall in the
-two-to-ten-second indeterminate-spinner range, but only the search auto-proceeds, since
-deleting records is irreversible; the twenty-five-second report draft crosses into
-determinate, step-by-step territory and still auto-proceeds, since drafting is reversible and
-nobody has seen the draft yet; sending an email gates despite taking only two seconds,
-because gating depends on reversibility, not duration. The result worth sitting with is the
-last one: the public status-page post is marked `reversible: True`, technically it can be
-edited again after the fact, yet it still gates, because `high_stakes` overrides plain
-reversibility. This is the same distinction Chapter 8.8's copilot-versus-agent line drew in
-words: a copilot's design commitment to keep a human paired in is a policy choice layered on
-top of what is merely undoable, not a fact derivable from undoability alone, and this
-function's `high_stakes` field is exactly where that policy choice gets to override the
-default the reversibility check alone would have produced.
-
-The honest limitation to name is the same one Chapter 8.8's Hands-On section named for its
-own classifier: `ux_policy()` does not discover whether an action is reversible or
-high-stakes, it assumes those two facts have already been established for every action an
-agent's tool set can take. Establishing them accurately, deciding, for a specific tool in a
-specific product, whether its effects genuinely persist and how publicly, is a design and
-engineering judgment call this function has no way to make on its own; what the function
-guarantees is that once that judgment is made honestly, the status and confirmation behavior
-that follows from it is applied consistently, rather than varying by which engineer happened
-to write a given tool's integration code.
+</details>

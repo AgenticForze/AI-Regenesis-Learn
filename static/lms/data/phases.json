@@ -768,9 +768,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-1-what-is-an-agent-classical-ai-to-llm-agents",
-    "summary": "An agent, in the sense this site uses the word from here on, is anything that perceives its environment through sensors and acts on that environment through actuators in pursuit of a goal, a definition that predates large language models by decades. Russell and Norvig's classical formulation asks four questions of any such system, bundled into an acronym they call PEAS (Performance measure, Environment, Actuators, Sensors), and calls a system \"rational\" if it selects, at every step, whatever action its percept history and built-in knowledge say will best serve that performance measure. Wooldridge and Jennings, writing about multi-agent systems in 1995, added a second, complementary cluster of properties, autonomy, social ability, reactivity, and pro-activeness, long before anyone was building agents on top of a language model. What an LLM changes is not this loop or these properties: every LLM-based agent still perceives, decides, and acts, and still has to answer the same PEAS questions a thermostat or a chess program has to answer. What an LLM changes is what sits inside the decide step: a hand-coded rule engine or symbolic planner gets replaced with a general-purpose reasoning engine that takes natural language in and reasons, in natural language, about what to do next.",
+    "summary": "What an agent is: something that senses an environment and acts on it toward a goal, in a loop. The classical PEAS definition, the agent types from reflex to learning, and what an LLM changes (and does not).",
     "published": true,
-    "presentationUrl": "../slides/8.1-What-Is-an-Agent-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#4"
    },
    {
     "id": "8.2",
@@ -778,9 +778,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-2-anatomy-of-an-llm-agent-perception-reasoning-memory-action-tools",
-    "summary": "Chapter 8.1 left the LLM agent's decide step deliberately generic, a single box a language model sits inside. That box is not one thing. It is five: perception, which turns raw environment state into context; reasoning, the LLM itself, planning over that context; memory, state that has to survive past a single context window; action, turning a reasoned decision into a specific chosen call; and tools, the actual mechanism that executes the call and produces an effect in the world. Perception and action are not new, they are Chapter 8.1's sensors and actuators wearing new names. Reasoning, memory, and tools are where an LLM genuinely changes what an agent's internals can look like. This chapter maps all five, at the level of what each one is and how they fit together, and deliberately stops before the deep treatment each one gets on its own: memory systems compared in 8.5, tool use and function calling in 8.4, reasoning and planning strategies in 8.7, and the loop that ties them together turn after turn in 8.3.",
+    "summary": "The five parts inside an LLM agent: perception builds the context, reasoning (the LLM) decides, memory keeps what must outlive one call, action turns a decision into a specific call, and tools carry it out.",
     "published": true,
-    "presentationUrl": "../slides/8.2-Anatomy-of-an-LLM-Agent-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#9"
    },
    {
     "id": "8.3",
@@ -788,9 +788,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond",
-    "summary": "Chapter 8.2 opened a single decide step into five parts, but it described each part as though it ran once per task. Most real tasks cannot be finished that way: the right second step usually depends on what the first step's result actually turned out to be, not on what was predicted before anything happened. The agent loop is the mechanism that runs perception, reasoning, action, and tool-calling more than once, in a cycle, feeding each iteration's result into the next iteration's reasoning, until the task is done or something says stop. Four names anchor one turn of that cycle: plan, reasoning deciding the next move from everything observed so far; act, turning that decision into a specific tool call; observe, folding the result back into context; and reflect, a deliberate step, used after a failed or unproductive attempt, of judging what went wrong before trying again rather than repeating the same move unchanged. Two research results ground this in evidence rather than intuition: ReAct, which showed that interleaving reasoning with actions measurably beats keeping them separate, and Reflexion, which showed that revising based on explicit feedback measurably beats retrying blindly. Both are also this chapter's evidence for an uncomfortable fact: the loop does not know when to stop on its own, and a real system has to decide that deliberately or it never will.",
+    "summary": "The agent loop: plan the next step, act, observe the result, and reflect after a failure. How ReAct interleaves reasoning and tool use, why one reasoning pass cannot handle multi-step tasks, and how to stop honestly.",
     "published": true,
-    "presentationUrl": "../slides/8.3-The-Agent-Loop-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#14"
    },
    {
     "id": "8.4",
@@ -798,9 +798,9 @@
     "tags": [],
     "hours": 4,
     "url": "../docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive",
-    "summary": "Chapter 8.2 said a tool needs a name, a description, and an argument schema. Chapter 8.3 used tools as the thing Act calls and Observe reads from. Neither chapter asked how a model actually produces a call in the first place, or what stands between \"the model wants to call a tool\" and \"the tool actually ran.\" This chapter answers both. A native function-calling API is what lets a model emit a structured, typed call directly, instead of a caller having to parse one out of free-form prose. A schema is not just documentation; it is what a validation step checks a proposed call against before anything is allowed to execute, and a call that fails that check never reaches the real function at all. A model can call more than one tool in the same turn, which is not the same problem as calling one tool correctly. And every one of these mechanisms fails in a distinct, nameable way: a badly written description gets the wrong tool picked, a malformed call gets caught by validation (or, worse, does not), and a tool that runs but errors has to report that error back in a form reasoning can actually use on the next turn.",
+    "summary": "How agents use tools safely: a tool definition with a name, description and schema; structured calls instead of parsed prose; validation before execution; sending errors back so the model can correct itself; and parallel calls.",
     "published": true,
-    "presentationUrl": "../slides/8.4-Tool-Use-and-Function-Calling-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#19"
    },
    {
     "id": "8.5",
@@ -808,9 +808,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-5-memory-systems-for-agents-compared",
-    "summary": "Chapter 8.2 named short-term and long-term memory and left it there: short-term is what fits in the context window, long-term is whatever gets stored outside it. This chapter asks the two questions that naming glosses over. What, specifically, decides that a piece of information is worth writing outside the context window in the first place, and what, specifically, decides that a piece of stored information should be pulled back in right now. Every memory system this chapter covers is an answer to exactly those two questions, a write policy and a retrieval policy, and nothing else. MemGPT answers them by treating the context window itself like a paged virtual memory system, moving data in and out via function calls the model issues about its own memory. Generative Agents answers them with a scored retrieval function over a running log of everything the agent has done, plus a periodic step that compresses many specific memories into fewer general ones. Neither system is memory in some deeper cognitive sense. Both are concrete, inspectable policies, and the differences between them are exactly where an agent's memory succeeds or fails in practice.",
+    "summary": "How agents remember beyond one context window: working, episodic, semantic and procedural memory; write and retrieval policies; MemGPT and Generative Agents; and how stale or conflicting memories go wrong.",
     "published": true,
-    "presentationUrl": "../slides/8.5-Memory-Systems-for-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#24"
    },
    {
     "id": "8.6",
@@ -820,9 +820,9 @@
     ],
     "hours": 3,
     "url": "../docs/agents-foundations/8-6-context-engineering-for-agents",
-    "summary": "Chapter 8.5 asked what belongs in the context window versus what belongs in external storage. This chapter asks the question one level up: everything that ends up in the context window, the system prompt, the tool definitions, retrieved memories, conversation history, is competing for the same fixed, finite budget, and more of it is not automatically better. Anthropic's own framing draws the line precisely: \"prompt engineering refers to methods for writing and organizing LLM instructions for optimal outcomes,\" while \"context engineering refers to the set of strategies for curating and maintaining the optimal set of tokens (information) during LLM inference, including all the other information that may land there outside of the prompts.\" A context window that could technically hold everything relevant to a task is not the same as a context window that should. This chapter covers the four places that curation decision actually gets made: how tightly a system prompt is scoped, how many tools an agent is handed at once, whether content is loaded up front or fetched just-in-time, and how a long-running task keeps its accumulating history from crowding out everything else.",
+    "summary": "Context engineering: choosing what goes into an agent’s limited context at each step. System prompts at the right altitude, tools as context, just-in-time retrieval, and compaction, notes and sub-agents for long tasks.",
     "published": true,
-    "presentationUrl": "../slides/8.6-Context-Engineering-for-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#29"
    },
    {
     "id": "8.7",
@@ -830,9 +830,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-7-planning-and-reasoning-strategies-for-agents",
-    "summary": "By this point in the course, chain-of-thought, self-consistency, tree-of-thought, and least-to-most prompting have all appeared in Phase 5, and ReAct, Reflexion, and Plan-and-Solve have all appeared in Chapter 8.3. Each was introduced on its own, as a specific mechanism. This chapter does not re-derive any of them; it places them on one shared map so their real differences and real similarities become visible at once, and it introduces the two names still missing from that map, plan-and-execute and graph-of-thought. Every strategy this chapter covers differs along exactly two independent questions. First, how far ahead does it commit before acting: does it decide one step at a time, reacting to whatever the last step returned, or does it produce a full plan upfront and then carry it out? Second, what shape does its reasoning take: a single chain of steps, a branching tree of alternatives, or a graph where branches can merge back together? Once a strategy's position on both axes is fixed, most of what matters about it, its cost, its ability to recover from a bad early decision, whether it even needs a real environment to run at all, follows from that position rather than needing to be learned separately for each name.",
+    "summary": "A map of agent planning strategies on two axes: how far ahead the agent commits (step by step vs a full plan) and the shape of reasoning (chain, tree, graph). Plan-and-execute, re-planning and how to choose by cost and reliability.",
     "published": true,
-    "presentationUrl": "../slides/8.7-Planning-and-Reasoning-Strategies-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#34"
    },
    {
     "id": "8.8",
@@ -840,9 +840,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/agents-foundations/8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot",
-    "summary": "Chapter 8.1 closed by promising to show how to \"tell an agent apart from a workflow, an assistant, or a chatbot that only looks like one,\" and this chapter, plus a fifth term, copilot, is that promise kept. All five words get used almost interchangeably in product marketing, which makes them feel like synonyms or, worse, like a vague progression from \"simple\" to \"impressive.\" They are not synonyms, and the real distinctions between them answer two genuinely separate, checkable questions rather than one fuzzy one. The first question is architectural: does a human-written program decide the sequence of steps in code, or does the model itself decide what happens next at runtime? That question is what actually separates a workflow from an agent, and it has nothing to do with how impressive the system looks from the outside. The second question is about autonomy and scope: once the model is in control, how many actions can it take, and how much does it take, before a human has to look at what it did? That question is what separates a chatbot from an assistant from a copilot from an agent, and it is a spectrum, not a single line. Holding both questions separately, rather than collapsing them into one vague axis of sophistication, is what lets you look at an unfamiliar system's actual behavior and name it correctly, regardless of what its product page calls it.",
+    "summary": "Agent, workflow, assistant, copilot, chatbot: two questions that separate them. Who decides the next step at runtime (code or the model), and how much the system does on its own (answers, suggests, or acts).",
     "published": true,
-    "presentationUrl": "../slides/8.8-Terminology-Untangled-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#39"
    },
    {
     "id": "8.9",
@@ -852,9 +852,9 @@
     ],
     "hours": 3,
     "url": "../docs/agents-foundations/8-9-conversational-and-agent-ux-design",
-    "summary": "Every chapter so far in Phase 8 has been about what happens inside an agent: how it perceives, reasons, remembers, plans, and acts. None of that determines whether a person using the finished system actually trusts it, understands what it is doing, or can recover when it gets something wrong, and a system that is architecturally excellent by every standard this phase has covered can still fail in production for reasons that are purely about its interface. This chapter grounds agent UX in two evidence-based sources rather than design intuition: Jakob Nielsen's decades-old \"visibility of system status\" heuristic, extended with concrete timing thresholds for exactly when a waiting user needs feedback, and Amershi et al.'s eighteen guidelines for human-AI interaction, empirically validated against real products and organized around four moments, before first use, during the interaction, when the system is wrong, and over repeated use. Ordinary chatbot UX already has to answer most of these questions, since a chatbot's only output is text. An acting agent adds exactly one new question a chatbot never faced: before a specific action runs, does it need a human's approval first, a question this chapter answers by tying directly back to Chapter 8.8's autonomy spectrum and Anthropic's own finding that requiring approval for every action creates friction without reliably improving safety.",
+    "summary": "Designing how people experience agents: setting expectations before the first message, showing status by how long work takes, confirming only risky actions, handling mistakes, and remembering without surprising the user.",
     "published": true,
-    "presentationUrl": "../slides/8.9-Conversational-and-Agent-UX-Design-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#44"
    },
    {
     "id": "8.10",
@@ -862,9 +862,9 @@
     "tags": [],
     "hours": 4,
     "url": "../docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint",
-    "summary": "This chapter introduces almost no new mechanism. Every layer it names, perception and context, memory, tool use, planning, UX and confirmation, has already been built in detail somewhere in Chapters 8.2 through 8.9; what has not happened yet is assembling them into one coherent picture of a single, complete agent. That assembly is worth doing carefully rather than assuming it is obvious, because two independent vendors converge on essentially the same shape when they describe what a production agent actually consists of: Anthropic frames the core as \"an LLM enhanced with augmentations such as retrieval, tools, and memory,\" while OpenAI decomposes an agent into exactly three parts, \"the LLM powering the agent's reasoning and decision-making,\" \"external functions or APIs the agent can use to take action,\" and \"explicit guidelines and guardrails defining how the agent behaves.\" This chapter is explicitly scoped to a single agent, not a multi-agent system, and that scope is a deliberate choice this course shares with production guidance rather than a limitation: OpenAI's own recommendation is to \"maximize a single agent's capabilities first,\" since multiple agents \"can introduce additional complexity and overhead\" that a single, well-built agent often does not need. This chapter is where that single agent finally gets fully assembled, wired together, and traced through one complete request from first input to final answer.",
+    "summary": "The single-agent blueprint: input guardrails, context and memory, a planning loop with validated tools, confirmation for risky actions, output checks, and logging, assembled into one system and traced end to end.",
     "published": true,
-    "presentationUrl": "../slides/8.10-Single-Agent-Reference-Architecture-Blueprint-Slides.pptx"
+    "interactiveUrl": "../decks/phase-8-agents-foundations.html#49"
    }
   ]
  },

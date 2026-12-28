@@ -4,55 +4,154 @@ sidebar_label: "8.6 Context Engineering for Agents"
 sidebar_position: 6
 phase: 8
 chapter: "8.6"
-lms_presentation: "8.6-Context-Engineering-for-Agents-Slides.pptx"
 prerequisites: ["8.2", "8.3", "8.4", "8.5"]
 tags: ["agents", "context-engineering", "compaction", "sub-agents", "llm-agents"]
+lms_summary: "Context engineering: choosing what goes into an agent’s limited context at each step. System prompts at the right altitude, tools as context, just-in-time retrieval, and compaction, notes and sub-agents for long tasks."
+lms_interactive: "phase-8-agents-foundations.html#29"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#29"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.5 Memory systems", to: "/docs/agents-foundations/8-5-memory-systems-for-agents-compared"}, {label: "4.5 Context windows", to: "/docs/generative-ai-foundations/4-5-context-windows-memory-limits-cost-latency-tradeoffs"}]}
+  objectives={[
+    "Explain why more context is not always better",
+    "Write system prompts at the right level of detail",
+    "Choose just-in-time retrieval over loading everything",
+    "Keep long tasks within budget with compaction and notes",
+  ]}
+/>
 
-Chapter 8.5 asked what belongs in the context window versus what belongs in external
-storage. This chapter asks the question one level up: everything that ends up in the
-context window, the system prompt, the tool definitions, retrieved memories, conversation
-history, is competing for the same fixed, finite budget, and more of it is not automatically
-better. Anthropic's own framing draws the line precisely: "prompt engineering refers to
-methods for writing and organizing LLM instructions for optimal outcomes," while "context
-engineering refers to the set of strategies for curating and maintaining the optimal set of
-tokens (information) during LLM inference, including all the other information that may
-land there outside of the prompts." A context window that could technically hold everything
-relevant to a task is not the same as a context window that should. This chapter covers the
-four places that curation decision actually gets made: how tightly a system prompt is
-scoped, how many tools an agent is handed at once, whether content is loaded up front or
-fetched just-in-time, and how a long-running task keeps its accumulating history from
-crowding out everything else.
+## In one minute
 
-## High-Level Explanation
+- Context is a **finite budget**: instructions, tools, memories and history all compete for it, and attention thins as it grows.
+- Load information **just in time**: an index first, the document only when needed.
+- For long tasks, **compact** (summarize, keep key facts) or write **structured notes** outside the context.
 
-Every token in a context window is not free, and this is true in a stronger sense than
-just "tokens cost money." A transformer's self-attention mechanism forms a relationship
-between every pair of tokens, "n² pairwise relationships for n tokens," so a longer context
-does not just cost more, it changes how much attention any single piece of it can actually
-receive. Empirically, this shows up as a documented phenomenon: "as the number of tokens in
-the context window increases, the model's ability to accurately recall information from
-that context decreases," a pattern given a name, context rot. "Context, therefore, must be
-treated as a finite resource with diminishing marginal returns." Context engineering is the
-discipline built around that constraint: not maximizing what goes into the window, but
-choosing, deliberately, what earns a place in it.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-6-context-window-as-a-finite-budget.svg').default}
-    alt="A context window is a fixed token budget divided among four kinds of content: a system prompt pitched at the right altitude, curated and non-overlapping tool definitions, content retrieved just-in-time rather than pre-loaded wholesale, and conversation history kept small through compaction plus a persisted scratchpad. Below, a declining curve shows recall accuracy falling as the number of tokens in context increases, even when every added token is technically relevant, a pattern called context rot, attributed to self-attention forming n-squared pairwise relationships for n tokens all competing for the same fixed capacity. A closing note states that context engineering is deciding what earns a place in this fixed budget: not more context, the right context, at the right time."
-  />
-  <figcaption>Four kinds of content compete for one fixed budget, and context rot is why filling that budget carelessly has a real cost.</figcaption>
-</figure>
+Long-running agents (a full onboarding review, a month-end close) produce far more text than any context can hold. If the wrong things are dropped, the agent forgets a sanctions result or a missing document halfway through. Context engineering decides what the model sees at each step, and therefore what it can get right.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Context is a budget
+
+Prompt engineering is writing good instructions. **Context engineering** is choosing the whole set of tokens the model sees at each step: system prompt, tool definitions, retrieved memories, history and tool results. Models attend less reliably as context grows, so the goal is the **smallest set of high-signal tokens**, not the most.
+
+### Four practices
+
+1. **System prompts at the right altitude**: clear principles and examples, neither brittle if-then rules nor vague slogans.
+2. **Tools as context**: few, distinct tools with clear descriptions; overlapping tools confuse the model.
+3. **Just-in-time retrieval**: keep identifiers or an index in context and fetch content when the task needs it.
+4. **Long tasks**: **compaction** (summarize the history, keep key facts), **structured notes** (write facts to a file outside the context and read them back) and **sub-agents** (a fresh context for a sub-task that returns a short summary).
+
+Step through a long task.
+
+<FlowDiagram
+  title="Keeping a long task inside the budget"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'h', label: 'Growing history', sub: 'tool output, turns', x: 110, y: 130, w: 180, kind: 'data'},
+    {id: 'b', label: 'Over budget?', x: 320, y: 130, w: 140, kind: 'decision'},
+    {id: 'c', label: 'Compact', sub: 'keep facts, summarize rest', x: 520, y: 60, w: 200, kind: 'process'},
+    {id: 'n', label: 'Structured notes', sub: 'facts written outside', x: 520, y: 210, w: 200, kind: 'data'},
+    {id: 'x', label: 'Next step context', sub: 'small, high-signal', x: 730, y: 130, w: 170, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'h', to: 'b'}, {from: 'b', to: 'c', label: 'yes'}, {from: 'b', to: 'n', dashed: true}, {from: 'c', to: 'x'}, {from: 'n', to: 'x'},
+  ]}
+  steps={[
+    {title: 'History grows', text: 'Every turn adds tool output; most of it is routine.', nodes: ['h']},
+    {title: 'Check the budget', text: 'Before the next step, check whether the context is near its limit.', nodes: ['b'], edges: ['h>b']},
+    {title: 'Compact or take notes', text: 'Summarize routine output and keep the key facts, or write facts to notes outside the context.', nodes: ['c', 'n'], edges: ['b>c', 'b>n']},
+    {title: 'Small, high-signal context', text: 'The next step sees the facts that matter, within budget.', nodes: ['x'], edges: ['c>x', 'n>x']},
+  ]}
+/>
+
+## Worked example: an 80-turn onboarding review with a 4,000-token budget
+
+Eight turns hold facts the final answer needs (beneficial owner, sanctions result, source of funds, risk rating, a missing ID copy). Keeping everything would need 9,421 tokens.
+
+| Strategy | Key facts kept | Context tokens |
+| --- | --- | --- |
+| Keep all, oldest falls off | 3 of 8 | 3,974 |
+| Sliding window (last 20 turns) | 2 of 8 | 2,572 |
+| Compaction at 80% of budget | **8 of 8** | 618 |
+| Structured notes + last 10 turns | **8 of 8** | 1,290 |
+
+Loading all 30 policy documents up front would take 50,663 tokens, 13 times the budget. An index plus the one document needed: 2,755.
+
+<TryIt notebook="notebooks/phase-8/8-6-context-budget.ipynb" minutes={15} title="Compaction and structured notes, side by side">
+
+You will run a long task under a budget with four strategies and compare just-in-time retrieval with loading everything. Then halve the budget.
+
+</TryIt>
+
+## Common mistakes
+
+- **Stuffing everything into context.** *Symptom:* cost rises and the model misses key facts. *Fix:* load an index and fetch just in time.
+- **Dropping the oldest turns.** *Symptom:* early facts (often the most important) vanish. *Fix:* compact or write notes instead.
+- **Overlapping tools.** *Symptom:* the model hesitates or picks the wrong one. *Fix:* keep tools few, distinct and clearly described.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A month-end close agent that forgot an exception", problem: "An agent working through 300 reconciliation items lost an early exception once its context filled, and reported the close as clean.", solution: "Exceptions are now written to a structured notes file as they are found; the context keeps recent items plus the notes.", risk: "Dropped context does not raise an error: the agent simply no longer knows."},
+  ]}
+  healthcare={[
+    {title: "Just-in-time guidelines for a triage assistant", problem: "Loading every clinical guideline into each request made responses slow and less accurate.", solution: "The assistant now keeps an index of guideline titles and fetches the one relevant guideline when the presenting complaint is known.", risk: "Huge contexts dilute attention on the instructions that matter for safety."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Compaction', 'Structured note-taking', 'Sub-agent isolation']}
+  rows={[
+    {aspect: 'Where the accumulated detail ends up', values: ['Summarized and kept inside a reinitialized context window', 'Written outside the context window, pulled back in only when needed', 'Never enters the main context at all; only a sub-agent\'s summary does'], decisive: true},
+    {aspect: 'What is at risk of being lost', values: ['Anything the summarization step judges unimportant', 'Anything the agent fails to recognize as worth writing down at the time', "A sub-agent's working detail its own summary omits"] },
+    {aspect: 'What it costs to run', values: ['One extra summarization call each time the window nears its limit', 'Negligible per note, but requires the write-gate judgment from Ch. 8.5', 'Coordination overhead between the main agent and each sub-agent'] },
+    {aspect: 'What it composes with', values: ['Runs on whatever is still in context; does not touch anything already externalized', 'Survives compaction untouched, since it was never in the summarized window', 'Can use compaction or note-taking internally, invisibly to the main agent'] },
+  ]}
+  caption="These are not competing solutions to the same problem so much as three different places to spend the same underlying cost, lost detail, agent judgment, or coordination overhead, and most production long-horizon agents combine at least two of the three."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.6"
+  questions={[
+    {q: "What is context engineering?", options: ["Writing one prompt", "Choosing the whole set of tokens the model sees at each step", "Training a model", "Buying more context"], answer: 1, why: "Instructions, tools, memories, history and results."},
+    {q: "Why is more context not always better?", options: ["It is illegal", "Attention thins and cost rises as context grows", "Models refuse long inputs", "It deletes memory"], answer: 1, why: "High-signal beats high-volume."},
+    {q: "What does just-in-time retrieval keep in context?", options: ["Everything", "An index or identifiers, fetching content when needed", "Nothing", "Only the system prompt"], answer: 1, why: "Content arrives only when the task needs it."},
+    {q: "In the notebook, how many key facts did \"keep all\" retain?", options: ["8", "3", "0", "6"], answer: 1, why: "Early facts fell off the front."},
+    {q: "What does compaction do?", options: ["Deletes the task", "Summarizes routine history and keeps key facts", "Doubles the budget", "Encrypts the context"], answer: 1, why: "Facts survive; noise is summarized."},
+  ]}
+/>
+
+## Key takeaways
+
+- Context is a budget: aim for high signal.
+- Fetch just in time.
+- Compact or take notes on long tasks.
+
+**Next:** [8.7 Planning and Reasoning Strategies](./8-7-planning-and-reasoning-strategies-for-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> attention limits, prompt altitude, tools as context, just-in-time retrieval and long-horizon techniques</summary>
 
 ### Context as a Finite, Attention-Limited Resource
 
@@ -268,161 +367,4 @@ focused task can compact its own history or write its own structured notes exact
 top-level agent would, and only the final summary that crosses back to the main agent has
 to reflect whatever internal bookkeeping the sub-agent needed to get there.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Compaction', 'Structured note-taking', 'Sub-agent isolation']}
-  rows={[
-    {aspect: 'Where the accumulated detail ends up', values: ['Summarized and kept inside a reinitialized context window', 'Written outside the context window, pulled back in only when needed', 'Never enters the main context at all; only a sub-agent\'s summary does'], decisive: true},
-    {aspect: 'What is at risk of being lost', values: ['Anything the summarization step judges unimportant', 'Anything the agent fails to recognize as worth writing down at the time', "A sub-agent's working detail its own summary omits"] },
-    {aspect: 'What it costs to run', values: ['One extra summarization call each time the window nears its limit', 'Negligible per note, but requires the write-gate judgment from Ch. 8.5', 'Coordination overhead between the main agent and each sub-agent'] },
-    {aspect: 'What it composes with', values: ['Runs on whatever is still in context; does not touch anything already externalized', 'Survives compaction untouched, since it was never in the summarized window', 'Can use compaction or note-taking internally, invisibly to the main agent'] },
-  ]}
-  caption="These are not competing solutions to the same problem so much as three different places to spend the same underlying cost, lost detail, agent judgment, or coordination overhead, and most production long-horizon agents combine at least two of the three."
-/>
-
-Retrieval-augmented generation, covered in Phase 6, and just-in-time context retrieval
-describe closely related mechanics, fetching relevant content at the moment it is needed,
-but differ in what triggers the fetch: a RAG pipeline typically retrieves once per query
-against a static corpus, while an agent's just-in-time retrieval is triggered repeatedly,
-at the model's own discretion, against whatever sources, files, memory, web pages, the task
-happens to need at each step, using Chapter 8.4's tool-calling mechanism as the trigger
-itself.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A main agent's context stays small; sub-agents absorb the detail"
-  mermaid={`
-flowchart TD
-  MAIN[Main agent: high-level plan]
-  DECIDE{Needs focused, detailed work?}
-  SUB[Sub-agent: clean context window, one focused task]
-  SUMMARY[Summary of sub-agent's result]
-  COMPACT[Compaction: summarize + reinitialize]
-  NOTES[(Persisted notes, outside context)]
-
-  MAIN --> DECIDE
-  DECIDE -- yes --> SUB --> SUMMARY --> MAIN
-  DECIDE -- no --> MAIN
-  MAIN -- nearing limit --> COMPACT --> MAIN
-  MAIN -- write a note --> NOTES
-  NOTES -- read back later --> MAIN
-`}
-  components={[
-    {name: 'Main agent', responsibility: 'Holds the high-level plan and coordinates; never accumulates a sub-agent\'s full working history.'},
-    {name: 'Needs focused, detailed work?', responsibility: 'The main agent\'s own judgment call about whether the next step is worth delegating rather than handling inline.'},
-    {name: 'Sub-agent', responsibility: 'Gets a clean context window scoped to one focused task; nothing about the main task\'s history is inherited.'},
-    {name: 'Summary', responsibility: 'The only thing that crosses back from a sub-agent to the main agent, deliberately smaller than the sub-agent\'s own context.'},
-    {name: 'Compaction', responsibility: 'Fires when the main agent\'s own context nears its limit, summarizing and reinitializing rather than growing further.'},
-    {name: 'Persisted notes', responsibility: 'Chapter 8.5\'s write gate applied to working notes; survives compaction because it was never inside the summarized window.'},
-  ]}
-/>
-
-Three of this chapter's four long-horizon techniques appear in this one diagram
-deliberately, because a real long-running agent rarely relies on only one: a main agent
-delegates detailed work to keep its own context clean, compacts what remains when even that
-grows too large, and writes anything durable to a note rather than trusting either the live
-context or a compaction pass to preserve it.
-
-## Hands-On: Compaction and Structured Notes, Side by Side
-
-The clearest way to see compaction and structured note-taking as genuinely different
-mechanisms, not two names for the same idea, is to run them together against the same
-simulated task and check what each one does and does not preserve.
-
-**Step 1: A token-budget-aware context manager.** Token counts are approximated as
-whitespace-split word counts, and summarization is a deterministic heuristic, pulling out
-capitalized tokens and numbers, standing in for a real LLM summarization call, so this runs
-without any network access:
-
-```python
-def token_count(turns):
-    return sum(len(t.split()) for t in turns)
-
-def summarize(turns):
-    facts = []
-    skip = {"the", "agent", "a", "i", "an", "to", "for", "and", "on", "in", "at"}
-    for t in turns:
-        for word in t.split():
-            stripped = word.strip(".,:;!?")
-            if not stripped:
-                continue
-            if stripped.isdigit():
-                facts.append(stripped)
-            elif stripped[:1].isupper() and stripped.lower() not in skip:
-                facts.append(stripped)
-    unique_facts = list(dict.fromkeys(facts))
-    return f"Summary of {len(turns)} earlier turns. Key facts retained: {', '.join(unique_facts)}."
-```
-
-**Step 2: Compaction and a separate, untouched scratchpad.** `add_turn` triggers
-compaction only once the running token count exceeds the budget; `write_note` puts
-something in the scratchpad, which `_compact` never reads from or writes to:
-
-```python
-class ContextManager:
-    def __init__(self, token_budget=75, keep_recent=2):
-        self.turns = []
-        self.scratchpad = []
-        self.token_budget = token_budget
-        self.keep_recent = keep_recent
-        self.compactions = 0
-
-    def add_turn(self, text):
-        self.turns.append(text)
-        if token_count(self.turns) > self.token_budget:
-            self._compact()
-
-    def _compact(self):
-        if len(self.turns) <= self.keep_recent:
-            return
-        to_summarize = self.turns[: -self.keep_recent]
-        recent = self.turns[-self.keep_recent:]
-        summary = summarize(to_summarize)
-        self.turns = [summary] + recent
-        self.compactions += 1
-
-    def write_note(self, note):
-        self.scratchpad.append(note)
-
-    def context_now(self):
-        return self.scratchpad + self.turns
-```
-
-**Step 3: A six-turn debugging task, with one fact written as a note up front.** A ticket
-number is deliberately written to the scratchpad before any turns are added, separately
-from the same ticket number that also appears naturally inside the turns themselves:
-
-```python
-cm = ContextManager(token_budget=75, keep_recent=2)
-cm.write_note("Ticket ID: 4521")
-
-cm.add_turn("Agent opened Ticket 4521 reported by Maria about a failing Checkout page on Friday")
-cm.add_turn("Agent searched the logs and found a NullPointerException in PaymentValidator on line 88")
-cm.add_turn("Agent reproduced the bug locally using Chrome and confirmed it only happens for Guest checkout")
-cm.add_turn("Agent proposed a fix in PaymentValidator adding a null check before calling validate")
-cm.add_turn("Agent ran the test suite and 47 tests passed with zero failures after the fix")
-cm.add_turn("Agent asked Maria to confirm the fix resolves the original report from Ticket 4521")
-```
-
-Running this triggers exactly one compaction, after the sixth turn pushes the running
-count past the 75-token budget. The four oldest turns collapse into a single summary
-retaining "Ticket, 4521, Maria, Checkout, Friday, NullPointerException, PaymentValidator,
-88, Chrome, Guest" as key facts, while the two most recent turns are kept verbatim, leaving
-three items in the context window afterward instead of six. The scratchpad, checked
-separately, still contains exactly the one note written before any turn was ever added,
-untouched by the compaction pass that just ran, because `_compact` only ever reads and
-writes `self.turns`. Both the single compaction and the scratchpad's exact, unchanged
-contents were confirmed by actually running this code, not predicted by hand.
-
-The detail worth sitting with is why the ticket number survives twice, for two entirely
-different reasons. It survives inside the compacted summary because the summarization
-heuristic happened to treat "4521" as a key fact worth retaining, a judgment call that
-could, in principle, have gone the other way if the heuristic, or a real summarization
-model standing in for it, judged differently. It survives in the scratchpad for a
-structurally different reason: not because anything judged it important enough to keep
-during a lossy compression step, but because it was never inside the thing being compressed
-in the first place. A fact whose loss would be genuinely costly belongs in a structured
-note precisely because that guarantee, and only that guarantee, does not depend on a
-summarization step continuing to make the right call every single time it runs.
+</details>

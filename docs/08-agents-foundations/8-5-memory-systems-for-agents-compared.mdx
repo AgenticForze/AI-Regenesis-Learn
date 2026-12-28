@@ -4,56 +4,163 @@ sidebar_label: "8.5 Memory Systems for Agents"
 sidebar_position: 5
 phase: 8
 chapter: "8.5"
-lms_presentation: "8.5-Memory-Systems-for-Agents-Slides.pptx"
 prerequisites: ["8.2", "8.4"]
 tags: ["agents", "memory", "memgpt", "generative-agents", "long-term-memory", "llm-agents"]
+lms_summary: "How agents remember beyond one context window: working, episodic, semantic and procedural memory; write and retrieval policies; MemGPT and Generative Agents; and how stale or conflicting memories go wrong."
+lms_interactive: "phase-8-agents-foundations.html#24"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#24"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.2 Anatomy of an agent", to: "/docs/agents-foundations/8-2-anatomy-of-an-llm-agent-perception-reasoning-memory-action-tools"}, {label: "6.2 Embeddings and vector search", to: "/docs/rag-knowledge-systems/6-2-embeddings-vector-search-foundations"}]}
+  objectives={[
+    "Name four kinds of agent memory",
+    "Explain write and retrieval policies",
+    "Combine recency, importance and relevance to retrieve memories",
+    "Prevent stale memories from winning",
+  ]}
+/>
 
-Chapter 8.2 named short-term and long-term memory and left it there: short-term is what
-fits in the context window, long-term is whatever gets stored outside it. This chapter
-asks the two questions that naming glosses over. What, specifically, decides that a piece
-of information is worth writing outside the context window in the first place, and what,
-specifically, decides that a piece of stored information should be pulled back in right
-now. Every memory system this chapter covers is an answer to exactly those two questions,
-a write policy and a retrieval policy, and nothing else. MemGPT answers them by treating
-the context window itself like a paged virtual memory system, moving data in and out via
-function calls the model issues about its own memory. Generative Agents answers them with
-a scored retrieval function over a running log of everything the agent has done, plus a
-periodic step that compresses many specific memories into fewer general ones. Neither
-system is memory in some deeper cognitive sense. Both are concrete, inspectable policies,
-and the differences between them are exactly where an agent's memory succeeds or fails in
-practice.
+## In one minute
 
-## High-Level Explanation
+- The context window is small and temporary, so agents keep **memory** outside it.
+- Every memory system answers two questions: what to **write**, and what to **retrieve** now.
+- Retrieval by **recency, importance and relevance** works well; superseding old facts on write stops **stale** ones winning.
 
-Every agent has exactly one place where the model can actually see anything: the prompt
-that gets sent to it on the current turn, Chapter 8.2's working memory. Everything else,
-no matter how it is stored, is invisible to the model until something puts it back into
-that prompt. That single fact is the entire memory problem. A context window is bounded
-(there is a hard token limit) and expensive (every token in it is paid for and processed
-on every single turn, including the tokens that are pure repetition of something already
-said ten turns ago). An external store, by contrast, can be effectively unbounded and
-cheap to hold things in, but it buys that with a cost of its own: nothing in it does
-anything for the model until a retrieval step actively pulls it back into view. A memory
-system is the pair of policies that manage that trade, one gate deciding what leaves the
-context window for external storage, another gate deciding what comes back.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-5-working-context-and-external-memory.svg').default}
-    alt="Two gated paths connect Working Context, everything in the prompt right now, bounded and expensive per token, to an External Memory Store that is effectively unbounded and invisible until retrieved. The write gate asks whether something is worth keeping or the context is over budget; if yes it is appended to the store, for example a memory stream or archival store, and if no it stays only in context and is evicted whenever it rolls over. The retrieve gate asks whether something in the store scores high enough right now to recall; if yes the top items by a combination of recency, importance, and relevance are pulled back into working context, and if no they are not recalled this turn and remain in the store. A note states that write and retrieve are two separately gated decisions, not one memory mechanism, and a system can get either gate wrong independently."
-  />
-  <figcaption>Write and retrieve are two independent gates connecting the same two stores, not a single mechanism called "memory."</figcaption>
-</figure>
+Clients expect an agent to remember preferences and history, and regulators expect it to forget what it must not keep. A memory that recalls last year’s contact preference, or stores a card number, causes complaints and breaches. Designing what is written and what is recalled is as important as the model.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Four kinds of memory
+
+| Kind | What it holds | Example |
+| --- | --- | --- |
+| **Working** | The current context window | This conversation and recent tool results |
+| **Episodic** | What happened, with time | "On day 20 the client disputed a hotel charge" |
+| **Semantic** | Facts and preferences | "Client prefers email contact" |
+| **Procedural** | How to do things | Saved instructions or skills |
+
+### Write policy and retrieval policy
+
+- **Write**: what is worth storing, in what form, and what must never be stored (secrets, card numbers).
+- **Retrieve**: which stored items to bring into context now.
+
+**MemGPT** treats the context like virtual memory: the model calls functions to page information in and out. **Generative Agents** keep a stream of observations and score each by **recency**, **importance** and **relevance**, and periodically write reflections that summarize many memories.
+
+### Staleness
+
+When a fact changes, both versions may remain. Retrieval by relevance alone can surface the old one. Fix it on **write**: mark the older fact as superseded, or store facts with a version and date.
+
+Step through one recall.
+
+<FlowDiagram
+  title="Write, then retrieve"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'o', label: 'Observation', sub: 'new fact or event', x: 100, y: 130, w: 170, kind: 'data'},
+    {id: 'w', label: 'Write policy', sub: 'keep? supersede?', x: 300, y: 130, w: 170, kind: 'decision'},
+    {id: 's', label: 'Memory store', sub: 'episodic, semantic', x: 500, y: 130, w: 170, kind: 'data'},
+    {id: 'r', label: 'Retrieve', sub: 'recency + importance + relevance', x: 500, y: 230, w: 260, kind: 'process'},
+    {id: 'c', label: 'Context', sub: 'for this step', x: 720, y: 130, w: 140, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'o', to: 'w'}, {from: 'w', to: 's'}, {from: 's', to: 'r'}, {from: 'r', to: 'c'},
+  ]}
+  steps={[
+    {title: 'Observe', text: 'Something happens: the client changes their contact preference.', nodes: ['o']},
+    {title: 'Write', text: 'The write policy decides what to store, and marks the old preference as superseded.', nodes: ['w', 's'], edges: ['o>w', 'w>s']},
+    {title: 'Retrieve', text: 'For a new question, memories are scored by recency, importance and relevance.', nodes: ['r'], edges: ['s>r']},
+    {title: 'Use', text: 'The best few memories go into the context for this step.', nodes: ['c'], edges: ['r>c']},
+  ]}
+/>
+
+## Worked example: a client-service memory stream
+
+The notebook stores 66 notes over 60 days (six important, the rest routine) and asks five questions with a known right answer.
+
+| Retrieval policy | Right memory found |
+| --- | --- |
+| Most recent only | 0 of 5 |
+| Most relevant only | 5 of 5 |
+| Recency + importance + relevance | 5 of 5 |
+
+Then on day 58 the client switches to email. The new note shares fewer words with the question than the old "prefers phone" note. **Relevance alone returns the stale preference**; the combined score returns the new one. Marking the old note as superseded makes the right answer certain.
+
+<TryIt notebook="notebooks/phase-8/8-5-memory-stream.ipynb" minutes={15} title="A small, testable memory stream">
+
+You will score memories three ways, add a contradicting fact, and fix staleness with a write policy. Then change the weights and see which questions flip.
+
+</TryIt>
+
+## Common mistakes
+
+- **Storing everything.** *Symptom:* noise crowds out what matters, and sensitive data is kept. *Fix:* write only what is useful and allowed; never secrets.
+- **Relevance-only retrieval.** *Symptom:* stale facts win when they share more words. *Fix:* add recency and importance, and supersede on write.
+- **No way to forget.** *Symptom:* privacy requests cannot be honored. *Fix:* keep memories deletable by person and by type.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Contact preference that went stale", problem: "A relationship-manager assistant kept suggesting phone calls for a client who had switched to email-only months earlier.", solution: "Preferences are now semantic memories with a version; writing a new preference supersedes the old one.", risk: "Contacting clients the wrong way after they asked otherwise is a complaint and a conduct risk."},
+  ]}
+  healthcare={[
+    {title: "What a patient-facing agent may remember", problem: "A symptom-checker began recalling details from earlier sessions that patients did not expect it to keep.", solution: "A written memory policy: keep appointment preferences, never store clinical details outside the record system, show users what is remembered, and allow deletion.", risk: "Unexpected recall erodes trust and may breach data-protection rules."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['MemGPT (virtual context management)', 'Generative Agents (memory stream + reflection)', 'What is genuinely different']}
+  rows={[
+    {aspect: 'What triggers a write to long-term storage', values: ['A function call the model itself decides to issue', 'Every perceived event, unconditionally, at write time', 'Judgment lives in the model\'s own tool-calling choice, versus never being asked at all'], decisive: true},
+    {aspect: 'What triggers a retrieval', values: ['A function call the model itself decides to issue', 'Every turn, scored automatically by recency + importance + relevance', 'A call tied to an explicit information need, versus a score computed whether or not one exists'], decisive: true},
+    {aspect: 'How eviction from short-term memory works', values: ["A fixed capacity trigger (the 'flush token count'), no relevance judgment", 'Not applicable in the same way; the memory stream itself is the long-term store, not a short buffer', 'A hard capacity guarantee with zero judgment, versus no equivalent hard limit at all'] },
+    {aspect: 'How repetition gets compressed', values: ['Not a first-class mechanism; summarization, if any, is whatever the model chooses to do via its own function calls', 'A dedicated reflection step, triggered on cumulative importance, that distills many memories into fewer higher-level ones', 'An optional side effect of the model\'s own choices, versus a mechanism guaranteed to run on schedule'] },
+    {aspect: 'Where judgment about importance lives', values: ["In the model's own choice of when to call a memory function", "In an explicit, separately computed importance score attached to every memory object", 'An implicit judgment folded into a tool-calling decision, versus a standalone, inspectable number'] },
+  ]}
+  caption="Both systems answer the same write/retrieve pair from the High-Level section, but they place the judgment calls in different hands: MemGPT trusts the model's own tool-calling decisions (Chapter 8.4's mechanism, turned inward on the agent's own memory), while Generative Agents trusts a fixed, always-on scoring pipeline the model never has to remember to invoke."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.5"
+  questions={[
+    {q: "Which memory holds facts and preferences?", options: ["Working", "Semantic", "Procedural", "Episodic"], answer: 1, why: "Semantic memory stores facts."},
+    {q: "What two policies define a memory system?", options: ["Train and test", "Write and retrieve", "Encrypt and compress", "Read and print"], answer: 1, why: "What to keep and what to bring back."},
+    {q: "What three signals do Generative Agents combine?", options: ["Price, size, speed", "Recency, importance, relevance", "Tokens, layers, heads", "Users, roles, tools"], answer: 1, why: "A weighted sum ranks memories."},
+    {q: "In the notebook, what did relevance alone return after the change?", options: ["The new preference", "The stale preference", "Nothing", "A random note"], answer: 1, why: "The old note shared more words."},
+    {q: "What is the most reliable fix for stale facts?", options: ["A bigger model", "Supersede old facts when writing new ones", "More memories", "Longer prompts"], answer: 1, why: "Fix it at write time."},
+  ]}
+/>
+
+## Key takeaways
+
+- Design write and retrieve policies explicitly.
+- Combine recency, importance and relevance.
+- Supersede changed facts; never store secrets.
+
+**Next:** [8.6 Context Engineering for Agents](./8-6-context-engineering-for-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> MemGPT, Generative Agents, the memory taxonomy and failure modes in detail</summary>
 
 ### Why the Context Window Forces a Memory Problem
 
@@ -314,216 +421,4 @@ High-Level section, not a change to the gates themselves, which is exactly why a
 memory quality in practice depends as much on these secondary policies as on which of
 MemGPT or Generative Agents' core mechanisms it starts from.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['MemGPT (virtual context management)', 'Generative Agents (memory stream + reflection)', 'What is genuinely different']}
-  rows={[
-    {aspect: 'What triggers a write to long-term storage', values: ['A function call the model itself decides to issue', 'Every perceived event, unconditionally, at write time', 'Judgment lives in the model\'s own tool-calling choice, versus never being asked at all'], decisive: true},
-    {aspect: 'What triggers a retrieval', values: ['A function call the model itself decides to issue', 'Every turn, scored automatically by recency + importance + relevance', 'A call tied to an explicit information need, versus a score computed whether or not one exists'], decisive: true},
-    {aspect: 'How eviction from short-term memory works', values: ["A fixed capacity trigger (the 'flush token count'), no relevance judgment", 'Not applicable in the same way; the memory stream itself is the long-term store, not a short buffer', 'A hard capacity guarantee with zero judgment, versus no equivalent hard limit at all'] },
-    {aspect: 'How repetition gets compressed', values: ['Not a first-class mechanism; summarization, if any, is whatever the model chooses to do via its own function calls', 'A dedicated reflection step, triggered on cumulative importance, that distills many memories into fewer higher-level ones', 'An optional side effect of the model\'s own choices, versus a mechanism guaranteed to run on schedule'] },
-    {aspect: 'Where judgment about importance lives', values: ["In the model's own choice of when to call a memory function", "In an explicit, separately computed importance score attached to every memory object", 'An implicit judgment folded into a tool-calling decision, versus a standalone, inspectable number'] },
-  ]}
-  caption="Both systems answer the same write/retrieve pair from the High-Level section, but they place the judgment calls in different hands: MemGPT trusts the model's own tool-calling decisions (Chapter 8.4's mechanism, turned inward on the agent's own memory), while Generative Agents trusts a fixed, always-on scoring pipeline the model never has to remember to invoke."
-/>
-
-Phase 6's retrieval-augmented generation covers a closely related but distinct problem:
-retrieving from a static, externally authored corpus, a knowledge base, a set of documents,
-that does not change as a result of the agent's own actions. The memory systems in this
-chapter retrieve from a store the agent itself is continuously writing to as a side effect
-of doing its job, which is why staleness and interference, this chapter's failure modes,
-barely apply to a static RAG corpus in the same way: a document collection does not
-accumulate contradictions about what the agent itself did an hour ago, because it is not
-being written to by the agent's own behavior at all.
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A write path and a retrieve path sharing one external store"
-  mermaid={`
-flowchart TD
-  PERCEIVE[Perceive: new event or observation]
-  WRITEGATE{Worth writing externally?}
-  STORE[(External store: episodic + semantic)]
-  RETRIEVEGATE{Scores high enough to recall?}
-  CONTEXT[Working context: this turn's prompt]
-  REASON[Reasoning]
-
-  PERCEIVE --> CONTEXT
-  CONTEXT --> WRITEGATE
-  WRITEGATE -- yes --> STORE
-  WRITEGATE -- no --> CONTEXT
-  REASON --> RETRIEVEGATE
-  RETRIEVEGATE -- yes, top-k --> STORE
-  STORE --> CONTEXT
-  CONTEXT --> REASON
-`}
-  components={[
-    {name: 'Perceive', responsibility: "Chapter 8.2's Perception step; a new event enters working context before anything is decided about it."},
-    {name: 'Write gate', responsibility: 'Decides whether an item is worth appending to the external store, by a model-issued function call (MemGPT) or unconditionally (Generative Agents).'},
-    {name: 'External store', responsibility: 'Holds episodic and semantic content indefinitely, invisible to reasoning until a retrieval step pulls something back in.'},
-    {name: 'Retrieve gate', responsibility: 'Scores stored items against the current situation and admits only the top-k back into working context.'},
-    {name: 'Working context', responsibility: "Everything currently in the prompt; Chapter 8.2's short-term memory, and the only thing reasoning ever directly sees."},
-    {name: 'Reasoning', responsibility: "Chapter 8.3's Plan step; the only place a retrieval need originates, and the only consumer of whatever the retrieve gate admits."},
-  ]}
-/>
-
-The loop closes through Reasoning rather than around it, which matters: a retrieval gate
-that fires without Reasoning ever asking for anything is guessing at relevance from context
-alone, while one that only fires when Reasoning has an actual question in hand, the way a
-MemGPT function call works, ties retrieval to a concrete information need rather than a
-fixed schedule. Both designs are represented in this diagram as the same two gates; which
-one triggers them, a schedule or a judgment call, is the design decision Chapter 8.4's
-tool-calling machinery makes possible for the judgment-call side of that choice.
-
-## Hands-On: A Small, Testable Memory Stream
-
-The fastest way to see a scored retrieval policy actually discriminate between memories,
-rather than just reading about the idea, is to build a minimal version of Generative
-Agents' memory stream, run it against a sequence of events, and check that it surfaces the
-right ones. This version replaces the paper's embedding-based relevance with keyword
-overlap and its LLM-generated reflections with a deterministic stand-in, so it runs and is
-checked without a network call or an API key, while keeping the same three-factor scoring
-structure and the same importance-triggered reflection rule.
-
-**Step 1: A memory object and a retrieval score.** Each memory carries a description, an
-importance rating, and timestamps for when it was created and last accessed:
-
-```python
-REFLECTION_STOPWORDS = {
-    "agent", "agent's", "about", "with", "that", "this", "being", "planned",
-    "small", "long",
-}
-
-def keyword_overlap(query, text):
-    q = set(query.lower().split())
-    t = set(text.lower().split())
-    if not q:
-        return 0.0
-    return len(q & t) / len(q)
-
-def normalize(scores):
-    lo, hi = min(scores), max(scores)
-    if hi - lo < 1e-9:
-        return [0.5 for _ in scores]
-    return [(s - lo) / (hi - lo) for s in scores]
-
-class MemoryObject:
-    def __init__(self, description, importance, created_at_hour):
-        self.description = description
-        self.importance = importance
-        self.created_at_hour = created_at_hour
-        self.last_accessed_hour = created_at_hour
-```
-
-**Step 2: The memory stream itself.** `add` appends a memory and checks whether
-cumulative importance has crossed the reflection threshold; `retrieve` scores every stored
-memory by the normalized, weighted combination of recency, importance, and relevance, and
-returns the top `k`:
-
-```python
-class MemoryStream:
-    def __init__(self, decay=0.995, weights=(1.0, 1.0, 1.0), reflection_threshold=15):
-        self.memories = []
-        self.decay = decay
-        self.w_recency, self.w_importance, self.w_relevance = weights
-        self.reflection_threshold = reflection_threshold
-        self.importance_since_reflection = 0
-        self.reflections = []
-
-    def add(self, description, importance, current_hour):
-        mem = MemoryObject(description, importance, current_hour)
-        self.memories.append(mem)
-        self.importance_since_reflection += importance
-        if self.importance_since_reflection >= self.reflection_threshold:
-            self._reflect(current_hour)
-        return mem
-
-    def retrieve(self, query, current_hour, k=3):
-        if not self.memories:
-            return []
-        recency = [self.decay ** (current_hour - m.last_accessed_hour) for m in self.memories]
-        importance = [m.importance / 10.0 for m in self.memories]
-        relevance = [keyword_overlap(query, m.description) for m in self.memories]
-        recency_n, importance_n, relevance_n = normalize(recency), normalize(importance), normalize(relevance)
-
-        scored = []
-        for i, m in enumerate(self.memories):
-            score = (self.w_recency * recency_n[i] + self.w_importance * importance_n[i]
-                     + self.w_relevance * relevance_n[i])
-            scored.append((score, m))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        top = scored[:k]
-        for _, m in top:
-            m.last_accessed_hour = current_hour
-        return [m for _, m in top]
-
-    def _reflect(self, current_hour):
-        recent = self.memories[-10:]
-        themes = {}
-        for m in recent:
-            for word in m.description.lower().strip(".").split():
-                word = word.strip(",.")
-                if len(word) > 4 and word not in REFLECTION_STOPWORDS:
-                    themes[word] = themes.get(word, 0) + 1
-        top_theme = max(themes, key=themes.get) if themes else "recent events"
-        text = f"Reflection: a recurring theme in recent memory is '{top_theme}'."
-        reflection = MemoryObject(text, importance=5, created_at_hour=current_hour)
-        self.memories.append(reflection)
-        self.reflections.append(reflection)
-        self.importance_since_reflection = 0
-        return reflection
-```
-
-**Step 3: A short simulated day, then a retrieval.** Seven events are added across six
-simulated hours, mixing low-importance routine with a high-importance thread about a
-workplace promotion and a surprise party. The reflection threshold here is set to 15
-rather than the paper's 150 purely because this demonstration has seven events total
-rather than a full simulated day's worth; the mechanism is identical, only scaled down so
-that a threshold crossing is actually reachable within a short example:
-
-```python
-stream = MemoryStream(decay=0.995, reflection_threshold=15)
-
-stream.add("Agent brushed teeth in the morning", importance=2, current_hour=0)
-stream.add("Agent had a long conversation about a promotion at work", importance=8, current_hour=1)
-stream.add("Agent made the bed", importance=1, current_hour=1)
-stream.add("Agent's coworker mentioned a surprise party planned for the promotion", importance=7, current_hour=2)
-# cumulative importance so far: 2 + 8 + 1 + 7 = 18, past the threshold of 15
-
-stream.add("Agent ate lunch alone", importance=2, current_hour=3)
-stream.add("Agent asked a friend about the party plans", importance=6, current_hour=4)
-stream.add("Agent bought a gift for the promotion celebration", importance=9, current_hour=5)
-# cumulative importance since the last reflection: 2 + 6 + 9 = 17, past the threshold again
-
-top = stream.retrieve("promotion party", current_hour=6, k=3)
-```
-
-Running this produces exactly two reflections, one after the fourth event and one after
-the seventh, and a top-3 retrieval for `"promotion party"` of the gift purchase, the
-surprise-party mention, and the friend conversation, in that order, with neither the
-teeth-brushing nor the bed-making memory anywhere in it despite both having been
-retrievable candidates. That ordering is not hard-coded; it falls directly out of the
-scoring formula. The gift purchase wins because it is both the single most recent event in
-the stream and the single highest-rated for importance, which together outweigh that its
-description shares only one query word, "promotion," rather than both. The surprise-party
-mention has the opposite profile, a perfect match on both query words but a lower
-importance rating and less recency than the gift, and lands second rather than first for
-exactly that reason. The friend conversation shares the gift's partial keyword match but
-trails both on importance, landing third. The two routine memories score at or near zero
-on every one of the three signals and never come close, and the retrieval function only
-ever looks at scores, never at which memory a person would find obviously more
-interesting.
-Both assertions, the reflection count and the exclusion of the routine memories from the
-top-3, were checked by actually running this code rather than predicted by hand, and both
-passed.
-
-The detail worth sitting with is what the reflection step actually bought here. Without
-it, a query touching a topic that spans several small events, the coworker's mention, the
-friend conversation, the gift purchase, has to rediscover the connection between them from
-three separate, unlinked memories every single time it is asked. With it, a fourth memory
-object exists that already states the connection in one place, available for retrieval on
-equal footing with everything else, which is exactly Generative Agents' claim about what
-reflection is for: not remembering more, but remembering the same amount in a form that
-takes less work to use later.
+</details>

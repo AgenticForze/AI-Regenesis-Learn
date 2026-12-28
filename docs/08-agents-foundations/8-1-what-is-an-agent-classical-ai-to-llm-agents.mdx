@@ -4,64 +4,167 @@ sidebar_label: "8.1 What Is an Agent?"
 sidebar_position: 1
 phase: 8
 chapter: "8.1"
-lms_presentation: "8.1-What-Is-an-Agent-Slides.pptx"
 prerequisites: ["5.1", "5.7"]
 tags: ["agents", "PEAS", "rationality", "classical-ai", "multi-agent-systems", "llm-agents"]
+lms_summary: "What an agent is: something that senses an environment and acts on it toward a goal, in a loop. The classical PEAS definition, the agent types from reflex to learning, and what an LLM changes (and does not)."
+lms_interactive: "phase-8-agents-foundations.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-8-agents-foundations.html#4"
+  level="Beginner"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "5.7 Your first LLM app", to: "/docs/prompt-engineering/5-7-architecture-patterns-for-your-first-llm-app"}, {label: "6.1 Why RAG", to: "/docs/rag-knowledge-systems/6-1-why-rag-limits-of-parametric-knowledge"}]}
+  objectives={[
+    "Define an agent using sensors, actuators and a goal",
+    "Describe a task with PEAS",
+    "Compare reflex, model-based, goal-based and learning agents",
+    "Explain what an LLM adds to an agent and what stays the same",
+  ]}
+/>
 
-An agent, in the sense this site uses the word from here on, is anything that perceives its
-environment through sensors and acts on that environment through actuators in pursuit of a goal,
-a definition that predates large language models by decades. Russell and Norvig's classical
-formulation asks four questions of any such system, bundled into an acronym they call PEAS
-(Performance measure, Environment, Actuators, Sensors), and calls a system "rational" if it
-selects, at every step, whatever action its percept history and built-in knowledge say will best
-serve that performance measure. Wooldridge and Jennings, writing about multi-agent systems in
-1995, added a second, complementary cluster of properties, autonomy, social ability, reactivity,
-and pro-activeness, long before anyone was building agents on top of a language model. What an
-LLM changes is not this loop or these properties: every LLM-based agent still perceives, decides,
-and acts, and still has to answer the same PEAS questions a thermostat or a chess program has to
-answer. What an LLM changes is what sits inside the decide step: a hand-coded rule engine or
-symbolic planner gets replaced with a general-purpose reasoning engine that takes natural language
-in and reasons, in natural language, about what to do next.
+## In one minute
 
-## High-Level Explanation
+- An **agent** senses its environment, decides, and acts on it toward a goal, **in a loop**.
+- Describe any agent with **PEAS**: Performance measure, Environment, Actuators, Sensors.
+- An LLM replaces the hand-written **decide** step with flexible reasoning in language. The loop, the goal and the need for limits stay the same.
 
-Strip away every implementation detail and an agent is a small idea: something sits inside an
-environment, takes in information about that environment through some kind of sensor, decides
-what to do with that information, and then changes the environment through some kind of
-actuator. A thermostat is an agent under this definition. Its sensor is a thermometer, its
-environment is a room, its decision is a single comparison against a setpoint, and its actuator
-is a switch that turns a heater or air conditioner on or off. A self-driving car is also an
-agent under this same definition. Its sensors are cameras, radar, and lidar instead of a
-thermometer, its decision is unimaginably more complex than a single comparison, and its
-actuators are the steering wheel, accelerator, and brake instead of a switch, but the shape of
-the loop, perceive, decide, act, perceive again, is identical to the thermostat's.
+## Why it matters
 
-Before large language models, the decide step in that loop was built by hand. A programmer wrote
-condition-action rules, a symbolic planner, or a hand-tuned utility function, and the agent's
-intelligence was exactly as broad as the cases that hand-written logic covered: ask it to handle
-a situation nobody anticipated when writing the rules, and it either fails or falls back to a
-default. An LLM agent keeps the exact same loop, perceive, decide, act, but replaces that
-hand-written decision logic with a large language model reasoning in natural language about what
-to do next. The diagram below puts both versions of the loop side by side: same four stages, same
-kind of environment on the outside, different machinery inside the decide box.
+"Agent" is used for everything from a chat window to an autonomous trading system. Without a clear definition, teams cannot say what a system is allowed to do, what to test, or who is accountable. In a bank or a hospital, the difference between a system that answers and one that acts decides which controls it needs.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/8-1-classical-vs-llm-agent-loop.svg').default}
-    alt="Two side-by-side perceive-decide-act loops. In the classical loop, decide is a hand-coded rule engine or symbolic planner. In the LLM loop, decide is a large language model reasoning in natural language. Environment, perceive/sensors, and act/actuators are the same shape on both sides; only what sits inside decide changes, and the loop repeats every timestep on both sides."
-  />
-  <figcaption>The loop is not the new part. What can go inside the decide box is.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Sense, decide, act, repeat
+
+An agent has **sensors** (what it can observe), **actuators** (what it can change) and a **goal**. It runs a loop: sense the current state, decide on an action, act, and sense again. A single model call that answers once and stops is not an agent: it never sees the result of what it did.
+
+### PEAS: describe the task before building
+
+| Letter | Question | Example: payments exceptions agent |
+| --- | --- | --- |
+| **P**erformance | How is success measured? | Exceptions resolved correctly within the SLA |
+| **E**nvironment | Where does it operate? | Payment queue, account systems, policies |
+| **A**ctuators | What can it change? | Add notes, request documents, release or hold a payment |
+| **S**ensors | What can it observe? | Payment record, account status, screening results |
+
+### Four classic agent types
+
+- **Simple reflex**: if-then rules on the current input only.
+- **Model-based**: keeps an internal state of what it has seen.
+- **Goal-based**: chooses actions that move toward a goal.
+- **Learning**: improves its behavior from feedback.
+
+### What an LLM changes
+
+The LLM becomes the **decide** step. It can interpret messy inputs, reason about situations nobody wrote a rule for, and choose among tools described in plain language. What does not change: it still needs sensors and actuators (tools), a goal, memory, limits and a way to stop.
+
+Step through the loop.
+
+<FlowDiagram
+  title="An agent is a loop, not a single call"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'env', label: 'Environment', sub: 'queues, systems, people', x: 110, y: 130, w: 180, kind: 'data'},
+    {id: 's', label: 'Sense', sub: 'sensors', x: 330, y: 50, w: 140, kind: 'process'},
+    {id: 'd', label: 'Decide', sub: 'rules or an LLM', x: 530, y: 130, w: 160, kind: 'model'},
+    {id: 'a', label: 'Act', sub: 'actuators, tools', x: 330, y: 210, w: 150, kind: 'process'},
+    {id: 'g', label: 'Goal', sub: 'performance measure', x: 720, y: 130, w: 150, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'env', to: 's'}, {from: 's', to: 'd'}, {from: 'g', to: 'd', dashed: true}, {from: 'd', to: 'a'}, {from: 'a', to: 'env', label: 'changes'},
+  ]}
+  steps={[
+    {title: 'Sense', text: 'The agent observes part of its environment through sensors: a record, a screen, a message.', nodes: ['env', 's'], edges: ['env>s']},
+    {title: 'Decide', text: 'A decision step picks the next action. In classical agents it is rules or search; in LLM agents it is the model.', nodes: ['d', 'g'], edges: ['s>d', 'g>d']},
+    {title: 'Act', text: 'Actuators change the environment: a note is added, a payment is held, a message is sent.', nodes: ['a'], edges: ['d>a']},
+    {title: 'Repeat', text: 'The environment changes, so the agent senses again. This loop is what makes it an agent.', nodes: ['env', 's', 'd', 'a'], edges: ['a>env', 'env>s']},
+  ]}
+/>
+
+## Worked example: a reflex agent, a model-based agent and a single call
+
+The notebook places agents in a corridor of 12 queues, about 40% of which have an open alert. Each agent sees only the queue it is in and has 40 steps.
+
+| Agent | What it decides from | Alerts fixed within budget |
+| --- | --- | --- |
+| Single call, no loop | One look at the first queue | **9%** |
+| Simple reflex | Current queue only; moves at random when clear | **61%** |
+| Model-based | Remembers which queues it has seen; sweeps in order | **100%** |
+
+The model-based agent wins because it keeps **state**. The single call is not an agent at all: it acts once and never sees the result.
+
+<TryIt notebook="notebooks/phase-8/8-1-reflex-vs-model-based-agent.ipynb" minutes={10} title="Two agents, one environment">
+
+You will write a PEAS description, run a reflex agent and a model-based agent, and compare them with a single call. Then make alerts reappear and see which agent copes.
+
+</TryIt>
+
+## Common mistakes
+
+- **Calling a single LLM call an agent.** *Symptom:* controls designed for an assistant are applied to something that acts, or the reverse. *Fix:* ask whether it loops and whether it can change anything.
+- **Skipping PEAS.** *Symptom:* nobody can say what success looks like or what the agent may touch. *Fix:* write the four PEAS lines before writing code.
+- **Assuming the LLM removes the need for structure.** *Symptom:* an agent with no limits loops, overspends or acts outside its remit. *Fix:* keep goals, tool limits, memory and a stop condition explicit.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A \"trading agent\" that was a single call", problem: "A vendor demo called its product an autonomous trading agent. On inspection it made one model call per request to summarize news and never placed or tracked an order.", solution: "The team wrote PEAS for it: no actuators, no loop. It was classified and controlled as an assistant, which simplified the model-risk review.", risk: "Mislabeling drives the wrong controls: too heavy for an assistant, far too light if it really can trade."},
+  ]}
+  healthcare={[
+    {title: "Defining a bed-management agent with PEAS", problem: "A hospital wanted an agent to help with bed flow but the project stalled on what it should be allowed to do.", solution: "A one-page PEAS: performance = time from decision to admission; environment = bed board and transfer requests; actuators = suggest moves and notify staff only; sensors = bed status and discharge plans.", risk: "Without written actuators, scope creeps from suggesting moves to making them."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Classical symbolic/reflex agent', 'LLM agent (with a loop)', 'A single LLM call, no loop']}
+  rows={[
+    {aspect: 'Decide step is built from', values: ['Hand-coded rules, a symbolic planner, or a hand-tuned utility function', 'An LLM reasoning in natural language, often across multiple steps', 'An LLM reasoning in natural language, but only once'], decisive: true},
+    {aspect: 'Has a percept sequence it acts on', values: ['Yes: current percept plus, in model-based designs, tracked internal state', 'Yes: the loop re-perceives after every action and can act on what it learns', 'No: it sees one prompt and produces one response, then stops'], decisive: true},
+    {aspect: 'Is it an agent under PEAS and rationality', values: ['Yes: fully specifiable via PEAS and judged by Russell and Norvig\'s rationality standard', 'Yes: same PEAS specification and rationality standard apply, with an LLM inside decide', 'No: with no loop and no actuators acting back on an environment, there is nothing for PEAS to describe'] },
+    {aspect: 'Handles a situation its designer never anticipated', values: ['Only as well as the hand-coded rules, search space, or utility function happen to generalize', 'Often: the LLM can reason about novel situations in language without new code being written', 'Only within that one response; it cannot observe the result and try again'] },
+    {aspect: 'Where Wooldridge and Jennings\'s properties apply', values: ['Autonomy and reactivity typically present; social ability only if explicitly engineered (e.g. a blackboard system)', 'All four properties are typically engineered in on purpose: autonomy, reactivity, pro-activeness, and social ability toward other agents or tools', 'Reactivity to the one prompt only; no autonomy over multiple steps, no pro-activeness, no ongoing social ability'] },
+  ]}
+  caption="The dividing line that matters most is the loop itself: a classical agent and an LLM agent both have one and are both agents under Russell and Norvig's definition; a single LLM call, however capable the model behind it, is not."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="8.1"
+  questions={[
+    {q: "What makes a system an agent rather than a single model call?", options: ["It uses a large model", "It senses, decides and acts in a loop toward a goal", "It has a chat interface", "It is expensive"], answer: 1, why: "The loop and the ability to act define it."},
+    {q: "What does the A in PEAS stand for?", options: ["Accuracy", "Actuators: what the agent can change", "Alignment", "Audit"], answer: 1, why: "Actuators are the agent’s means of acting."},
+    {q: "Which agent type keeps an internal record of what it has seen?", options: ["Simple reflex", "Model-based", "Single call", "Random"], answer: 1, why: "Internal state is what “model-based” means."},
+    {q: "In the notebook, why did the model-based agent fix every alert?", options: ["It was faster", "It remembered which queues it had visited", "It used an LLM", "It had more steps"], answer: 1, why: "State let it sweep without repeating."},
+    {q: "What does an LLM replace in a classical agent?", options: ["The environment", "The decide step", "The goal", "The need for limits"], answer: 1, why: "Everything else is still needed."},
+  ]}
+/>
+
+## Key takeaways
+
+- An agent senses, decides and acts in a loop toward a goal.
+- Write PEAS before you build.
+- An LLM is a powerful decide step; limits, memory and stopping are still yours to design.
+
+**Next:** [8.2 Anatomy of an LLM Agent](./8-2-anatomy-of-an-llm-agent-perception-reasoning-memory-action-tools.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> PEAS and rationality, the classical taxonomy, multi-agent systems before LLMs, and what LLMs add</summary>
 
 ### The Classical Definition: PEAS and Rationality
 
@@ -334,180 +437,4 @@ these three decisions, operationalizing the performance measure, designing what 
 perceives, scoping what it can act on, is optional or automatic just because an LLM is doing the
 reasoning in between.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Classical symbolic/reflex agent', 'LLM agent (with a loop)', 'A single LLM call, no loop']}
-  rows={[
-    {aspect: 'Decide step is built from', values: ['Hand-coded rules, a symbolic planner, or a hand-tuned utility function', 'An LLM reasoning in natural language, often across multiple steps', 'An LLM reasoning in natural language, but only once'], decisive: true},
-    {aspect: 'Has a percept sequence it acts on', values: ['Yes: current percept plus, in model-based designs, tracked internal state', 'Yes: the loop re-perceives after every action and can act on what it learns', 'No: it sees one prompt and produces one response, then stops'], decisive: true},
-    {aspect: 'Is it an agent under PEAS and rationality', values: ['Yes: fully specifiable via PEAS and judged by Russell and Norvig\'s rationality standard', 'Yes: same PEAS specification and rationality standard apply, with an LLM inside decide', 'No: with no loop and no actuators acting back on an environment, there is nothing for PEAS to describe'] },
-    {aspect: 'Handles a situation its designer never anticipated', values: ['Only as well as the hand-coded rules, search space, or utility function happen to generalize', 'Often: the LLM can reason about novel situations in language without new code being written', 'Only within that one response; it cannot observe the result and try again'] },
-    {aspect: 'Where Wooldridge and Jennings\'s properties apply', values: ['Autonomy and reactivity typically present; social ability only if explicitly engineered (e.g. a blackboard system)', 'All four properties are typically engineered in on purpose: autonomy, reactivity, pro-activeness, and social ability toward other agents or tools', 'Reactivity to the one prompt only; no autonomy over multiple steps, no pro-activeness, no ongoing social ability'] },
-  ]}
-  caption="The dividing line that matters most is the loop itself: a classical agent and an LLM agent both have one and are both agents under Russell and Norvig's definition; a single LLM call, however capable the model behind it, is not."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="The generic agent loop, annotated with where a classical vs. an LLM decide step sits"
-  mermaid={`
-flowchart TD
-  ENV[Environment: room, road, chat, codebase, or another system]
-  SENS[Sensors: turn raw environment state into a percept]
-  PERC[Percept / percept sequence: what the agent has observed, up to now]
-  DEC{Decide}
-  RULE[Classical path: hand-coded rules, a symbolic planner, or a utility function over a search space]
-  LLM[LLM path: a language model reasoning in natural language over the percept sequence and a goal]
-  ACT[Action: whatever the chosen decide-path selected]
-  ACTU[Actuators: turn the action into a real change]
-
-  ENV --> SENS --> PERC --> DEC
-  DEC -->|classical agent| RULE --> ACT
-  DEC -->|LLM agent| LLM --> ACT
-  ACT --> ACTU --> ENV
-`}
-  components={[
-    {name: 'Sensors', responsibility: 'Convert raw environment state into a percept the decide step can use; identical job whether decide is classical or LLM-based.'},
-    {name: 'Percept / percept sequence', responsibility: 'What the agent has perceived, current and historical; rationality (Russell and Norvig) is judged against this, not against the current percept alone.'},
-    {name: 'Decide (classical path)', responsibility: 'A simple reflex, model-based reflex, goal-based, utility-based, or learning architecture, implemented as hand-written logic, a search procedure, or a symbolic planner.'},
-    {name: 'Decide (LLM path)', responsibility: 'The same decision responsibility, implemented instead as an LLM reasoning in natural language over the percept sequence and a stated goal.'},
-    {name: 'Actuators', responsibility: 'Turn a chosen action into an actual change to the environment; identical job whether decide is classical or LLM-based.'},
-  ]}
-/>
-
-The diagram deliberately draws the classical path and the LLM path as two branches of the same
-decide step, not as two different loops, because that is the chapter's central claim: an LLM
-agent is a substitution inside one box of an architecture classical AI had already fully
-specified, not a new architecture.
-
-## Hands-On: The Same Reflex Agent, Two Different Deciders
-
-The fastest way to see that the perceive-decide-act loop really is identical underneath a
-classical agent and an LLM agent is to build the exact same reflex agent twice, once with
-hand-coded rules and once with an LLM standing in for the rule table, and run both through the
-same environment harness.
-
-**Step 1: Build the environment and the shared perceive-decide-act harness.** The environment is
-a room: heating or cooling moves its temperature by a fixed amount, and whenever the agent is
-idle, the room drifts toward the outside temperature instead, the way a real room passively
-loses or gains heat. The harness below does not know or care what kind of `decide` function it
-is given; it only knows the PEAS-shaped contract: perceive a percept, call decide, apply the
-resulting action as an actuator command.
-
-```python
-TARGET_TEMP = 21.0  # degrees C, the agent's performance measure is staying close to this
-BAND = 0.5          # idle whenever the room is within +/- this of TARGET_TEMP
-
-class Room:
-    """The environment. Heating and cooling apply a fixed effect regardless of the current
-    temperature. Idle applies no direct effect, only passive drift toward outside_temp."""
-    def __init__(self, start_temp=17.0, outside_temp=10.0):
-        self.temp = start_temp
-        self.outside_temp = outside_temp
-
-    def perceive(self):
-        # Sensors: a real thermometer reading, in generic AIMA terms.
-        return {"temp": round(self.temp, 2)}
-
-    def step(self, action):
-        # Actuators: "heat", "cool", or "idle" changes the room's next temperature.
-        if action == "heat":
-            self.temp += 1.5
-        elif action == "cool":
-            self.temp -= 1.5
-        else:
-            self.temp += (self.outside_temp - self.temp) * 0.05
-
-def run_agent(decide_fn, ticks=8):
-    room = Room()
-    history = []
-    for t in range(ticks):
-        percept = room.perceive()          # perceive
-        action = decide_fn(percept)        # decide
-        room.step(action)                  # act
-        history.append((t, percept["temp"], action))
-    return history
-```
-
-**Step 2: The classical decide step, a simple reflex agent.** This is a condition-action rule
-table, the same kind Russell and Norvig's braking-car example uses, just applied to a thermostat
-instead of a car.
-
-```python
-def classical_decide(percept):
-    temp = percept["temp"]
-    if temp < TARGET_TEMP - BAND:
-        return "heat"
-    elif temp > TARGET_TEMP + BAND:
-        return "cool"
-    else:
-        return "idle"
-```
-
-Run just this half on its own and the pattern is a working thermostat: `heat, heat, heat, idle,
-idle, heat, cool, heat`, climbing from 17.0 toward the target band, then cycling in and out of it
-as passive drift pulls the room back down and the rule table corrects it again. That trace is
-worth seeing before adding the LLM version, since it is exactly the behavior the LLM version
-needs to reproduce using a different decide mechanism.
-
-**Step 3: The LLM decide step.** The environment, the percept, and the harness are all untouched
-from Step 1 and Step 2. The only thing that changes is what is inside `decide`: instead of an
-`if`/`elif` rule table, the percept is turned into a short natural-language description, an
-instruction-tuned model reasons over it, and its text output is parsed back into the same
-three-way action space the classical version uses. `flan-t5-small` is small enough to run on a
-CPU with no API key and no GPU, and, unlike a raw pretrained model that only continues text, it
-is instruction-tuned: trained specifically to follow a short natural-language instruction, which
-is what makes it a reasonable choice for a decide step that needs to reliably land on one of
-three actions. This step needs `pip install transformers torch` and, the first time it runs,
-internet access to download the model from Hugging Face (a few hundred megabytes). The classical
-half above has neither dependency: it runs standalone with a stock Python install.
-
-```python
-from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-
-model_name = "google/flan-t5-small"
-tokenizer = AutoTokenizer.from_pretrained(model_name)
-model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
-
-def llm_decide(percept):
-    temp = percept["temp"]
-    prompt = (
-        f"The room temperature is {temp} degrees Celsius. The target is {TARGET_TEMP} degrees. "
-        "Reply with exactly one word: HEAT if the room is too cold, COOL if the room is too hot, "
-        "or IDLE if it is close enough to the target."
-    )
-    input_ids = tokenizer(prompt, return_tensors="pt").input_ids
-    output_ids = model.generate(input_ids, max_new_tokens=4)
-    text = tokenizer.decode(output_ids[0], skip_special_tokens=True).strip().upper()
-    if "HEAT" in text:
-        return "heat"
-    elif "COOL" in text:
-        return "cool"
-    else:
-        return "idle"
-```
-
-**Step 4: Run both agents through the identical harness and compare.** Nothing about `run_agent`
-changes between the two calls below; only the `decide_fn` argument does, which is the point.
-
-```python
-classical_history = run_agent(classical_decide)
-llm_history = run_agent(llm_decide)
-
-print(f"{'tick':<5}{'classical temp':<16}{'classical action':<18}{'LLM temp':<12}{'LLM action':<10}")
-for (t, c_temp, c_act), (_, l_temp, l_act) in zip(classical_history, llm_history):
-    print(f"{t:<5}{c_temp:<16}{c_act:<18}{l_temp:<12}{l_act:<10}")
-```
-
-Both agents perceive the same shape of percept, get called through the same `decide` slot in the
-same harness, and act on the same three-action space, heat, cool, idle. The classical version
-decides with a three-way rule table, two threshold comparisons. The LLM version decides by
-having a language model read a sentence describing the percept and reply in language, then
-mapping that reply back onto the same action space. If `llm_decide` occasionally answers
-something the parser cannot confidently map to `heat`, `cool`, or `idle`, that is not a bug in
-the harness, it is a live illustration of a cost this chapter's Comparison table only stated
-abstractly: an LLM decide step trades the
-predictability of a hand-coded rule table for the ability to reason in language, and a real
-agent framework has to design for that trade-off rather than assume it away.
+</details>
