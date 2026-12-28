@@ -627,7 +627,7 @@ run_pipeline(
     "Scenario 1: transient failures recover, clean tool call, clean output",
     user_request="Can you check if account AC-1029 is eligible for a refund?",
     tool_args={"account_id": "AC-1029", "amount": 42.50, "currency": "USD", "reason": "duplicate charge"},
-    draft_response="AC-1029 is eligible; a $42.50 refund has been queued for the duplicate charge.",
+    draft_response="AC-1029 is eligible; a \$42.50 refund has been queued for the duplicate charge.",
     fail_calls_remaining=[2],
 )
 
@@ -670,7 +670,7 @@ tool call result: status=ok, attempts=3
   schema validation: attempt 1: schema valid on first pass
 tool-call validation: status=ok, attempts=1
 output guardrail: {'allowed': True, 'flags': []}
-DELIVERED to user: 'AC-1029 is eligible; a $42.50 refund has been queued for the duplicate charge.'
+DELIVERED to user: 'AC-1029 is eligible; a \$42.50 refund has been queued for the duplicate charge.'
 
 === Scenario 2: malformed tool call recovered by one validation-driven correction ===
 input guardrail: {'allowed': True, 'flags': []}

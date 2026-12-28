@@ -420,8 +420,8 @@ history, replans, state = run_plan_and_execute()
 
 Running this executes five steps in total, not the original plan's three:
 `find_flight`, `find_hotel`, `check_budget`, then, because the first `check_budget` result
-was `"Over budget: $1350 exceeds limit $1200."`, a re-planned `find_hotel` and a second
-`check_budget`, this time reporting `"Within budget: $950 is under limit $1200."`. Exactly
+was `"Over budget: \$1350 exceeds limit \$1200."`, a re-planned `find_hotel` and a second
+`check_budget`, this time reporting `"Within budget: \$950 is under limit \$1200."`. Exactly
 one re-plan fires, the hotel choice switches from standard to budget, and the final state's
 total is 950. All of this was confirmed by actually running the code, including the exact
 sequence of five steps and the exact dollar figures at each one, not predicted by hand.

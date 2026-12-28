@@ -51,7 +51,7 @@ Think of medicine. A general practitioner treats many conditions. A specialist t
 
 | Kind | Where the logic comes from | Everyday example |
 | --- | --- | --- |
-| **Rule-based** | A person writes every rule | "Decline if over $5,000 and abroad" |
+| **Rule-based** | A person writes every rule | "Decline if over \$5,000 and abroad" |
 | **Machine learning** | Learned from examples; a person picks the inputs | A credit score learned from past repayments |
 | **Deep learning** | Learned from examples, *including* which inputs matter | Face unlock learning straight from pixels |
 | **Generative AI** | A deep model that produces new content instead of a label | A chatbot writing an email |
@@ -114,7 +114,7 @@ For a new problem, start with the simplest kind that can work:
 
 A bank wants to flag fraudulent card transactions. About 2% are fraud.
 
-- **Rule-based.** An analyst writes "flag anything over $200 made abroad." It is easy to explain and to audit. But fraud rarely looks like one clean pattern, and fraudsters learn the threshold.
+- **Rule-based.** An analyst writes "flag anything over \$200 made abroad." It is easy to explain and to audit. But fraud rarely looks like one clean pattern, and fraudsters learn the threshold.
 - **Machine learning.** A decision tree learns its own rules from past transactions labeled fraud or not fraud. It combines amount, time of day, location and how fast the card is being used.
 - **Deep learning.** A neural network reads each card's whole sequence of recent transactions and spots unusual patterns no one thought to describe.
 - **Generative or agentic AI.** These are not the right tool for scoring each transaction in milliseconds. They fit next to it: drafting the case notes for an investigator, or gathering evidence across systems.
@@ -123,7 +123,7 @@ In the notebook below, the hand-written rule and the learned tree are tested on 
 
 | Approach | Transactions flagged | Frauds caught |
 | --- | --- | --- |
-| Rule: over $200 and abroad | 5 | 2 of 37 (5%) |
+| Rule: over \$200 and abroad | 5 | 2 of 37 (5%) |
 | Learned decision tree | 308 | 25 of 37 (68%) |
 
 The tree catches far more fraud, but it flags far more good transactions too. Chapter 1.6 shows how to weigh that trade-off.

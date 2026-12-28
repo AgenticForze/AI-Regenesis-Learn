@@ -50,7 +50,7 @@ control-flow one: the cost of a request is not the price of one API call, it is 
 call the loop actually made, and the latency of a request is not the time any single call took,
 it is the sum, or for a genuine fan-out, the maximum, of every call's own time, plus whatever
 ordinary network and parsing overhead sits between them. A ten-step agent loop whose each step
-costs $0.002 and 400 milliseconds is not a $0.002, 400-millisecond request; it is a $0.02,
+costs \$0.002 and 400 milliseconds is not a \$0.002, 400-millisecond request; it is a \$0.02,
 four-second one, before anything has gone wrong at all.
 
 Two of this course's own mechanisms make that arithmetic worse, deliberately, in exchange for
@@ -701,10 +701,10 @@ escalated to expensive model :   540  (27.0%)
 failed (retry budget exhausted):     0  (0.0%)
 
 --- Cost ---
-total cost for batch          : $4.5793
-average cost per request       : $0.002290
-requests over $0.02 ceiling  : 0
-projected monthly cost @ 4000/hr: $6,594.19
+total cost for batch          : \$4.5793
+average cost per request       : \$0.002290
+requests over \$0.02 ceiling  : 0
+projected monthly cost @ 4000/hr: \$6,594.19
 
 --- Latency (ms) ---
 p50:   2588.6   p95:   7726.0   p99:  12772.3   max:  12954.8
@@ -717,13 +717,13 @@ actual SLO-missing requests: 543
 error budget remaining: -443 (BUDGET EXHAUSTED)
 
 --- What a cache-off comparison batch looks like (no prompt caching at all) ---
-no-cache average cost per request: $0.004763  (cached batch: $0.002290, 51.9% lower with caching on)
+no-cache average cost per request: \$0.004763  (cached batch: \$0.002290, 51.9% lower with caching on)
 no-cache p95 latency: 7951.7 ms  (cached batch: 7726.0 ms, 2.8% lower with caching on)
 ```
 
 Four things are worth reading directly out of this trace, because each one is exactly the kind of
 finding this chapter's discipline exists to surface rather than let hide inside an average. First,
-the batch's per-request cost is comfortably inside its $0.02 ceiling, average $0.00229, zero
+the batch's per-request cost is comfortably inside its \$0.02 ceiling, average \$0.00229, zero
 requests over the line, but its p95 latency badly misses its own 6-second SLO at 7,726
 milliseconds, confirming this chapter's own argument that cost and latency are genuinely separate
 budgets that can fail independently: a system can be cheap and still be unreliable by its own

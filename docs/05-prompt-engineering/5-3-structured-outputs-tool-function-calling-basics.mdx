@@ -99,7 +99,7 @@ The notebook validates ten realistic "reply in JSON" outputs for card transactio
 
 **4 of 10** pass as-is. Native structured output fixes the first kind of failure; your rules catch the others.
 
-In the tool loop, "What is the balance on ACC-1001?" leads the model to request `get_balance(ACC-1001)`; the code returns $2,450.75 and the model answers. For ACC-9999 the request is schema-valid, but the account does not exist, so the code returns an error and the assistant says so instead of inventing a number.
+In the tool loop, "What is the balance on ACC-1001?" leads the model to request `get_balance(ACC-1001)`; the code returns \$2,450.75 and the model answers. For ACC-9999 the request is schema-valid, but the account does not exist, so the code returns an error and the assistant says so instead of inventing a number.
 
 <TryIt notebook="notebooks/phase-5/5-3-structured-outputs-and-tools.ipynb" minutes={15} title="Structured outputs and a tool-calling loop">
 

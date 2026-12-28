@@ -643,8 +643,8 @@ if __name__ == "__main__":
 
     flagged_a = flag_unusual(TRANSACTION_LOG, threshold=1000)
     flagged_b = flag_unusual(TRANSACTION_LOG, threshold=50)
-    print(f"receiver A's reading of 'unusual'  -> threshold $1000, {len(flagged_a)} txns flagged")
-    print(f"receiver B's reading of 'unusual'  -> threshold $50, {len(flagged_b)} txns flagged")
+    print(f"receiver A's reading of 'unusual'  -> threshold \$1000, {len(flagged_a)} txns flagged")
+    print(f"receiver B's reading of 'unusual'  -> threshold \$50, {len(flagged_b)} txns flagged")
     print("outcome: both readings are schema-valid messages AND schema-valid outputs; the")
     print("disagreement is purely semantic, exactly the failure class no structural validator catches.")
 
@@ -704,8 +704,8 @@ silently corrupts whatever the orchestrator does next.
 
 --- Unvalidated natural-language payload, syntactically fine, semantically ambiguous ---
 envelope validation errors: []  (passes -- every field is present and well-typed)
-receiver A's reading of 'unusual'  -> threshold $1000, 2 txns flagged
-receiver B's reading of 'unusual'  -> threshold $50, 4 txns flagged
+receiver A's reading of 'unusual'  -> threshold \$1000, 2 txns flagged
+receiver B's reading of 'unusual'  -> threshold \$50, 4 txns flagged
 outcome: both readings are schema-valid messages AND schema-valid outputs; the
 disagreement is purely semantic, exactly the failure class no structural validator catches.
 
@@ -738,8 +738,8 @@ missing `payload` field fails the same five-field check Part 1's own well-formed
 different in kind from Chapter 8.4's or Chapter 10.7's own tool-call validation, while the
 ambiguous natural-language instruction passes that identical structural check cleanly, `[]`, zero
 errors, and only diverges once two independently reasonable receivers each apply their own judgment
-to what "unusual" was supposed to mean, one flagging two transactions at a $1,000 threshold, the
-other flagging four at a $50 threshold, precisely Cemri and colleagues' FM-2.2 pattern, neither
+to what "unusual" was supposed to mean, one flagging two transactions at a \$1,000 threshold, the
+other flagging four at a \$50 threshold, precisely Cemri and colleagues' FM-2.2 pattern, neither
 receiver pausing to ask the sender which threshold was intended, made concrete as a number rather
 than an abstract risk. Part 4 shows the idempotency fix earning its keep directly: an at-least-once
 queue redelivering the identical `message_id` causes a naive consumer to apply the same refund

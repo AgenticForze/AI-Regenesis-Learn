@@ -4,60 +4,158 @@ sidebar_label: "6.1 Why RAG?"
 sidebar_position: 1
 phase: 6
 chapter: "6.1"
-lms_presentation: "6.1-Why-RAG-Limits-of-Parametric-Knowledge-Slides.pptx"
 prerequisites: ["5.8"]
 tags: []
+lms_summary: "Why language models need retrieval: knowledge in the weights is uneven, frozen at training time, untraceable and hard to update, and how retrieval-augmented generation adds a second memory you can update, cite and control."
+lms_interactive: "rag-full-course.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/rag-full-course.html#4"
+  level="Beginner"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: "5.8 Prompt, RAG or fine-tune", to: "/docs/prompt-engineering/5-8-prompting-vs-fine-tuning-vs-rag-decision-framework"}, {label: "4.6 Hallucination", to: "/docs/generative-ai-foundations/4-6-hallucination-causes-types-mitigation-strategies-primer"}]}
+  objectives={[
+    "Name four limits of knowledge stored in model weights",
+    "Explain how RAG adds a second, updatable memory",
+    "Explain why citations matter in regulated work",
+    "Recognize when a question needs retrieval",
+  ]}
+/>
 
-A pretrained language model genuinely does store knowledge in its weights, and it stores more of it
-than most people expect: Petroni et al. (2019) documented "the surprisingly strong ability of these
-models to recall factual knowledge without any fine-tuning," and Roberts et al. (2020) showed that
-this ability "scales with model size" enough to perform "competitively with open-domain systems that
-explicitly retrieve answers from an external knowledge source." That parametric knowledge is real, but
-it is also bounded in four specific ways this chapter names directly: it is frozen at whatever moment
-training stopped, it carries no source a reader can check, it is learned unevenly (Petroni again:
-"certain types of factual knowledge are learned much more readily than others"), and updating it is
-neither cheap nor safe, since naive retraining risks catastrophic forgetting and even surgical editing
-techniques operate on knowledge that Meng et al. (2022) found localized in specific "middle-layer
-feed-forward modules," not stored as a simple lookup table. Retrieval-augmented generation exists
-because of exactly this gap. Lewis et al.'s foundational 2020 paper is blunt about it: a pretrained
-model's "ability to access and precisely manipulate knowledge is still limited," and "providing
-provenance for their decisions and updating their world knowledge remain open research problems." RAG
-answers all four limits at once by pairing the model's parametric memory with a non-parametric,
-swappable, citable knowledge store queried fresh at every request. This chapter establishes why that
-pairing matters before Phase 6's later chapters build the retrieval pipeline itself.
+## In one minute
 
-## High-Level Explanation
+- A model's weights hold a lot of knowledge, but it is **uneven**, **frozen** at training time, **untraceable** and **hard to update**.
+- **Retrieval-augmented generation (RAG)** looks up relevant passages from your documents at question time and gives them to the model.
+- Update the documents and the answers change, the next day, with sources a reviewer can check.
 
-Picture a person who read an enormous library once, years ago, and then walked away from it for good.
-Ask them almost anything and they will answer fluently, often correctly, because they really did read
-that much. But they cannot walk back into the library to check a fact, they have no idea which shelf
-a particular claim came from, they read some sections of that library far more carefully than others,
-and if you want them to learn something new, the only option is another multi-year reading project
-that risks scrambling what they already knew. A pretrained language model's parametric knowledge works
-the same way: real, broad, genuinely useful, and shaped by exactly those same four limits. Retrieval-
-augmented generation does not try to fix the person's memory. It hands them a live phone line to the
-library itself, so they can look something up, read the actual page, and tell you exactly where they
-found it, every time you ask.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/6-1-parametric-vs-nonparametric-memory.svg').default}
-    alt="A diagram contrasting parametric memory, knowledge baked into a model's weights during training, frozen and unable to cite a source, with non-parametric memory, an external corpus or index that is queried fresh at inference time, can be updated independently of the model, and can point back to the exact document a fact came from."
-  />
-  <figcaption>Two different kinds of memory, one baked into the model during training, one queried fresh at inference time.</figcaption>
-</figure>
+Policies, rates, protocols and client facts change constantly, and many are private. A model that answers from memory gives stale or invented answers with no way to check them. RAG is the standard way to ground answers in your own, current documents, and most enterprise LLM applications use it.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Four limits of parametric knowledge
+
+- **Uneven**: common facts are recalled well; rare ones poorly (chapter 4.6).
+- **Frozen**: nothing after the training cut-off is known.
+- **Untraceable**: an answer from weights carries no pointer to a source.
+- **Hard to update**: retraining is slow and costly, and fine-tuning facts in is unreliable (chapter 5.8).
+
+### A second memory
+
+RAG (Lewis et al., 2020) keeps a **non-parametric memory**: a searchable store of your documents. For each question, a retriever finds the most relevant passages and the model answers from them. Knowledge now lives where you can update it, restrict it per user and cite it.
+
+### Not a cure-all
+
+RAG moves the problem to retrieval: if the right passage is not found, or the model ignores it, answers still fail. The rest of this phase is about doing retrieval well, and measuring it (chapter 6.8).
+
+Step through the two paths.
+
+<FlowDiagram
+  title="Answering from memory versus from documents"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'q', label: 'Question', sub: '"current card fee?"', x: 80, y: 130, w: 150, kind: 'data'},
+    {id: 'w', label: 'Model memory', sub: 'frozen last year', x: 290, y: 50, w: 160, kind: 'model'},
+    {id: 'a1', label: 'Stale answer', sub: '"3%", no source', x: 520, y: 50, w: 160, kind: 'risk'},
+    {id: 'r', label: 'Retriever', sub: 'search your documents', x: 290, y: 210, w: 170, kind: 'process'},
+    {id: 'kb', label: 'Current documents', sub: 'updated yesterday', x: 520, y: 210, w: 170, kind: 'data'},
+    {id: 'a2', label: 'Grounded answer', sub: '"2.5%" [card-fees-2026]', x: 720, y: 130, w: 170, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'q', to: 'w'}, {from: 'w', to: 'a1'}, {from: 'q', to: 'r'}, {from: 'r', to: 'kb'}, {from: 'kb', to: 'a2'},
+  ]}
+  steps={[
+    {title: 'One question, two ways', text: 'A customer asks about a fee that changed in March.', nodes: ['q']},
+    {title: 'From memory', text: 'The model answers from its weights, frozen before the change. It sounds sure and cites nothing.', nodes: ['w', 'a1'], edges: ['q>w', 'w>a1']},
+    {title: 'Retrieve first', text: 'A retriever searches today’s documents for the passages most relevant to the question.', nodes: ['r', 'kb'], edges: ['q>r', 'r>kb']},
+    {title: 'Answer from sources', text: 'The model answers from the retrieved passage and cites it. Update the document and the answer changes.', nodes: ['a2'], edges: ['kb>a2']},
+  ]}
+/>
+
+## Worked example: eight questions, two memories
+
+The notebook asks eight policy questions of a "model" whose memory was frozen last year, then answers the same questions by retrieving from twelve current policy documents:
+
+| | Right | Stale | No knowledge | Sources cited |
+| --- | --- | --- | --- | --- |
+| Model memory | 2 | 3 | 3 | 0 |
+| Retrieval | **8** | 0 | 0 | **8** |
+
+The stale answers include the old 3% foreign transaction fee (now 2.5%) and an old mortgage rate. The three private policies, such as KYC refresh periods, were never in the model's memory at all. Every retrieved answer names its source document.
+
+<TryIt notebook="notebooks/phase-6/6-1-why-rag.ipynb" minutes={10} title="Frozen memory versus retrieval">
+
+You will compare answers from frozen memory and from retrieval. Then change a policy document and watch the retrieved answer update immediately.
+
+</TryIt>
+
+## Common mistakes
+
+- **Answering policy questions from model memory.** *Symptom:* confident, outdated answers with no source. *Fix:* retrieve from current documents and cite them.
+- **Assuming RAG fixes everything.** *Symptom:* wrong answers when the right passage is not retrieved. *Fix:* measure retrieval quality separately (chapter 6.8).
+- **No answer for "not found".** *Symptom:* the model fills gaps from memory. *Fix:* instruct and test it to say when the documents do not answer.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Citing a regulatory threshold from parametric memory after it has already changed', problem: 'When a general-purpose model answers a question about the current capital-reserve requirement using parametric memory alone, it answers with whatever threshold was true as of its training cutoff, not necessarily the one in force today.', solution: 'Ground compliance and regulatory questions in retrieval over the current, actively maintained version of the regulation, so an answer reflects whatever the source document says right now.', risk: 'A stale threshold gets stated with exactly the same fluent confidence as a current one, because nothing in the model\'s own output distinguishes a fact that is still true from one that quietly expired.'},
+  ]}
+  healthcare={[
+    {title: 'A dosing guideline recommended after the protocol behind it has been revised', problem: 'A dosing guideline that changed last month is still recommended by a model whose training predates the revision, with no indication to the clinician reading the answer that anything has changed.', solution: 'Ground dosing and treatment guidance in retrieval over the current, actively maintained protocol documents, so a revision is reflected the moment the source updates.', risk: 'A clinician has no way to distinguish current guidance from guidance that quietly went stale the day the protocol changed, since the model states both with identical confidence.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Parametric memory alone', 'Non-parametric memory (RAG)', 'Retraining or knowledge editing']}
+  rows={[
+    {aspect: 'Where the knowledge lives', values: ['Compressed into the model\'s own weights', 'An external, queryable corpus or index', 'Still the model\'s weights, changed after the fact'], decisive: true},
+    {aspect: 'How current it can be', values: ['Frozen at the training cutoff', 'As current as the underlying document store', 'As current as the last retrain or edit, and no fresher'], decisive: true},
+    {aspect: 'Can it cite a source', values: ['No, a fact baked into weights has no pointer', 'Yes, this is retrieval\'s defining advantage', 'No, an edited fact still carries no provenance'] },
+    {aspect: 'Coverage of rare or narrow facts', values: ['Uneven, shaped by how often a fact appeared in training data', 'As complete as what was indexed, including long-tail facts', 'Limited to whatever was specifically targeted for editing'] },
+    {aspect: 'Cost and risk of an update', values: ['N/A, nothing updates on its own', 'Add or replace a document; no model training involved', 'Real risk of catastrophic forgetting or unintended side effects'] },
+  ]}
+  caption="Three different relationships to the same underlying problem, what a model knows and how that knowledge can change."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="6.1"
+  questions={[
+    {q: "Which is a limit of knowledge stored in model weights?", options: ["It updates daily", "It is frozen at training time", "It always cites sources", "It is evenly spread"], answer: 1, why: "Nothing after the training cut-off is known."},
+    {q: "What does RAG add?", options: ["A bigger model", "A searchable store of documents retrieved at question time", "More training", "A faster GPU"], answer: 1, why: "It is a second, non-parametric memory."},
+    {q: "Why do citations matter in regulated work?", options: ["They look professional", "A reviewer can check the answer against its source", "They make answers longer", "They are required by tokenizers"], answer: 1, why: "Traceability is what auditors and clinicians need."},
+    {q: "How do you update a RAG system's knowledge?", options: ["Retrain the model", "Update the documents", "Raise temperature", "Add examples"], answer: 1, why: "The index reflects the current documents."},
+    {q: "In the worked example, how many answers from memory were stale?", options: ["0", "2", "3", "8"], answer: 2, why: "Three policies had changed since the memory was frozen."},
+  ]}
+/>
+
+## Key takeaways
+
+- Model memory is uneven, frozen, untraceable and hard to update.
+- RAG retrieves current, citable passages at question time.
+- Retrieval quality now decides answer quality.
+
+**Next:** [6.2 Embeddings and Vector Search](./6-2-embeddings-vector-search-foundations.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> parametric knowledge research, the original RAG paper and the four limits in detail</summary>
 
 **Parametric knowledge is real, and it is not evenly distributed.** Petroni et al.'s "Language Models
 as Knowledge Bases?" (2019) tested this directly by querying BERT with fill-in-the-blank factual
@@ -157,78 +255,4 @@ limits above are real, well-documented, and worth solving.
   <figcaption>The same four limits from earlier in this chapter, each one answered by adding a non-parametric memory.</figcaption>
 </figure>
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Parametric memory alone', 'Non-parametric memory (RAG)', 'Retraining or knowledge editing']}
-  rows={[
-    {aspect: 'Where the knowledge lives', values: ['Compressed into the model\'s own weights', 'An external, queryable corpus or index', 'Still the model\'s weights, changed after the fact'], decisive: true},
-    {aspect: 'How current it can be', values: ['Frozen at the training cutoff', 'As current as the underlying document store', 'As current as the last retrain or edit, and no fresher'], decisive: true},
-    {aspect: 'Can it cite a source', values: ['No, a fact baked into weights has no pointer', 'Yes, this is retrieval\'s defining advantage', 'No, an edited fact still carries no provenance'] },
-    {aspect: 'Coverage of rare or narrow facts', values: ['Uneven, shaped by how often a fact appeared in training data', 'As complete as what was indexed, including long-tail facts', 'Limited to whatever was specifically targeted for editing'] },
-    {aspect: 'Cost and risk of an update', values: ['N/A, nothing updates on its own', 'Add or replace a document; no model training involved', 'Real risk of catastrophic forgetting or unintended side effects'] },
-  ]}
-  caption="Three different relationships to the same underlying problem, what a model knows and how that knowledge can change."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Deciding whether a question needs retrieval at all"
-  mermaid={`
-flowchart TD
-  Q[A user asks a question] --> CHECK{Does answering it well require knowledge that is current, needs a citable source, or is too narrow and specific to have been learned well during pretraining?}
-  CHECK -->|No| PARA[Answer from parametric memory alone]
-  CHECK -->|Yes| RET[Retrieve relevant passages from an external, updatable knowledge store]
-  RET --> AUGMENT[Pass the retrieved passages into the prompt alongside the question]
-  AUGMENT --> GEN[Generate an answer grounded in, and citing, the retrieved passages]
-  PARA --> RISK[Risk: the answer may be stale, uncited, or a fluent guess at a fact the model never learned well]
-  GEN --> GROUNDED[A current, citable, domain-specific answer]
-`}
-  components={[
-    {name: 'Parametric memory', responsibility: 'The model\'s own pretrained weights; fast, broad, but frozen, uncited, and uneven in coverage.'},
-    {name: 'Retriever', responsibility: 'Searches an external, independently updatable knowledge store for passages relevant to the question.'},
-    {name: 'Non-parametric knowledge store', responsibility: 'The corpus or index retrieval draws from; update it directly, with no model retraining involved.'},
-    {name: 'Generator', responsibility: 'Produces the final answer, grounded in and citing the specific passages retrieval returned.'},
-  ]}
-/>
-
-This chapter deliberately stops at the motivating question. Phase 6's later chapters build the actual
-retrieval pipeline this diagram gestures at: embeddings and vector search (6.2), how to choose a vector
-database (6.3), and the full ingestion-to-generation architecture, chunking, retrieval, reranking, and
-generation (6.4).
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Citing a regulatory threshold from parametric memory after it has already changed', problem: 'When a general-purpose model answers a question about the current capital-reserve requirement using parametric memory alone, it answers with whatever threshold was true as of its training cutoff, not necessarily the one in force today.', solution: 'Ground compliance and regulatory questions in retrieval over the current, actively maintained version of the regulation, so an answer reflects whatever the source document says right now.', risk: 'A stale threshold gets stated with exactly the same fluent confidence as a current one, because nothing in the model\'s own output distinguishes a fact that is still true from one that quietly expired.'},
-    {title: 'An investment-risk explanation an auditor cannot trace back to any filing', problem: 'An audit finding gets raised when a model\'s explanation of a specific investment risk cannot be traced back to any particular filing, disclosure, or internal memo.', solution: 'Require that risk explanations be generated from retrieved source documents, so every claim in the answer can be checked against the specific passage it came from.', risk: 'An explanation with no traceable source is unusable in a regulated audit trail no matter how accurate it happens to be, because accuracy alone is not what an auditor is able to verify.'},
-    {title: 'A wealth-management assistant asked about one client\'s specific portfolio', problem: 'If a wealth-management assistant is asked about a client\'s specific holdings or allocation, nothing in its pretraining ever contained that client\'s account, because that information was never public.', solution: 'Connect the assistant to retrieval over the firm\'s own account and holdings records, so it can answer from data that actually exists rather than guessing.', risk: 'A model with no access to a client\'s real account data will still produce a fluent-sounding answer about it, and a fluent guess about someone\'s finances is a serious problem, not a minor one.'},
-    {title: 'Recalling the exact covenant terms buried in one specific loan agreement', problem: 'Asking about the precise covenant terms in one specific loan agreement is asking a model to recall a fact that, at best, appeared once in one obscure filing among millions of similar documents.', solution: 'Index the firm\'s own loan agreements directly and retrieve the specific document and clause a question refers to, rather than relying on whatever the model happened to absorb from public filings.', risk: 'A rare, narrowly specific fact like a single covenant term is exactly the kind of long-tail detail pretraining coverage is weakest on, so an unsupported answer here is more likely to be wrong than an answer about a common, widely repeated fact.'},
-  ]}
-  healthcare={[
-    {title: 'A dosing guideline recommended after the protocol behind it has been revised', problem: 'A dosing guideline that changed last month is still recommended by a model whose training predates the revision, with no indication to the clinician reading the answer that anything has changed.', solution: 'Ground dosing and treatment guidance in retrieval over the current, actively maintained protocol documents, so a revision is reflected the moment the source updates.', risk: 'A clinician has no way to distinguish current guidance from guidance that quietly went stale the day the protocol changed, since the model states both with identical confidence.'},
-    {title: 'A clinical-decision-support answer with no document behind it', problem: 'Even when a clinical-decision-support answer happens to be correct, a physician reviewing it has no specific document to check it against, because the answer was never attached to one.', solution: 'Require clinical-support answers to be generated from retrieved guideline passages, with the specific passage surfaced alongside the answer for the clinician to verify.', risk: 'A correct-but-unverifiable answer still forces a physician to either trust it blindly or independently re-research the same question, defeating much of the point of using the assistant at all.'},
-    {title: 'A hospital-specific infection-control protocol absent from a general model entirely', problem: 'A hospital\'s own infection-control protocol, never having appeared in any public training corpus, is simply absent from a general-purpose model\'s parametric knowledge, not merely underrepresented in it.', solution: 'Index the hospital\'s own internal protocols and policies directly, so the assistant can retrieve and cite institution-specific guidance that was never going to be part of any public model\'s training data.', risk: 'Asked about institution-specific policy, a model with no access to that document will still answer, drawing on generic clinical knowledge that may not match this hospital\'s actual protocol at all.'},
-    {title: 'A single patient\'s medication history treated as a fact the model should already know', problem: 'A single patient\'s medication history is exactly the kind of long-tail, individually specific fact that web-scale pretraining was never going to memorize, because records at that level of granularity appear nowhere in public training data.', solution: 'Retrieve the specific patient\'s record from the hospital\'s own systems at query time, rather than expecting a general-purpose model to already know or correctly infer it.', risk: 'A model asked about a specific patient\'s history with no retrieval step behind it will produce a plausible-sounding answer regardless, and a plausible but wrong medication history is a direct patient-safety risk.'},
-  ]}
-  telecom={[
-    {title: 'Quoting a customer last month\'s data-rollover policy as though it still applies', problem: 'Quoting a customer the previous month\'s data-rollover policy happens whenever a support assistant answers from parametric memory after that policy has already been revised.', solution: 'Ground plan-policy answers in retrieval over the current, actively maintained policy documents, so a revision reaches the customer the moment it takes effect.', risk: 'If the outdated policy gets quoted with full confidence, resolving the resulting customer dispute costs far more support time than answering the original question correctly ever would have.'},
-    {title: 'A network-outage explanation with no incident report behind it', problem: 'Whether a network-outage explanation is even attributable to a real incident report is not something the model\'s own answer can tell an engineer reviewing it after the fact.', solution: 'Generate outage explanations from retrieved incident-report passages, so an engineer can trace the explanation back to the specific report it was built from.', risk: 'Post-incident reviewers cannot rely on an explanation with no traceable incident record behind it, regardless of how closely that explanation happens to match what actually occurred.'},
-    {title: 'Internal network-topology documentation a public model never saw', problem: 'Before anyone deployed it, a general-purpose model had never seen this carrier\'s internal network-topology documentation, because that documentation was never made public in the first place.', solution: 'Index the carrier\'s own internal topology and configuration documentation, so a troubleshooting assistant can retrieve and cite the actual network layout instead of a generic one.', risk: 'Whether this model has ever actually seen the network\'s real topology is not something its confident answer will reveal, and a wrong assumption about network layout can send a technician to the wrong physical location entirely.'},
-    {title: 'A specific customer\'s outage history treated as recallable rather than retrievable', problem: 'A specific customer\'s service-outage history gets guessed at, not recalled, because no pretraining corpus at web scale ever contained records that granular about one individual account.', solution: 'Retrieve the customer\'s actual outage and service history from the carrier\'s own systems at query time, rather than relying on the model to already know or correctly infer it.', risk: 'If a fabricated outage history gets handed to a customer as fact, trust erodes immediately the moment that customer checks their own records and finds no match.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What did Petroni et al. (2019) find about how much factual knowledge a pretrained language model like BERT actually stores, and what limitation did they find alongside it?', answer: 'Petroni et al. found that "BERT contains relational knowledge competitive with traditional NLP methods that have some access to oracle knowledge," describing "the surprisingly strong ability of these models to recall factual knowledge without any fine-tuning." Alongside that finding, they also found the coverage was uneven: "certain types of factual knowledge are learned much more readily than others by standard language model pretraining approaches."'},
-    {question: 'According to Lewis et al.\'s original RAG paper (2020), what two things do pretrained models struggle with regarding the knowledge in their weights?', answer: 'Lewis et al. state that a pretrained model\'s "ability to access and precisely manipulate knowledge is still limited," and more fundamentally, "providing provenance for their decisions and updating their world knowledge remain open research problems." RAG is designed to address both by pairing parametric memory with a retrievable, non-parametric knowledge source.'},
-    {question: 'What is catastrophic forgetting, and why does it make "just retrain the model on new data" a risky answer to stale knowledge?', answer: 'Kirkpatrick et al. (2017) describe catastrophic forgetting as the widely observed tendency of a neural network to lose what it already learned while being trained on new information in sequence, noting "it has been widely thought that catastrophic forgetting is an inevitable feature of connectionist models" absent specific countermeasures. This means naive retraining to add new knowledge risks corrupting knowledge the model already had correct.'},
-    {question: 'What did Meng et al. (2022) find about where a specific fact lives inside a transformer\'s weights, and why does that make direct knowledge editing harder than it sounds?', answer: 'Meng et al. found that factual associations "correspond to localized, directly-editable computations" concentrated in "a distinct set of steps in middle-layer feed-forward modules." Because a fact lives in a specific, identifiable location rather than a simple lookup table, editing it correctly, without corrupting nearby facts or the model\'s general behavior, is a genuinely hard research problem, which is why their own method (ROME) is notable for maintaining "both specificity and generalization, whereas other methods sacrifice one or another."'},
-    {question: 'Name the four limits of parametric knowledge this chapter identifies, and explain in one sentence how retrieval-augmented generation addresses each one.', answer: 'The four limits are: staleness (knowledge frozen at the training cutoff), no provenance (a fact in weights carries no source pointer), uneven coverage (some facts learned far better than others), and costly, risky updates (retraining risks catastrophic forgetting; editing is a delicate, localized operation). RAG addresses staleness by retrieving from a store that can be updated the moment a source changes, provenance by citing the exact retrieved passage an answer drew on, uneven coverage by letting the knowledge store be built and curated directly rather than depending on training-data frequency, and update cost and risk by making an update mean adding or replacing a document rather than retraining or editing the model itself.'},
-  ]}
-/>
+</details>

@@ -9,6 +9,8 @@ sidebar_position: 0
 Grounding LLMs in real knowledge: vector search, RAG architecture, GraphRAG, semantic caching, and
 Google Cloud's Open Knowledge Format.
 
+**About 2.5 hours of reading and 2.2 hours of hands-on practice**, in ten chapters plus the interactive course. Every chapter has objectives, an interactive diagram, a worked example, a Colab notebook (no GPU, keys or downloads needed) and a scored quiz. Each chapter's **Slides for this chapter** button opens the matching module of the RAG course deck below.
+
 ## Chapters
 
 - [6.1 Why RAG? The Limits of Parametric Knowledge](./6-1-why-rag-limits-of-parametric-knowledge.mdx)
@@ -35,3 +37,6 @@ production anti-patterns.
 It opens full screen in the browser. Use the arrow keys to move between slides, **M** for the
 module menu, **N** for presenter notes and **A** to turn the diagram animations on or off.
 
+## Hands-on notebooks
+
+All ten notebooks live in the [`notebooks/phase-6`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-6) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly. They build retrievers, indexes, caches, a knowledge graph and evaluation metrics from scratch with scikit-learn, NumPy and NetworkX.

@@ -338,9 +338,9 @@ def run(question):
 **Step 5: Run two questions**, one that needs a revision and one that does not, to see both paths:
 
 ```python
-q1 = {"text": "If I invest $100 at 7% for 12 years, will that be enough for a $220 laptop?",
+q1 = {"text": "If I invest \$100 at 7% for 12 years, will that be enough for a \$220 laptop?",
       "principal": 100, "rate": 0.07, "years": 12, "target": 220}
-q2 = {"text": "If I invest $500 at 5% for 8 years, what will it be worth?",
+q2 = {"text": "If I invest \$500 at 5% for 8 years, what will it be worth?",
       "principal": 500, "rate": 0.05, "years": 8}
 
 print(run(q1))
@@ -348,17 +348,17 @@ print(run(q2))
 ```
 
 Running this exactly as written and checking both results: the tool computes `q1`'s value as
-exactly $225.22, the draft reports that number but never says whether it is enough for the $220
+exactly \$225.22, the draft reports that number but never says whether it is enough for the \$220
 laptop, critique correctly flags `answers_the_comparison`, and revise appends "That covers the
-$220 target, with $5.22 to spare." to produce the final answer, `After 12 years, the investment is
-worth $225.22. That covers the $220 target, with $5.22 to spare.` `q2` has no target to check
+\$220 target, with \$5.22 to spare." to produce the final answer, `After 12 years, the investment is
+worth \$225.22. That covers the \$220 target, with \$5.22 to spare.` `q2` has no target to check
 against, critique finds nothing missing, and the draft is returned unchanged as the final answer,
-`After 8 years, the investment is worth $738.73.` Both dollar figures were produced by the tool
+`After 8 years, the investment is worth \$738.73.` Both dollar figures were produced by the tool
 function actually running, not estimated by hand, and both traces were confirmed by running this
 exact code, not projected from what it should do.
 
 The point worth sitting with is what `q1`'s draft alone would have shipped without the Reflection
-step: a factually correct number, $225.22, computed correctly by the tool, that still fails to
+step: a factually correct number, \$225.22, computed correctly by the tool, that still fails to
 answer the actual question asked. Tool Use alone caught the arithmetic; it took Reflection,
 checking the draft against what the question actually required rather than only checking whether
 the tool ran, to catch that the draft was answering the wrong question. That is a small-scale,

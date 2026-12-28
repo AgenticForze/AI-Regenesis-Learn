@@ -121,9 +121,9 @@ Here is a small churn table straight from a source system:
 - One exact duplicate: customer 103 appears twice. It would count double in training.
 - Six spellings of three plans: Gold, GOLD, Silver, silver, Bronze, bronze.
 - Three missing values, one in each of plan, spend and tenure.
-- One impossible value: $4,200 a month for a phone plan is almost certainly a data-entry error.
+- One impossible value: \$4,200 a month for a phone plan is almost certainly a data-entry error.
 
-**Step 2. Fix them.** Drop the duplicate (10 rows become 9). Standardize the plan names to three values. Mark the $4,200 as suspect and treat it as missing, then ask the billing team.
+**Step 2. Fix them.** Drop the duplicate (10 rows become 9). Standardize the plan names to three values. Mark the \$4,200 as suspect and treat it as missing, then ask the billing team.
 
 **Step 3. Build features.** Fill missing numbers with the median *and* add a 0/1 column saying a value was missing. Fill a missing plan with "Unknown". One-hot encode the plans. Scale the numbers. The model ends up seeing eight columns: two scaled numbers, two missing-value flags and four plan columns.
 

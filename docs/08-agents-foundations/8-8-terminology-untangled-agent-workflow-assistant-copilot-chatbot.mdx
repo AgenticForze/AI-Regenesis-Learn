@@ -300,7 +300,7 @@ reads an incoming ticket and, in one pass, decides for itself whether to answer 
 escalate to a human, or open a return, each of those three actions requiring a different
 downstream tool call, and where the exact choice among the three depends on the model's own
 reading of that specific ticket rather than a fixed rule like "always escalate refund
-requests over $50." The architectural question resolves first and decisively: because the
+requests over \$50." The architectural question resolves first and decisively: because the
 choice among three tool calls is made by the model at runtime based on ticket content, not
 by a human-authored branch condition, this is not a workflow, whatever else it turns out to
 be. The autonomy question resolves next: it plainly takes action beyond text, ruling out

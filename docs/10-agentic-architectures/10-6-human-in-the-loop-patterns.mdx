@@ -104,7 +104,7 @@ the two pauses above.
 
 An approval gate's trigger is deliberately dumb: a condition checked against the shared state
 that does not consult the agent's own confidence at all. "Always gate a wire transfer over
-$10,000," "always gate a discharge recommendation before it reaches the chart," "always gate a
+\$10,000," "always gate a discharge recommendation before it reaches the chart," "always gate a
 change that reduces a customer's contracted service level" are all fixed rules in exactly this
 sense, chosen in advance by whoever owns the risk, not computed per case. This is what makes a
 gate auditable in a way a confidence-based trigger structurally cannot be: the rule is a fact
@@ -156,9 +156,9 @@ prompt, a decision routes back in, but they are triggered by different facts and
 difference is worth keeping sharp rather than letting the two blur into "human-in-the-loop" as
 one undifferentiated idea. A gate fires on a class of action, chosen in advance, regardless of
 confidence. An escalation fires on a signal about this specific case, computed at run time, and
-would not fire on the identical class of action if that signal came back clean. A $50 refund
-never trips a gate built around a $10,000 threshold; it can still trip an escalation if the
-system's confidence that this particular $50 refund is the correct call is low enough.
+would not fire on the identical class of action if that signal came back clean. A \$50 refund
+never trips a gate built around a \$10,000 threshold; it can still trip an escalation if the
+system's confidence that this particular \$50 refund is the correct call is low enough.
 
 Three mechanisms actually produce that signal in real systems, and they are not
 interchangeable in what they cost or how much they can be trusted.
@@ -328,7 +328,7 @@ an escalation trigger exists to catch.
 flowchart TD
   REQUEST[Request arrives: a proposed action enters the graph]
   PROCESS[Process node: agent handles the request, proposes an action, computes a confidence score]
-  RULE_GATE{Rule gate: does this action match a fixed high-stakes rule, e.g. amount over $10,000?}
+  RULE_GATE{Rule gate: does this action match a fixed high-stakes rule, e.g. amount over \$10,000?}
   CONF_CHECK{Confidence check: is the score below threshold, or is the retry budget exhausted?}
   APPROVAL_GATE[Approval-Gate node: calls interrupt, checkpointer persists state, always pauses on a rule match]
   ESCALATION[Escalation node: calls interrupt, checkpointer persists state, pauses on low confidence or exhausted retries]
@@ -582,7 +582,7 @@ escalation override rate: 1/4 = 25%
 Two numbers here are worth reading the way Galileo's guidance in the Deep-Dive said to read
 them: as a starting signal to investigate, not a verdict on their own. The approval-gate
 override rate of 50% (`req-4` rejected out of two gated requests) says nothing, on seven
-requests, about whether the $10,000 threshold is set correctly; on a real production volume,
+requests, about whether the \$10,000 threshold is set correctly; on a real production volume,
 a persistently high override rate on gated actions would be the signal to look at *which*
 gated actions are getting rejected, not to move the threshold blindly. The escalation override
 rate of 25% includes `req-7`'s `denied_timeout`, counted as an override here on the same
