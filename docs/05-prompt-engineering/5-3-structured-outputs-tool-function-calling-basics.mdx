@@ -4,58 +4,162 @@ sidebar_label: "5.3 Structured Outputs & Tool Calling"
 sidebar_position: 3
 phase: 5
 chapter: "5.3"
-lms_presentation: "5.3-Structured-Outputs-Tool-Calling-Slides.pptx"
 prerequisites: ["4.3", "5.1"]
 tags: []
+lms_summary: "How to get machine-readable output and let models use your functions: why prompted JSON fails, native structured outputs, the tool-calling loop where your code runs the function, and why valid output still needs checking."
+lms_interactive: "phase-5-prompt-engineering.html#14"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-5-prompt-engineering.html#14"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "5.1 Prompting fundamentals", to: "/docs/prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following"}, {label: "4.3 Decoding", to: "/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies"}]}
+  objectives={[
+    "Explain why prompted JSON is unreliable",
+    "Validate model output against a schema",
+    "Describe the tool-calling loop",
+    "Check arguments before acting on them",
+  ]}
+/>
 
-Asking a model to "output JSON" purely through prompt wording gives no guarantee it actually will:
-the result can arrive wrapped in prose, missing a field, or using the wrong type. Native tool and
-function calling, introduced by OpenAI in June 2023 and by Anthropic's tool use feature, is a
-distinct API primitive: the caller supplies one or more tool schemas alongside the prompt, and the
-model returns a structured call to a specific tool with typed arguments, or a plain response if no
-tool is needed. OpenAI's Structured Outputs mode (2024) goes a step further, using constrained
-decoding to restrict token sampling at each step to only what a target JSON schema allows,
-reporting 100% schema-valid outputs in its own evaluations versus under 40% for prompting alone.
-None of this guarantees the values inside a schema-valid call are correct: a syntactically perfect
-tool call can still name the wrong tool or hallucinate a plausible-looking argument. The ReAct
-pattern (Yao et al., 2022) interleaves reasoning with tool actions and their observations across
-multiple steps, the conceptual ancestor of today's agent tool-calling loops, and Gorilla (Patil et
-al., 2023) showed that fine-tuning a model specifically for API-calling accuracy, together with
-retrieval over the available API pool, meaningfully reduces hallucinated calls.
+## In one minute
 
-## High-Level Explanation
+- Asking for JSON in the prompt does not guarantee JSON: expect prose around it, missing fields and wrong types.
+- **Structured output** modes and **tool calling** return output that follows a schema you supply.
+- In tool calling the model only **asks**; your code runs the function. Valid output can still be wrong, so check it.
 
-Picture three ways to get a colleague to fill out a form. The first is to describe the form in
-words and ask them to write back "in the format of the form," hoping they remember every field, use
-the right units, and do not add a paragraph of commentary around the edges. The second is to hand
-them the actual form: a fixed set of labeled boxes, one per field, so there is a specific place for
-each answer and no ambiguity about structure, though they could still write the wrong thing in a box
-that expects a number. The third is to hand them the form printed on paper that physically has no
-room to write outside the boxes and rejects a letter typed into a numeric field before it is even
-submitted. Tool calling adds a further piece: instead of writing an answer at all, the colleague is
-handed a small set of labeled buttons, each wired to a specific real action, like "look up account
-balance" or "check current inventory," and pressing one hands over the exact inputs that action
-needs, rather than describing in prose what should happen.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/5-3-structured-output-approaches-compared.svg').default}
-    alt="A diagram comparing three approaches to getting structured output from a language model: prompted JSON with no enforcement, native function or tool calling where the model selects a tool and fills typed arguments, and constrained structured-output decoding where invalid tokens are excluded from sampling at every step."
-  />
-  <figcaption>Each approach narrows the gap between what the model is asked for and what it reliably returns, from a plain request to a decoding-time guarantee.</figcaption>
-</figure>
+Applications need fields they can store, route and act on, not prose. Tool calling is how an assistant looks up a balance or files a ticket. It is also where an LLM touches real systems, so mistakes here have real consequences.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Prompted JSON breaks
+
+"Reply in JSON" works most of the time. The rest of the time you get a friendly sentence before the JSON, a markdown code fence, a missing field, a number written as text or a value outside your rules. Parsing code that assumes perfection fails in production.
+
+### Native structured outputs
+
+Model APIs accept a **JSON schema** and return output that follows it. The strongest modes use constrained decoding (chapter 5.4) so the shape is guaranteed. You still validate business rules: a schema can say "number", not "a sensible interest rate".
+
+### Tool calling
+
+You describe functions (name, purpose, typed arguments). The model decides whether to call one and returns a structured **request**. Your code checks it, runs the function and sends the result back. The model then answers using that result. **ReAct**-style loops repeat this, alternating reasoning and tool calls, for multi-step tasks.
+
+### Valid is not correct
+
+A schema checks shape. It cannot know whether account "ACC-9999" exists, or whether the user is allowed to freeze that card. Check arguments against your own systems and permissions before acting.
+
+Step through one tool call.
+
+<FlowDiagram
+  title="The tool-calling loop"
+  width={800}
+  height={270}
+  nodes={[
+    {id: 'u', label: 'User', sub: '"Balance on ACC-1001?"', x: 80, y: 130, w: 150, kind: 'data'},
+    {id: 'm', label: 'Model', sub: 'decides to call a tool', x: 280, y: 130, w: 160, kind: 'model'},
+    {id: 'r', label: 'Tool request', sub: 'get_balance(ACC-1001)', x: 490, y: 50, w: 170, kind: 'output'},
+    {id: 'c', label: 'Your code checks', sub: 'schema, exists, allowed?', x: 490, y: 210, w: 180, kind: 'decision'},
+    {id: 'f', label: 'Run the function', sub: 'returns 2,450.75', x: 710, y: 130, w: 150, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'u', to: 'm'}, {from: 'm', to: 'r'}, {from: 'r', to: 'c'}, {from: 'c', to: 'f', label: 'ok'},
+    {from: 'f', to: 'm', dashed: true, via: [[710, 270], [280, 270]], label: 'result sent back', labelPos: [495, 270]},
+  ]}
+  steps={[
+    {title: 'A question needs data', text: 'The user asks something the model cannot know from training, such as a live balance.', nodes: ['u'], edges: ['u>m']},
+    {title: 'The model asks for a tool', text: 'It returns a structured request naming the function and its typed arguments. It does not run anything.', nodes: ['m', 'r'], edges: ['m>r']},
+    {title: 'Your code checks the request', text: 'Validate the schema, then check the account exists and the user may see it. Risky actions may need confirmation.', nodes: ['c'], edges: ['r>c']},
+    {title: 'Run it and return the result', text: 'Your code calls the real function and sends the result back. The model writes the final answer from it.', nodes: ['f'], edges: ['c>f', 'f>m']},
+  ]}
+/>
+
+## Worked example: ten raw outputs and a tool loop
+
+The notebook validates ten realistic "reply in JSON" outputs for card transactions against a schema with two business rules (known category, positive amount):
+
+| Result | Count | Examples |
+| --- | --- | --- |
+| Valid | 4 | clean JSON; "12.00" coerced to a number |
+| Not JSON | 3 | prose before the JSON, a code fence, unquoted keys |
+| Missing field | 1 | no category |
+| Rule broken | 2 | category "flights", amount −14.0 |
+
+**4 of 10** pass as-is. Native structured output fixes the first kind of failure; your rules catch the others.
+
+In the tool loop, "What is the balance on ACC-1001?" leads the model to request `get_balance(ACC-1001)`; the code returns $2,450.75 and the model answers. For ACC-9999 the request is schema-valid, but the account does not exist, so the code returns an error and the assistant says so instead of inventing a number.
+
+<TryIt notebook="notebooks/phase-5/5-3-structured-outputs-and-tools.ipynb" minutes={15} title="Structured outputs and a tool-calling loop">
+
+You will validate messy outputs, run a tool-calling loop and catch a valid but wrong argument. Then add a second tool and decide which calls need human approval.
+
+</TryIt>
+
+## Common mistakes
+
+- **Parsing prompted JSON blindly.** *Symptom:* crashes or silently wrong fields in production. *Fix:* use structured-output modes and validate every response.
+- **Letting the model act directly.** *Symptom:* unintended transfers, emails or record changes. *Fix:* your code runs tools, after checks and, for risky actions, confirmation.
+- **Trusting schema-valid arguments.** *Symptom:* actions on accounts that do not exist or are not the user's. *Fix:* check arguments against your systems and permissions.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Catching a schema-valid but hallucinated account number in a funds-transfer tool call', problem: 'A funds-transfer tool call arrives perfectly schema-valid, with a well-formed account number field, but the number itself does not match any account the customer actually holds.', solution: 'Add a verification step after the tool call that checks the argument\'s value against the customer\'s actual account records, not just its shape, before the transfer executes.', risk: 'A funds-transfer tool call that passes every schema check could still carry an account number transposed from a similar-looking one mentioned earlier in the conversation, sending money to a real account that simply is not the customer\'s, an error no amount of type-checking on the field would ever surface.'},
+  ]}
+  healthcare={[
+    {title: 'Adopting native tool calling for an order-entry action', problem: 'A clinical documentation assistant\'s free-text instructions for when to place a lab order are inconsistently followed, occasionally triggering a duplicate order or missing an indicated one.', solution: 'Define an order-entry tool with a typed schema so the decision to place an order, and its exact parameters, are structured and reviewable before submission.', risk: 'An order-entry tool that fires because a trigger phrase happened to appear in a note, even when a clinician was only discussing a hypothetical, could place a real lab order the patient never actually needed, adding a cost and a blood draw with no clinical indication behind it.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Prompted JSON (no enforcement)', 'Native function/tool calling', 'Constrained structured outputs', 'ReAct-style tool loop']}
+  rows={[
+    {aspect: 'Guarantees valid syntax?', values: ['No', 'Improves reliability, not guaranteed', 'Yes, by construction', 'Inherits guarantees of whichever call mechanism it uses'], decisive: true},
+    {aspect: 'Guarantees correct values?', values: ['No', 'No', 'No', 'No, but observations can correct a later step'], decisive: true},
+    {aspect: 'Requires special API support?', values: ['No, works with any model', 'Yes, a function/tool-calling API', 'Yes, a constrained-decoding-capable API', 'Built on top of a call mechanism, plus app-side orchestration'] },
+    {aspect: 'Best suited for', values: ['Low-stakes, easily re-parsed output', 'Single-step actions with typed arguments', 'Downstream systems that require a hard schema guarantee', 'Multi-step tasks needing information gathered along the way'] },
+  ]}
+  caption="Each approach solves a different part of the problem; none of them, on its own, verifies that the values inside a structured response are actually correct."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="5.3"
+  questions={[
+    {q: "Why is \"reply in JSON\" unreliable?", options: ["JSON is slow", "Outputs may include prose, missing fields or wrong types", "Models cannot write JSON", "It is always reliable"], answer: 1, why: "Prompt wording does not enforce the format."},
+    {q: "In tool calling, who runs the function?", options: ["The model", "Your application code", "The user", "The tokenizer"], answer: 1, why: "The model only returns a structured request."},
+    {q: "What does a JSON schema check?", options: ["Whether values are true", "The shape and types of the output", "User permissions", "Latency"], answer: 1, why: "It checks structure, not correctness."},
+    {q: "What should happen before a risky tool call runs?", options: ["Nothing", "Argument checks and, where needed, user confirmation", "A longer prompt", "Higher temperature"], answer: 1, why: "Validate, check permissions and confirm risky actions."},
+    {q: "In the worked example, how many of ten raw outputs passed validation as-is?", options: ["10", "7", "4", "0"], answer: 2, why: "Formatting, missing-field and rule failures removed six."},
+  ]}
+/>
+
+## Key takeaways
+
+- Use structured-output modes; validate every response.
+- The model requests; your code checks and runs tools.
+- Valid shape is not a correct value: check against your systems.
+
+**Next:** [5.4 Constrained Decoding Deep Dive](./5-4-structured-output-enforcement-constrained-decoding-deep-dive.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> function-calling APIs, ReAct, structured outputs and validation</summary>
 
 **The naive approach: asking for JSON in the prompt, and where it breaks.** The simplest way to get
 structured output is to describe the desired shape in the prompt itself, for instance "respond only
@@ -126,76 +230,4 @@ single calls, choosing among multiple candidate functions, and issuing several c
 reflecting that "can this model call a function correctly" is now treated as a benchmarkable
 capability in its own right rather than an incidental side effect of general capability.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Prompted JSON (no enforcement)', 'Native function/tool calling', 'Constrained structured outputs', 'ReAct-style tool loop']}
-  rows={[
-    {aspect: 'Guarantees valid syntax?', values: ['No', 'Improves reliability, not guaranteed', 'Yes, by construction', 'Inherits guarantees of whichever call mechanism it uses'], decisive: true},
-    {aspect: 'Guarantees correct values?', values: ['No', 'No', 'No', 'No, but observations can correct a later step'], decisive: true},
-    {aspect: 'Requires special API support?', values: ['No, works with any model', 'Yes, a function/tool-calling API', 'Yes, a constrained-decoding-capable API', 'Built on top of a call mechanism, plus app-side orchestration'] },
-    {aspect: 'Best suited for', values: ['Low-stakes, easily re-parsed output', 'Single-step actions with typed arguments', 'Downstream systems that require a hard schema guarantee', 'Multi-step tasks needing information gathered along the way'] },
-  ]}
-  caption="Each approach solves a different part of the problem; none of them, on its own, verifies that the values inside a structured response are actually correct."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing how to get structured output from a model"
-  mermaid={`
-flowchart TD
-  NEED[Task needs structured or tool-callable output] --> SCHEMA{Is the target schema known in advance?}
-  SCHEMA -->|No| PROMPTED[Use prompted JSON, validate and retry on parse failure]
-  SCHEMA -->|Yes| STEPS{Does the task need one call or several in sequence?}
-  STEPS -->|One call| SUPPORT{Does the API support native function or tool calling?}
-  SUPPORT -->|No| PROMPTED
-  SUPPORT -->|Yes| GUARANTEE{Does a downstream system require a hard schema guarantee?}
-  GUARANTEE -->|No| FUNCTION[Use native function or tool calling]
-  GUARANTEE -->|Yes| STRUCTURED[Use constrained structured-output decoding]
-  STEPS -->|Several, informed by intermediate results| REACT[Use a ReAct-style loop: call, observe, reason, call again]
-  NEED --> VALUES{Must the values themselves be verified, not just the shape?}
-  VALUES -->|Yes| EVALUATE[Add evaluation on top, schema enforcement alone will not catch this]
-`}
-  components={[
-    {name: 'Prompted JSON', responsibility: 'Fallback when no native structured-output support is available; needs defensive parsing.'},
-    {name: 'Function/tool calling', responsibility: 'Lets the model select and populate a typed single-step action.'},
-    {name: 'Constrained structured outputs', responsibility: 'Guarantees schema-valid output via decoding-time constraints.'},
-    {name: 'ReAct-style loop', responsibility: 'Chains calls, observations, and reasoning across multiple steps.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Replacing prompted-JSON parsing in a transaction-categorization pipeline', problem: 'A pipeline asking a model to describe each transaction\'s category "in JSON format" occasionally receives a response wrapped in a sentence of commentary that breaks the downstream parser.', solution: 'Switch to native structured outputs so the response is constrained to the target schema at the decoding level rather than hoped for through prompt wording.', risk: 'A category field that arrives as an empty string instead of failing the parse outright could get silently coerced to a default category, understating exposure in a risk report that assumes every transaction was actually reviewed.'},
-    {title: 'Using a ReAct-style loop for a multi-step account-investigation task', problem: 'Investigating a flagged account requires looking up a transaction history, then a related account, then a prior dispute record, each lookup informed by what the previous one returned.', solution: 'Run a ReAct-style loop where the model calls a lookup tool, reasons over the returned observation, and decides the next lookup rather than planning every step blindly in advance.', risk: 'An investigation that commits upfront to checking a specific related account, before the transaction-history lookup even returns, could spend its effort on an account that turns out to be irrelevant once the actual history comes back, while the account that mattered goes unchecked in the same review cycle.'},
-    {title: 'Adopting native tool calling for a real-time balance-check action', problem: 'A support assistant\'s free-text instructions for when and how to check a balance are inconsistently followed, sometimes triggering an unnecessary lookup and sometimes skipping a needed one.', solution: 'Define a balance-check tool with a typed schema so the model\'s decision to invoke it, and the account identifier it passes, are both structured and auditable.', risk: 'An assistant that only sometimes triggers the lookup could quote a customer a stale balance during exactly the call where an accurate one mattered most, such as one about a potential overdraft.'},
-    {title: 'Catching a schema-valid but hallucinated account number in a funds-transfer tool call', problem: 'A funds-transfer tool call arrives perfectly schema-valid, with a well-formed account number field, but the number itself does not match any account the customer actually holds.', solution: 'Add a verification step after the tool call that checks the argument\'s value against the customer\'s actual account records, not just its shape, before the transfer executes.', risk: 'A funds-transfer tool call that passes every schema check could still carry an account number transposed from a similar-looking one mentioned earlier in the conversation, sending money to a real account that simply is not the customer\'s, an error no amount of type-checking on the field would ever surface.'},
-  ]}
-  healthcare={[
-    {title: 'Replacing prompted-JSON parsing in a lab-result extraction pipeline', problem: 'A pipeline asking a model to extract lab values "as JSON" occasionally returns a response with an extra explanatory sentence that breaks strict parsing.', solution: 'Switch to native structured outputs so lab-value extraction is constrained to the target schema at the decoding level.', risk: 'A lab-result parser that recovers from a malformed response by leaving the affected field blank, rather than failing loudly, could deliver a chart that looks complete to a clinician who has no way to tell a value was silently skipped from one that was simply never drawn.'},
-    {title: 'Using a ReAct-style loop for a multi-step medication-reconciliation task', problem: 'Reconciling a patient\'s medication list requires checking a current prescription record, then a pharmacy fill history, then a documented allergy list, each check informed by what came before.', solution: 'Run a ReAct-style loop so each lookup\'s result shapes the next lookup, rather than committing to a fixed lookup sequence decided before any data was retrieved.', risk: 'A medication-reconciliation process that checks the allergy list before the pharmacy fill history returns could miss an interaction the fill history alone would have surfaced, since the allergy list was never going to answer that particular question in the first place.'},
-    {title: 'Adopting native tool calling for an order-entry action', problem: 'A clinical documentation assistant\'s free-text instructions for when to place a lab order are inconsistently followed, occasionally triggering a duplicate order or missing an indicated one.', solution: 'Define an order-entry tool with a typed schema so the decision to place an order, and its exact parameters, are structured and reviewable before submission.', risk: 'An order-entry tool that fires because a trigger phrase happened to appear in a note, even when a clinician was only discussing a hypothetical, could place a real lab order the patient never actually needed, adding a cost and a blood draw with no clinical indication behind it.'},
-    {title: 'Catching a schema-valid but hallucinated dosage in a prescribing tool call', problem: 'A prescribing tool call is schema-valid, with a well-typed dosage field, but the value itself does not match any dosage actually appropriate for the patient\'s weight or condition.', solution: 'Add a clinical-range verification step after the tool call that checks the dosage value itself against the patient\'s record, not merely that a number was supplied in the right field.', risk: 'A prescribing tool call with a perfectly typed dosage field could still carry a number copied from the wrong line of a patient\'s chart entirely, clinically plausible for an adult but not for the child actually being treated, a mismatch the schema has no way to represent, let alone catch.'},
-  ]}
-  telecom={[
-    {title: 'Replacing prompted-JSON parsing in a network-alert triage pipeline', problem: 'A pipeline asking a model to classify an alert "as JSON" occasionally returns a response with commentary wrapped around the object, breaking strict downstream parsing during an active incident.', solution: 'Switch to native structured outputs so alert classification is constrained to the target schema at the decoding level, especially during high-alert-volume periods.', risk: 'A malformed alert classification could get retried automatically into a generic catch-all category, one that then sits at the bottom of triage priority exactly when a genuine high-severity alert needed to surface first.'},
-    {title: 'Using a ReAct-style loop for a multi-step outage root-cause investigation', problem: 'Diagnosing a complex outage requires checking a device-health status, then a related routing table, then a recent configuration-change log, each check informed by what the previous one returned.', solution: 'Run a ReAct-style loop so the investigation adapts to each lookup\'s actual result rather than following a fixed sequence decided before any data was gathered.', risk: 'A root-cause investigation that reports back to the on-call engineer before its configuration-change check has even run could hand off a conclusion that check would have overturned, sending the wrong team to work the incident while the outage continues.'},
-    {title: 'Adopting native tool calling for a service-restart action', problem: 'An operations assistant\'s free-text instructions for when to restart a service are inconsistently followed, occasionally restarting a healthy service or skipping a genuinely stuck one.', solution: 'Define a service-restart tool with a typed schema so the decision to restart, and the specific service identifier passed, are structured and logged for review.', risk: 'A restart tool triggered by an assistant that misread a routine status update as a failure signal could take down a service actively handling live customer traffic, converting a false alarm into a real outage the alert was never actually reporting.'},
-    {title: 'Catching a schema-valid but hallucinated device identifier in a configuration tool call', problem: 'A configuration-change tool call is schema-valid, with a well-formed device-identifier field, but the identifier itself does not correspond to any device actually involved in the incident.', solution: 'Add a verification step after the tool call that checks the device identifier against the incident\'s actual affected-device list, not just its formatting.', risk: 'A configuration-change tool call with a well-formed device identifier could still name a device from a previous, unrelated incident that the model\'s context happened to still contain, applying a fix to hardware with nothing wrong with it while the actual faulty device goes untouched.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What are the main ways a naive "ask the model to output JSON" prompt can fail, and why do these failures motivate native function/tool calling?', answer: 'Common failures include wrapping the JSON in extra prose, producing subtly malformed JSON such as a trailing comma, filling a field with the wrong type, or omitting a field entirely. These are the exact failures OpenAI and Anthropic cite as motivation for building native function/tool calling and structured-output features, since a downstream parser otherwise has to defensively handle a wide family of malformed responses.'},
-    {question: 'How does OpenAI\'s Structured Outputs mode differ mechanically from simply prompting a model to follow a schema, and what reliability difference did OpenAI report?', answer: 'Structured Outputs constrains token sampling itself at each decoding step, restricting candidate tokens to only those consistent with the target JSON schema via a context-free-grammar-style constraint, rather than merely instructing the model to follow the schema through the prompt. OpenAI reported 100% schema-valid outputs in this mode versus under 40% for an equivalent model prompted without enforcement, and about 93% for a newer model prompted without enforcement.'},
-    {question: 'Why does a schema-valid tool call not guarantee a correct tool call, and what is needed to catch the gap?', answer: 'Schema or grammar constraints only guarantee the shape of an output, not its content: a tool call can be well-formed JSON naming a real tool with correctly typed arguments while still containing a hallucinated or wrong value, such as an account number or device identifier that does not correspond to anything real. Catching this requires an evaluation or verification step that checks the actual values, not a tighter schema.'},
-    {question: 'What is the core idea behind the ReAct pattern, and what concrete benefit did Yao et al. report from it?', answer: 'ReAct interleaves reasoning traces with tool-use actions and the observations those actions return, letting each reasoning step take the actual result of a prior action into account rather than planning an entire action sequence blindly upfront. Yao et al. reported a 34 percentage point improvement in task success on an interactive decision-making benchmark, along with reduced hallucinated, unsupported claims compared to chain-of-thought prompting on knowledge-intensive question answering.'},
-    {question: 'What does Gorilla contribute beyond what native function-calling APIs already provide, and how does the Berkeley Function-Calling Leaderboard relate to it?', answer: 'Gorilla fine-tunes a model specifically for API-calling accuracy and retrieves relevant API documentation at inference time to keep the model grounded in APIs it may not have memorized precisely, measurably reducing hallucinated API calls compared to prompting a general-purpose model directly. The Berkeley Function-Calling Leaderboard, built by the same team, evaluates function-calling accuracy across categories such as single calls, choosing among multiple candidate functions, and parallel calls, treating function-calling accuracy as a benchmarkable capability in its own right.'},
-  ]}
-/>
+</details>

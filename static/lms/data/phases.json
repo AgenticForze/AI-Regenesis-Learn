@@ -455,9 +455,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following",
-    "summary": "Prompting is how a task is communicated to an LLM without updating any of its weights. In **zero-shot** prompting, the prompt contains only a natural-language task description; in **few-shot** prompting, it also includes a handful of worked input-output examples, letting the model infer the task's format from demonstrations rather than instructions alone (Brown et al., in-context learning, no gradient updates in either case). **Instruction tuning** (FLAN, Wei et al., 2021) fine-tunes a model on many tasks phrased as instructions, teaching it to generalize to new, unseen instructions in a zero-shot setting rather than needing examples to infer the expected format. A further step, reinforcement learning from human feedback (InstructGPT, Ouyang et al., 2022, previewed here and covered fully in Phase 7), trains a model specifically to follow a user's actual intent, closing the gap between a raw pretrained base model, which treats a prompt as a text-continuation problem, and a model that reliably obeys a plain instruction. Even with a capable, instruction-tuned model, few-shot prompts remain sensitive to how they are built: example order (Lu et al., 2021) and systematic biases toward majority, recent, or common labels (Zhao et al., 2021) can swing accuracy substantially, and semantically similar example selection (Liu et al., 2021) outperforms random choice.",
+    "summary": "How to communicate a task to a language model without changing its weights: zero-shot and few-shot prompting, why instruction tuning made zero-shot work, and how example choice and order bias the answers.",
     "published": true,
-    "presentationUrl": "../slides/5.1-Prompting-Fundamentals-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#4"
    },
    {
     "id": "5.2",
@@ -465,9 +465,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-2-advanced-prompting-patterns-chain-of-thought-self-consistency-tree-of-thought",
-    "summary": "Chain-of-thought (CoT) prompting (Wei et al., 2022) writes out intermediate reasoning steps in few-shot examples instead of just final answers, substantially improving multi-step reasoning, an effect that emerges mainly around 100 billion or more parameters (3.6) and can actively hurt smaller models, which tend to produce fluent but illogical reasoning chains. Zero-shot CoT (Kojima et al., 2022) shows that simply appending \"Let's think step by step,\" with no worked examples at all, elicits similar step-by-step reasoning and dramatically improves accuracy over a plain zero-shot prompt (5.1). Self-consistency (Wang et al., 2022/2023) goes further: instead of committing to one greedily decoded reasoning path, it samples several diverse paths via temperature or nucleus sampling (4.3) and takes a majority vote over their final answers, discarding the reasoning text itself. Tree-of-thought (Yao et al., 2023) generalizes this further still, maintaining a tree of intermediate reasoning steps, scoring how promising each partial path looks, and using search with backtracking to abandon unpromising branches, something neither chain-of-thought nor self-consistency ever do. Each technique adds reliability at the cost of more inference calls, and none of them guarantees that a fluent-sounding reasoning trace actually reflects how the model arrived at its answer (Turpin et al., 2023).",
+    "summary": "Prompting patterns for multi-step reasoning: chain-of-thought, zero-shot 'think step by step', self-consistency voting and tree-of-thought search, when each helps, and what it costs.",
     "published": true,
-    "presentationUrl": "../slides/5.2-Advanced-Prompting-Patterns-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#9"
    },
    {
     "id": "5.3",
@@ -475,9 +475,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-3-structured-outputs-tool-function-calling-basics",
-    "summary": "Asking a model to \"output JSON\" purely through prompt wording gives no guarantee it actually will: the result can arrive wrapped in prose, missing a field, or using the wrong type. Native tool and function calling, introduced by OpenAI in June 2023 and by Anthropic's tool use feature, is a distinct API primitive: the caller supplies one or more tool schemas alongside the prompt, and the model returns a structured call to a specific tool with typed arguments, or a plain response if no tool is needed. OpenAI's Structured Outputs mode (2024) goes a step further, using constrained decoding to restrict token sampling at each step to only what a target JSON schema allows, reporting 100% schema-valid outputs in its own evaluations versus under 40% for prompting alone. None of this guarantees the values inside a schema-valid call are correct: a syntactically perfect tool call can still name the wrong tool or hallucinate a plausible-looking argument. The ReAct pattern (Yao et al., 2022) interleaves reasoning with tool actions and their observations across multiple steps, the conceptual ancestor of today's agent tool-calling loops, and Gorilla (Patil et al., 2023) showed that fine-tuning a model specifically for API-calling accuracy, together with retrieval over the available API pool, meaningfully reduces hallucinated calls.",
+    "summary": "How to get machine-readable output and let models use your functions: why prompted JSON fails, native structured outputs, the tool-calling loop where your code runs the function, and why valid output still needs checking.",
     "published": true,
-    "presentationUrl": "../slides/5.3-Structured-Outputs-Tool-Calling-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#14"
    },
    {
     "id": "5.4",
@@ -487,9 +487,9 @@
     ],
     "hours": 4,
     "url": "../docs/prompt-engineering/5-4-structured-output-enforcement-constrained-decoding-deep-dive",
-    "summary": "Constrained decoding guarantees schema-valid output by masking the model's own vocabulary at every decoding step, not by asking nicely: a target JSON Schema or regular expression is compiled into a grammar, and at each step only the tokens that keep the output on a path consistent with that grammar are left available to sample from, everything else is excluded before sampling even happens (Geng et al., 2023; OpenAI, 2024). Because grammars are naturally defined over characters while models generate subword tokens, a real implementation has to solve a tokenization-boundary problem: the same string can tokenize multiple ways, so the grammar has to be reasoned about at the token level, not just the character level (Geng et al., 2023). Outlines (Willard and Louf, 2023) formalizes this by compiling a schema or regex into a finite-state machine and precomputing which tokens are valid from each state, guaranteeing structural validity without any retries. XGrammar (Dong et al., 2024) makes this fast enough for production by precomputing which tokens can be checked independent of context, reporting large speedups over earlier engines. None of this touches semantic correctness: OpenAI's own documentation states plainly that a model using Structured Outputs \"may still make mistakes within the values of the JSON object,\" a limitation no grammar can fix, and the first request against a new schema typically pays a real, if since-cached, compilation cost.",
+    "summary": "How constrained decoding guarantees output format: compiling a schema or regular expression into a grammar, masking every disallowed token at each step, the token-boundary and compile-time pitfalls, and why a format guarantee is not a value guarantee.",
     "published": true,
-    "presentationUrl": "../slides/5.4-Constrained-Decoding-Deep-Dive-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#19"
    },
    {
     "id": "5.5",
@@ -497,9 +497,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense",
-    "summary": "A system prompt is meant to carry more authority than a user message, but until recently most models had no trained notion of that hierarchy at all, treating a system prompt, a user message, and text pulled from a retrieved webpage as equally persuasive. Simon Willison named the resulting vulnerability prompt injection in 2022: untrusted input gets interpreted as an instruction instead of as data, the same shape of bug as a SQL injection. Greshake et al. (2023) showed this does not require a user typing anything malicious at all: indirect prompt injection hides instructions inside third-party content a model later reads, such as a webpage, email, or document, and demonstrated working attacks against a GPT-4-powered Bing Chat. The Bing \"Sydney\" incident from February 2023, where a user got the system to reveal its confidential codename and internal rules, is a well-known illustration of the same underlying gap. Two complementary defenses have emerged: training the model itself to prioritize instructions by source, an instruction hierarchy (Wallace et al., 2024, OpenAI), and architectural privilege separation, treating anything retrieved or returned by a tool as untrusted data rather than as an instruction, reinforced by external guardrail classifiers such as Llama Guard or frameworks such as NeMo Guardrails. None of these fully closes the gap on its own; defense in depth across all of them is the current state of practice.",
+    "summary": "How system prompts set behavior, why prompt injection lets untrusted text act as instructions, how indirect injection hides in documents and web pages, and the layered defenses: instruction hierarchy, detection, separation and least privilege.",
     "published": true,
-    "presentationUrl": "../slides/5.5-System-Prompts-Guardrails-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#24"
    },
    {
     "id": "5.6",
@@ -507,9 +507,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-6-prompt-optimization-evaluation-versioning-ab-testing",
-    "summary": "A prompt that was tweaked until it looked good on a handful of examples is not the same thing as a prompt that has been evaluated. Treating prompt changes like code changes means giving every prompt a version history, a held-out \"golden\" dataset of representative cases it must keep passing, and a grading method that can actually tell a better response from a worse one at scale, whether that grading is exact-match code, a human reviewer, or another model acting as judge. Zheng et al. (2023) found that a strong model judging another model's output agrees with human preference about as often as humans agree with each other, roughly 85% versus 81%, but also documented real biases in that judgment: a preference for certain answer positions, a preference for longer answers regardless of quality, and a tendency to favor a model's own outputs. Liu et al.'s G-Eval (2023) improves judge quality further with a chain-of-thought-plus-form-filling grading procedure. Commercial tooling such as LangSmith, PromptLayer, and Weights & Biases Weave now treat prompts as versioned, diffable artifacts that can be tagged for staged rollout and tested against a dataset before deployment, the same discipline as a code review and a regression suite. Comparing two prompt variants in production, an A/B test, needs the same statistical caution as any other online experiment: a visible difference in pass rate on a small sample is not evidence of a real difference without a power analysis and a significance test behind it. A newer approach treats the prompt itself as an optimizable parameter rather than hand-tuned text, letting an algorithm search for or compile a better one, as in Zhou et al.'s automatic prompt engineering (2022) and Khattab et al.'s DSPy (2023).",
+    "summary": "How to treat prompts like code: versioning, golden test sets, choosing graders including LLM-as-judge and its biases, testing whether a change is real, sizing A/B tests, and automatic prompt optimization.",
     "published": true,
-    "presentationUrl": "../slides/5.6-Prompt-Optimization-Evaluation-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#29"
    },
    {
     "id": "5.7",
@@ -517,9 +517,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-7-architecture-patterns-for-your-first-llm-app",
-    "summary": "A single call to a model API is a prototype, not a product. Bornstein and Radovanovic's widely cited reference architecture for LLM applications (a16z, June 2023) named the layers that sit around that call once an app has real users: an orchestration framework to assemble prompts, tools, and conversation history; an LLM cache to avoid paying for the same question twice; an LLM gateway to keep the app running when a single model provider has an outage; a logging and observability layer to trace what a multi-step request actually did; and a validation layer to catch a bad output before it reaches a user, the guardrail discipline covered in 5.5. Two API-level facts shape all of this: chat completion APIs are stateless per request, so the calling application, not the API, is responsible for resending conversation history every turn, and both OpenAI and Anthropic explicitly recommend exponential backoff for handling rate-limit errors rather than naive immediate retries. Streaming a response token by token, over server-sent events, reduces how long a user waits before seeing anything, at the real cost of making that partial output harder to moderate before it reaches them. None of this is retrieval or multi-step autonomous behavior yet, those are Phase 6 and Phase 8 territory, but a first LLM app that skips this scaffolding does not survive contact with real traffic.",
+    "summary": "The layers around a model call in a real LLM application: orchestration, caching, a gateway with fallback, retries, streaming, validation and observability, with the cost and reliability each one buys.",
     "published": true,
-    "presentationUrl": "../slides/5.7-LLM-App-Architecture-Patterns-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#34"
    },
    {
     "id": "5.8",
@@ -527,9 +527,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/prompt-engineering/5-8-prompting-vs-fine-tuning-vs-rag-decision-framework",
-    "summary": "Three different tools solve three different problems, and reaching for the wrong one is the most common architectural mistake in a first LLM app. Prompting, writing clear instructions and a few in-context examples, is the cheapest to try and should be tried first: OpenAI's own guidance states plainly that \"the prompt engineering process may be all you need in order to get great results for your use case.\" Retrieval-augmented generation (RAG) exists because a model's parametric knowledge is frozen at training time; Lewis et al.'s original RAG paper (2020) names the core limitation directly, that a pretrained model's \"ability to access and precisely manipulate knowledge is still limited,\" and that \"providing provenance for their decisions and updating their world knowledge remain open research problems.\" RAG solves exactly that: it grounds a response in retrieved, current, citable documents. Fine-tuning solves a different problem entirely, baking a behavior, format, or narrow skill into the model's weights so it no longer needs to be re-explained in every prompt, at the cost of needing labeled training data, compute, and retraining whenever that behavior needs to change. None of these three approaches is a strict replacement for either of the others, and production systems routinely combine them, most notably fine-tuning a model specifically to make better use of retrieved context, an approach the RAFT paper (Zhang et al., 2024) demonstrates directly. This chapter is a decision framework for choosing and combining them; the mechanics of RAG retrieval pipelines and fine-tuning techniques are covered in full in Phase 6 and Phase 7.",
+    "summary": "How to choose between prompting, retrieval-augmented generation and fine-tuning: what problem each solves, why knowledge belongs in retrieval and behavior in fine-tuning, and how cost changes with volume.",
     "published": true,
-    "presentationUrl": "../slides/5.8-Prompting-vs-FineTuning-vs-RAG-Slides.pptx"
+    "interactiveUrl": "../decks/phase-5-prompt-engineering.html#39"
    }
   ]
  },

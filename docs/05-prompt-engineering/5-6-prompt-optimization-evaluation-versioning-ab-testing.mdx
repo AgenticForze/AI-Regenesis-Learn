@@ -4,63 +4,169 @@ sidebar_label: "5.6 Prompt Optimization & Evaluation"
 sidebar_position: 6
 phase: 5
 chapter: "5.6"
-lms_presentation: "5.6-Prompt-Optimization-Evaluation-Slides.pptx"
 prerequisites: ["4.6", "5.1"]
 tags: []
+lms_summary: "How to treat prompts like code: versioning, golden test sets, choosing graders including LLM-as-judge and its biases, testing whether a change is real, sizing A/B tests, and automatic prompt optimization."
+lms_interactive: "phase-5-prompt-engineering.html#29"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-5-prompt-engineering.html#29"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "5.1 Prompting fundamentals", to: "/docs/prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following"}, {label: "4.6 Hallucination", to: "/docs/generative-ai-foundations/4-6-hallucination-causes-types-mitigation-strategies-primer"}]}
+  objectives={[
+    "Set up versioning and a golden set for prompts",
+    "Choose a grader and debias an LLM judge",
+    "Test whether a prompt change is a real improvement",
+    "Size an A/B test",
+  ]}
+/>
 
-A prompt that was tweaked until it looked good on a handful of examples is not the same thing as
-a prompt that has been evaluated. Treating prompt changes like code changes means giving every
-prompt a version history, a held-out "golden" dataset of representative cases it must keep passing,
-and a grading method that can actually tell a better response from a worse one at scale, whether
-that grading is exact-match code, a human reviewer, or another model acting as judge. Zheng et al.
-(2023) found that a strong model judging another model's output agrees with human preference about
-as often as humans agree with each other, roughly 85% versus 81%, but also documented real biases
-in that judgment: a preference for certain answer positions, a preference for longer answers
-regardless of quality, and a tendency to favor a model's own outputs. Liu et al.'s G-Eval (2023)
-improves judge quality further with a chain-of-thought-plus-form-filling grading procedure.
-Commercial tooling such as LangSmith, PromptLayer, and Weights & Biases Weave now treat prompts as
-versioned, diffable artifacts that can be tagged for staged rollout and tested against a dataset
-before deployment, the same discipline as a code review and a regression suite. Comparing two
-prompt variants in production, an A/B test, needs the same statistical caution as any other
-online experiment: a visible difference in pass rate on a small sample is not evidence of a real
-difference without a power analysis and a significance test behind it. A newer approach treats the
-prompt itself as an optimizable parameter rather than hand-tuned text, letting an algorithm search
-for or compile a better one, as in Zhou et al.'s automatic prompt engineering (2022) and Khattab et
-al.'s DSPy (2023).
+## In one minute
 
-## High-Level Explanation
+- A prompt that looked good on a few examples has not been evaluated. **Version** every prompt and keep a **golden set** it must pass.
+- Grade with code where possible, people where needed, and **LLM judges** with care: they favor the first answer, longer answers and their own style.
+- Test whether differences are **real** before shipping. Small lifts need thousands of samples.
 
-Imagine a chef who keeps adjusting a recipe by tasting it themselves after each change and deciding
-it is better. That works for a while, but it does not scale: the chef's own palate can drift, a
-change that helps one dish might quietly ruin another the chef forgot to re-taste, and eventually
-customers need to be asked directly whether the food actually improved, not just whether the chef
-thinks so. A restaurant that takes this seriously keeps a written recipe with version history,
-re-tests every full dish, not just the parts that changed, before serving it, and does not decide a
-new recipe is better because one table said so. Prompts work the same way. A prompt is source code
-for a specific kind of program, and the discipline that keeps ordinary software reliable, version
-control, a test suite, and a real experiment before a wide rollout, applies just as directly here.
-Skipping it does not make prompts special; it just means regressions get discovered by users
-instead of by a test suite.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/5-6-prompt-lifecycle-loop.svg').default}
-    alt="A diagram showing a closed loop: draft or edit a prompt, run it against a versioned golden dataset, grade the results with code-based, human, or LLM-as-judge methods, and only then promote the prompt to a tagged production version, with a separate branch for a statistically controlled A/B test comparing two candidate versions in production."
-  />
-  <figcaption>Prompt engineering as a closed loop: a change is only as good as the evaluation that measured it.</figcaption>
-</figure>
+Prompts change often and silently change behavior. Without versioning and tests, nobody can say why a model's answers changed last Tuesday, which is exactly what an auditor or incident review will ask. Good evaluation turns prompt work from guesswork into engineering.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Version everything
+
+Store each prompt with an ID, its model and decoding settings (chapter 4.3), and a change note. Deploy by version so you can roll back.
+
+### Golden sets
+
+A **golden set** is a few hundred representative cases with known good answers, including hard and rare ones. Every change must pass it before release. Add each production failure as a new case.
+
+### Graders
+
+- **Code**: exact match, schema checks, numeric tolerance. Cheap and reliable when it applies.
+- **People**: the reference for subjective quality. Slow and costly.
+- **LLM-as-judge**: a strong model scores answers. It agrees with people about as often as people agree with each other (Zheng et al., 2023), but prefers the first answer shown, longer answers and its own style. Swap answer order, control length and check it against human labels.
+
+### Is the change real?
+
+Compare two prompts on the **same** cases and focus on where they disagree (McNemar's test). For live A/B tests, size the sample before you start: small improvements need large samples, and one day of traffic is rarely enough.
+
+### Automatic optimization
+
+Tools such as DSPy search over instructions and examples against your metric. They help, and they can overfit your golden set, so keep a held-out set.
+
+Step through a prompt change.
+
+<FlowDiagram
+  title="Shipping a prompt change safely"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'v1', label: 'Prompt v1', sub: 'in production', x: 80, y: 60, w: 140, kind: 'data'},
+    {id: 'v2', label: 'Prompt v2', sub: 'candidate', x: 80, y: 190, w: 140, kind: 'data'},
+    {id: 'g', label: 'Golden set', sub: 'same cases for both', x: 290, y: 125, w: 160, kind: 'process'},
+    {id: 'gr', label: 'Graders', sub: 'code, judge, people', x: 490, y: 125, w: 160, kind: 'process'},
+    {id: 'sig', label: 'Real difference?', x: 680, y: 125, w: 150, kind: 'decision'},
+    {id: 'ab', label: 'A/B test', sub: 'sized in advance', x: 680, y: 235, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'v1', to: 'g'}, {from: 'v2', to: 'g'}, {from: 'g', to: 'gr'}, {from: 'gr', to: 'sig'}, {from: 'sig', to: 'ab', label: 'yes'},
+  ]}
+  steps={[
+    {title: 'Two versions', text: 'The current prompt and a candidate, each with model and decoding settings recorded.', nodes: ['v1', 'v2']},
+    {title: 'Same golden cases', text: 'Run both on the same representative cases, including rare and hard ones.', nodes: ['g'], edges: ['v1>g', 'v2>g']},
+    {title: 'Grade fairly', text: 'Use code checks where possible. If an LLM judges, swap answer order and check it against human labels.', nodes: ['gr'], edges: ['g>gr']},
+    {title: 'Test the difference', text: 'Count cases where only one version is right. A few wins can be noise.', nodes: ['sig'], edges: ['gr>sig']},
+    {title: 'Confirm live', text: 'If it holds, run an A/B test with a sample size chosen in advance, then roll out by version.', nodes: ['ab'], edges: ['sig>ab']},
+  ]}
+/>
+
+## Worked example: a real gain, a sample size and a biased judge
+
+Two prompt versions on the same 200 golden cases: v1 is correct on 75.5%, v2 on 80.0%. They disagree on 13 cases: v2 alone is right on 11, v1 alone on 2. McNemar's test gives **p = 0.02**, so the improvement is real.
+
+How many users per arm a live A/B test needs (5% significance, 80% power):
+
+| Detect | Users per arm |
+| --- | --- |
+| 80% → 85% | about 907 |
+| 80% → 82% | about **6,040** |
+| 10% → 12% | about 3,843 |
+
+A simulated judge comparing two equally good answers picks the one shown first **63.6%** of the time. Swapping the order on half the comparisons brings it back to 52.4%.
+
+<TryIt notebook="notebooks/phase-5/5-6-evaluating-prompts.ipynb" minutes={15} title="Evaluating prompt changes properly">
+
+You will test a prompt change for significance, size an A/B test and debias a judge. Then work out the sample needed to detect 90% → 91%.
+
+</TryIt>
+
+## Common mistakes
+
+- **Shipping on a few examples.** *Symptom:* regressions found by customers. *Fix:* require a golden-set pass for every change.
+- **Declaring an A/B winner early.** *Symptom:* a "win" that disappears next week. *Fix:* fix the sample size in advance and wait for it.
+- **Trusting an LLM judge blindly.** *Symptom:* longer or first-shown answers always win. *Fix:* swap order, control length and calibrate against people.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Declaring an A/B test winner from one day of live trading-desk-assistant traffic', problem: 'A new prompt variant shows a higher pass rate than the incumbent after one day of traffic, and the team promotes it to full rollout on that basis alone.', solution: 'Run the comparison with a proper power analysis and significance test before treating any observed difference as real.', risk: 'One day of trading-desk-assistant traffic is nowhere near enough volume to rule out chance, yet promoting on that basis alone means a genuinely worse prompt could replace a working one under the mistaken belief that it improved things.'},
+  ]}
+  healthcare={[
+    {title: 'Self-enhancement bias in an LLM-as-judge setup comparing two candidate summarizer models', problem: 'The same model family used to generate discharge summaries is also used to judge which candidate summary is better, and its judgments favor its own family\'s outputs.', solution: 'Use a judge model from a different family than the models being compared, or validate judge output against an independent human-labeled sample.', risk: 'A judge biased toward its own family\'s phrasing could keep declaring a worse summarizer the winner simply because its wording resembles the judge\'s own style, not because it is more clinically accurate.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Ad hoc manual iteration', 'Code-based grading', 'LLM-as-judge grading', 'Automatic prompt optimization (APE, DSPy)']}
+  rows={[
+    {aspect: 'What decides if a change is better', values: ['A person\'s impression of a few outputs', 'An exact match, regex, or schema check against a golden dataset', 'Another model scoring outputs against a rubric, at dataset scale', 'A search or compiler maximizing a defined metric over a dataset'], decisive: true},
+    {aspect: 'Catches subjective quality issues?', values: ['Only as well as the reviewer notices them', 'No, only objectively checkable properties', 'Yes, approximately, with known biases to control for', 'Only as well as the metric it is optimizing captures them'], decisive: true},
+    {aspect: 'Scales to large datasets or frequent changes?', values: ['No, review time grows linearly with volume', 'Yes, cheaply', 'Yes, at model-call cost', 'Yes, but each optimization run itself costs many model calls'] },
+    {aspect: 'Requires a dataset and defined metric upfront?', values: ['No, which is exactly the problem', 'Yes', 'Yes', 'Yes, the optimizer cannot run without one'] },
+    {aspect: 'Best used', values: ['Early exploration before a dataset exists', 'Tasks with an objectively correct answer shape', 'Subjective quality at a scale humans cannot sustain', 'Well-defined tasks where search can outpace manual tuning'] },
+  ]}
+  caption="These are stages on the same maturity curve, not competitors; most production prompt-engineering workflows combine code-based checks where possible, LLM-as-judge grading for subjective quality, and human review reserved for what neither can reliably catch."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="5.6"
+  questions={[
+    {q: "What is a golden set?", options: ["The best prompts", "A fixed set of representative cases with known good answers", "A model", "A cache"], answer: 1, why: "Every change must pass it before release."},
+    {q: "Name a known bias of LLM judges.", options: ["They prefer shorter answers", "They favor the answer shown first", "They never agree with people", "They are random"], answer: 1, why: "Position, length and self-preference biases are documented."},
+    {q: "Why compare prompts on the same cases?", options: ["It is cheaper", "Differences then come from the prompt, not from different cases", "It is required by law", "It removes all noise"], answer: 1, why: "Paired comparison isolates the effect of the change."},
+    {q: "Why can one day of A/B data mislead?", options: ["Users sleep", "Small lifts need large samples; short tests are noisy", "Logs are lost", "Models change daily"], answer: 1, why: "Detecting a 2-point lift needs thousands of users per arm."},
+    {q: "In the worked example, how was the judge's position bias reduced?", options: ["A bigger model", "Swapping answer order on half the comparisons", "Shorter answers", "Removing the judge"], answer: 1, why: "Swapping brought it from 63.6% to 52.4%."},
+  ]}
+/>
+
+## Key takeaways
+
+- Version prompts with model and settings; keep a golden set.
+- Grade with code, people and debiased judges.
+- Test significance and size A/B tests before declaring a winner.
+
+**Next:** [5.7 Architecture Patterns for Your First LLM App](./5-7-architecture-patterns-for-your-first-llm-app.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> evaluation methods, judge biases, statistics and automatic optimization</summary>
 
 **Why eyeballing outputs stops working.** Judging a prompt change by reading a few outputs and
 deciding they look better is fast and feels rigorous while a project is small, but it has no memory
@@ -163,83 +269,4 @@ automatically rather than requiring a person to hand-edit wording. Both approach
 the same ingredient this chapter has been building toward: a metric and a dataset to optimize
 against, since an optimizer can only be as good as the score function it is trying to maximize.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Ad hoc manual iteration', 'Code-based grading', 'LLM-as-judge grading', 'Automatic prompt optimization (APE, DSPy)']}
-  rows={[
-    {aspect: 'What decides if a change is better', values: ['A person\'s impression of a few outputs', 'An exact match, regex, or schema check against a golden dataset', 'Another model scoring outputs against a rubric, at dataset scale', 'A search or compiler maximizing a defined metric over a dataset'], decisive: true},
-    {aspect: 'Catches subjective quality issues?', values: ['Only as well as the reviewer notices them', 'No, only objectively checkable properties', 'Yes, approximately, with known biases to control for', 'Only as well as the metric it is optimizing captures them'], decisive: true},
-    {aspect: 'Scales to large datasets or frequent changes?', values: ['No, review time grows linearly with volume', 'Yes, cheaply', 'Yes, at model-call cost', 'Yes, but each optimization run itself costs many model calls'] },
-    {aspect: 'Requires a dataset and defined metric upfront?', values: ['No, which is exactly the problem', 'Yes', 'Yes', 'Yes, the optimizer cannot run without one'] },
-    {aspect: 'Best used', values: ['Early exploration before a dataset exists', 'Tasks with an objectively correct answer shape', 'Subjective quality at a scale humans cannot sustain', 'Well-defined tasks where search can outpace manual tuning'] },
-  ]}
-  caption="These are stages on the same maturity curve, not competitors; most production prompt-engineering workflows combine code-based checks where possible, LLM-as-judge grading for subjective quality, and human review reserved for what neither can reliably catch."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Evaluating and rolling out a prompt change"
-  mermaid={`
-flowchart TD
-  START[A prompt change is proposed] --> HASDATA{Does a golden dataset already exist for this task?}
-  HASDATA -->|No| BUILD[Build one from real failures and representative cases, 20 to 50 to start]
-  HASDATA -->|Yes| GRADE{What kind of correctness does this task have?}
-  BUILD --> GRADE
-  GRADE -->|Objectively checkable| CODE[Use code-based grading: exact match, regex, or schema]
-  GRADE -->|Subjective quality at scale| JUDGE[Use LLM-as-judge, controlling for position and verbosity bias]
-  GRADE -->|High-stakes or ambiguous| HUMAN[Use human grading, accepting the added cost]
-  CODE --> REGRESSION[Run the new version against the versioned dataset as a regression test]
-  JUDGE --> REGRESSION
-  HUMAN --> REGRESSION
-  REGRESSION -->|Regressions found| REVISE[Revise the prompt and re-run against the same dataset]
-  REVISE --> GRADE
-  REGRESSION -->|Passes at the required rate| PROMOTE[Tag the version for staged rollout]
-  PROMOTE --> COMPARE{Comparing against a live incumbent version?}
-  COMPARE -->|Yes| ABTEST[Run a properly powered A/B test with a significance test, not a raw eyeballed lift]
-  ABTEST --> WINNER[Deploy whichever version the significance test actually supports]
-  COMPARE -->|No| DEPLOY[Deploy the tagged version directly]
-`}
-  components={[
-    {name: 'Golden dataset', responsibility: 'Provides a fixed, versioned set of representative cases every candidate prompt is run and re-run against.'},
-    {name: 'Grading method', responsibility: 'Scores each run objectively where possible, and via LLM-as-judge or human review otherwise.'},
-    {name: 'Regression test', responsibility: 'Confirms a new prompt version still passes everything the previous version passed, not only the case that motivated the change.'},
-    {name: 'A/B test', responsibility: 'Compares two production-ready versions on live traffic with proper statistical power, not an eyeballed difference.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Shipping a rewritten fraud-flagging prompt with no golden-dataset regression check', problem: 'An analyst tightens a fraud-detection prompt to catch a new pattern seen last week, and pushes it to production after confirming it now flags that one case correctly.', solution: 'Run the revised prompt against the full versioned golden dataset before deployment, not only the single case that motivated the change.', risk: 'Once the tightened prompt ships without a full regression pass, there is no signal that an older fraud pattern has stopped being caught until an actual case that used to get flagged slips through in production.'},
-    {title: 'Verbosity bias in an LLM-as-judge setup grading customer-response quality', problem: 'A judge model consistently scores longer compliance-explanation responses higher, regardless of whether the added length adds any accuracy.', solution: 'Control for verbosity bias directly, for instance by having the judge grade against a rubric that penalizes unnecessary length rather than rewarding it implicitly.', risk: 'Padding every response with extra boilerplate becomes the easiest way to win under a verbosity-biased judge, so prompt iteration could drift toward longer answers while the actual clarity a customer experiences goes unmeasured.'},
-    {title: 'Declaring an A/B test winner from one day of live trading-desk-assistant traffic', problem: 'A new prompt variant shows a higher pass rate than the incumbent after one day of traffic, and the team promotes it to full rollout on that basis alone.', solution: 'Run the comparison with a proper power analysis and significance test before treating any observed difference as real.', risk: 'One day of trading-desk-assistant traffic is nowhere near enough volume to rule out chance, yet promoting on that basis alone means a genuinely worse prompt could replace a working one under the mistaken belief that it improved things.'},
-    {title: 'Applying DSPy-style automatic optimization to a document-classification pipeline', problem: 'A multi-step compliance-document classification pipeline has been manually prompt-tuned for months with diminishing returns from each hand edit.', solution: 'Reformulate the pipeline as parameterized modules and let an optimizer search for better prompts and demonstrations against the existing golden dataset.', risk: 'Without a well-defined metric to optimize against, an automatic optimizer can just as easily overfit to quirks of the golden dataset as a person can, so the underlying evaluation discipline still has to be trustworthy first.'},
-  ]}
-  healthcare={[
-    {title: 'Shipping a revised triage-summarization prompt with no golden-dataset regression check', problem: 'A clinical team adjusts a triage-summary prompt to better capture a rare presentation flagged in a recent review, and deploys it once that one case reads correctly.', solution: 'Run the revised prompt against the full versioned golden dataset spanning common and rare presentations before deployment.', risk: 'Whatever blind spot the edit introduces for a common presentation stays invisible, because review covered only the rare case that prompted the change, not the golden dataset as a whole, and a clinician relying on the summary would have no reason to suspect anything had shifted.'},
-    {title: 'Self-enhancement bias in an LLM-as-judge setup comparing two candidate summarizer models', problem: 'The same model family used to generate discharge summaries is also used to judge which candidate summary is better, and its judgments favor its own family\'s outputs.', solution: 'Use a judge model from a different family than the models being compared, or validate judge output against an independent human-labeled sample.', risk: 'A judge biased toward its own family\'s phrasing could keep declaring a worse summarizer the winner simply because its wording resembles the judge\'s own style, not because it is more clinically accurate.'},
-    {title: 'Declaring an A/B test winner from a small sample of patient-facing symptom-checker sessions', problem: 'A new symptom-checker prompt shows a higher user-satisfaction rate than the incumbent after a small number of sessions, and the team treats the difference as conclusive.', solution: 'Require a power analysis and significance test appropriate to the sample size before treating the observed difference as meaningful.', risk: 'Satisfaction differences measured on a handful of sessions routinely vanish once volume grows, and nothing about a premature rollout would reveal that the variant being scaled up to more patients was never actually shown to be better.'},
-    {title: 'Applying automatic prompt engineering (APE) to a patient-education instruction generator', problem: 'A patient-education content generator has been hand-tuned for plain-language clarity for months with each manual edit yielding smaller gains.', solution: 'Let an APE-style search generate and score candidate instructions against a clarity-focused golden dataset, rather than continuing purely manual iteration.', risk: 'Genuine patient comprehension is not the same thing as a proxy clarity score, and an optimizer chasing the score alone could drift toward phrasing that maximizes the metric without actually becoming easier for a real patient to understand.'},
-  ]}
-  telecom={[
-    {title: 'Shipping a revised outage-summary prompt with no golden-dataset regression check', problem: 'A network-operations team adjusts an outage-summary prompt to better describe a newly seen failure mode, and deploys it once that one incident type summarizes correctly.', solution: 'Run the revised prompt against the full versioned golden dataset covering the range of previously seen incident types before deployment.', risk: 'Outage summaries for a familiar failure mode can quietly degrade without anyone noticing, since the update was validated only against the new failure type it was written to fix, not the full range of incidents the golden dataset covers.'},
-    {title: 'Position bias in an LLM-as-judge setup comparing two candidate ticket-routing prompts', problem: 'A judge model consistently prefers whichever candidate response is shown first in a side-by-side comparison, regardless of actual routing quality.', solution: 'Randomize which candidate appears first, or grade each candidate independently rather than only in a fixed side-by-side order.', risk: 'Whichever candidate happens to be listed first stands to win a position-biased evaluation regardless of routing quality, so prompt iteration could converge on an arbitrary ordering artifact rather than on which variant actually routes tickets better.'},
-    {title: 'Declaring an A/B test winner from a brief pilot of a customer-support chatbot prompt', problem: 'A new chatbot prompt shows a lower escalation rate than the incumbent during a short pilot window, and the team rolls it out fully on that basis.', solution: 'Run a properly powered comparison with a significance test before treating a short pilot\'s escalation-rate difference as a real effect.', risk: 'A short pilot window rarely captures the full mix of issue types a chatbot handles in an ordinary week, so a decision made on that narrow slice cannot distinguish a genuine improvement from a variant that simply got lucky.'},
-    {title: 'Applying DSPy-style optimization to a multi-step incident-response recommendation pipeline', problem: 'A multi-step incident-response pipeline combining retrieval and recommendation has been manually prompt-tuned across several releases with diminishing improvement per edit.', solution: 'Reformulate the pipeline\'s modules as optimizable parameters and let a DSPy-style compiler search for better prompts against the existing golden dataset and metric.', risk: 'A golden dataset that does not reflect the full diversity of real incidents gives an optimizer nothing to learn the missing cases from, so a compiled pipeline can score well on paper while still failing on incident types it was never tested against.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What is a golden dataset, and why does Anthropic\'s own guidance recommend keeping a regression eval\'s pass rate close to 100%?', answer: 'A golden dataset is a curated, versioned collection of representative inputs, usually paired with a reviewed definition of a correct response, that every candidate prompt version is run and re-run against. A regression eval built on it should hold a pass rate near 100% because its purpose is to catch backsliding on cases that already worked, not to measure new capability; a lower pass rate signals a real regression, not an acceptable trade-off.'},
-    {question: 'What did Zheng et al. (2023) find about how often GPT-4 as a judge agreed with human preferences, and what three biases did they document?', answer: 'GPT-4 agreed with human preference judgments in non-tied cases about 85% of the time, compared to 81% agreement measured between two independent human judges on the same cases, meaning the model judge was at least as consistent with humans as humans were with each other. The three documented biases were position bias (favoring certain answer positions), verbosity bias (favoring longer responses regardless of quality), and self-enhancement bias (favoring a model\'s own outputs).'},
-    {question: 'How does G-Eval\'s grading procedure differ from simply asking a model to output a quality score directly, and what result did Liu et al. report?', answer: 'G-Eval first prompts the judge model with only the task description and grading criteria and asks it to generate its own chain-of-thought of detailed evaluation steps, and only then combines that generated reasoning with the response under review to produce a score in a structured form, rather than asking for a score directly. On a standard summarization benchmark, G-Eval using GPT-4 reported a Spearman correlation of 0.514 with human judgment, described as outperforming all prior automatic metrics by a large margin.'},
-    {question: 'Why is a visible improvement in pass rate during a short A/B test not automatically evidence that a new prompt version is actually better?', answer: 'A small sample can produce an apparent difference in pass rate purely by chance, so without a power analysis to determine how much traffic is actually needed and a significance test (such as the paired bootstrap resampling method established by Koehn for comparing system outputs) to check whether the observed difference exceeds what chance alone would produce, an eyeballed lift is not a reliable finding.'},
-    {question: 'How do APE and DSPy each treat prompt improvement differently from manual prompt editing?', answer: 'APE (Zhou et al.) treats an instruction as a program to be optimized: an LLM proposes a pool of candidate instructions, each is scored by how well a separate model performs following it, and the best-scoring candidate is kept. DSPy (Khattab et al.) goes further, treating an entire multi-step pipeline as parameterized modules rather than one fixed prompt string, and uses a "teleprompter," an optimizer that takes the program, a training set, and a metric and returns a new optimized program, to compile better prompts and demonstrations automatically. Both still require a defined metric and dataset to optimize against.'},
-  ]}
-/>
+</details>

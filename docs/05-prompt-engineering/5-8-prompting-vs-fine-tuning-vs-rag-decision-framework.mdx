@@ -4,61 +4,170 @@ sidebar_label: "5.8 Prompting vs. Fine-Tuning vs. RAG"
 sidebar_position: 8
 phase: 5
 chapter: "5.8"
-lms_presentation: "5.8-Prompting-vs-FineTuning-vs-RAG-Slides.pptx"
 prerequisites: ["5.1", "5.7"]
 tags: []
+lms_summary: "How to choose between prompting, retrieval-augmented generation and fine-tuning: what problem each solves, why knowledge belongs in retrieval and behavior in fine-tuning, and how cost changes with volume."
+lms_interactive: "phase-5-prompt-engineering.html#39"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-5-prompt-engineering.html#39"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "5.1 Prompting fundamentals", to: "/docs/prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following"}, {label: "5.7 App architecture", to: "/docs/prompt-engineering/5-7-architecture-patterns-for-your-first-llm-app"}]}
+  objectives={[
+    "Match prompting, RAG and fine-tuning to the problems they solve",
+    "Explain why changing knowledge belongs in retrieval",
+    "Compare monthly cost by volume",
+    "Start with the cheapest option that could work",
+  ]}
+/>
 
-Three different tools solve three different problems, and reaching for the wrong one is the most
-common architectural mistake in a first LLM app. Prompting, writing clear instructions and a few
-in-context examples, is the cheapest to try and should be tried first: OpenAI's own guidance states
-plainly that "the prompt engineering process may be all you need in order to get great results for
-your use case." Retrieval-augmented generation (RAG) exists because a model's parametric knowledge
-is frozen at training time; Lewis et al.'s original RAG paper (2020) names the core limitation
-directly, that a pretrained model's "ability to access and precisely manipulate knowledge is still
-limited," and that "providing provenance for their decisions and updating their world knowledge
-remain open research problems." RAG solves exactly that: it grounds a response in retrieved,
-current, citable documents. Fine-tuning solves a different problem entirely, baking a behavior,
-format, or narrow skill into the model's weights so it no longer needs to be re-explained in every
-prompt, at the cost of needing labeled training data, compute, and retraining whenever that behavior
-needs to change. None of these three approaches is a strict replacement for either of the others, and
-production systems routinely combine them, most notably fine-tuning a model specifically to make
-better use of retrieved context, an approach the RAFT paper (Zhang et al., 2024) demonstrates
-directly. This chapter is a decision framework for choosing and combining them; the mechanics of RAG
-retrieval pipelines and fine-tuning techniques are covered in full in Phase 6 and Phase 7.
+## In one minute
 
-## High-Level Explanation
+- **Prompting** first: cheapest and fastest to change. It is often enough.
+- **RAG** when the model needs knowledge it lacks: private, recent or changing facts, with sources.
+- **Fine-tuning** when you need consistent behavior, style or format that prompts cannot reliably give, or to shorten long prompts at high volume.
 
-Picture training a new employee. Prompting is a one-page instruction sheet you hand them before
-today's task, clear, specific, easy to revise tomorrow, but only as good as what fits on the page and
-only in effect for as long as they're holding it. RAG is giving that same employee a reference binder
-they can flip through mid-task, the binder can be updated overnight without retraining the employee
-at all, and they can point to the exact page a fact came from. Fine-tuning is months of on-the-job
-coaching until a behavior becomes second nature, no instruction sheet or binder required in the
-moment, but every correction takes real time and effort, and it does not update itself when a policy
-changes. A new task usually starts with the instruction sheet. It graduates to the binder when the
-task needs facts that change or need a paper trail. It graduates to coaching when the same narrow
-behavior has to happen thousands of times a day and re-explaining it in every instruction sheet has
-become the expensive part.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/5-8-three-approaches-overview.svg').default}
-    alt="A diagram comparing three ways to shape an LLM's behavior side by side: prompting, which changes what is written in the request itself and takes effect immediately with no training; retrieval-augmented generation, which adds retrieved documents to the request so the model is grounded in current, citable source material; and fine-tuning, which changes the model's own weights through additional training so a behavior no longer needs to be re-explained in every request."
-  />
-  <figcaption>Three different levers, changing the request, adding retrieved context to the request, or changing the model itself, not three tiers of the same lever.</figcaption>
-</figure>
+The most common architecture mistake in a first LLM app is reaching for fine-tuning to fix a knowledge problem, or for RAG to fix a format problem. Each choice has very different cost, effort and risk. A simple framework prevents months of wasted work.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Prompting: change the instructions
+
+Write clear instructions and a few examples (chapter 5.1). Fast to iterate, no training, easy to version. Limits: the context window, cost of long prompts at high volume, and knowledge the model does not have.
+
+### RAG: change what the model can see
+
+Retrieve relevant passages from your documents and put them in the prompt (Phase 6). Facts can be updated by updating the documents, answers can cite sources, and access controls can apply per user. Best for knowledge that is private or changes.
+
+### Fine-tuning: change the model's behavior
+
+Train the model further on examples of the behavior you want (Phase 7). Good for a consistent style or format, specialist classification, or replacing a very long few-shot prompt. Bad for facts that change: they are frozen into the weights, hard to update and impossible to cite.
+
+### They combine
+
+Many production systems use all three: a prompt for rules, RAG for facts, and a light fine-tune for format or tone.
+
+Step through the decision.
+
+<FlowDiagram
+  title="Which tool for which problem?"
+  width={800}
+  height={290}
+  nodes={[
+    {id: 'p', label: 'Start: a good prompt', sub: 'plus an evaluation set', x: 100, y: 140, w: 180, kind: 'process'},
+    {id: 'ok', label: 'Good enough?', x: 320, y: 140, w: 140, kind: 'decision'},
+    {id: 'k', label: 'Missing knowledge?', sub: 'private, recent, changing', x: 530, y: 50, w: 190, kind: 'decision'},
+    {id: 'b', label: 'Inconsistent behavior?', sub: 'style, format, cost', x: 530, y: 230, w: 190, kind: 'decision'},
+    {id: 'rag', label: 'Add RAG', x: 740, y: 50, w: 110, kind: 'model'},
+    {id: 'ft', label: 'Fine-tune', x: 740, y: 230, w: 110, kind: 'model'},
+    {id: 'ship', label: 'Ship', x: 320, y: 255, w: 100, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'p', to: 'ok'}, {from: 'ok', to: 'ship', label: 'yes'}, {from: 'ok', to: 'k', label: 'no'}, {from: 'ok', to: 'b', label: 'no', labelPos: [430, 205]},
+    {from: 'k', to: 'rag', label: 'yes'}, {from: 'b', to: 'ft', label: 'yes'},
+  ]}
+  steps={[
+    {title: 'Always start with a prompt', text: 'Write a clear prompt and build an evaluation set. This alone often meets the bar.', nodes: ['p', 'ok'], edges: ['p>ok']},
+    {title: 'Good enough? Ship it', text: 'Do not add complexity the evaluation does not call for.', nodes: ['ship'], edges: ['ok>ship']},
+    {title: 'Missing knowledge? Add RAG', text: 'If answers fail because the model lacks private, recent or changing facts, retrieve them at query time, with sources.', nodes: ['k', 'rag'], edges: ['ok>k', 'k>rag']},
+    {title: 'Inconsistent behavior? Fine-tune', text: 'If the problem is style, format or the cost of very long prompts at volume, fine-tuning can help.', nodes: ['b', 'ft'], edges: ['ok>b', 'b>ft']},
+  ]}
+/>
+
+## Worked example: three cases and three cost curves
+
+The notebook turns requirements into a first recommendation:
+
+| Case | Recommendation |
+| --- | --- |
+| Policy Q&A; rules change monthly | Prompt + **RAG** |
+| Trade-ticket formatting; 200,000 a day | Prompt, then consider **fine-tuning** to drop long examples |
+| Clinical note style; examples too long for the prompt | Prompt, then consider **fine-tuning** |
+
+Monthly cost at illustrative prices (long few-shot prompt 3,000 input tokens; RAG 1,800 plus $1,500 a month for the pipeline; fine-tuned 400 plus $2,000 hosting and $20,000 up front spread over a year):
+
+| Requests a day | Long prompt | RAG | Fine-tuned |
+| --- | --- | --- | --- |
+| 1,000 | **$360** | $1,752 | $3,793 |
+| 20,000 | $7,200 | $6,540 | **$6,187** |
+| 200,000 | $72,000 | $51,900 | **$28,867** |
+
+At low volume, prompting wins. At high volume, shorter prompts pay back fine-tuning's fixed costs. RAG is chosen for **knowledge**, not cost.
+
+<TryIt notebook="notebooks/phase-5/5-8-prompt-rag-or-finetune.ipynb" minutes={15} title="Prompting, RAG or fine-tuning?">
+
+You will run the decision rules on three cases and compare monthly costs. Then raise the fine-tuning up-front cost and find the new break-even.
+
+</TryIt>
+
+## Common mistakes
+
+- **Fine-tuning to add facts.** *Symptom:* outdated answers and no sources after the rules change. *Fix:* put changing knowledge in retrieval.
+- **Fine-tuning before trying prompts.** *Symptom:* months of work for what a prompt could do. *Fix:* exhaust prompting with an evaluation set first.
+- **RAG that is ignored.** *Symptom:* answers that contradict the retrieved sources. *Fix:* instruct and test the model to answer from sources and cite them.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Fine-tuning a compliance-answer model on rules that change quarterly', problem: 'A compliance assistant is fine-tuned on the current regulatory thresholds, and those thresholds are revised again before the next quarter ends.', solution: 'Use RAG to ground compliance answers in the current version of the regulation document, updated the moment the source changes, rather than baking a snapshot of it into the model.', risk: 'A fine-tuned model has no way to know its regulatory knowledge went stale the day the rule changed, and it will keep citing the old threshold with exactly the same confidence as it once cited the correct one.'},
+  ]}
+  healthcare={[
+    {title: 'Fine-tuning a patient-intake summarizer before testing a prompt', problem: 'Before anyone tries a detailed prompt with two example summaries, a model is fine-tuned to summarize patient intake forms into a fixed structure.', solution: 'Test a carefully written prompt with a couple of worked examples before investing in a labeled dataset and a fine-tuning run.', risk: 'Skipping straight to fine-tuning means the cost of curating a labeled intake-summary dataset gets paid regardless of whether a much cheaper prompt would have cleared the same bar.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Prompting / few-shot', 'Retrieval-augmented generation (RAG)', 'Fine-tuning (full or parameter-efficient)']}
+  rows={[
+    {aspect: 'What actually changes', values: ['The request sent to the model, nothing about the model itself', 'The request, augmented with retrieved documents at query time', 'The model\'s own weights, through additional training'], decisive: true},
+    {aspect: 'Best for', values: ['Getting started, and any task a few good examples can demonstrate', 'Answers that must cite current, specific source documents', 'A narrow, high-volume behavior expensive to keep re-explaining'], decisive: true},
+    {aspect: 'Upfront cost before it helps at all', values: ['Near zero, iterate in the prompt itself', 'A retrieval pipeline and a document index, no model training', 'Labeled training data, compute, and an evaluation harness'] },
+    {aspect: 'How current is its knowledge', values: ['As current as what fits in the prompt', 'As current as the underlying document index', 'Frozen at whatever the training data reflected'] },
+    {aspect: 'Can it cite a source for a specific claim', values: ['Only what was included in the prompt itself', 'Yes, this is RAG\'s defining advantage', 'No, a fact baked into weights carries no provenance'] },
+  ]}
+  caption="Complementary levers, not competing tiers; a mature system commonly combines all three rather than picking exactly one."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="5.8"
+  questions={[
+    {q: "What should you try first for a new task?", options: ["Fine-tuning", "A well-written prompt with an evaluation set", "Pretraining", "RAG with a vector database"], answer: 1, why: "It is cheapest and often enough."},
+    {q: "Which tool fits knowledge that changes monthly?", options: ["Fine-tuning", "RAG", "Higher temperature", "Longer prompts"], answer: 1, why: "Update the documents, not the weights."},
+    {q: "What is fine-tuning good for?", options: ["Adding facts that change", "Consistent style, format or specialist behavior", "Citing sources", "Reducing hallucination to zero"], answer: 1, why: "It changes behavior, not up-to-date knowledge."},
+    {q: "Why can fine-tuning save money at high volume?", options: ["Training is free", "It can replace long prompts with short ones on every call", "It removes the GPU", "It caches answers"], answer: 1, why: "Fewer input tokens per call add up at volume."},
+    {q: "In the worked example, which approach was cheapest at 1,000 requests a day?", options: ["Long prompt", "RAG", "Fine-tuned", "All equal"], answer: 0, why: "Fixed costs dominate at low volume."},
+  ]}
+/>
+
+## Key takeaways
+
+- Prompt first, with an evaluation set.
+- RAG for knowledge; fine-tuning for behavior.
+- Volume changes the cost picture; combine tools where needed.
+
+**Next:** Phase 6 begins with [6.1 Why RAG](../06-rag-knowledge-systems/6-1-why-rag-limits-of-parametric-knowledge.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the framework in detail, research evidence and combined architectures</summary>
 
 **Start with prompting, and mean it.** OpenAI's guidance on model optimization is direct about
 sequencing: "the prompt engineering process may be all you need in order to get great results for
@@ -132,78 +241,4 @@ what closes that gap. A production system reaching real scale commonly ends up c
 a fine-tuned model for consistent style and a narrow core skill, RAG for anything that needs to be
 current or cited, and prompting for everything that varies request to request.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Prompting / few-shot', 'Retrieval-augmented generation (RAG)', 'Fine-tuning (full or parameter-efficient)']}
-  rows={[
-    {aspect: 'What actually changes', values: ['The request sent to the model, nothing about the model itself', 'The request, augmented with retrieved documents at query time', 'The model\'s own weights, through additional training'], decisive: true},
-    {aspect: 'Best for', values: ['Getting started, and any task a few good examples can demonstrate', 'Answers that must cite current, specific source documents', 'A narrow, high-volume behavior expensive to keep re-explaining'], decisive: true},
-    {aspect: 'Upfront cost before it helps at all', values: ['Near zero, iterate in the prompt itself', 'A retrieval pipeline and a document index, no model training', 'Labeled training data, compute, and an evaluation harness'] },
-    {aspect: 'How current is its knowledge', values: ['As current as what fits in the prompt', 'As current as the underlying document index', 'Frozen at whatever the training data reflected'] },
-    {aspect: 'Can it cite a source for a specific claim', values: ['Only what was included in the prompt itself', 'Yes, this is RAG\'s defining advantage', 'No, a fact baked into weights carries no provenance'] },
-  ]}
-  caption="Complementary levers, not competing tiers; a mature system commonly combines all three rather than picking exactly one."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing (and combining) an approach for a new LLM use case"
-  mermaid={`
-flowchart TD
-  START[A new LLM use case needs an approach] --> CITE{Must the answer cite specific, current source documents?}
-  CITE -->|Yes| RAG[Retrieve relevant documents and pass them into the prompt]
-  CITE -->|No| SMALL{Do a few well-chosen examples already demonstrate the desired behavior?}
-  SMALL -->|Yes| PROMPT[Ship a prompting-based approach with a few in-context examples]
-  SMALL -->|No| VOLUME{Is this a narrow, very high-volume task where per-request cost and latency matter most?}
-  VOLUME -->|Yes| FT[Fine-tune a model on labeled examples of the task]
-  VOLUME -->|No| ITERATE[Keep iterating on the prompt, and revisit both questions above as the task grows]
-  ITERATE --> SMALL
-  RAG --> COMBINE{Does the model reliably use and cite the retrieved context on its own?}
-  COMBINE -->|No| FTRAG[Fine-tune the model to use retrieved context better]
-  COMBINE -->|Yes| SHIP1[Ship the RAG-based approach]
-  FTRAG --> SHIP1
-`}
-  components={[
-    {name: 'Prompting / few-shot', responsibility: 'The default starting point for any new task; cheapest to try and fastest to revise.'},
-    {name: 'Retrieval-augmented generation', responsibility: 'Grounds a response in retrieved, current, citable documents rather than frozen parametric knowledge.'},
-    {name: 'Fine-tuning', responsibility: 'Bakes a narrow behavior, format, or skill into the model\'s weights so it no longer needs re-explaining every request.'},
-    {name: 'RAFT-style combination', responsibility: 'Fine-tunes a model specifically to use and cite retrieved context reliably, when RAG alone is not enough.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Fine-tuning a report-formatting model before trying a few-shot prompt', problem: 'Wanting a quarterly-summary generator to always follow one exact template, a team jumps straight to collecting a training set and fine-tuning a model for it.', solution: 'Try a well-specified prompt with two or three example outputs first, and only fine-tune if that genuinely falls short at scale.', risk: 'The cost of labeled data, training, and evaluation infrastructure for that fine-tuning project gets paid regardless of whether a single afternoon of prompt iteration might have solved the same problem for free.'},
-    {title: 'Fine-tuning a compliance-answer model on rules that change quarterly', problem: 'A compliance assistant is fine-tuned on the current regulatory thresholds, and those thresholds are revised again before the next quarter ends.', solution: 'Use RAG to ground compliance answers in the current version of the regulation document, updated the moment the source changes, rather than baking a snapshot of it into the model.', risk: 'A fine-tuned model has no way to know its regulatory knowledge went stale the day the rule changed, and it will keep citing the old threshold with exactly the same confidence as it once cited the correct one.'},
-    {title: 'Building a long few-shot prompt for a high-volume trade-ticket classifier', problem: 'A trade-ticket classifier runs on every incoming ticket and relies on a growing list of few-shot examples stuffed into every single request to cover new edge cases.', solution: 'Fine-tune a smaller model on the accumulated labeled examples once the few-shot prompt has grown large and the task volume is high enough to make it worthwhile.', risk: 'Paying full per-token, per-example prompt costs on every one of thousands of daily tickets adds up to real, recurring spend that a one-time fine-tuning cost would have replaced with a much shorter prompt.'},
-    {title: 'Shipping a RAG-based advisory assistant that ignores its own retrieved documents', problem: 'An investment-advisory assistant retrieves the right internal research note for a query, and the generated answer still contradicts what that note says.', solution: 'Evaluate whether the base model reliably grounds its answer in retrieved content, and apply RAFT-style fine-tuning if it does not.', risk: 'Even when the retriever surfaces exactly the right document, a model that was never trained to prefer that document\'s content over its own frozen assumptions will not reliably use it, so nothing about a working retrieval pipeline actually guarantees a grounded answer.'},
-  ]}
-  healthcare={[
-    {title: 'Fine-tuning a patient-intake summarizer before testing a prompt', problem: 'Before anyone tries a detailed prompt with two example summaries, a model is fine-tuned to summarize patient intake forms into a fixed structure.', solution: 'Test a carefully written prompt with a couple of worked examples before investing in a labeled dataset and a fine-tuning run.', risk: 'Skipping straight to fine-tuning means the cost of curating a labeled intake-summary dataset gets paid regardless of whether a much cheaper prompt would have cleared the same bar.'},
-    {title: 'Fine-tuning a clinical-guidance assistant on protocols that get revised', problem: 'A clinical-guidance assistant is fine-tuned on the current treatment protocol, and a revised version of that protocol is published a few months later.', solution: 'Ground clinical guidance in RAG over the current protocol documents instead, so an update to the source document is reflected immediately.', risk: 'Whatever protocol version was baked into the fine-tuned model keeps being recommended after a revision ships, and nothing in the model\'s own output signals to a clinician that the guidance it just gave is now out of date.'},
-    {title: 'Re-sending a long list of formatting examples on every discharge-note request', problem: 'A discharge-note generator processes a high volume of notes daily and includes a large block of few-shot formatting examples in every single request to keep the output structure consistent.', solution: 'Fine-tune a model on the same formatting examples once volume and prompt length make the per-request cost of few-shot prompting the larger expense.', risk: 'The added latency and token cost of resending the same formatting examples on every discharge note, multiplied across a full day of patient volume, becomes the dominant cost of running the feature.'},
-    {title: 'Deploying a RAG-based guideline assistant that cites the wrong retrieved source', problem: 'A clinical-guideline assistant retrieves a relevant passage but attributes its answer to a different, unrelated document in the response.', solution: 'Assess whether the model needs RAFT-style fine-tuning to reliably distinguish and cite the specific retrieved passage it actually relied on.', risk: 'A citation that points to the wrong source is arguably worse than no citation at all, because it gives a clinician false confidence to verify a claim against a document that never actually supported it.'},
-  ]}
-  telecom={[
-    {title: 'Fine-tuning a ticket-tagging model without first trying a few-shot prompt', problem: 'A team fine-tunes a model to tag support tickets by category, without first checking whether a well-written prompt with a handful of labeled examples already tags them accurately enough.', solution: 'Build an eval set, test a few-shot prompt against it, and only pursue fine-tuning if the prompt-based approach genuinely underperforms.', risk: 'A fine-tuning project started before anyone tested a simple prompt against the same eval set risks spending real engineering time solving a problem a prompt would have solved in an afternoon.'},
-    {title: 'Fine-tuning a plan-and-pricing assistant on promotions that rotate monthly', problem: 'A customer-facing plan-and-pricing assistant is fine-tuned on this month\'s promotional offers, and next month\'s promotions replace them entirely.', solution: 'Ground pricing and promotion answers in RAG over the current plan catalog, so a promotion change is reflected the moment the catalog updates.', risk: 'Once fine-tuned into the model, an expired promotion keeps getting quoted to customers with full confidence long after it stopped being valid, and no one asked the model to double-check.'},
-    {title: 'Growing a few-shot prompt for a high-volume network-alert triage tool', problem: 'An alert-triage tool handles a constant stream of incoming network alerts and carries an ever-growing set of few-shot examples in its prompt to keep covering new alert types correctly.', solution: 'Fine-tune a smaller, faster model on the accumulated triage examples once alert volume makes the per-alert cost of the long prompt the dominant expense.', risk: 'Every alert in a constant stream still pays the token cost of the long few-shot prompt, and that added latency lands on each triage decision at exactly the moment an incident response needs it fastest.'},
-    {title: 'Launching a RAG-based troubleshooting assistant that never cites its runbook source', problem: 'A troubleshooting assistant retrieves the correct internal runbook section for an issue, and its answer to the customer never mentions or points back to that runbook at all.', solution: 'Check whether the model needs RAFT-style fine-tuning to consistently ground and cite the specific runbook passage it retrieved, rather than answering from its own general knowledge.', risk: 'Running a retrieval step that never visibly shapes the final answer creates the illusion of a grounded system, while leaving every response exposed to the same fabrication risk an ungrounded model already had.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'According to OpenAI\'s guidance, what should you try before committing to fine-tuning, and what two concrete benefits does OpenAI name for fine-tuning "over prompting alone"?', answer: 'OpenAI states that "the prompt engineering process may be all you need in order to get great results for your use case," so prompting should be tried first. The two named benefits of fine-tuning are that "you can use shorter prompts with fewer examples and context data, which saves on token costs at scale and can be lower latency," and that "you can train a smaller, cheaper, faster model to excel at a particular task, where a larger model is not cost-effective."'},
-    {question: 'What core limitation of pretrained language models motivated Lewis et al.\'s original RAG paper, in their own words?', answer: 'Lewis et al. state that pretrained models\' "ability to access and precisely manipulate knowledge is still limited," and that "providing provenance for their decisions and updating their world knowledge remain open research problems." RAG addresses this by combining a parametric model with a non-parametric, retrievable knowledge source.'},
-    {question: 'What three properties does Anthropic name as reasons to reach for RAG specifically?', answer: 'Anthropic states that "RAG can be particularly useful for tasks that require up-to-date information, domain-specific knowledge, or explicit citation of sources." A fine-tuned model cannot offer any of these three on its own, since a fact baked into weights carries no timestamp or source.'},
-    {question: 'What does LoRA change about how fine-tuning works, and what cost reduction does the original paper report against full fine-tuning of a 175-billion-parameter model?', answer: 'LoRA "freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks." Against full fine-tuning of GPT-3 175B, the paper reports LoRA can reduce trainable parameters "by 10,000 times and the GPU memory requirement by 3 times."'},
-    {question: 'Why are prompting, RAG, and fine-tuning not mutually exclusive, and what does RAFT specifically fine-tune a model to do?', answer: 'A mature system commonly combines all three: fine-tuning for a consistent narrow skill, RAG for anything requiring current or citable facts, and prompting for whatever varies request to request. RAFT (Retrieval Augmented Fine-Tuning) is "a training recipe that improves the model\'s ability to answer questions in a \'open-book\' in-domain settings," specifically training the model to distinguish a genuinely relevant retrieved passage from an irrelevant distractor and to cite the one it actually used, closing a gap that a working retrieval pipeline alone does not close.'},
-  ]}
-/>
+</details>

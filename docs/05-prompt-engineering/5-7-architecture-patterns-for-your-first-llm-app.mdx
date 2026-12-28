@@ -4,56 +4,169 @@ sidebar_label: "5.7 Architecture Patterns for Your First LLM App"
 sidebar_position: 7
 phase: 5
 chapter: "5.7"
-lms_presentation: "5.7-LLM-App-Architecture-Patterns-Slides.pptx"
 prerequisites: ["5.3", "5.5"]
 tags: []
+lms_summary: "The layers around a model call in a real LLM application: orchestration, caching, a gateway with fallback, retries, streaming, validation and observability, with the cost and reliability each one buys."
+lms_interactive: "phase-5-prompt-engineering.html#34"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-5-prompt-engineering.html#34"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "5.3 Tool calling", to: "/docs/prompt-engineering/5-3-structured-outputs-tool-function-calling-basics"}, {label: "5.5 Guardrails", to: "/docs/prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense"}]}
+  objectives={[
+    "Name the layers of a production LLM app",
+    "Estimate savings from caching",
+    "Work out availability with a fallback",
+    "Set retries within a latency budget",
+  ]}
+/>
 
-A single call to a model API is a prototype, not a product. Bornstein and Radovanovic's widely
-cited reference architecture for LLM applications (a16z, June 2023) named the layers that
-sit around that call once an app has real users: an orchestration framework to assemble prompts,
-tools, and conversation history; an LLM cache to avoid paying for the same question twice; an LLM
-gateway to keep the app running when a single model provider has an outage; a logging and
-observability layer to trace what a multi-step request actually did; and a validation layer to
-catch a bad output before it reaches a user, the guardrail discipline covered in 5.5. Two API-level
-facts shape all of this: chat completion APIs are stateless per request, so the calling application,
-not the API, is responsible for resending conversation history every turn, and both OpenAI and
-Anthropic explicitly recommend exponential backoff for handling rate-limit errors rather than
-naive immediate retries. Streaming a response token by token, over server-sent events, reduces how
-long a user waits before seeing anything, at the real cost of making that partial output harder to
-moderate before it reaches them. None of this is retrieval or multi-step autonomous behavior yet,
-those are Phase 6 and Phase 8 territory, but a first LLM app that skips this scaffolding does not
-survive contact with real traffic.
+## In one minute
 
-## High-Level Explanation
+- One model call is a prototype. Production adds **orchestration**, a **cache**, a **gateway** with fallback, **validation** and **observability**.
+- Caching cuts cost; fallback cuts downtime; retries cut transient failures; streaming cuts perceived waiting.
+- Each layer needs limits: cache scope, data rules for the fallback provider, and a retry cap within your latency budget.
 
-Picture a restaurant built around one excellent chef. The chef alone is not a restaurant: someone
-has to take orders and hand them to the kitchen, the kitchen needs a way to avoid recooking a dish
-that was just made for the table next door, there has to be a backup supplier if today's usual one
-runs out of a key ingredient, a manager needs a log of what went out and when in case a customer
-complains, and someone has to taste a dish before it leaves the kitchen rather than trusting every
-plate is fine by default. None of those roles cook the food. They are what turns a talented cook
-into a restaurant that can serve a dining room on a busy night without falling over. A model API is
-the chef. Everything in this chapter is the rest of the restaurant.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/5-7-llm-app-request-lifecycle.svg').default}
-    alt="A diagram showing a request's path through an LLM application: entering the app backend, checking a semantic cache for a near-duplicate prior answer, passing through an LLM gateway that selects a provider and handles fallback and retries, being assembled by an orchestration layer with conversation history and tools, passing an input guardrail, reaching the model API, streaming back through an output guardrail, and being logged by an observability layer before reaching the user."
-  />
-  <figcaption>A model API call is one box in a larger request lifecycle; a first production LLM app needs the rest of the boxes too.</figcaption>
-</figure>
+Real users bring repeated questions, provider outages, rate limits and the need to explain what happened in a request. Without these layers, costs run high, outages become your outages, and incidents cannot be traced. With them, a prototype becomes a service.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### The layers
+
+- **Orchestration**: builds the prompt from templates, history, retrieved context and tools.
+- **Cache**: returns a stored answer for a repeated question. **Exact** caches match identical text; **semantic** caches match similar meaning and must be tuned so different questions do not share an answer.
+- **Gateway**: one interface to several model providers, with routing, rate limiting and **fallback** when one fails.
+- **Retries with backoff**: retry transient failures after growing waits, within a cap.
+- **Streaming**: send tokens as they are generated so users start reading sooner.
+- **Validation**: schema and guardrail checks before anything reaches a user (chapters 5.3 and 5.5).
+- **Observability**: trace every step: prompt version, model, tokens, latency, tool calls, cost.
+
+### Stateless APIs
+
+Chat APIs do not remember earlier turns. Your app sends the history each time (chapter 4.5), so it decides what to keep, summarize or drop.
+
+Step through one request.
+
+<FlowDiagram
+  title="One request through a production LLM app"
+  width={820}
+  height={270}
+  nodes={[
+    {id: 'u', label: 'User', x: 60, y: 130, w: 90, kind: 'data'},
+    {id: 'o', label: 'Orchestrator', sub: 'prompt, history, tools', x: 210, y: 130, w: 160, kind: 'process'},
+    {id: 'c', label: 'Cache', sub: 'seen before?', x: 210, y: 35, w: 130, kind: 'decision'},
+    {id: 'g', label: 'Gateway', sub: 'route, retry, fallback', x: 420, y: 130, w: 160, kind: 'process'},
+    {id: 'm1', label: 'Provider A', x: 600, y: 60, w: 120, kind: 'model'},
+    {id: 'm2', label: 'Provider B', x: 600, y: 200, w: 120, kind: 'model'},
+    {id: 'v', label: 'Validate', sub: 'schema, guardrails', x: 760, y: 130, w: 120, kind: 'risk'},
+    {id: 'obs', label: 'Traces', sub: 'every step logged', x: 420, y: 240, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'u', to: 'o'}, {from: 'o', to: 'c', dashed: true}, {from: 'o', to: 'g'}, {from: 'g', to: 'm1'}, {from: 'g', to: 'm2', dashed: true, label: 'fallback'},
+    {from: 'm1', to: 'v'}, {from: 'm2', to: 'v'}, {from: 'g', to: 'obs', dashed: true},
+  ]}
+  steps={[
+    {title: 'Assemble the request', text: 'The orchestrator builds the prompt from a versioned template, history, retrieved context and tool definitions.', nodes: ['u', 'o'], edges: ['u>o']},
+    {title: 'Check the cache', text: 'A repeated question can be answered from the cache at almost no cost.', nodes: ['c'], edges: ['o>c']},
+    {title: 'Send through the gateway', text: 'The gateway routes to a provider, retries transient errors with backoff and falls back if the provider is down.', nodes: ['g', 'm1', 'm2'], edges: ['o>g', 'g>m1', 'g>m2']},
+    {title: 'Validate before replying', text: 'Schema and guardrail checks run on every response before the user sees it, often while streaming.', nodes: ['v'], edges: ['m1>v', 'm2>v']},
+    {title: 'Trace everything', text: 'Prompt version, model, tokens, latency, tools and cost are logged for each step, so incidents can be explained.', nodes: ['obs'], edges: ['g>obs']},
+  ]}
+/>
+
+## Worked example: caching, fallback and retries by the numbers
+
+**Caching.** The notebook simulates 100,000 questions to a policy assistant: 5,000 distinct questions, a few very common, each asked in up to six wordings. At an illustrative $0.004 per uncached request:
+
+| Cache | Hit rate | Saved of $400 |
+| --- | --- | --- |
+| Exact match | 86% | $343 |
+| Semantic | 95% | $382 |
+
+**Fallback.** One provider at 99.5% availability is down about **43.8 hours** a year. With an independent fallback at the same level, about **13 minutes**.
+
+**Retries.** With 10% transient failures and 2-second calls, backing off 1, 2 and 4 seconds:
+
+| Attempts | Success | Worst-case latency |
+| --- | --- | --- |
+| 1 | 90.00% | 2 s |
+| 2 | 99.00% | 5 s |
+| 3 | 99.90% | 9 s |
+| 4 | 99.99% | 15 s |
+
+<TryIt notebook="notebooks/phase-5/5-7-app-architecture.ipynb" minutes={15} title="Caching, fallback and retries by the numbers">
+
+You will simulate caches, compute availability with fallback and tune retries. Then set a 10-second latency budget and pick the retry count.
+
+</TryIt>
+
+## Common mistakes
+
+- **No cache.** *Symptom:* paying again and again for the same answers. *Fix:* cache common questions, with scope and expiry rules.
+- **One provider, no fallback.** *Symptom:* their outage is your outage. *Fix:* route through a gateway with a tested fallback that meets your data rules.
+- **No tracing.** *Symptom:* nobody can explain a bad answer. *Fix:* log prompt version, model, tokens, tools and latency per step.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Adding an LLM gateway with fallback to a trading-desk assistant', problem: 'A trading-desk assistant calls a single model provider directly, with no path to another provider if that vendor has an outage.', solution: 'Route calls through an LLM gateway configured to fall back to a secondary provider automatically when the primary one fails.', risk: 'Without a configured fallback, the assistant goes completely dark the moment its primary vendor has an outage, at precisely the moment intraday decisions cannot wait for a status page to update.'},
+  ]}
+  healthcare={[
+    {title: 'Adding a semantic cache to a patient-facing symptom-information tool', problem: 'A symptom-information tool answers a small set of underlying medical questions phrased differently by every patient, and an exact-match cache catches almost none of the repetition.', solution: 'Replace the exact-match cache with a semantic cache that recognizes when a differently worded question is asking the same thing.', risk: 'A naive exact-match cache catches almost nothing when patients phrase the same question a dozen different ways, so the cost savings promised by caching never materialize unless the cache actually understands semantic similarity.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Orchestration framework', 'LLM gateway', 'Semantic cache', 'Observability / tracing platform']}
+  rows={[
+    {aspect: 'What problem it solves', values: ['Assembling one request: prompt, tools, conversation history', 'Keeping the app answering when a provider is slow, rate-limited, or down', 'Avoiding a fresh model call for a repeated or near-duplicate question', 'Seeing what a multi-step request actually did, after the fact'], decisive: true},
+    {aspect: 'Sits in the request path?', values: ['Yes, builds the request itself', 'Yes, between the app and the model providers', 'Yes, checked before a model call is made', 'No, observes and logs, does not alter the request'], decisive: true},
+    {aspect: 'Requires code changes to adopt?', values: ['Yes, the app is built around it', 'Usually minimal, an API-compatible drop-in', 'Minimal, added in front of existing calls', 'Minimal, usually an instrumentation call or wrapper'] },
+    {aspect: 'Best used', values: ['Any app composing more than a single bare model call', 'Any app that cannot tolerate a single provider\'s outage', 'High-volume apps with naturally repetitive queries', 'Any app complex enough that a failure is hard to explain from logs alone'] },
+  ]}
+  caption="These are complementary layers of the same stack, not alternatives; a serious first LLM app typically adopts orchestration and observability immediately, and adds a gateway and a cache as traffic and reliability demands grow."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="5.7"
+  questions={[
+    {q: "What does an LLM gateway add?", options: ["A new model", "One interface to providers with routing, retries and fallback", "Training data", "A tokenizer"], answer: 1, why: "It keeps the app running when a provider fails."},
+    {q: "What is the risk of a semantic cache?", options: ["It is too slow", "A loose match can return the answer to a different question", "It never hits", "It stores weights"], answer: 1, why: "Similarity thresholds need tuning and testing."},
+    {q: "Why do chat apps resend history?", options: ["For logging", "Chat APIs are stateless; the app supplies context each time", "To slow attackers", "It is free"], answer: 1, why: "The app decides what history to keep."},
+    {q: "What does streaming improve?", options: ["Accuracy", "How soon users start reading", "Token cost", "Security"], answer: 1, why: "Tokens arrive as they are generated."},
+    {q: "In the worked example, how much downtime did an independent fallback leave at 99.5% each?", options: ["43.8 hours", "8.8 hours", "About 13 minutes", "None"], answer: 2, why: "Both must fail at once: (0.005)² of the year."},
+  ]}
+/>
+
+## Key takeaways
+
+- Production LLM apps wrap the model call in layers.
+- Cache, fall back and retry, each within limits.
+- Validate before replying and trace every step.
+
+**Next:** [5.8 Prompting vs Fine-Tuning vs RAG](./5-8-prompting-vs-fine-tuning-vs-rag-decision-framework.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> reference architectures, caching, gateways, streaming and observability</summary>
 
 **The a16z reference architecture.** Bornstein and Radovanovic's *Emerging Architectures for LLM
 Applications* (a16z, June 2023) is the most widely cited map of what a production LLM application
@@ -153,84 +266,4 @@ than instruction, was covered in full in 5.5 and is not repeated here beyond not
 last, right before a response leaves the app, and complicated in exactly the way the streaming
 section above describes when the app streams.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Orchestration framework', 'LLM gateway', 'Semantic cache', 'Observability / tracing platform']}
-  rows={[
-    {aspect: 'What problem it solves', values: ['Assembling one request: prompt, tools, conversation history', 'Keeping the app answering when a provider is slow, rate-limited, or down', 'Avoiding a fresh model call for a repeated or near-duplicate question', 'Seeing what a multi-step request actually did, after the fact'], decisive: true},
-    {aspect: 'Sits in the request path?', values: ['Yes, builds the request itself', 'Yes, between the app and the model providers', 'Yes, checked before a model call is made', 'No, observes and logs, does not alter the request'], decisive: true},
-    {aspect: 'Requires code changes to adopt?', values: ['Yes, the app is built around it', 'Usually minimal, an API-compatible drop-in', 'Minimal, added in front of existing calls', 'Minimal, usually an instrumentation call or wrapper'] },
-    {aspect: 'Best used', values: ['Any app composing more than a single bare model call', 'Any app that cannot tolerate a single provider\'s outage', 'High-volume apps with naturally repetitive queries', 'Any app complex enough that a failure is hard to explain from logs alone'] },
-  ]}
-  caption="These are complementary layers of the same stack, not alternatives; a serious first LLM app typically adopts orchestration and observability immediately, and adds a gateway and a cache as traffic and reliability demands grow."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Routing a request through a first LLM app"
-  mermaid={`
-flowchart TD
-  REQ[A user request arrives at the app backend] --> CACHE{Does a semantic cache hit exist?}
-  CACHE -->|Yes| RETURN[Return the cached response, no model call needed]
-  CACHE -->|No| GATEWAY[Pass to the LLM gateway]
-  GATEWAY --> HEALTHY{Is the primary provider healthy?}
-  HEALTHY -->|No| FALLBACK[Route to a fallback provider or model]
-  HEALTHY -->|Yes| PRIMARY[Route to the primary provider]
-  FALLBACK --> ORCH[Orchestration layer assembles prompt, history, and tools]
-  PRIMARY --> ORCH
-  ORCH --> INGUARD{Does the input pass validation?}
-  INGUARD -->|No| REJECT[Reject or sanitize before it ever reaches the model]
-  INGUARD -->|Yes| CALL[Call the model, streaming or complete]
-  CALL --> OUTGUARD{Does the output pass validation?}
-  OUTGUARD -->|No| BLOCK[Block or rewrite before it reaches the user]
-  OUTGUARD -->|Yes| DELIVER[Deliver the response to the user]
-  DELIVER --> TRACE[Observability layer logs the full trace]
-  RETURN --> TRACE
-  REJECT --> TRACE
-  BLOCK --> TRACE
-`}
-  components={[
-    {name: 'Semantic cache', responsibility: 'Serves a stored response for a near-duplicate prior query, skipping the model call entirely.'},
-    {name: 'LLM gateway', responsibility: 'Routes to a healthy provider and falls back automatically when the primary one is unavailable.'},
-    {name: 'Orchestration layer', responsibility: 'Assembles the prompt, conversation history, and any tool calls into one coherent request.'},
-    {name: 'Validation / guardrail layer', responsibility: 'Checks input and output against policy before either reaches the model or the user, per 5.5.'},
-    {name: 'Observability layer', responsibility: 'Records what each step of the request actually did, independent of whether it succeeded.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Adding a semantic cache to a high-volume compliance-question chatbot', problem: 'A compliance chatbot answers the same handful of underlying questions phrased hundreds of different ways each day, and every rephrasing triggers a full, billed model call.', solution: 'Add a semantic cache that embeds each query and serves a stored answer for anything within a similarity threshold of a question already answered.', risk: 'Skipping a cache layer means every near-duplicate question triggers a full model call, and the resulting per-query cost can make an otherwise viable feature economically unsustainable at real usage volumes.'},
-    {title: 'Adding an LLM gateway with fallback to a trading-desk assistant', problem: 'A trading-desk assistant calls a single model provider directly, with no path to another provider if that vendor has an outage.', solution: 'Route calls through an LLM gateway configured to fall back to a secondary provider automatically when the primary one fails.', risk: 'Without a configured fallback, the assistant goes completely dark the moment its primary vendor has an outage, at precisely the moment intraday decisions cannot wait for a status page to update.'},
-    {title: 'Adding tracing to a multi-step research-summary pipeline', problem: 'A research pipeline chains retrieval, summarization, and formatting steps, and an occasional bad output cannot be traced back to which step actually failed.', solution: 'Instrument the pipeline with an observability layer that traces every step of a request, not only its final output.', risk: 'A multi-step pipeline that fails silently partway through leaves nobody able to tell whether a delivered summary reflects the full analysis or a truncated one, because no trace exists showing which steps actually ran.'},
-    {title: 'Streaming a client-facing investment-explanation response without adapting the guardrail', problem: 'A client-facing explanation feature streams its response token by token, while its output guardrail was built to check only a complete response.', solution: 'Redesign the guardrail to evaluate streamed output incrementally, or hold delivery a fixed number of tokens behind the model\'s generation.', risk: 'Streaming a response token by token means a policy-violating recommendation can already be visible to a client well before a guardrail check on the complete response ever finishes evaluating it.'},
-  ]}
-  healthcare={[
-    {title: 'Adding a semantic cache to a patient-facing symptom-information tool', problem: 'A symptom-information tool answers a small set of underlying medical questions phrased differently by every patient, and an exact-match cache catches almost none of the repetition.', solution: 'Replace the exact-match cache with a semantic cache that recognizes when a differently worded question is asking the same thing.', risk: 'A naive exact-match cache catches almost nothing when patients phrase the same question a dozen different ways, so the cost savings promised by caching never materialize unless the cache actually understands semantic similarity.'},
-    {title: 'Adding an LLM gateway with fallback to a clinical-documentation tool', problem: 'A clinical-documentation tool integrates with a single model provider, and any outage at that vendor becomes an outage of the documentation tool itself.', solution: 'Route calls through a gateway with an automatic fallback provider configured for exactly this scenario.', risk: 'A single-provider integration turns any outage at that vendor into an outage of the clinical tool itself, and nothing about the failure mode gives a clinician warning before they start dictating into a tool that will silently fail to save.'},
-    {title: 'Adding tracing to a multi-step clinical-documentation pipeline', problem: 'A documentation pipeline retrieves prior notes, then summarizes them, and an occasional incomplete note cannot be traced back to which step actually produced the gap.', solution: 'Instrument the pipeline so each step\'s input and output are traced, not only the final note.', risk: 'When a pipeline\'s retrieval step quietly returns nothing and the summarization step proceeds anyway, the resulting note reads as complete, and without tracing nobody has a way to notice a step went missing.'},
-    {title: 'Streaming a patient-facing answer without adapting the guardrail', problem: 'A patient-facing answer feature streams its response token by token, while its safety guardrail only evaluates a finished response.', solution: 'Redesign the guardrail to evaluate the stream incrementally, or delay display enough for a check to complete first.', risk: 'An output guardrail built to check only complete responses has nothing to evaluate until the last token arrives, by which point a patient reading a stream in real time may have already acted on a dangerous partial suggestion.'},
-  ]}
-  telecom={[
-    {title: 'Adding a semantic cache to a customer-facing outage-status assistant', problem: 'During a regional outage, thousands of customers ask functionally the same status question in slightly different words, and each rephrasing triggers a fresh model call.', solution: 'Add a semantic cache so a new question within a similarity threshold of one already answered is served from the cache instead.', risk: 'Without semantic caching, each rephrased question triggers a fresh model call at the exact moment the app is under the heaviest load, precisely when the added cost and latency hurt the most.'},
-    {title: 'Adding an LLM gateway with fallback to an incident-response assistant', problem: 'An incident-response assistant depends on a single model provider, with no configured path to another one if that vendor is unavailable.', solution: 'Route calls through a gateway configured to fall back automatically to a secondary provider during an outage.', risk: 'Losing the primary vendor with no fallback path configured means the incident-response assistant stops responding exactly when the large-scale event it exists to help triage is unfolding, the worst possible moment for it to disappear.'},
-    {title: 'Adding tracing to a multi-step ticket-routing pipeline', problem: 'A ticket-routing pipeline chains classification, prioritization, and assignment steps, and a misrouted ticket cannot easily be traced back to which step made the wrong call.', solution: 'Instrument the pipeline with tracing that records each step\'s decision, not just the final routing outcome.', risk: 'Debugging a multi-step routing failure without tracing turns into guesswork across several independent logs that were never designed to reconstruct a single request\'s actual path through the pipeline.'},
-    {title: 'Streaming a troubleshooting response without adapting the guardrail', problem: 'A troubleshooting assistant streams its response token by token, while its safety check runs only after the full response is generated.', solution: 'Redesign the check to run incrementally against the stream, or hold the displayed text a short distance behind generation.', risk: 'If a guardrail only runs after the full response completes, a customer streaming a troubleshooting answer in real time could already be halfway through executing a risky step before that check ever runs.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'According to Bornstein and Radovanovic\'s a16z reference architecture, what does an orchestration framework abstract away, and which two frameworks did they cite as examples?', answer: 'An orchestration framework abstracts away the details of prompt chaining, interfacing with external APIs, retrieving contextual data from vector databases, and maintaining memory across multiple LLM calls. Their cited examples were LangChain and LlamaIndex.'},
-    {question: 'Why must a calling application resend the full conversation history on every request to a chat completion API, and what did Anthropic\'s documentation say about this directly?', answer: 'Chat completion APIs are stateless per request; the API itself does not remember prior turns. Anthropic states this directly: "The Messages API is stateless, which means that you always send the full conversational history to the API."'},
-    {question: 'What benefit does streaming a response provide, and what cost did OpenAI\'s own documentation identify as a direct consequence of that benefit?', answer: 'Streaming lets a user start seeing output while the model continues generating the rest, reducing perceived latency. OpenAI\'s documentation names the cost directly: "streaming the model\'s output in a production application makes it more difficult to moderate the content of the completions, as partial completions may be more difficult to evaluate."'},
-    {question: 'What is the difference between per-request exponential backoff and an LLM gateway, and what problem does each actually solve?', answer: 'Exponential backoff handles a transient failure, such as a rate-limit error, against the single provider a request was already sent to, spacing out retries rather than resending immediately. An LLM gateway solves a different problem: routing across multiple providers so that an outage at one provider does not take the whole application down, something backoff against that same failed provider cannot fix on its own.'},
-    {question: 'How does a semantic cache differ from an ordinary exact-match cache, and what mechanism does GPTCache use to implement this?', answer: 'An exact-match cache only serves a stored response when a new query is identical to a previous one, which rarely happens with natural language. A semantic cache instead embeds each incoming query, stores it in a vector index, and serves a cached response whenever a new query falls within a similarity threshold of one already answered, the same embedding-and-similarity-search mechanism used for retrieval, applied to queries instead of documents.'},
-  ]}
-/>
+</details>

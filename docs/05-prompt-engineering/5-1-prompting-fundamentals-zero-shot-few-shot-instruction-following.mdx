@@ -4,57 +4,161 @@ sidebar_label: "5.1 Prompting Fundamentals"
 sidebar_position: 1
 phase: 5
 chapter: "5.1"
-lms_presentation: "5.1-Prompting-Fundamentals-Slides.pptx"
 prerequisites: ["3.4"]
 tags: []
+lms_summary: "How to communicate a task to a language model without changing its weights: zero-shot and few-shot prompting, why instruction tuning made zero-shot work, and how example choice and order bias the answers."
+lms_interactive: "phase-5-prompt-engineering.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-5-prompt-engineering.html#4"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "3.4 Model families", to: "/docs/nlp-llm-foundations/3-4-evolution-of-llms-gpt-bert-t5-families-compared"}, {label: "4.3 Decoding", to: "/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies"}]}
+  objectives={[
+    "Write clear zero-shot and few-shot prompts",
+    "Explain why instruction-tuned models follow instructions",
+    "Recognize label and order bias from examples",
+    "Weigh the token cost of examples",
+  ]}
+/>
 
-Prompting is how a task is communicated to an LLM without updating any of its weights. In **zero-shot**
-prompting, the prompt contains only a natural-language task description; in **few-shot** prompting, it
-also includes a handful of worked input-output examples, letting the model infer the task's format
-from demonstrations rather than instructions alone (Brown et al., in-context learning, no gradient
-updates in either case). **Instruction tuning** (FLAN, Wei et al., 2021) fine-tunes a model on many
-tasks phrased as instructions, teaching it to generalize to new, unseen instructions in a zero-shot
-setting rather than needing examples to infer the expected format. A further step, reinforcement
-learning from human feedback (InstructGPT, Ouyang et al., 2022, previewed here and covered fully in
-Phase 7), trains a model specifically to follow a user's actual intent, closing the gap between a raw
-pretrained base model, which treats a prompt as a text-continuation problem, and a model that reliably
-obeys a plain instruction. Even with a capable, instruction-tuned model, few-shot prompts remain
-sensitive to how they are built: example order (Lu et al., 2021) and systematic biases toward
-majority, recent, or common labels (Zhao et al., 2021) can swing accuracy substantially, and
-semantically similar example selection (Liu et al., 2021) outperforms random choice.
+## In one minute
 
-## High-Level Explanation
+- **Zero-shot**: describe the task in words. **Few-shot**: add a handful of worked examples. Neither changes the model's weights.
+- **Instruction tuning** trained today's models on many tasks phrased as instructions, so clear zero-shot prompts usually work.
+- Examples are powerful but **bias** the answers: unbalanced labels and the last example shown pull predictions their way.
 
-Think of onboarding two different new hires for the same task. One hire has no general training and
-needs to see several completed examples of the specific task, in the specific format expected, before
-producing correct work themselves, the equivalent of few-shot prompting: showing worked examples so the
-model can infer the expected pattern. A second hire has been broadly trained to follow written
-instructions across many kinds of tasks, and can often do this new task correctly from a plain
-instruction alone, no examples needed, the equivalent of an instruction-tuned model responding well to
-a zero-shot prompt. But even the well-trained second hire's output can shift noticeably depending on
-which examples happen to be shown first, in what order, or how similar those examples are to the actual
-task at hand, which is exactly the sensitivity few-shot prompts exhibit even with a capable model
-underneath them.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/5-1-zero-shot-vs-few-shot-vs-instruction-tuned.svg').default}
-    alt="A diagram comparing three prompting scenarios: a base model given a zero-shot instruction that it may not reliably follow, the same base model given a few-shot prompt with worked examples that it can follow, and an instruction-tuned model given only a zero-shot instruction that it follows reliably."
-  />
-  <figcaption>Zero-shot prompting works reliably with an instruction-tuned model; a base model often needs few-shot examples to infer the expected task format.</figcaption>
-</figure>
+Prompting is the cheapest, fastest lever you have, and the first thing to try for any task (chapter 5.8). A clear prompt with well-chosen examples often matches far more expensive options. A careless one quietly skews every answer it gives.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Zero-shot: say what you want
+
+State the task, the allowed outputs and the format. "Classify the message as COMPLAINT, QUESTION or PRAISE. Reply with one word." Be specific about edge cases and what to do when unsure.
+
+### Few-shot: show what you want
+
+Add a few input–output examples. The model infers the pattern from them in context, with no training (Brown et al., 2020). Examples are especially useful for format and for subtle categories that are hard to describe.
+
+### Why zero-shot works today
+
+Base models only continue text. **Instruction tuning** (FLAN, 2021) fine-tuned models on many tasks written as instructions, and later alignment training (Phase 7) made them follow instructions reliably. Check that the model you use is instruction-tuned before relying on zero-shot prompts.
+
+### Examples bring bias
+
+Models over-predict labels that appear often in the examples (**majority-label bias**) and the label of the last example (**recency bias**). Results can also change with example order. Use balanced, varied examples, and test. **Contextual calibration** measures the model's preference on a content-free input such as "N/A" and divides it out.
+
+Step through building a prompt.
+
+<FlowDiagram
+  title="From a task to a tested prompt"
+  width={800}
+  height={250}
+  nodes={[
+    {id: 't', label: 'Task', sub: 'what and why', x: 80, y: 120, w: 120, kind: 'data'},
+    {id: 'i', label: 'Instruction', sub: 'labels, format, edge cases', x: 260, y: 60, w: 190, kind: 'process'},
+    {id: 'e', label: 'Examples', sub: 'balanced, varied', x: 260, y: 185, w: 170, kind: 'process'},
+    {id: 'm', label: 'Model', sub: 'instruction-tuned', x: 480, y: 120, w: 150, kind: 'model'},
+    {id: 'v', label: 'Evaluate', sub: 'labeled test set', x: 690, y: 120, w: 150, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 't', to: 'i'}, {from: 't', to: 'e'}, {from: 'i', to: 'm'}, {from: 'e', to: 'm', dashed: true, label: 'few-shot only'}, {from: 'm', to: 'v'},
+    {from: 'v', to: 'i', dashed: true, via: [[690, 30], [260, 30]], label: 'revise', labelPos: [470, 30]},
+  ]}
+  steps={[
+    {title: 'Start from the task', text: 'Write down what the output is for, what labels are allowed and what a good answer looks like.', nodes: ['t']},
+    {title: 'Write the instruction', text: 'Name the labels and format, say how to handle edge cases, and say what to do when unsure. This alone is zero-shot.', nodes: ['i'], edges: ['t>i']},
+    {title: 'Add examples if needed', text: 'A few balanced, varied examples teach format and subtle categories. They also cost tokens on every call.', nodes: ['e'], edges: ['t>e']},
+    {title: 'Send to an instruction-tuned model', text: 'Instruction tuning is what makes clear zero-shot prompts work. Base models only continue text.', nodes: ['m'], edges: ['i>m', 'e>m']},
+    {title: 'Evaluate and revise', text: 'Score the prompt on labeled examples. Check the spread of predicted labels for bias, then revise.', nodes: ['v'], edges: ['m>v', 'v>i']},
+  ]}
+/>
+
+## Worked example: cost, bias and calibration
+
+The notebook builds a zero-shot and a four-example few-shot prompt for classifying customer messages. The zero-shot prompt is about 33 tokens; the few-shot one about 92. At 1 million requests a month and an illustrative $3 per million input tokens, that is **$99 versus $276** a month.
+
+Then a simulated model whose examples were mostly complaints classifies 300 messages:
+
+| | Accuracy | Share predicted COMPLAINT |
+| --- | --- | --- |
+| Biased examples | 73% | 52% (true share is about a third) |
+| After contextual calibration | **84%** | 28% |
+
+On the content-free input "N/A", the model gave COMPLAINT 0.67: that preference is pure bias. Dividing it out restored a balanced spread and 11 points of accuracy.
+
+<TryIt notebook="notebooks/phase-5/5-1-zero-and-few-shot.ipynb" minutes={15} title="Zero-shot, few-shot and label bias">
+
+You will build both prompts, price them, and correct a biased model with contextual calibration. Then make the bias stronger and see how much calibration recovers.
+
+</TryIt>
+
+## Common mistakes
+
+- **Unbalanced examples.** *Symptom:* one label dominates the predictions. *Fix:* balance labels in the examples and check the spread of outputs.
+- **Vague instructions.** *Symptom:* inconsistent formats and labels. *Fix:* name the allowed outputs and the format explicitly.
+- **Never measuring.** *Symptom:* a prompt that "looked good" fails in production. *Fix:* score every prompt change on a labeled test set (chapter 5.6).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Correcting majority-label bias in a fraud-flag few-shot prompt', problem: 'A fraud-flagging prompt\'s few-shot examples happen to include more non-fraud examples than fraud examples, and the prompt has not been checked for majority-label bias as a result.', solution: 'Apply contextual calibration, or deliberately balance the few-shot example set, to reduce the model\'s tendency to favor whichever label appeared more often among the shown examples.', risk: 'A fraud analyst relying on the tool\'s output could see genuinely fraudulent transactions slip through unflagged, not because the model cannot recognize fraud, but because it has learned to lean toward whichever label dominated its example set, a pattern that would look like normal performance right up until an actual loss event forced a manual review of what the tool had been missing.'},
+  ]}
+  healthcare={[
+    {title: 'Testing few-shot example order sensitivity in a triage-priority prompt', problem: 'A triage-priority prompt\'s few-shot examples have never been tested against reordering, despite the prompt influencing how urgently a case gets flagged.', solution: 'Specifically test the triage prompt\'s output across multiple orderings of its few-shot examples before relying on it for prioritization.', risk: 'If a routine edit to the triage prompt template happens to reorder its examples, the same patient case could receive a lower urgency flag than it would have the day before, a shift in queue position a triage nurse would have no way to notice without deliberately re-testing the prompt.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Zero-shot (base model)', 'Few-shot (base model)', 'Zero-shot (instruction-tuned model)', 'Calibrated few-shot']}
+  rows={[
+    {aspect: 'What it requires', values: ['Only a task description', 'A task description plus worked examples', 'Only a task description', 'Worked examples plus a calibration step'], decisive: true},
+    {aspect: 'Typical reliability', values: ['Often unreliable: may continue text rather than obey', 'More reliable than zero-shot on a base model', 'Reliable, closes most of the zero/few-shot gap', 'More stable across different example choices'], decisive: true},
+    {aspect: 'Sensitive to example order/selection?', values: ['Not applicable, no examples', 'Yes, substantially', 'Not applicable, no examples', 'Reduced, but not eliminated'] },
+    {aspect: 'Main limitation', values: ['Model may not treat the prompt as an instruction at all', 'Order and selection can swing accuracy independently of the task', 'Requires an instruction-tuned or RLHF-trained checkpoint', 'Requires an extra calibration pass per prompt template'] },
+  ]}
+  caption="These are points on a spectrum, not a strict ranking; which combination is appropriate depends on the model available and the task's tolerance for variance."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="5.1"
+  questions={[
+    {q: "What is the difference between zero-shot and few-shot prompting?", options: ["Few-shot retrains the model", "Few-shot adds worked examples to the prompt", "Zero-shot uses no instructions", "There is none"], answer: 1, why: "Both leave weights unchanged; few-shot adds examples in context."},
+    {q: "Why do clear zero-shot prompts work on today's chat models?", options: ["They memorized every task", "Instruction tuning trained them to follow instructions", "Prompts are compiled", "They use few-shot internally"], answer: 1, why: "Training on many instruction-phrased tasks taught them to generalize."},
+    {q: "What is majority-label bias?", options: ["A model ignoring examples", "Over-predicting the label that appears most in the examples", "A tokenizer error", "A grading rule"], answer: 1, why: "Frequent labels in the examples pull predictions towards them."},
+    {q: "What does contextual calibration measure?", options: ["Model size", "The model's preference on a content-free input", "Token cost", "Latency"], answer: 1, why: "That preference is bias, which can then be divided out."},
+    {q: "In the worked example, what did calibration do to accuracy?", options: ["73% → 84%", "84% → 73%", "No change", "73% → 100%"], answer: 0, why: "Removing the bias restored a balanced spread of labels."},
+  ]}
+/>
+
+## Key takeaways
+
+- Start with a clear zero-shot instruction; add examples where they help.
+- Examples cost tokens on every call and can bias answers.
+- Balance examples, check the output spread, and measure.
+
+**Next:** [5.2 Advanced Prompting Patterns](./5-2-advanced-prompting-patterns-chain-of-thought-self-consistency-tree-of-thought.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> in-context learning, instruction tuning, and example selection and order</summary>
 
 **Defining zero-shot, one-shot, and few-shot precisely.** Brown et al.
 ([*Language Models are Few-Shot Learners*](https://arxiv.org/abs/2005.14165), 2020) define these
@@ -130,74 +234,4 @@ independently swing accuracy as much as the underlying task's difficulty does. T
 construction as a deliberate design decision, not an afterthought, is the foundation the next chapter
 builds on with more advanced reasoning-elicitation patterns.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Zero-shot (base model)', 'Few-shot (base model)', 'Zero-shot (instruction-tuned model)', 'Calibrated few-shot']}
-  rows={[
-    {aspect: 'What it requires', values: ['Only a task description', 'A task description plus worked examples', 'Only a task description', 'Worked examples plus a calibration step'], decisive: true},
-    {aspect: 'Typical reliability', values: ['Often unreliable: may continue text rather than obey', 'More reliable than zero-shot on a base model', 'Reliable, closes most of the zero/few-shot gap', 'More stable across different example choices'], decisive: true},
-    {aspect: 'Sensitive to example order/selection?', values: ['Not applicable, no examples', 'Yes, substantially', 'Not applicable, no examples', 'Reduced, but not eliminated'] },
-    {aspect: 'Main limitation', values: ['Model may not treat the prompt as an instruction at all', 'Order and selection can swing accuracy independently of the task', 'Requires an instruction-tuned or RLHF-trained checkpoint', 'Requires an extra calibration pass per prompt template'] },
-  ]}
-  caption="These are points on a spectrum, not a strict ranking; which combination is appropriate depends on the model available and the task's tolerance for variance."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing a prompting strategy for the model and task at hand"
-  mermaid={`
-flowchart TD
-  PROBLEM[Need to prompt an LLM for a task] --> TUNED{Is the model instruction-tuned or RLHF-trained?}
-  TUNED -->|Yes| ZEROSHOT[Try zero-shot prompting first]
-  TUNED -->|No, a base model| FEWSHOT[Use few-shot prompting with worked examples]
-  ZEROSHOT --> RELIABLE{Is zero-shot output reliable enough?}
-  RELIABLE -->|No| FEWSHOT
-  FEWSHOT --> ORDER[Test example order, do not assume it is neutral]
-  FEWSHOT --> SELECT[Select semantically similar examples over random ones]
-  FEWSHOT --> BIAS{Does accuracy vary a lot across example sets?}
-  BIAS -->|Yes| CALIBRATE[Apply contextual calibration with a content-free input]
-`}
-  components={[
-    {name: 'Zero-shot prompting', responsibility: 'The simplest approach, reliable mainly with an instruction-tuned model.'},
-    {name: 'Few-shot prompting', responsibility: 'Demonstrates the expected task format via worked examples.'},
-    {name: 'Example selection and ordering', responsibility: 'Independently affects accuracy, separate from prompt wording.'},
-    {name: 'Contextual calibration', responsibility: 'Corrects systematic label biases introduced by the specific examples shown.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Choosing zero-shot versus few-shot prompting for a document-classification pipeline', problem: 'A team building a transaction-memo classification tool assumes zero-shot prompting will work reliably without first confirming whether the underlying model is instruction-tuned.', solution: 'Confirm the model\'s instruction-tuning status before committing to a zero-shot design, and fall back to few-shot prompting with worked examples if zero-shot accuracy is not reliable enough.', risk: 'Deploying a zero-shot prompt against a base model that was never confirmed to be instruction-tuned can produce inconsistent classification behavior in production, since the model may treat the prompt as text to continue rather than a category to assign.'},
-    {title: 'Testing few-shot example order sensitivity in a compliance-review prompt', problem: 'A compliance-review prompt uses a fixed set of few-shot examples but has never been tested against reordering those same examples.', solution: 'Specifically test the prompt\'s accuracy across multiple orderings of the same example set before finalizing it for production compliance use.', risk: 'A compliance-review prompt that happens to work well with one arbitrary example ordering could silently degrade in accuracy if the examples are later reordered during a routine prompt-template edit, with no code change that would otherwise draw scrutiny.'},
-    {title: 'Correcting majority-label bias in a fraud-flag few-shot prompt', problem: 'A fraud-flagging prompt\'s few-shot examples happen to include more non-fraud examples than fraud examples, and the prompt has not been checked for majority-label bias as a result.', solution: 'Apply contextual calibration, or deliberately balance the few-shot example set, to reduce the model\'s tendency to favor whichever label appeared more often among the shown examples.', risk: 'A fraud analyst relying on the tool\'s output could see genuinely fraudulent transactions slip through unflagged, not because the model cannot recognize fraud, but because it has learned to lean toward whichever label dominated its example set, a pattern that would look like normal performance right up until an actual loss event forced a manual review of what the tool had been missing.'},
-    {title: 'Selecting semantically similar few-shot examples for varied regulatory-filing types', problem: 'A single fixed set of few-shot examples is used across many different regulatory-filing types, regardless of how similar a given filing actually is to those examples.', solution: 'Retrieve few-shot examples that are semantically similar to the specific filing being processed, rather than using one static example set for every filing type.', risk: 'Using a static example set poorly matched to an unusual filing type can produce a lower-accuracy classification specifically for that filing type, a gap a general accuracy metric averaged across common filing types would not surface.'},
-  ]}
-  healthcare={[
-    {title: 'Confirming instruction-tuning status before deploying a zero-shot clinical-note summarizer', problem: 'A clinical-note summarization tool is designed around zero-shot prompting without confirming whether the deployed model is instruction-tuned or a base checkpoint.', solution: 'Confirm the model\'s instruction-tuning status before finalizing a zero-shot prompt design, falling back to few-shot prompting if zero-shot reliability is insufficient.', risk: 'A base checkpoint mistaken for an instruction-tuned one could respond to a summarization prompt by drafting a plausible-looking continuation of the note rather than an actual summary, and a clinician skimming a fluent but non-responsive output might not notice the mismatch before relying on it.'},
-    {title: 'Testing few-shot example order sensitivity in a triage-priority prompt', problem: 'A triage-priority prompt\'s few-shot examples have never been tested against reordering, despite the prompt influencing how urgently a case gets flagged.', solution: 'Specifically test the triage prompt\'s output across multiple orderings of its few-shot examples before relying on it for prioritization.', risk: 'If a routine edit to the triage prompt template happens to reorder its examples, the same patient case could receive a lower urgency flag than it would have the day before, a shift in queue position a triage nurse would have no way to notice without deliberately re-testing the prompt.'},
-    {title: 'Correcting recency bias in a symptom-severity few-shot prompt', problem: 'A symptom-severity classification prompt\'s few-shot examples happen to end with a severe-case example, and the prompt has not been checked for recency bias as a result.', solution: 'Apply contextual calibration, or deliberately vary which severity level appears last across example sets, to reduce the model\'s tendency to favor whichever label was shown most recently.', risk: 'Because the model leans toward whichever severity level it saw last regardless of the actual case description, a mild presentation could be classified as severe purely from that positional artifact, prompting an unnecessary escalation that consumes a clinician\'s time that a genuinely severe case elsewhere might have needed instead.'},
-    {title: 'Selecting semantically similar few-shot examples for varied patient-education requests', problem: 'A single fixed set of few-shot examples is used to generate patient-education material across many different conditions, regardless of how similar a given condition is to those examples.', solution: 'Retrieve few-shot examples that are semantically similar to the specific condition being explained, rather than using one static example set for every condition.', risk: 'A patient asking about a rare condition poorly represented by the static example set could receive an explanation that borrows structure or emphasis from an unrelated, more common condition the examples happened to cover, since nothing about the prompt adapts to how well-matched its examples actually are.'},
-  ]}
-  telecom={[
-    {title: 'Choosing zero-shot versus few-shot prompting for a network-incident categorization tool', problem: 'A network-incident categorization tool assumes zero-shot prompting will work reliably without confirming whether the underlying model is instruction-tuned.', solution: 'Confirm the model\'s instruction-tuning status before committing to a zero-shot design, falling back to few-shot prompting with worked examples if needed.', risk: 'An on-call engineer paging based on the tool\'s category label could be routed to the wrong specialist team entirely if an unconfirmed base model latches onto surface wording in the incident description rather than reasoning about the actual fault category, a mismatch most visible during exactly the high-volume incident windows when engineers have the least time to double-check it.'},
-    {title: 'Testing few-shot example order sensitivity in a customer-support escalation prompt', problem: 'A support-escalation prompt\'s few-shot examples have never been tested against reordering, despite the prompt determining which conversations get escalated to a human agent.', solution: 'Specifically test the escalation prompt\'s output across multiple orderings of its few-shot examples before relying on it in production.', risk: 'A customer whose conversation genuinely warranted a human agent could be kept in the automated flow simply because a template update happened to shuffle the few-shot example order that day, with no one noticing until the customer had already given up and escalated through a different channel entirely.'},
-    {title: 'Correcting common-token bias in a service-plan-recommendation few-shot prompt', problem: 'A service-plan-recommendation prompt\'s few-shot examples happen to favor commonly discussed plan names, and the prompt has not been checked for common-token bias as a result.', solution: 'Apply contextual calibration to reduce the model\'s tendency to favor tokens that are simply more frequent in its pretraining data rather than genuinely the best-fitting plan.', risk: 'A customer whose usage pattern actually fits a newer or less-marketed plan could still be steered toward whichever plan name the model has simply seen more often in its training data, a mismatch that shows up as a support callback once the customer notices their bill does not reflect what they were told would fit best.'},
-    {title: 'Selecting semantically similar few-shot examples for varied outage-report types', problem: 'A single fixed set of few-shot examples is used to draft outage-report summaries across many different incident types, regardless of how similar a given incident is to those examples.', solution: 'Retrieve few-shot examples that are semantically similar to the specific incident type being reported on, rather than using one static example set for every incident.', risk: 'A regulator reading an outage report for an unusual incident type could receive a summary that reads as if it were adapted from a routine outage template, omitting the specific detail a genuinely novel failure mode would need explained, since the static examples never modeled that kind of incident in the first place.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'How do Brown et al. define zero-shot, one-shot, and few-shot prompting, and what do all three settings have in common?', answer: 'They are defined purely by how many worked examples appear in the prompt alongside a task description: zero, one, or a handful. All three involve no gradient updates or weight changes at all; everything the model has to work with is contained entirely within the prompt itself, sometimes called in-context learning, which is fundamentally different from fine-tuning.'},
-    {question: 'What is the key difference between what FLAN\'s instruction tuning does and what InstructGPT\'s RLHF pipeline adds on top of that?', answer: 'FLAN fine-tunes a model on a large mixture of tasks phrased as natural-language instructions, teaching it to generalize to new, unseen instructions in a zero-shot setting. InstructGPT\'s pipeline adds supervised fine-tuning on human demonstrations, then trains a reward model on human preference rankings, then uses reinforcement learning with that reward model to align the model specifically with actual user intent, a distinct mechanism involving human preference data and reinforcement learning that FLAN does not use.'},
-    {question: 'Why does a base model often need few-shot examples while an instruction-tuned model can often work well zero-shot?', answer: 'A base model has only been trained on next-token prediction and may treat an instruction-shaped prompt as text to continue rather than something to obey, since nothing in its training specifically taught it to treat instructions that way. An instruction-tuned model has been trained, through a process like FLAN\'s or InstructGPT\'s, to treat the prompt as something to act on, which is why zero-shot prompting becomes far more reliable once that training has happened.'},
-    {question: 'What did Lu et al. find about few-shot example order, and why does this matter in practice?', answer: 'Simply permuting the order of the same few-shot examples, with none added, removed, or reworded, can swing accuracy on the same task from near state-of-the-art to close to random chance. This matters because example order is not a cosmetic detail; it is a variable that measurably affects output quality on its own, independent of which examples were chosen or how the task itself is described.'},
-    {question: 'What three biases did Zhao et al. identify in few-shot prompted models, and how does contextual calibration address them?', answer: 'Majority-label bias favors whichever label appeared most often among the shown examples; recency bias favors the label of whichever example was shown last; and common-token bias favors tokens that are simply frequent in the model\'s pretraining data. Contextual calibration probes the model with a content-free input, such as the string "N/A," to estimate this bias directly, then adjusts the output distribution to cancel it out, raising average accuracy and reducing variance across different example choices or orderings.'},
-  ]}
-/>
+</details>
