@@ -16,8 +16,8 @@ chapters don't redefine these — they link back here.
   label at the top of every page (e.g. `Chapter 10.4 · Phase 10`) uses this same numbering.
 - **`[v3]` / `[v4]` / `[v5]` tags** on a chapter title mark content added or expanded in that
   review pass — see the site's Changelog for what each pass covered.
-- **"HL survey"** on a chapter marks it as using the lighter four-section landscape template
-  (Phases 9 and 14 only) rather than the full seven-section Content Standard.
+- **Go deeper** is the folded section at the end of every chapter that holds the full technical
+  depth; see [0.6](./0-6-content-standard-explained.md) for every part of a chapter.
 - Code blocks use language-tagged fencing (` ```python `, ` ```bash `, etc.) and are always
   runnable/copy-pasteable as written — no partial snippets presented as complete.
 - Mermaid diagrams are used for anything architectural that will change over time (flow charts,

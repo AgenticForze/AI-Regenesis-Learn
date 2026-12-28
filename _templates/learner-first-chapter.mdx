@@ -1,0 +1,130 @@
+---
+title: "Chapter Title"
+sidebar_label: "N.M Short Title"
+sidebar_position: M
+phase: N
+chapter: "N.M"
+prerequisites: ["N.M-1"]
+tags: ["topic"]
+lms_summary: "One or two sentences that describe what the learner will be able to do."
+lms_interactive: "phase-N-<slug>.html#<first slide of this chapter's module>"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-N-<slug>.html#<slide>"
+  level="Beginner"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: "N.M-1 Previous chapter", to: "/docs/<phase-slug>/<chapter-slug>"}]}
+  objectives={[
+    "Objective one, starting with a verb",
+    "Objective two",
+    "Objective three",
+  ]}
+/>
+
+## In one minute
+
+- The core idea in one sentence, with the key term in **bold**.
+- How it works, in one sentence.
+- When to use it, or the main caution.
+
+## Why it matters
+
+Two to four sentences on the business, customer or regulatory reason this topic matters in
+finance or healthcare.
+
+## The idea in plain words
+
+The concept explained without jargon. Use short ### sub-headings and a small table where it
+helps. Aim for a reading grade of about 8.
+
+<FlowDiagram
+  title="What the diagram shows"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Input', x: 120, y: 130, w: 150, kind: 'data'},
+    {id: 'b', label: 'Step', sub: 'what happens', x: 400, y: 130, w: 170, kind: 'process'},
+    {id: 'c', label: 'Output', x: 680, y: 130, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'a', to: 'b'}, {from: 'b', to: 'c'},
+  ]}
+  steps={[
+    {title: 'First step', text: 'What happens first. Use curly apostrophes (’) in this text.', nodes: ['a']},
+    {title: 'Second step', text: 'What happens next.', nodes: ['b'], edges: ['a>b']},
+    {title: 'Result', text: 'What comes out.', nodes: ['c'], edges: ['b>c']},
+  ]}
+/>
+
+## Worked example: a short title
+
+A small, concrete example with real numbers taken from the chapter's notebook. Escape a dollar
+sign before a digit as `\$`.
+
+<TryIt notebook="notebooks/phase-N/N-M-short-name.ipynb" minutes={10} title="Notebook title">
+
+What the learner will do in the notebook, and one challenge to try.
+
+</TryIt>
+
+## Common mistakes
+
+- **Mistake.** *Symptom:* what goes wrong. *Fix:* what to do instead.
+- **Mistake.** *Symptom:* … *Fix:* …
+- **Mistake.** *Symptom:* … *Fix:* …
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Short title', problem: 'The problem.', solution: 'How the concept solves it.', risk: 'The risk to watch.'},
+  ]}
+  healthcare={[
+    {title: 'Short title', problem: 'The problem.', solution: 'How the concept solves it.', risk: 'The risk to watch.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['This concept', 'What it is confused with']}
+  rows={[
+    {aspect: 'What it does', values: ['…', '…'], decisive: true},
+  ]}
+  caption="One sentence on when to use which."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="N.M"
+  questions={[
+    {q: "Question?", options: ["Wrong", "Right", "Wrong", "Wrong"], answer: 1, why: "Why the answer is right."},
+  ]}
+/>
+
+## Key takeaways
+
+- Takeaway one.
+- Takeaway two.
+- Takeaway three.
+
+**Next:** [N.M+1 Next chapter](./next-chapter-file.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> what the folded section covers</summary>
+
+The full technical depth: mechanics, math, architecture, history and sources, with ### sub-headings.
+
+</details>

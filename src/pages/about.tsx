@@ -9,25 +9,25 @@ const PRINCIPLES = [
     number: '01',
     name: 'Dual-Altitude Explanation',
     description:
-      "Every concept chapter opens with an intuition-first explanation a non-specialist can follow, then descends into the mechanics — math where it matters, architecture diagrams, code where useful — for readers who need to build or defend the concept technically.",
+      "Every chapter opens with a one-minute summary and a plain-words explanation anyone can follow, then offers a runnable notebook and a folded Go deeper section with the full mechanics for readers who need to build or defend the concept technically.",
   },
   {
     number: '02',
     name: 'Comparative Framing',
     description:
-      "Concepts are rarely taught in isolation. Each chapter places its subject next to the two or three things people confuse it with (RAG vs. fine-tuning, agent vs. workflow, LangGraph vs. CrewAI) and gives a straight answer on when to use which.",
+      "Concepts are rarely taught in isolation. Each chapter includes a comparison table placing its subject next to the things people confuse it with (RAG vs. fine-tuning, agent vs. workflow, LangGraph vs. CrewAI), plus the most common mistakes and their fixes.",
   },
   {
     number: '03',
     name: 'Domain-Grounded, Not Toy-Grounded',
     description:
-      'Every applicable chapter carries four worked use cases apiece in Financial Services, Healthcare, and Telecom — twelve per concept — so a learner in any of those industries can see the concept solving a problem that looks like their job.',
+      'Every chapter carries worked use cases from Financial Services and Healthcare, each with the problem, the fix and the risk to watch, plus a worked example with real numbers from its notebook, so learners see the concept solving a problem that looks like their job.',
   },
   {
     number: '04',
     name: 'Architecture-First for Anything Systems-Level',
     description:
-      'Wherever a concept has moving parts — RAG pipelines, agent loops, multi-agent topologies, enterprise agent platforms — the chapter includes a labeled reference architecture diagram, not just prose.',
+      'Every chapter has an interactive, step-through diagram of how the concept flows, and every phase has one teaching deck with an overview and the top production anti-patterns for each module.',
   },
 ];
 
@@ -53,16 +53,16 @@ export default function About(): React.JSX.Element {
         <section className={styles.section}>
           <h2>The chapter contract</h2>
           <p>
-            To keep quality consistent as dozens of contributors add chapters over time, every
-            concept-level chapter follows the same seven-section template — TL;DR, High-Level
-            Explanation, Deep-Dive Explanation, Comparison &amp; Related Concepts, Reference
-            Architecture, Industry Use Cases, and Check Your Understanding. A chapter isn't done
-            until all seven are filled in. Two phases (9 and 14) intentionally use a lighter
-            four-section landscape template instead — see{' '}
+            Every live chapter follows the same learner-first template: objectives and time,
+            In one minute, Why it matters, The idea in plain words, an interactive step-through
+            diagram, a worked example, a Colab notebook, common mistakes, industry use cases, a
+            comparison table, a scored quiz, key takeaways and a folded Go deeper section with the
+            full technical depth. Each phase also has one teaching deck that opens at the right
+            module from every chapter. See{' '}
             <a href="/docs/orientation/0-6-content-standard-explained">
               0.6 The Content Standard, Explained
             </a>{' '}
-            for the full breakdown of why.
+            for how to use each part.
           </p>
         </section>
 
@@ -85,7 +85,7 @@ export default function About(): React.JSX.Element {
             Docusaurus 3 (React + MDX) for versioned docs and MDX-embeddable components; Mermaid
             for architecture diagrams authored as version-controlled text; GitHub Actions for
             build/deploy on every merge to <code>main</code>. See{' '}
-            <a href="https://github.com/regai-training/regai-training">the GitHub repo</a> for the
+            <a href="https://github.com/AgenticForze/AI-Regenesis-Learn">the GitHub repo</a> for the
             full stack and contribution workflow.
           </p>
         </section>

@@ -12,28 +12,29 @@ Nineteen phases, Phase 0 through Phase 18. Not sure where to start? See
 or — if you're mapping a job title rather than a skill level —
 [0.3 AI Roles in the Market](/docs/orientation/0-3-ai-roles-in-the-market).
 
-| Phase | Name | Template |
+| Phase | Name | Format |
 |---|---|---|
 | 0 | [Program Orientation](/docs/orientation/0-1-welcome) | Orientation |
-| 1 | [AI & Machine Learning Foundations](/docs/ai-ml-foundations) | Full 7-section |
-| 2 | [Deep Learning Foundations](/docs/deep-learning-foundations) | Full 7-section |
-| 3 | [NLP & Language Model Foundations](/docs/nlp-llm-foundations) | Full 7-section |
-| 4 | [Generative AI Foundations](/docs/generative-ai-foundations) | Full 7-section |
-| 5 | [Prompt Engineering & LLM App Dev](/docs/prompt-engineering) | Full 7-section |
-| 6 | [RAG & Knowledge Systems](/docs/rag-knowledge-systems) | Full 7-section |
-| 7 | [Fine-Tuning, Alignment & Customization](/docs/finetuning-alignment) | Full 7-section |
-| 8 | [AI Agents: Foundations](/docs/agents-foundations) | Full 7-section |
-| 9 | [Agentic Frameworks Landscape](/docs/agentic-frameworks-landscape) | HL Survey |
-| 10 | [Agentic AI Architectures & Design Patterns](/docs/agentic-architectures) | Full 7-section |
-| 11 | [Multi-Agent Systems & Orchestration](/docs/multi-agent-systems) | Full 7-section |
-| 12 | [Frameworks & Protocols (Deep Dive)](/docs/agentic-frameworks-protocols-deep-dive) | Full 7-section |
-| 13 | [Build Your Own LLM/SLM](/docs/build-your-own-llm-and-slm) | Full 7-section · Advanced Track |
-| 14 | [Hyperscaler AI Platforms](/docs/hyperscaler-platforms) | HL Survey |
-| 15 | [Enterprise AgentOps & Governance](/docs/enterprise-agentops-governance) | Full 7-section |
-| 16 | [Domain Deep Dives](/docs/domain-deep-dives) | Capstone Depth |
-| 17 | [Advanced & Frontier Agentic AI Topics](/docs/frontier-topics) | Full 7-section |
+| 1 | [AI & Machine Learning Foundations](/docs/ai-ml-foundations) | Learner-first · deck · notebooks |
+| 2 | [Deep Learning Foundations](/docs/deep-learning-foundations) | Learner-first · deck · notebooks |
+| 3 | [NLP & Language Model Foundations](/docs/nlp-llm-foundations) | Learner-first · deck · notebooks |
+| 4 | [Generative AI Foundations](/docs/generative-ai-foundations) | Learner-first · deck · notebooks |
+| 5 | [Prompt Engineering & LLM App Dev](/docs/prompt-engineering) | Learner-first · deck · notebooks |
+| 6 | [RAG & Knowledge Systems](/docs/rag-knowledge-systems) | Learner-first · deck · notebooks |
+| 7 | [Fine-Tuning, Alignment & Customization](/docs/finetuning-alignment) | Learner-first · deck · notebooks |
+| 8 | [AI Agents: Foundations](/docs/agents-foundations) | Learner-first · deck · notebooks |
+| 9 | [Agentic Frameworks Landscape](/docs/agentic-frameworks-landscape) | Learner-first · deck · notebooks |
+| 10 | [Agentic AI Architectures & Design Patterns](/docs/agentic-architectures) | Learner-first · deck · notebooks |
+| 11 | [Multi-Agent Systems & Orchestration](/docs/multi-agent-systems) | Learner-first · deck · notebooks |
+| 12 | [Frameworks & Protocols (Deep Dive)](/docs/agentic-frameworks-protocols-deep-dive) | Learner-first · deck · notebooks |
+| 13 | [Build Your Own LLM/SLM](/docs/build-your-own-llm-and-slm) | Planned |
+| 14 | [Hyperscaler AI Platforms](/docs/hyperscaler-platforms) | Planned |
+| 15 | [Enterprise AgentOps & Governance](/docs/enterprise-agentops-governance) | Planned |
+| 16 | [Domain Deep Dives](/docs/domain-deep-dives) | Planned |
+| 17 | [Advanced & Frontier Agentic AI Topics](/docs/frontier-topics) | Planned |
 | 18 | [Capstones, Projects & Contribution Path](/docs/capstones-and-contributing) | Mixed |
 
-Chapters ship incrementally — phases without full chapters yet show a shell page listing what's
-planned. See [CONTRIBUTING.md](https://github.com/regai-training/regai-training/blob/main/CONTRIBUTING.md)
+Phases 1 to 12 are live: every chapter has a one-minute summary, an interactive diagram, a worked
+example, a Colab notebook, a quiz and a folded Go deeper section, and every phase has one teaching
+deck. Phases 13 to 17 are planned and show a shell page listing what's coming. See [CONTRIBUTING.md](https://github.com/AgenticForze/AI-Regenesis-Learn/blob/main/CONTRIBUTING.md)
 to help write one.

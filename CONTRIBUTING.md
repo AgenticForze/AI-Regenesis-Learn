@@ -15,22 +15,28 @@ and chapter number, why it belongs, and which domains' use cases will be hardest
 Start from the shared skeleton so the Content Standard is enforced structurally, not just by
 convention:
 
-- `_templates/concept-chapter.mdx` — the full seven-section template, for Phases 1–8, 10–13,
-  15–18.
-- `_templates/landscape-chapter.mdx` — the lighter four-section template, **Phases 9 and 14
-  only**.
+- `_templates/learner-first-chapter.mdx`: the learner-first template every live chapter uses
+  (In one minute, Why it matters, The idea in plain words, an interactive diagram, a worked
+  example, a notebook, common mistakes, industry use cases, a comparison, a quiz, key takeaways
+  and a folded Go deeper section).
+- `_templates/concept-chapter.mdx` and `_templates/landscape-chapter.mdx` are the older
+  seven-section and four-section templates, kept for reference only.
 
-Copy the relevant template into the correct `docs/<phase-folder>/` directory, fill in front
-matter (`title`, `sidebar_label`, `phase`, `chapter`, `prerequisites`), and write the content.
+Copy the template into the correct `docs/<phase-folder>/` directory, fill in front matter
+(`title`, `sidebar_label`, `phase`, `chapter`, `prerequisites`, `lms_summary`, `lms_interactive`),
+and write the content. Add an executed notebook under `notebooks/phase-N/` and, if the phase
+deck needs a new module, update its generator under `tools/decks/phase-N/`.
 
-Use the shared components rather than hand-rolled Markdown tables/lists for these sections:
+Use the shared components rather than hand-rolled Markdown for these parts:
 
-| Section | Component |
+| Part | Component |
 |---|---|
-| Comparison & Related Concepts / Comparison Table | `<ComparisonTable />` |
-| Reference Architecture | `<ArchitectureDiagram />` (wraps Mermaid) |
-| Industry Use Cases | `<UseCaseGrid />` |
-| Check Your Understanding | `<CheckYourUnderstanding />` |
+| Header (level, time, prerequisites, objectives, slides link) | `<LessonHeader />` |
+| Interactive step-through diagram | `<FlowDiagram />` |
+| Notebook call-out with an Open in Colab button | `<TryIt />` |
+| In your industry | `<UseCaseGrid />` |
+| Compare at a glance | `<ComparisonTable />` |
+| Check your understanding | `<Quiz />` |
 
 ## 3. Open a PR
 

@@ -18,24 +18,21 @@ Updated** page), and the site is designed to be read non-linearly.
 
 ## Two things make this different from a typical tutorial series
 
-**Dual-altitude explanation.** Every concept chapter opens with an intuition-first explanation
-a non-specialist can follow (*High-Level Explanation*), then descends into the mechanics — math
-where it matters, architecture diagrams, code where useful — for readers who need to build or
-defend the concept technically (*Deep-Dive Explanation*). Read only the high-level section if
-that's what your role needs; the deep-dive is there when you're ready for it, not a gate you
-have to pass through first.
+**Learner-first, with depth on demand.** Every chapter starts with what you need to know in one
+minute and a plain-words explanation, then shows the idea working: an interactive diagram you can
+step through, a worked example with real numbers, and a notebook you can run in Colab. The full
+technical depth (math, architecture, sources) is still there, folded into a **Go deeper** section
+at the end, for when you need to build or defend the concept.
 
-**Domain-grounded, not toy-grounded.** Every applicable chapter carries four worked use cases
-apiece in Financial Services, Healthcare, and Telecom — twelve per concept — so a learner in any
-of those industries can see the concept solving a problem that looks like their actual job, not
-a generic toy example.
+**Domain-grounded, not toy-grounded.** Every chapter shows the concept in Financial Services and
+Healthcare (the problem, the fix and the risk to watch), and its worked example and notebook use
+realistic cases such as payments, claims, KYC and discharge summaries.
 
 ## How chapters are structured
 
-Most chapters in Phases 1–8, 10–13, and 15–18 follow the same seven-section template — see
-[0.6 The Content Standard, Explained to Learners](./0-6-content-standard-explained.md) for the
-full breakdown. Two phases (9 and 14) are deliberately lighter, breadth-first **landscape**
-chapters — orientation before the site goes deep elsewhere.
+Every live chapter in Phases 1 to 12 follows the same learner-first template, and every phase has
+one teaching deck. See [0.6 The Content Standard, Explained to Learners](./0-6-content-standard-explained.md)
+for how to use each part depending on your goal.
 
 ## Where to start
 

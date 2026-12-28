@@ -61,7 +61,7 @@ export const PHASES = [
     "tags": [],
     "hours": 1,
     "url": "../docs/orientation/0-6-content-standard-explained",
-    "summary": "Concept chapters on this site follow one of three section templates, depending on when the phase was written. Phases 1 through 7 use a seven-section template. Phase 8 onward (8, 10 through 13, and 15 through 18) uses a newer six-section template that goes broader and deeper on fewer sections. Phases 9 and 14 use a separate, lighter four-section template, covered near the bottom of this page. Knowing which shape a chapter uses means you can jump straight to the section you need instead of reading top to bottom every time.",
+    "summary": "Every live chapter (Phases 1 to 12) follows one learner-first template, so you always know where to look. The chapters are written to be useful in one minute and complete in twenty. Planned phases (13 to 17) will use the same template when they are written.",
     "published": true
    }
   ]

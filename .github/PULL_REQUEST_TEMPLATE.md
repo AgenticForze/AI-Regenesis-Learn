@@ -6,26 +6,26 @@ Closes #
 
 ## Content Standard checklist
 
-For chapters using the **full seven-section template** (`concept-chapter.mdx`):
+For chapters using the **learner-first template** (`_templates/learner-first-chapter.mdx`):
 
-- [ ] TL;DR / Intuition present (3-5 sentences, no jargon, one analogy)
-- [ ] High-Level Explanation present, with at least one diagram/illustration
-- [ ] Deep-Dive Explanation present (math/algorithms/pseudo-code/failure modes as applicable)
-- [ ] Comparison & Related Concepts table present (2-4 adjacent concepts)
-- [ ] Reference Architecture present *(or explicitly marked N/A with a one-line reason)*
-- [ ] Industry Use Cases: exactly 4 each for Finance, Healthcare, Telecom (12 total)
-- [ ] Check Your Understanding present (3-5 questions)
-
-For chapters using the **lighter landscape template** (`landscape-chapter.mdx`, Phases 9/14 only):
-
-- [ ] TL;DR / Intuition present
-- [ ] High-Level Explanation present (no implementation detail)
-- [ ] Comparison Table present
-- [ ] "Where to Go Deeper" links to the corresponding deep-dive chapter(s)
+- [ ] `<LessonHeader />` with level, minutes, hands-on time, prerequisites, objectives and a slides link
+- [ ] In one minute: three bullets
+- [ ] Why it matters: the business or regulatory reason
+- [ ] The idea in plain words (reading grade about 8)
+- [ ] `<FlowDiagram />` with steps; no text overflowing its boxes
+- [ ] Worked example with numbers that match the notebook
+- [ ] `<TryIt />` pointing to an executed notebook under `notebooks/phase-N/` that runs on a CPU in Colab
+- [ ] Common mistakes: three, each with symptom and fix
+- [ ] In your industry: `<UseCaseGrid />` with finance and healthcare cases
+- [ ] Compare at a glance: `<ComparisonTable />`
+- [ ] `<Quiz />` with five questions and explanations
+- [ ] Key takeaways and a **Next** link
+- [ ] Go deeper: the full technical depth in a folded `<details>` section
+- [ ] Phase deck updated if a module changed (`tools/decks/phase-N/`), with no overlaps reported by `check.py`
 
 ## Other checks
 
-- [ ] Front matter complete (`title`, `sidebar_label`, `phase`, `chapter`, `prerequisites`)
+- [ ] Front matter complete (`title`, `sidebar_label`, `phase`, `chapter`, `prerequisites`, `lms_summary`, `lms_interactive`)
 - [ ] Cross-links to/from related chapters added where relevant
 - [ ] New illustrations added under `static/img/illustrations/`; new architecture exports (if not
       inline Mermaid) under `static/img/architectures/`
