@@ -53,7 +53,7 @@ export default function Home(): JSX.Element {
             Every concept, two altitudes.
           </Heading>
           <p className={styles.subtitle}>
-            RegAITraining teaches AI from first principles through advanced Agentic AI —
+            Regenesis Learn teaches AI from first principles through advanced Agentic AI —
             a plain-language pass and a rigorous deep-dive pass for every concept, grounded
             in real Financial Services, Healthcare, and Telecom use cases instead of toy examples.
           </p>

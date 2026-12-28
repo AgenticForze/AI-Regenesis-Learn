@@ -7,7 +7,7 @@ chapter: "0.1"
 
 # Welcome & How to Use This Knowledge Base
 
-RegAITraining is a continuously growing, GitHub-hosted knowledge base that teaches working
+Regenesis Learn is a continuously growing, GitHub-hosted knowledge base that teaches working
 professionals AI from first principles through advanced Agentic AI. It isn't a course you
 finish once — chapters are added and revised on an ongoing basis (see the **Recently Added /
 Updated** page), and the site is designed to be read non-linearly.

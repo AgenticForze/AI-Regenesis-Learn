@@ -1,4 +1,4 @@
-# Contributing to RegAITraining
+# Contributing to Regenesis Learn
 
 This site grows continuously — there's no "big launch" being held back. Every merge to `main`
 deploys automatically and the new/updated chapter appears on the Recently Added page. Here's how

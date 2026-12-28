@@ -35,7 +35,7 @@ export default function About(): React.JSX.Element {
   return (
     <Layout
       title="About"
-      description="Why RegAITraining is built the way it is — design philosophy, content standard, and how the site stays honest as it grows."
+      description="Why Regenesis Learn is built the way it is — design philosophy, content standard, and how the site stays honest as it grows."
     >
       <div className={styles.container}>
         <PageHeader

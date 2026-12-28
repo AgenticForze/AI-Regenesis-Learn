@@ -170,7 +170,7 @@ later phase links back to, then the breadth.
 
 Paste this into a new Claude session, filling in the chapter:
 
-> You are writing one chapter of the RegAITraining curriculum, a Docusaurus knowledge base
+> You are writing one chapter of the Regenesis Learn curriculum, a Docusaurus knowledge base
 > teaching AI and agentic AI to working professionals in Financial Services, Healthcare and
 > Telecom.
 >

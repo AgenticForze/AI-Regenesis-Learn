@@ -93,7 +93,7 @@ export default function Roadmap(): React.JSX.Element {
   return (
     <Layout
       title="Roadmap"
-      description="Build milestones for the RegAITraining curriculum, M0 through M12."
+      description="Build milestones for the Regenesis Learn curriculum, M0 through M12."
     >
       <div className={styles.container}>
         <PageHeader

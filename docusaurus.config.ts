@@ -3,8 +3,8 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
-  title: 'RegAITraining',
-  tagline: 'AI Foundations to Advanced Agentic AI — for Finance, Healthcare & Telecom',
+  title: 'Regenesis Learn',
+  tagline: 'Production AI for regulated industries — Finance, Healthcare & Telecom',
   favicon: 'img/favicon.ico',
 
   future: {
@@ -58,9 +58,9 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'RegAITraining',
+      title: 'Regenesis Learn',
       logo: {
-        alt: 'RegAITraining — altitude gauge logo',
+        alt: 'Regenesis Learn — altitude gauge logo',
         src: 'img/logo.svg',
       },
       items: [
@@ -121,7 +121,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `© ${new Date().getFullYear()} RegAITraining. Built with Docusaurus. Content licensed CC BY-SA 4.0.`,
+      copyright: `© ${new Date().getFullYear()} Regenesis Learn. Built with Docusaurus. Content licensed CC BY-SA 4.0.`,
     },
     prism: {
       // The site's `--ifm-background-color` is forced dark for both
