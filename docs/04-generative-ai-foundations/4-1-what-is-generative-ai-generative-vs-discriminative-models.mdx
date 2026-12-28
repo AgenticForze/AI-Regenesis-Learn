@@ -4,58 +4,164 @@ sidebar_label: "4.1 Generative vs. Discriminative Models"
 sidebar_position: 1
 phase: 4
 chapter: "4.1"
-lms_presentation: "4.1-Generative-vs-Discriminative-Slides.pptx"
 prerequisites: ["1.2"]
 tags: []
+lms_summary: "What makes a model generative: discriminative models learn to label, generative models learn how the data is spread so they can create new examples; explicit versus implicit density, mode collapse, and the trilemma of quality, diversity and speed."
+lms_interactive: "phase-4-generative-ai-foundations.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-4-generative-ai-foundations.html#4"
+  level="Beginner"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: '1.2 Taxonomy of AI', to: '/docs/ai-ml-foundations/1-2-taxonomy-of-ai'}, {label: '3.3 LM objectives', to: '/docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq'}]}
+  objectives={[
+    'Explain the difference between discriminative and generative models',
+    'Explain why only generative models can create new examples',
+    'Tell explicit-density from implicit-density models',
+    'Recognize mode collapse and the generative trilemma',
+  ]}
+/>
 
-Chapter 1.2 introduced generative AI as one layer in the AI taxonomy: systems that produce new content
-rather than a label. This chapter opens up what "generative" actually means mechanically. A
-**discriminative model** learns a direct mapping from input to output, typically approximating P(label
-given input), and never represents how the input data itself was produced. A **generative model**
-instead learns, explicitly or implicitly, something about the distribution the data itself came from,
-which is what lets it sample new, never-before-seen examples rather than only label existing ones. This
-single distinction is why a discriminative fraud classifier can tell you a transaction looks suspicious
-but cannot produce a new synthetic transaction, while a generative model can produce entirely new text,
-images, or data that never previously existed. Generative models further split into **explicit-density**
-models, which compute a real probability for each output they produce (an autoregressive LLM, covered
-in Phase 3), and **implicit-density** models, which learn only to sample convincingly without ever
-computing an explicit probability (a GAN, covered in the next chapter). No single generative model
-family available today gets high sample quality, full coverage of the data's diversity, and fast
-sampling all at once, a tension known as the generative learning trilemma, which is why chapter 4.2
-covers several structurally different families rather than one dominant approach.
+## In one minute
 
-## High-Level Explanation
+- A **discriminative** model learns to **label**: given an input, which class? It never learns what the inputs look like.
+- A **generative** model learns how the **data itself is spread out**, so it can **sample** brand-new examples: text, images, synthetic records.
+- No generative family gets top quality, full diversity and fast sampling all at once. That is the **generative trilemma**.
 
-Think of a discriminative model as a security guard checking IDs at a door: shown a person and a photo,
-the guard can say whether they match, drawing on a learned sense of what matching looks like, but the
-guard was never trained to draw a new face from scratch. A generative model is the sketch artist who
-has studied enough faces to draw an entirely new, plausible one that never existed, because the artist
-learned something about the underlying structure of faces themselves, not just a yes/no matching rule.
-Both jobs can look similar from a distance, both involve faces, both produce a kind of judgment or
-output, but only one of them can create something new. What determines which capability a model has is
-not its architecture alone but what it was actually trained to predict: a model trained to predict a
-fixed label learns to discriminate; a model trained to predict (or implicitly capture) the data itself
-learns to generate.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/4-1-discriminative-vs-generative.svg').default}
-    alt="A diagram contrasting a discriminative model, which learns a decision boundary between fixed classes and can only classify existing input, with a generative model, which learns the underlying data distribution and can sample entirely new examples from it."
-  />
-  <figcaption>A discriminative model draws a boundary between existing classes. A generative model learns the shape of the data well enough to produce new examples from it.</figcaption>
-</figure>
+"Use generative AI" is often the wrong answer. A fraud flag, a diagnosis or a routing decision is a labeling job, and a discriminative model is simpler, cheaper and easier to validate. Generative models earn their place when you need new content: drafts, summaries, synthetic data. Knowing which job you have avoids both over-engineering and misplaced risk.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Discriminative: draw the boundary
+
+A fraud classifier learns P(fraud | transaction): where to draw the line between "fraud" and "fine". That is all it learns. Ask it to invent a new transaction and it has nothing to offer. Logistic regression, gradient boosting and BERT-style classifiers are discriminative.
+
+### Generative: learn the shape of the data
+
+A generative model learns something about P(data) itself: which transactions, sentences or images are likely. Because it knows the shape, it can **sample**: draw new points that look like the real ones. With a little extra (Bayes' rule) it can also classify. Language models, diffusion models, GANs and VAEs are generative.
+
+### Explicit or implicit
+
+- **Explicit density**: the model can give a probability for any example. Autoregressive language models do this exactly, token by token.
+- **Implicit density**: the model can produce samples but cannot score them. GANs work this way.
+
+### Mode collapse and the trilemma
+
+A generator can produce realistic samples while missing whole groups of the real data: **mode collapse**. Every sample looks fine, so only a coverage check catches it. More broadly, families trade off **quality**, **diversity** and **speed**: GANs are fast and sharp but can collapse; VAEs are fast and diverse but blurry; diffusion is sharp and diverse but slow (chapter 4.2).
+
+Step through the difference.
+
+<FlowDiagram
+  title="Same data, two kinds of model"
+  width={800}
+  height={280}
+  nodes={[
+    {id: 'data', label: 'Training data', sub: 'customers, labeled', x: 90, y: 140, w: 150, kind: 'data'},
+    {id: 'disc', label: 'Discriminative', sub: 'learns P(label | input)', x: 300, y: 60, w: 180, kind: 'model'},
+    {id: 'gen', label: 'Generative', sub: 'learns P(input)', x: 300, y: 220, w: 180, kind: 'model'},
+    {id: 'lab', label: 'A label', sub: '"likely default"', x: 520, y: 60, w: 150, kind: 'output'},
+    {id: 'new', label: 'New examples', sub: 'synthetic customers', x: 520, y: 220, w: 160, kind: 'output'},
+    {id: 'cov', label: 'Coverage check', sub: 'all groups present?', x: 720, y: 220, w: 150, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'data', to: 'disc'}, {from: 'data', to: 'gen'},
+    {from: 'disc', to: 'lab'}, {from: 'gen', to: 'new'}, {from: 'gen', to: 'lab', dashed: true, label: 'via Bayes', labelPos: [430, 140]},
+    {from: 'new', to: 'cov'},
+  ]}
+  steps={[
+    {title: 'One dataset', text: 'Customers described by a few numbers, each labeled default or not.', nodes: ['data']},
+    {title: 'Discriminative: learn the boundary', text: 'The model learns only where one class ends and the other begins. It labels well, and that is all it can do.', nodes: ['disc', 'lab'], edges: ['data>disc', 'disc>lab']},
+    {title: 'Generative: learn the shape', text: 'The model learns how each class is spread out. It can sample brand-new examples, and can also label through Bayes\' rule.', nodes: ['gen', 'new', 'lab'], edges: ['data>gen', 'gen>new', 'gen>lab']},
+    {title: 'Check coverage', text: 'Generated samples can look perfect while whole groups are missing (mode collapse). Measure coverage before using synthetic data.', nodes: ['cov'], edges: ['new>cov']},
+  ]}
+/>
+
+## Worked example: label, create, and check coverage
+
+The notebook makes 2,000 synthetic customers in two classes. A logistic regression classifier scores **96.8%** on held-out data. A generative model, one Gaussian per class plus Bayes' rule, also scores **96.8%**. The difference is what else they can do: only the generative model can produce new class-1 customers, such as (2.70, 3.25) or (3.78, 2.47).
+
+Then mode collapse. Real defaulters come in two groups, half in each. Measuring how many samples land near the second group:
+
+| Source | Share near group B |
+| --- | --- |
+| Real data | 50% |
+| Good generator (learned both groups) | 50% |
+| **Collapsed generator** (learned one group) | **0%** |
+
+Every sample from the collapsed generator looks realistic. A fraud model trained on that synthetic data would never see group B.
+
+<TryIt notebook="notebooks/phase-4/4-1-generative-vs-discriminative.ipynb" minutes={10} title="Generative versus discriminative">
+
+You will train both kinds of model on the same data, sample new customers and measure coverage. Then train a classifier on the collapsed synthetic data and test it on the missing group.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using a generative model for a labeling decision.** *Symptom:* a chatbot "deciding" fraud or diagnosis, hard to validate. *Fix:* keep the decision discriminative; use generation for drafts and explanations.
+- **Trusting synthetic data by eye.** *Symptom:* a model trained on it fails on a whole customer group. *Fix:* measure coverage against real data, group by group.
+- **Assuming one family fits all.** *Symptom:* slow, costly generation where speed mattered, or blurry output where quality mattered. *Fix:* choose with the trilemma in mind (chapter 4.2).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Using a discriminative model, not a generative one, for the actual fraud decision', problem: 'A team building a fraud-detection pipeline is tempted to have a generative LLM directly issue the fraud/no-fraud decision.', solution: 'Keep the actual scoring decision on a discriminative classifier that produces a calibrated P(fraud given transaction), reserving any generative component for downstream tasks like case-note drafting.', risk: 'A generative model\'s plausible-sounding fraud judgment is not a calibrated probability the way a discriminative classifier\'s output is, and model-risk-management cannot validate it the same way, creating a validation gap if it is used for the actual decision.'},
+  ]}
+  healthcare={[
+    {title: 'Checking synthetic patient-data generators for mode collapse before research use', problem: 'Synthetic patient records generated for privacy-preserving research can underrepresent rare disease presentations if the generator suffers mode collapse.', solution: 'Validate synthetic patient-data generators specifically for coverage of rare, clinically important subgroups before using the data for research or model training.', risk: 'A downstream model trained on synthetic data missing rare presentations due to mode collapse can appear well-validated in aggregate while systematically failing the rare patient population most in need of representation.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Discriminative model', 'Explicit-density generative model', 'Implicit-density generative model']}
+  rows={[
+    {aspect: 'What is learned', values: ['P(label given input), directly', 'A real, computable probability over possible outputs', 'Only how to sample; no probability is ever computed'], decisive: true},
+    {aspect: 'Can generate new samples', values: ['No', 'Yes, by sampling from the computed distribution', 'Yes, by sampling from the trained generator'], decisive: true},
+    {aspect: 'Per-output confidence available', values: ['Yes (a calibrated label probability)', 'Yes, in principle (e.g., perplexity, 3.3)', 'No; nothing to interrogate'], },
+    {aspect: 'Representative example', values: ['Logistic regression, a fine-tuned classifier', 'Autoregressive LLM (3.3)', 'GAN (4.2)'], },
+  ]}
+  caption="Both kinds of generative model can produce new samples; only one of them can also tell you how confident it was in a specific output."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="4.1"
+  questions={[
+    {q: 'What does a discriminative model learn?', options: ['How the data is spread out', 'Where to draw the boundary between labels', 'How to write text', 'Nothing'], answer: 1, why: 'It models P(label | input) directly.'},
+    {q: 'Why can a generative model create new examples?', options: ['It memorizes the training data', 'It learned how the data itself is distributed, so it can sample from it', 'It uses a larger GPU', 'It is a classifier'], answer: 1, why: 'Knowing P(data) lets it draw new, realistic points.'},
+    {q: 'Which is an implicit-density model?', options: ['An autoregressive language model', 'A GAN', 'Logistic regression', 'A lookup table'], answer: 1, why: 'A GAN can produce samples but cannot give their probability.'},
+    {q: 'What is mode collapse?', options: ['Training that never ends', 'A generator that produces realistic samples but misses whole groups of the data', 'A classifier with low accuracy', 'A slow sampler'], answer: 1, why: 'Every sample looks fine, but coverage is incomplete.'},
+    {q: 'In the worked example, how much of the collapsed generator\'s output landed near group B?', options: ['50%', '25%', '0%', '100%'], answer: 2, why: 'It only learned group A, so it never produces group B.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Discriminative models label; generative models learn the data and can create.
+- Keep decisions discriminative unless you truly need new content.
+- Check generated data for coverage, and remember the quality–diversity–speed trilemma.
+
+**Next:** [4.2 Generative Model Families Compared](./4-2-generative-model-families-compared-llms-diffusion-gans-vaes.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the formal distinction, explicit versus implicit density, and the generative trilemma</summary>
 
 **The mathematical distinction, stated precisely.** A discriminative model directly parameterizes
 P(y given x), the probability of a label given an input, or a direct function mapping input to output,
@@ -96,71 +202,4 @@ than treating any one family as strictly "better," is what lets a practical choi
 model families in chapter 4.2 be a genuine engineering trade-off rather than a search for one universally
 superior option.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Discriminative model', 'Explicit-density generative model', 'Implicit-density generative model']}
-  rows={[
-    {aspect: 'What is learned', values: ['P(label given input), directly', 'A real, computable probability over possible outputs', 'Only how to sample; no probability is ever computed'], decisive: true},
-    {aspect: 'Can generate new samples', values: ['No', 'Yes, by sampling from the computed distribution', 'Yes, by sampling from the trained generator'], decisive: true},
-    {aspect: 'Per-output confidence available', values: ['Yes (a calibrated label probability)', 'Yes, in principle (e.g., perplexity, 3.3)', 'No; nothing to interrogate'], },
-    {aspect: 'Representative example', values: ['Logistic regression, a fine-tuned classifier', 'Autoregressive LLM (3.3)', 'GAN (4.2)'], },
-  ]}
-  caption="Both kinds of generative model can produce new samples; only one of them can also tell you how confident it was in a specific output."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing between a discriminative and a generative model for a task"
-  mermaid={`
-flowchart TD
-  TASK[What does the task need?] --> LABEL{Assign a fixed label to existing input?}
-  LABEL -->|Yes| DISC[Discriminative model: learn P(label given input) directly]
-  LABEL -->|No| SAMPLE{Produce new content matching a learned distribution?}
-  SAMPLE -->|Yes| GENMODEL[Generative model]
-  GENMODEL --> DENSITY{Need a computable probability per output?}
-  DENSITY -->|Yes| EXPLICIT[Explicit-density model, e.g. an autoregressive LLM]
-  DENSITY -->|No| IMPLICIT[Implicit-density model, e.g. a GAN]
-`}
-  components={[
-    {name: 'Discriminative model', responsibility: 'Learns a direct mapping or P(label given input) for tasks that need a fixed decision about existing input, such as classification or scoring.'},
-    {name: 'Explicit-density generative model', responsibility: 'Learns a computable probability distribution, enabling both sampling and per-output confidence, at the cost of the specific architectural constraints (like a causal mask) that make that computation tractable.'},
-    {name: 'Implicit-density generative model', responsibility: 'Learns only to sample convincingly, without a computable probability, trading interpretability of individual outputs for architectural flexibility.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Using a discriminative model, not a generative one, for the actual fraud decision', problem: 'A team building a fraud-detection pipeline is tempted to have a generative LLM directly issue the fraud/no-fraud decision.', solution: 'Keep the actual scoring decision on a discriminative classifier that produces a calibrated P(fraud given transaction), reserving any generative component for downstream tasks like case-note drafting.', risk: 'A generative model\'s plausible-sounding fraud judgment is not a calibrated probability the way a discriminative classifier\'s output is, and model-risk-management cannot validate it the same way, creating a validation gap if it is used for the actual decision.'},
-    {title: 'Validating synthetic transaction data for mode collapse before using it in testing', problem: 'Synthetic transaction data generated for model development can suffer mode collapse, underrepresenting rare-but-legitimate patterns like unusual large wire transfers.', solution: 'Specifically test synthetic data for coverage of rare transaction types, not just aggregate statistical similarity to real data.', risk: 'A downstream fraud model validated against synthetic data missing rare patterns due to mode collapse can look accurate in testing while remaining blind to exactly the rare pattern that mattered in production.'},
-    {title: 'Matching model-risk-management validation approach to explicit- versus implicit-density mechanisms', problem: 'An implicit-density synthetic-data generator provides no per-output probability to audit, unlike an explicit-density LLM used elsewhere in the pipeline.', solution: 'Tailor validation approach to the actual generative mechanism in use, rather than applying an explicit-density-style review to a model that cannot produce a comparable signal.', risk: 'A model-risk-management team that signs off on an implicit-density synthetic-data generator using the same likelihood-based tests built for explicit-density models can produce a satisfied regulatory exam record for a generator that was never actually audited on the dimension that matters, since no likelihood ever existed to test.'},
-    {title: 'Keeping market-surveillance anomaly detection discriminative, not generative', problem: 'A market-surveillance tool needs to flag existing trades as anomalous, a discriminative task, not produce new synthetic trade sequences.', solution: 'Clarify at design time whether the tool needs to score existing trades or generate synthetic ones for stress-testing, since the two require different model types.', risk: 'Choosing a generative architecture for what is actually a discriminative flagging task can produce a system good at plausible narratives but poorly calibrated at the yes/no decision regulators expect.'},
-  ]}
-  healthcare={[
-    {title: 'Keeping a diagnostic classifier discriminative, separate from a generative imaging tool', problem: 'A diagnostic tool must output a calibrated probability for a specific condition; a separate generative tool might be used to create synthetic training images.', solution: 'Validate the diagnostic classifier on calibration and accuracy against ground truth, and validate the generative image tool separately on whether it preserves clinically relevant features.', risk: 'Treating a generative tool\'s synthetic image or fabricated finding as equivalent to a discriminative classifier\'s calibrated probability can lead a clinician to over-trust an unvalidated signal.'},
-    {title: 'Checking synthetic patient-data generators for mode collapse before research use', problem: 'Synthetic patient records generated for privacy-preserving research can underrepresent rare disease presentations if the generator suffers mode collapse.', solution: 'Validate synthetic patient-data generators specifically for coverage of rare, clinically important subgroups before using the data for research or model training.', risk: 'A downstream model trained on synthetic data missing rare presentations due to mode collapse can appear well-validated in aggregate while systematically failing the rare patient population most in need of representation.'},
-    {title: 'Matching regulatory validation to whether a clinical documentation tool is explicit- or implicit-density', problem: 'A regulatory submission for a generative clinical documentation assistant might assume a per-output confidence score exists.', solution: 'Confirm whether the tool\'s underlying mechanism actually supports per-output confidence before building a validation or submission around that assumption.', risk: 'A regulatory submission built on an assumed confidence signal the tool\'s generative mechanism cannot actually produce is built on an unsatisfiable validation premise.'},
-    {title: 'Keeping early-detection screening decisions discriminative', problem: 'An early-disease-detection workflow needs a calibrated P(condition given scan), not a generative description of the scan.', solution: 'Keep the screening decision on a calibrated discriminative classifier, using any generative component only downstream, such as for report drafting.', risk: 'Substituting a generative model\'s fluent scan description for a calibrated discriminative screening decision can miss that the generative output carries no validated probability of disease presence.'},
-  ]}
-  telecom={[
-    {title: 'Keeping outage-risk prediction discriminative, separate from synthetic traffic generation', problem: 'An outage-prediction tool needs a calibrated risk score; a separate generative model might produce synthetic network traffic for load-testing.', solution: 'Keep the outage-prediction decision on a calibrated discriminative classifier, using generative models specifically for synthetic-traffic generation in test environments.', risk: 'Using a generative model\'s fluent traffic-pattern description as if it were a calibrated outage-risk score misses that the generative output carries no calibrated probability guarantee.'},
-    {title: 'Checking synthetic network-traffic generators for mode collapse before capacity planning', problem: 'A generative model producing synthetic traffic for capacity planning can suffer mode collapse, underrepresenting rare surge patterns like a viral event or outage-driven call spike.', solution: 'Validate synthetic traffic data specifically for coverage of rare surge patterns before using it for capacity-planning decisions.', risk: 'Capacity plans built on synthetic data missing rare surge patterns due to mode collapse can leave the network under-provisioned for exactly the rare event that matters most operationally.'},
-    {title: 'Matching validation rigor to whether a network-diagnostics tool is explicit- or implicit-density', problem: 'Operations staff may treat a generative diagnostics tool\'s output as carrying a calibrated confidence signal it does not actually provide.', solution: 'Match validation rigor and any operational sign-off to whether the tool\'s generative mechanism actually supports a per-output confidence signal.', risk: 'Treating a fluent-sounding generative diagnostic explanation as calibrated confidence, when the model provides no such guarantee, can lead to under-investigating a root cause during a live incident.'},
-    {title: 'Keeping automated fault-ticket routing discriminative', problem: 'Routing an urgent network-fault ticket to the right team requires a genuine classification decision, not a generative one.', solution: 'Keep the routing decision on a calibrated discriminative classifier, reserving any generative component for downstream ticket-narrative drafting.', risk: 'Routing a critical fault ticket based on a generative model\'s plausible-sounding categorization, rather than a calibrated classifier\'s decision, can send it to the wrong team during an active incident.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What is the core mathematical difference between a discriminative model and a generative model?', answer: 'A discriminative model directly parameterizes P(label given input) and never represents how the input data itself was produced. A generative model parameterizes something about the data\'s own distribution, whether the classical joint distribution P(x, y) or a conditional distribution treated as a full distribution to sample from, which is what allows it to produce new examples.'},
-    {question: 'What is the difference between an explicit-density and an implicit-density generative model, and what is an example of each?', answer: 'An explicit-density model computes a real, well-defined probability for each output it could produce, such as an autoregressive LLM computing a probability distribution over next tokens. An implicit-density model, such as a GAN, learns only to produce convincing samples and never computes any explicit probability.'},
-    {question: 'What is the generative learning trilemma, and which goal does each of GANs, VAEs, and diffusion models tend to sacrifice?', answer: 'The generative learning trilemma is the observation that high sample quality, full coverage of the data\'s diversity, and fast sampling are not simultaneously achievable with a single method. GANs sacrifice diversity (prone to mode collapse) for quality and speed. VAEs sacrifice sample quality for diversity and speed. Diffusion models sacrifice speed for quality and diversity.'},
-    {question: 'What is mode collapse, and why is it a particular risk for GAN-style generative models?', answer: 'Mode collapse is a failure mode where a generative model learns to reliably produce only a narrow subset of the true data\'s variety rather than covering its full diversity. It is a particular risk for GANs because their adversarial training setup can make the generator settle on a small set of outputs that reliably fool the discriminator, rather than learning to cover the full data distribution.'},
-    {question: 'Why can\'t a discriminative model be used to directly generate new samples, even though it may internally produce probability-like outputs such as softmax scores?', answer: 'A discriminative model\'s probability-like outputs describe P(label given input) for a specific, already-given input; the model never represents P(input) or the data\'s own distribution anywhere, so there is nothing in it to sample a new input from. A softmax score is a distribution over labels for one fixed input, not a distribution over possible inputs.'},
-  ]}
-/>
+</details>

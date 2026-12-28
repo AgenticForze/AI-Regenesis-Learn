@@ -4,56 +4,169 @@ sidebar_label: "4.3 Decoding Strategies"
 sidebar_position: 3
 phase: 4
 chapter: "4.3"
-lms_presentation: "4.3-Decoding-Strategies-Slides.pptx"
 prerequisites: ["3.3", "4.1"]
 tags: []
+lms_summary: "How a language model turns next-token probabilities into text: greedy decoding and beam search, temperature, top-k and top-p sampling, why the most likely text is often repetitive, and how speculative decoding speeds generation without changing the output."
+lms_interactive: "phase-4-generative-ai-foundations.html#14"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-4-generative-ai-foundations.html#14"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: '3.3 LM objectives', to: '/docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq'}, {label: '4.1 Generative AI', to: '/docs/generative-ai-foundations/4-1-what-is-generative-ai-generative-vs-discriminative-models'}]}
+  objectives={[
+    'Explain what a decoding strategy does',
+    'Describe greedy, beam search, temperature, top-k and top-p',
+    'Choose settings for extraction versus open-ended writing',
+    'Explain how speculative decoding speeds generation',
+  ]}
+/>
 
-An autoregressive LLM (3.3, 4.1) computes an exact probability distribution over every possible next
-token at each step, but that distribution alone does not produce text; a **decoding strategy** is the
-algorithm that turns those probabilities into an actual chosen sequence. **Greedy decoding** always
-picks the single highest-probability token; it is cheap and deterministic but, along with **beam
-search**, which tracks several candidate sequences at once, tends toward repetitive, generic text
-because maximizing likelihood at every step does not actually match how real human text is
-distributed. **Temperature**, **top-k sampling**, and **nucleus (top-p) sampling** instead introduce
-controlled randomness, producing text statistically closer to human writing at the cost of
-determinism. **Speculative decoding** is a separate axis entirely: not a choice about which token to
-pick, but a technique for producing the exact same output faster, using a small draft model to
-propose several tokens that the full model verifies in one pass.
+## In one minute
 
-## High-Level Explanation
+- A language model outputs a **probability for every possible next token**. A **decoding strategy** decides which one to use.
+- **Greedy** always takes the top token: predictable but often repetitive. **Sampling** with **temperature**, **top-k** or **top-p** adds controlled randomness.
+- **Speculative decoding** lets a small model draft and a big model check, which is faster and gives the same output distribution.
 
-Picture a writer choosing the next word in a sentence one word at a time. A greedy writer always
-picks the single most expected next word: after "the cat sat on the," that writer always says "mat,"
-every single time, because "mat" is statistically the most likely continuation. This produces
-technically fluent but flat, predictable prose. A writer using beam search keeps a handful of
-competing draft sentences alive at once and only commits to the one that sounds best overall once a
-few words have been written, which helps somewhat but still tends toward the same safe, expected
-phrasing. A writer who actually samples rolls weighted dice for each word, occasionally choosing a
-less expected but still plausible word, which is closer to how real human writing varies its
-phrasing. Temperature controls how loaded those dice are: very loaded dice basically always land on
-the top choice, ordinary dice give real variety, and dice loaded almost flat can land on nearly
-anything, coherent or not. Top-k and nucleus sampling limit which faces the dice even have, so an
-absurd, wildly improbable word never gets a chance to be rolled at all.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/4-3-decoding-strategies-spectrum.svg').default}
-    alt="A spectrum from fully deterministic greedy decoding, through beam search, to sampling-based decoding with temperature and nucleus sampling, showing how each strategy trades determinism for variety."
-  />
-  <figcaption>Every decoding strategy answers the same question differently: given a full probability distribution over the next token, which token actually gets chosen?</figcaption>
-</figure>
+The same model can extract a figure reliably or write varied customer replies, depending on a few settings. Wrong settings cause real problems: random variation in extracted numbers, robotic repetition, or more invented details at high temperature. These settings are part of your system's validated configuration.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Greedy and beam search: the most likely path
+
+**Greedy** decoding takes the highest-probability token every time. **Beam search** keeps several candidate sequences and returns the most likely overall. Both are deterministic, which suits extraction and classification. But the most likely text is not how people write: it is bland and tends to loop.
+
+### Temperature: sharpen or flatten
+
+Before choosing, the scores are divided by a **temperature** T. Below 1, the distribution sharpens towards the top token. Above 1, it flattens and rare tokens get more chances. Higher temperature means more variety and more risk.
+
+### Top-k and top-p: cut off the tail
+
+**Top-k** samples only from the k most likely tokens. **Top-p** (nucleus) keeps the smallest set of tokens whose probabilities add up to p, say 0.9. That adapts: a confident step keeps one or two tokens, an uncertain step keeps many. Both stop the model from picking nonsense from the long tail.
+
+### Speculative decoding: same output, fewer big calls
+
+A small, fast **draft** model proposes several tokens. The big **target** model checks them all in one call and keeps the ones it agrees with, then adds one of its own. The accepted text follows exactly the target model's distribution, but each expensive call now yields several tokens.
+
+Step through one generation step.
+
+<FlowDiagram
+  title="One step of decoding"
+  width={800}
+  height={270}
+  nodes={[
+    {id: 'ctx', label: 'Text so far', sub: '"The loan was"', x: 90, y: 130, w: 150, kind: 'data'},
+    {id: 'lm', label: 'Language model', sub: 'a score per token', x: 280, y: 130, w: 150, kind: 'model'},
+    {id: 'temp', label: 'Temperature', sub: 'sharpen or flatten', x: 470, y: 60, w: 150, kind: 'process'},
+    {id: 'cut', label: 'Top-k / top-p', sub: 'drop the long tail', x: 470, y: 200, w: 150, kind: 'process'},
+    {id: 'pick', label: 'Choose', sub: 'greedy or sample', x: 650, y: 130, w: 130, kind: 'decision'},
+    {id: 'next', label: 'Next token', sub: '"approved"', x: 650, y: 235, w: 130, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'ctx', to: 'lm'}, {from: 'lm', to: 'temp'}, {from: 'temp', to: 'cut'}, {from: 'cut', to: 'pick'}, {from: 'pick', to: 'next'},
+    {from: 'next', to: 'ctx', dashed: true, via: [[650, 285], [90, 285]], label: 'append and repeat', labelPos: [370, 285]},
+  ]}
+  steps={[
+    {title: 'Scores for every token', text: 'The model reads the text so far and gives a score to every token in its vocabulary.', nodes: ['ctx', 'lm'], edges: ['ctx>lm']},
+    {title: 'Apply temperature', text: 'Divide the scores by T before turning them into probabilities. Low T: confident and repetitive. High T: varied and riskier.', nodes: ['temp'], edges: ['lm>temp']},
+    {title: 'Cut the tail', text: 'Top-k keeps the k best tokens; top-p keeps the smallest set covering, say, 90% of probability.', nodes: ['cut'], edges: ['temp>cut']},
+    {title: 'Choose and repeat', text: 'Greedy takes the top token; sampling draws at random from what is left. Append it and run the next step.', nodes: ['pick', 'next'], edges: ['cut>pick', 'pick>next', 'next>ctx']},
+  ]}
+/>
+
+## Worked example: rules, repetition and speed
+
+**One distribution, five rules.** For "The loan was ___", the notebook's next-token probabilities at temperature 1.0 start approved 0.47, declined 0.26, pending 0.12. At T = 0.5, approved rises to 0.71. Greedy picks "approved". Top-3 keeps three words. Top-p at 0.9 keeps four words covering 92% of the probability.
+
+**Repetition.** A small model trained on loan-officer notes generates 40 words from "the customer":
+
+| Strategy | Distinct word pairs | What happens |
+| --- | --- | --- |
+| Greedy | 41% | Repeats "…was approved for a car loan and the bank reviewed the file" |
+| Top-p sampling | **73%** | Varied notes, mostly sensible |
+
+**Speculative decoding.** With a draft that proposes 4 tokens:
+
+| Draft agrees with target | Tokens per big-model call |
+| --- | --- |
+| 50% of the time | 1.93 |
+| 70% | 2.76 |
+| 90% | **4.11** |
+
+Plain decoding gives exactly 1. The output distribution does not change.
+
+<TryIt notebook="notebooks/phase-4/4-3-decoding-strategies.ipynb" minutes={15} title="Greedy, temperature, top-k, top-p and speculative decoding">
+
+You will apply each rule to one distribution, generate with a small model and simulate speculative decoding. Then lower the temperature and watch sampling start to loop like greedy.
+
+</TryIt>
+
+## Common mistakes
+
+- **Sampling for extraction.** *Symptom:* the same document gives different figures on different runs. *Fix:* use greedy (temperature 0) for extraction and classification.
+- **High temperature for factual text.** *Symptom:* more invented details in patient or customer content. *Fix:* keep temperature low where facts matter; review outputs.
+- **Untracked settings.** *Symptom:* behavior changes after someone "just tweaked" top-p. *Fix:* version decoding settings with the prompt and model, and re-validate on change.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Using greedy decoding for structured financial-figure extraction', problem: 'A pipeline extracting numeric fields (amounts, dates, account identifiers) from filings needs the exact same input document to produce the exact same extracted values every time it is reprocessed.', solution: 'Use greedy decoding (or temperature at or near zero) for this specific extraction task, reserving sampling-based decoding for unrelated generative-drafting tasks.', risk: 'A structured-extraction pipeline run with nonzero-temperature sampling can silently extract a different numeric value from the identical source document on a re-run, an inconsistency an auditor reconciling two runs of the same filing would have no reason to expect from what looks like a deterministic data-processing step.'},
+  ]}
+  healthcare={[
+    {title: 'Recognizing that higher sampling temperature can raise hallucination risk in clinical documentation tools (previewed in 4.6)', problem: 'A clinical documentation assistant tuned toward higher temperature for more natural phrasing occasionally introduces a plausible-sounding but incorrect clinical term not supported by the encounter.', solution: 'Keep temperature low for any clinical-content-bearing generation, reserving higher temperature only for stylistic, non-clinical phrasing choices, and apply hallucination-specific review regardless (4.6).', risk: 'A higher-temperature clinical note generator has a wider pool of plausible-but-lower-probability tokens available at each step, meaningfully raising the chance of an incorrect but fluent-sounding medical term entering a patient record where it could be mistaken for a verified clinical finding.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Greedy decoding', 'Beam search', 'Temperature / top-k / nucleus sampling', 'Speculative decoding']}
+  rows={[
+    {aspect: 'What it controls', values: ['Which single token is chosen: always the highest-probability one', 'Which full sequence is chosen, tracking k candidates at once', 'How much randomness is introduced into token choice', 'How fast the chosen tokens are produced, not which ones'], decisive: true},
+    {aspect: 'Deterministic?', values: ['Yes, always', 'Yes, always', 'No, by design', 'Yes, matches the target model\'s own strategy exactly'], decisive: true},
+    {aspect: 'Typical use case', values: ['Structured extraction, code, tasks needing reproducibility', 'Machine translation, tasks with one clear best sequence', 'Creative writing, chat, tasks needing natural variety', 'Any decoding strategy, applied purely to cut latency/cost'] },
+    {aspect: 'Main risk / limitation', values: ['Repetitive, generic, degenerate text (Holtzman et al., 2019)', 'Expensive; still prone to the same bland-output tendency', 'Too high a temperature or too wide a nucleus risks incoherence', 'Requires a compatible, well-matched draft model to gain speed'] },
+  ]}
+  caption="Greedy decoding and beam search both maximize sequence likelihood and share its degeneration risk; sampling-based strategies trade determinism for variety; speculative decoding is an orthogonal speed optimization layered on top of whichever strategy is already in use."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="4.3"
+  questions={[
+    {q: 'What does a decoding strategy do?', options: ['Trains the model', 'Turns next-token probabilities into a chosen token', 'Tokenizes the input', 'Stores the context'], answer: 1, why: 'The model gives probabilities; decoding decides what to output.'},
+    {q: 'Why does greedy decoding often repeat itself?', options: ['It is random', 'Always taking the most likely token falls into high-probability loops', 'It has no vocabulary', 'It uses top-p'], answer: 1, why: 'The most likely continuation is often one already seen.'},
+    {q: 'What does a temperature below 1 do?', options: ['Flattens the distribution', 'Sharpens it towards the top tokens', 'Removes the top token', 'Nothing'], answer: 1, why: 'Dividing scores by a small T exaggerates differences.'},
+    {q: 'How is top-p different from top-k?', options: ['It keeps a fixed number of tokens', 'It keeps the smallest set whose probabilities reach p, so the size adapts', 'It is always greedy', 'It uses two models'], answer: 1, why: 'Confident steps keep few tokens; uncertain steps keep more.'},
+    {q: 'In the worked example, how many tokens per big-model call did speculative decoding give at 90% agreement?', options: ['1.00', '1.93', '2.76', '4.11'], answer: 3, why: 'More agreement means more accepted draft tokens per check.'},
+  ]}
+/>
+
+## Key takeaways
+
+- The model gives probabilities; decoding chooses.
+- Greedy for extraction; top-p sampling at moderate temperature for open-ended writing.
+- Speculative decoding speeds things up without changing the output distribution. Version your settings.
+
+**Next:** [4.4 Multimodal Generative AI](./4-4-multimodal-generative-ai-text-to-image-text-to-video-speech.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> why likelihood maximization backfires, the maths of temperature and nucleus sampling, and speculative decoding</summary>
 
 **Greedy decoding and beam search, and why maximizing likelihood backfires.** Greedy decoding is
 simply argmax: at each step, choose whichever token the model assigned the highest probability, with
@@ -104,75 +217,4 @@ whichever decoding strategy (greedy, temperature-based sampling, nucleus samplin
 was already using. The gain is purely in latency and compute, since the expensive target model runs
 fewer, larger, more parallel forward passes rather than one small step at a time.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Greedy decoding', 'Beam search', 'Temperature / top-k / nucleus sampling', 'Speculative decoding']}
-  rows={[
-    {aspect: 'What it controls', values: ['Which single token is chosen: always the highest-probability one', 'Which full sequence is chosen, tracking k candidates at once', 'How much randomness is introduced into token choice', 'How fast the chosen tokens are produced, not which ones'], decisive: true},
-    {aspect: 'Deterministic?', values: ['Yes, always', 'Yes, always', 'No, by design', 'Yes, matches the target model\'s own strategy exactly'], decisive: true},
-    {aspect: 'Typical use case', values: ['Structured extraction, code, tasks needing reproducibility', 'Machine translation, tasks with one clear best sequence', 'Creative writing, chat, tasks needing natural variety', 'Any decoding strategy, applied purely to cut latency/cost'] },
-    {aspect: 'Main risk / limitation', values: ['Repetitive, generic, degenerate text (Holtzman et al., 2019)', 'Expensive; still prone to the same bland-output tendency', 'Too high a temperature or too wide a nucleus risks incoherence', 'Requires a compatible, well-matched draft model to gain speed'] },
-  ]}
-  caption="Greedy decoding and beam search both maximize sequence likelihood and share its degeneration risk; sampling-based strategies trade determinism for variety; speculative decoding is an orthogonal speed optimization layered on top of whichever strategy is already in use."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing a decoding strategy for a task"
-  mermaid={`
-flowchart TD
-  TASK[What does the output need?] --> REPRO{Must the exact same input reliably produce the same output?}
-  REPRO -->|Yes| GREEDY[Greedy decoding, or very low temperature]
-  REPRO -->|No| VARIETY{Natural variety and creativity matter?}
-  VARIETY -->|Yes| SAMPLE[Temperature plus nucleus (top-p) sampling]
-  VARIETY -->|No, one clear best sequence matters most| BEAM[Beam search]
-  GREEDY --> SPEED{Is inference latency/cost a separate concern?}
-  SAMPLE --> SPEED
-  BEAM --> SPEED
-  SPEED -->|Yes| SPEC[Layer speculative decoding on top, output distribution unchanged]
-  SPEED -->|No| DONE[Use the chosen strategy directly]
-`}
-  components={[
-    {name: 'Greedy decoding / low temperature', responsibility: 'Owns reproducible, deterministic output for tasks like structured extraction or code generation.'},
-    {name: 'Temperature + nucleus sampling', responsibility: 'Owns natural-sounding variety for creative or conversational tasks, at the cost of determinism.'},
-    {name: 'Beam search', responsibility: 'Owns tasks with one identifiable best sequence, such as translation, at higher compute cost than greedy decoding.'},
-    {name: 'Speculative decoding', responsibility: 'Owns latency and compute-cost reduction, layered on top of any of the above without changing the chosen output distribution.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Using greedy decoding for structured financial-figure extraction', problem: 'A pipeline extracting numeric fields (amounts, dates, account identifiers) from filings needs the exact same input document to produce the exact same extracted values every time it is reprocessed.', solution: 'Use greedy decoding (or temperature at or near zero) for this specific extraction task, reserving sampling-based decoding for unrelated generative-drafting tasks.', risk: 'A structured-extraction pipeline run with nonzero-temperature sampling can silently extract a different numeric value from the identical source document on a re-run, an inconsistency an auditor reconciling two runs of the same filing would have no reason to expect from what looks like a deterministic data-processing step.'},
-    {title: 'Choosing nucleus sampling for synthetic customer-complaint generation used in classifier training', problem: 'A fraud/complaints classifier needs training examples with natural linguistic variety; greedy or beam-search generation would produce repetitive, easily-overfit synthetic examples.', solution: 'Use temperature and nucleus sampling specifically to generate a linguistically varied synthetic training set, validating that variety against real complaint-language diversity.', risk: 'Training a compliance classifier predominantly on greedy-decoded synthetic complaints can produce a model that overfits to a narrow, repetitive phrasing pattern and misses real complaints written in the natural variety nucleus sampling would have captured.'},
-    {title: 'Recognizing beam search\'s bland-output tendency in generated compliance narratives', problem: 'A team generating draft compliance narratives with beam search notices the output reads as generic boilerplate that a regulator could plausibly read as templated rather than case-specific.', solution: 'Have a human reviewer specifically check generated compliance narratives for case-specific detail, or switch to a moderate-temperature sampling strategy with human review, rather than assuming beam search\'s fluency implies adequate specificity.', risk: 'A compliance narrative that reads as generic boilerplate, a direct consequence of beam search\'s known tendency toward safe, high-likelihood phrasing, can draw closer regulatory scrutiny than a narrative that visibly engages with the specific facts of the case.'},
-    {title: 'Verifying that adopting speculative decoding does not require re-validating a deployed model\'s output distribution', problem: 'An engineering team wants to adopt speculative decoding to cut latency in a real-time trading-support assistant, but the compliance team is unsure whether prior model validation still applies.', solution: 'Confirm mathematically that speculative decoding preserves the target model\'s exact output distribution under its existing decoding strategy, so no separate re-validation of the model\'s outputs is required, only of the draft model\'s latency benefit.', risk: 'A compliance team that mistakenly treats speculative decoding as a change to the model\'s outputs, rather than purely to its speed, can either waste effort re-validating outputs that provably did not change, or conversely fail to notice if an engineering team\'s specific implementation deviated from the accept/reject rule that guarantees that equivalence.'},
-  ]}
-  healthcare={[
-    {title: 'Using greedy decoding for structured clinical-field extraction from encounter notes', problem: 'A pipeline extracting structured fields (medication names, dosages, diagnosis codes) from clinical notes needs the same note to reliably produce the same extracted fields on reprocessing.', solution: 'Use greedy decoding for this extraction task specifically, keeping sampling-based decoding reserved for patient-facing generative content elsewhere in the system.', risk: 'A medication-dosage extraction step run with nonzero-temperature sampling risks producing a different extracted dosage from the identical source note on a later reprocessing run, a reproducibility failure with direct patient-safety consequences that a general software bug would not carry.'},
-    {title: 'Choosing nucleus sampling for natural-sounding patient-education content', problem: 'Patient-education material generated with greedy or beam-search decoding tends to sound robotic and repetitive, which can reduce patient engagement and comprehension.', solution: 'Use temperature and nucleus sampling to generate more natural-sounding, varied patient-education text, with clinical review of the specific medical content regardless of decoding strategy.', risk: 'Patient-education material that reads as repetitive, templated text, from over-reliance on greedy or beam-search decoding, can reduce patient trust and engagement compared to naturally varied writing, independent of whether the underlying medical content is accurate.'},
-    {title: 'Recognizing that higher sampling temperature can raise hallucination risk in clinical documentation tools (previewed in 4.6)', problem: 'A clinical documentation assistant tuned toward higher temperature for more natural phrasing occasionally introduces a plausible-sounding but incorrect clinical term not supported by the encounter.', solution: 'Keep temperature low for any clinical-content-bearing generation, reserving higher temperature only for stylistic, non-clinical phrasing choices, and apply hallucination-specific review regardless (4.6).', risk: 'A higher-temperature clinical note generator has a wider pool of plausible-but-lower-probability tokens available at each step, meaningfully raising the chance of an incorrect but fluent-sounding medical term entering a patient record where it could be mistaken for a verified clinical finding.'},
-    {title: 'Confirming speculative decoding does not alter validated clinical-assistant outputs before adopting it for latency', problem: 'A hospital IT team wants to adopt speculative decoding to speed up a clinical documentation assistant\'s response time during live patient encounters.', solution: 'Confirm the specific speculative-decoding implementation preserves the exact output distribution of the already-validated target model before deployment, rather than assuming any latency-focused change is clinically neutral.', risk: 'Deploying a speculative-decoding implementation that does not correctly preserve the target model\'s output distribution, in a clinical documentation tool, could silently reintroduce validation gaps in a tool that was specifically approved based on its original, unmodified output behavior.'},
-  ]}
-  telecom={[
-    {title: 'Using greedy decoding for structured alarm-to-ticket field generation', problem: 'An automated pipeline turning raw network alarms into structured fault-ticket fields needs the same alarm data to reliably produce the same ticket fields for downstream automation to route correctly.', solution: 'Use greedy decoding for this structured field-generation step, reserving sampling-based decoding for any natural-language ticket-narrative drafting elsewhere in the pipeline.', risk: 'A fault-ticket field-generation step run with sampling-based decoding could route the identical underlying alarm to a different team on different runs, undermining the deterministic routing logic the rest of the automation pipeline depends on.'},
-    {title: 'Choosing nucleus sampling for natural-sounding customer-support chatbot responses during an outage', problem: 'A customer-support chatbot generating responses with greedy or beam-search decoding repeats near-identical phrasing when thousands of customers contact support about the same outage at once.', solution: 'Use temperature and nucleus sampling for conversational responses, keeping the actual outage-status and restoration-time lookups handled by deterministic, non-generative logic rather than by the sampled text itself.', risk: 'A chatbot that answers a flood of simultaneous outage-related contacts with visibly repeated, template-like phrasing can accelerate customers escalating to a live agent or to social media rather than waiting for the automated channel, adding call-center load at exactly the moment an outage has already strained it.'},
-    {title: 'Recognizing beam search as a poor fit for generating distinct regional service-plan marketing copy', problem: 'A team using beam search to generate marketing copy for multiple regional service plans notices the output converges on nearly identical phrasing across plans with genuinely different coverage terms, prices, and data caps.', solution: 'Switch to temperature and nucleus sampling specifically for plan-differentiating marketing copy, reserving beam search only for tasks with one genuinely correct best output.', risk: 'Marketing copy that beam search has flattened into nearly identical phrasing across regional plans with different coverage terms and data caps can understate a real difference a customer is contractually relying on, creating a plan-comparison document that reads as accurate but obscures the actual terms of service between regions.'},
-    {title: 'Adopting speculative decoding to cut latency in real-time network-operations chat assistants during high call volume', problem: 'A network-operations chat assistant used during major incidents needs faster response times when call and query volume spikes, without changing its validated behavior.', solution: 'Adopt speculative decoding specifically to reduce latency during high-volume incident periods, confirming the implementation preserves the assistant\'s existing, already-validated output distribution.', risk: 'Introducing a speculative-decoding implementation that subtly fails to preserve the target model\'s exact output distribution, during exactly the high-incident-volume periods it was adopted to help with, could change operator-facing guidance at the moment operational stakes are highest.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'According to Holtzman et al. (2019), why does maximizing sequence likelihood (via greedy decoding or beam search) tend to produce repetitive, degenerate text?', answer: 'Real human text is not the maximum-probability continuation at each point; it carries substantial local unpredictability. A strategy that always chooses the highest-probability token or sequence keeps finding that repeating itself is the locally safest, highest-probability choice, producing noticeably repetitive, generic output that does not match how real human-written text is actually distributed.'},
-    {question: 'What does temperature control in decoding, and what happens as it approaches 0 versus as it grows large?', answer: 'Temperature scales the logits before the final softmax, controlling how sharp or flat the resulting probability distribution is. As temperature approaches 0, the distribution sharpens toward a single dominant token, approaching greedy decoding. As temperature grows large, the distribution flattens, giving lower-probability tokens a meaningfully higher chance of being sampled, increasing variety at the risk of incoherence.'},
-    {question: 'What is the key structural difference between top-k sampling and nucleus (top-p) sampling?', answer: 'Top-k sampling restricts sampling to a fixed number of the highest-probability tokens regardless of the shape of the distribution at that step. Nucleus sampling instead restricts sampling to the smallest set of tokens whose cumulative probability exceeds a threshold p, so its candidate pool size adapts automatically: small when the model is confident and the distribution is peaked, larger when the model is genuinely uncertain among several plausible continuations.'},
-    {question: 'What does speculative decoding change about a model\'s output, and what does it not change?', answer: 'Speculative decoding changes only how fast tokens are produced, using a small draft model to propose several tokens that the full target model verifies in one pass, accepting matches and substituting the target model\'s own choice at the first mismatch. It does not change what is ultimately produced: the accept/reject rule is constructed so the final output distribution is mathematically identical to decoding from the target model alone under its existing strategy.'},
-    {question: 'Why would a structured-data-extraction task favor greedy decoding while a creative-writing task favors sampling-based decoding?', answer: 'Structured extraction typically needs the same input to reliably produce the same output every time it is reprocessed, which only a deterministic strategy like greedy decoding guarantees. Creative writing instead benefits from natural variety and does not require reproducibility, which is exactly what sampling-based strategies like temperature and nucleus sampling provide at the cost of that determinism.'},
-  ]}
-/>
+</details>

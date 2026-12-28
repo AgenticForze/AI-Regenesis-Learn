@@ -4,58 +4,164 @@ sidebar_label: "4.2 Generative Model Families Compared"
 sidebar_position: 2
 phase: 4
 chapter: "4.2"
-lms_presentation: "4.2-Generative-Model-Families-Slides.pptx"
 prerequisites: ["4.1"]
 tags: []
+lms_summary: "The four families behind today's generative AI: autoregressive models, GANs, VAEs and diffusion models, how each one generates, and how they trade off sample quality, diversity and speed."
+lms_interactive: "phase-4-generative-ai-foundations.html#9"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-4-generative-ai-foundations.html#9"
+  level="Intermediate"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: '4.1 What is generative AI', to: '/docs/generative-ai-foundations/4-1-what-is-generative-ai-generative-vs-discriminative-models'}]}
+  objectives={[
+    'Describe how autoregressive models, GANs, VAEs and diffusion models generate',
+    'Place each family on the quality, diversity and speed trilemma',
+    'Choose a family for text, images or synthetic data',
+    'Explain why diffusion is slow and how it is sped up',
+  ]}
+/>
 
-Chapter 4.1 split generative models into explicit-density and implicit-density, and named the
-generative learning trilemma: no family gets high sample quality, full data diversity, and fast
-sampling all at once. This chapter puts four concrete families on that map. **Autoregressive LLMs**
-(3.3) compute an exact, tractable probability one token at a time, the same explicit-density
-mechanism whether the output is text or, less commonly, pixels. **Generative Adversarial Networks
-(GANs)** are implicit-density: a generator and a discriminator train against each other, producing
-fast, sharp samples at the cost of the mode-collapse risk covered in 4.1. **Variational Autoencoders
-(VAEs)** are explicit-density too, but only approximately: an encoder compresses input into a
-compact latent distribution and a decoder reconstructs from it, trained by maximizing a lower bound
-on the likelihood rather than the exact likelihood itself. **Diffusion models** learn to reverse a
-gradual noising process step by step, and as of 2026 are the dominant family for high-quality image,
-video, and audio generation, because their combination of quality and diversity outweighs their
-sampling-speed cost for those modalities, especially once fast-sampling techniques like distillation
-are applied.
+## In one minute
 
-## High-Level Explanation
+- **Autoregressive** models (LLMs) generate one token at a time, each conditioned on the ones before.
+- **GANs** pit a generator against a critic; **VAEs** compress to a small code and decode back; **diffusion** models learn to remove noise step by step.
+- Text is mostly autoregressive; images and video are mostly diffusion. GANs and VAEs survive in niches and inside other systems.
 
-Picture four different ways an art student could learn to produce a new painting after studying a
-gallery of originals. The autoregressive approach paints one brushstroke at a time, each stroke
-chosen from a genuine probability distribution over what could come next given every stroke so far,
-the way an LLM chooses one token at a time. The GAN approach is two students working against each
-other: a forger who paints quickly and a critic who tries to catch fakes, with the forger improving
-only by fooling the critic, never by any direct feedback about the original gallery. The VAE approach
-first compresses every painting down to a short, structured description, then learns to expand any
-plausible description back into a full painting, so new paintings come from picking a new
-description and expanding it. The diffusion approach starts from pure static and slowly, over many
-small steps, cleans the static up into a painting, having only ever practiced by adding static to
-real paintings and learning to undo exactly that.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/4-2-four-families-metaphor.svg').default}
-    alt="Four panels illustrating an autoregressive model painting one stroke at a time, a GAN as a forger and a critic in competition, a VAE compressing a painting to a short code and expanding it back, and a diffusion model cleaning static into a painting over many steps."
-  />
-  <figcaption>Four structurally different recipes for the same goal: producing a new sample that looks like it came from the training distribution.</figcaption>
-</figure>
+Choosing a model for synthetic data, image generation or document drafting means choosing a family, and each family fails differently. GANs can drop rare cases, VAEs blur, diffusion is slow, autoregressive models can drift. Knowing the failure mode tells you what to test.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Autoregressive: one piece at a time
+
+Predict the next token from all previous ones (chapter 3.3), add it, repeat. The model gives an exact probability for any sequence. It is the default for text and code, and is also used for speech tokens (chapter 4.4). Generation is sequential, so long outputs take time.
+
+### GANs: a forger and a detective
+
+A **generator** turns random noise into a sample; a **discriminator** tries to tell real from fake. Each improves by beating the other. Sampling is one fast pass and results can be very sharp, but training is unstable and prone to mode collapse.
+
+### VAEs: compress, then rebuild
+
+An **encoder** maps each input to a small **latent** code, as a distribution rather than a point. A **decoder** rebuilds the input from a sampled code. To generate, sample a code and decode. Fast and diverse, but samples tend to be blurry. VAEs live on inside larger systems: latent diffusion image models compress images with a VAE-style encoder first.
+
+### Diffusion: learn to undo noise
+
+Training adds noise to real data in many small steps, and a network learns to predict the noise at each step. Generation starts from pure noise and removes it step by step. Quality and diversity are excellent, but it takes tens to hundreds of network calls per sample. **Distillation** and better samplers cut that to a few.
+
+Step through how each family produces one sample.
+
+<FlowDiagram
+  title="Four ways to make one sample"
+  width={800}
+  height={300}
+  nodes={[
+    {id: 'noise', label: 'Random start', sub: 'noise or a prompt', x: 90, y: 150, w: 150, kind: 'data'},
+    {id: 'ar', label: 'Autoregressive', sub: 'one token per call', x: 310, y: 45, w: 170, kind: 'model'},
+    {id: 'gan', label: 'GAN generator', sub: 'one pass', x: 310, y: 115, w: 170, kind: 'model'},
+    {id: 'vae', label: 'VAE decoder', sub: 'one pass from a code', x: 310, y: 185, w: 170, kind: 'model'},
+    {id: 'dif', label: 'Diffusion', sub: 'denoise, many steps', x: 310, y: 255, w: 170, kind: 'model'},
+    {id: 'out', label: 'A sample', sub: 'text, image, record', x: 540, y: 150, w: 150, kind: 'output'},
+    {id: 'tri', label: 'Trade-off', sub: 'quality, diversity, speed', x: 730, y: 150, w: 140, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'noise', to: 'ar'}, {from: 'noise', to: 'gan'}, {from: 'noise', to: 'vae'}, {from: 'noise', to: 'dif'},
+    {from: 'ar', to: 'out'}, {from: 'gan', to: 'out'}, {from: 'vae', to: 'out'}, {from: 'dif', to: 'out'},
+    {from: 'out', to: 'tri'},
+  ]}
+  steps={[
+    {title: 'Every family starts from randomness', text: 'Noise, a random code or a prompt plus sampling. Randomness is what makes each sample new.', nodes: ['noise']},
+    {title: 'Autoregressive: token by token', text: 'Each call predicts one next token. Exact probabilities, the default for text, but sequential.', nodes: ['ar', 'out'], edges: ['noise>ar', 'ar>out']},
+    {title: 'GAN and VAE: one pass', text: 'A single network call turns noise or a code into a sample. Fast. GANs are sharp but may collapse; VAEs cover more but blur.', nodes: ['gan', 'vae', 'out'], edges: ['noise>gan', 'noise>vae', 'gan>out', 'vae>out']},
+    {title: 'Diffusion: many small steps', text: 'Start from noise and remove a little at each of many steps. Sharp and diverse, but slow unless distilled.', nodes: ['dif', 'out'], edges: ['noise>dif', 'dif>out']},
+    {title: 'Pick by the trade-off', text: 'No family wins on quality, diversity and speed at once. Choose by what your use case can least afford to lose.', nodes: ['tri'], edges: ['out>tri']},
+  ]}
+/>
+
+## Worked example: three families on the same data
+
+The notebook trains a tiny GAN, VAE and diffusion model on 4,000 points in 8 clusters on a ring, then draws 2,000 samples from each:
+
+| Family | Clusters covered | Samples near a cluster | Network calls per sample |
+| --- | --- | --- | --- |
+| GAN | 8 of 8 | 97% | 1 |
+| VAE | 8 of 8 | **70%** (blurry) | 1 |
+| Diffusion | 8 of 8 | 92% | **100** |
+
+On this easy problem all three cover every cluster. The VAE smears almost a third of its samples between clusters, and diffusion needs 100 network calls per sample. On real, high-dimensional data, GANs are much harder to train and prone to dropping rare cases (chapter 4.1).
+
+<TryIt notebook="notebooks/phase-4/4-2-four-families-on-a-ring.ipynb" minutes={20} title="GAN, VAE and diffusion on the same data">
+
+You will train three tiny generative models and measure coverage, sharpness and speed. Then raise the GAN's learning rate and watch training become unstable.
+
+</TryIt>
+
+## Common mistakes
+
+- **Synthetic data without tail checks.** *Symptom:* stress tests miss rare but costly events. *Fix:* compare rare-event frequency in synthetic and real data.
+- **Ignoring sampling cost.** *Symptom:* an image or data generator too slow for its use. *Fix:* measure steps per sample; consider distilled models.
+- **Judging by a few examples.** *Symptom:* blur or missing groups found after deployment. *Fix:* use quantitative metrics for quality and coverage, not a demo.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Auditing diffusion-generated synthetic market data for realistic tail events', problem: 'A risk-modeling team uses a diffusion model to generate synthetic market scenarios for stress testing, valuing its higher diversity over a GAN\'s.', solution: 'Specifically validate that the diffusion model\'s synthetic scenarios include realistic tail events (crashes, liquidity shocks), not just realistic typical-day data.', risk: 'A diffusion model tuned mainly for visual/statistical realism on typical data can still underweight rare tail scenarios, giving stress tests false confidence if tail coverage is not separately checked.'},
+  ]}
+  healthcare={[
+    {title: 'Choosing diffusion models for synthetic medical imaging, not GANs, when diversity matters most', problem: 'A team generating synthetic medical images for training data augmentation needs broad coverage of rare pathology presentations, which GANs are prone to under-represent via mode collapse.', solution: 'Prefer a diffusion model for this specific use case given its typically stronger diversity coverage, and validate that choice against the actual rare-presentation coverage achieved.', risk: 'Choosing a GAN for this task without accounting for mode collapse can leave a training-augmentation pipeline blind to exactly the rare pathology presentations that matter most for diagnostic coverage.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Autoregressive LLM', 'VAE', 'GAN', 'Diffusion model']}
+  rows={[
+    {aspect: 'Density type', values: ['Explicit, exact/tractable', 'Explicit, approximate (ELBO)', 'Implicit (none computed)', 'Explicit, approximate (variational bound)'], decisive: true},
+    {aspect: 'Core mechanism', values: ['Predict next token from all previous tokens', 'Encode to a latent distribution, decode back', 'Generator vs. discriminator adversarial game', 'Learn to reverse a gradual noising process'], decisive: true},
+    {aspect: 'Sampling speed', values: ['One token at a time; slow for very long outputs', 'Fast: one encode/decode pass', 'Fast: single generator pass', 'Slow by default; faster with distillation (e.g., consistency models)'] },
+    {aspect: 'Typical dominant use today', values: ['Text generation (3.3, 3.4)', 'Compression, structured latent spaces, component inside latent diffusion', 'Narrower niches after diffusion became dominant for images', 'Image, video, and audio generation'] },
+    {aspect: 'Main practical risk', values: ['Hallucination (previewed in 4.6)', 'Blurrier outputs than GANs or diffusion', 'Mode collapse, unstable training', 'High compute cost per sample without distillation'] },
+  ]}
+  caption="All four families can be understood through the same explicit/implicit density lens from 4.1; where they differ is the mechanism used to reach a distribution to sample from, and which side of the trilemma each mechanism trades away."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="4.2"
+  questions={[
+    {q: 'How does an autoregressive model generate?', options: ['All at once', 'One token at a time, each conditioned on the previous ones', 'By removing noise', 'By compressing to a code'], answer: 1, why: 'Each call predicts the next token, then it is appended.'},
+    {q: 'What trains against a GAN\'s generator?', options: ['An encoder', 'A discriminator that tells real from fake', 'A tokenizer', 'A diffusion schedule'], answer: 1, why: 'The two networks improve by competing.'},
+    {q: 'What is the typical weakness of VAE samples?', options: ['They are slow', 'They tend to be blurry', 'They cannot be generated', 'They copy training data'], answer: 1, why: 'Averaging over the latent distribution smooths details.'},
+    {q: 'Why is diffusion sampling slow?', options: ['The network is huge', 'It removes noise over many steps, each a network call', 'It uses beam search', 'It needs labels'], answer: 1, why: 'Tens to hundreds of denoising steps per sample, unless distilled.'},
+    {q: 'In the worked example, which family needed 100 network calls per sample?', options: ['GAN', 'VAE', 'Diffusion', 'All of them'], answer: 2, why: 'Diffusion denoised over 100 steps; GAN and VAE needed one.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Autoregressive for text; diffusion for images and video; GANs and VAEs in niches and as parts.
+- Each family fails differently: drift, collapse, blur, slowness.
+- Test synthetic outputs for coverage, tails and cost, not just looks.
+
+**Next:** [4.3 How LLMs Generate Text](./4-3-how-llms-generate-text-decoding-strategies.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> autoregressive images, VAE lower bounds, GAN training, and the diffusion process</summary>
 
 **Autoregressive models, extended beyond text.** The causal, one-token-at-a-time mechanism from 3.3
 is not inherently text-specific; PixelRNN and PixelCNN (van den Oord et al., 2016) applied the same
@@ -116,73 +222,4 @@ remain the dominant choice for image, video, and audio generation precisely beca
 these have narrowed their speed disadvantage without giving up their quality and diversity advantage
 over GANs.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Autoregressive LLM', 'VAE', 'GAN', 'Diffusion model']}
-  rows={[
-    {aspect: 'Density type', values: ['Explicit, exact/tractable', 'Explicit, approximate (ELBO)', 'Implicit (none computed)', 'Explicit, approximate (variational bound)'], decisive: true},
-    {aspect: 'Core mechanism', values: ['Predict next token from all previous tokens', 'Encode to a latent distribution, decode back', 'Generator vs. discriminator adversarial game', 'Learn to reverse a gradual noising process'], decisive: true},
-    {aspect: 'Sampling speed', values: ['One token at a time; slow for very long outputs', 'Fast: one encode/decode pass', 'Fast: single generator pass', 'Slow by default; faster with distillation (e.g., consistency models)'] },
-    {aspect: 'Typical dominant use today', values: ['Text generation (3.3, 3.4)', 'Compression, structured latent spaces, component inside latent diffusion', 'Narrower niches after diffusion became dominant for images', 'Image, video, and audio generation'] },
-    {aspect: 'Main practical risk', values: ['Hallucination (previewed in 4.6)', 'Blurrier outputs than GANs or diffusion', 'Mode collapse, unstable training', 'High compute cost per sample without distillation'] },
-  ]}
-  caption="All four families can be understood through the same explicit/implicit density lens from 4.1; where they differ is the mechanism used to reach a distribution to sample from, and which side of the trilemma each mechanism trades away."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing a generative model family for a task"
-  mermaid={`
-flowchart TD
-  NEED[What does the output need?] --> MODALITY{Primarily sequential text/code?}
-  MODALITY -->|Yes| AR[Autoregressive LLM: exact tractable density]
-  MODALITY -->|No, mainly image/video/audio| QUALITY{Quality and diversity matter more than sampling speed?}
-  QUALITY -->|Yes| DIFF[Diffusion model, optionally distilled for speed]
-  QUALITY -->|No, speed matters most| SPEEDCHECK{Structured, interpolatable latent space needed?}
-  SPEEDCHECK -->|Yes| VAE[VAE, or a VAE component inside latent diffusion]
-  SPEEDCHECK -->|No| GAN[GAN, accepting mode-collapse risk]
-`}
-  components={[
-    {name: 'Autoregressive LLM', responsibility: 'Owns sequential, exact-likelihood generation, primarily text, building on the causal LM objective from 3.3.'},
-    {name: 'Diffusion model', responsibility: 'Owns high-quality, high-diversity generation for image, video, and audio, at a sampling-speed cost that distillation techniques can reduce.'},
-    {name: 'VAE', responsibility: 'Owns compression to a structured, interpolatable latent space, either standalone or as the compression stage inside a latent diffusion pipeline.'},
-    {name: 'GAN', responsibility: 'Owns fast single-pass sampling where mode-collapse risk is acceptable or specifically mitigated.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Using an autoregressive LLM, not a GAN, for financial document drafting', problem: 'A team drafting regulatory filings or client-facing summaries needs a coherent, sequential document, not a single-pass image-style output.', solution: 'Use an autoregressive LLM for text drafting; reserve GANs and diffusion models for any genuinely image-based synthetic-data work elsewhere in the pipeline.', risk: 'A team that repurposes an image-generation architecture into a text pipeline to save engineering time can end up with a regulatory filing assembled from spatially-generated fragments with no coherent sentence-by-sentence likelihood behind them, which a compliance reviewer or examiner has no reliable way to audit the way they can audit an autoregressive model\'s token-by-token generation.'},
-    {title: 'Choosing a VAE for anomaly-detection latent spaces in transaction monitoring', problem: 'A fraud-detection team wants a latent space where "distance" between transactions is meaningful, to flag transactions that fall far from any learned cluster.', solution: 'Use a VAE specifically for its structured, smooth latent space, rather than a GAN or diffusion model, which do not provide the same interpolation guarantee.', risk: 'Building an anomaly-distance metric on a GAN\'s latent space, which has no such structure guarantee, can produce distance scores that do not actually correspond to how anomalous a transaction really is.'},
-    {title: 'Auditing diffusion-generated synthetic market data for realistic tail events', problem: 'A risk-modeling team uses a diffusion model to generate synthetic market scenarios for stress testing, valuing its higher diversity over a GAN\'s.', solution: 'Specifically validate that the diffusion model\'s synthetic scenarios include realistic tail events (crashes, liquidity shocks), not just realistic typical-day data.', risk: 'A diffusion model tuned mainly for visual/statistical realism on typical data can still underweight rare tail scenarios, giving stress tests false confidence if tail coverage is not separately checked.'},
-    {title: 'Weighing a distilled (few-step) diffusion model\'s speed against its quality trade-off for real-time use', problem: 'A real-time trading-support tool wants diffusion-quality synthetic data but cannot tolerate a full thousand-step sampling process for a live workflow.', solution: 'Evaluate a distilled, few-step diffusion variant (e.g., a consistency-model-style approach) and explicitly measure how much quality is traded for the required latency.', risk: 'Adopting a distilled diffusion model without measuring its specific quality loss can silently degrade the realism of synthetic data used in a live decision process, below what was validated for the original, undistilled model.'},
-  ]}
-  healthcare={[
-    {title: 'Choosing diffusion models for synthetic medical imaging, not GANs, when diversity matters most', problem: 'A team generating synthetic medical images for training data augmentation needs broad coverage of rare pathology presentations, which GANs are prone to under-represent via mode collapse.', solution: 'Prefer a diffusion model for this specific use case given its typically stronger diversity coverage, and validate that choice against the actual rare-presentation coverage achieved.', risk: 'Choosing a GAN for this task without accounting for mode collapse can leave a training-augmentation pipeline blind to exactly the rare pathology presentations that matter most for diagnostic coverage.'},
-    {title: 'Using a VAE\'s structured latent space for patient-similarity clustering', problem: 'A clinical research team wants to group similar patient presentations in a latent space for cohort discovery, requiring the latent space itself to be meaningfully structured.', solution: 'Use a VAE specifically for this property rather than a GAN\'s latent space, which offers no equivalent structure guarantee.', risk: 'Clustering patients using an unstructured GAN latent space can produce cohorts that look coherent visually but do not correspond to any consistent clinical similarity, misleading downstream research conclusions.'},
-    {title: 'Validating an autoregressive clinical-note generator\'s hallucination risk before deployment', problem: 'A clinical documentation assistant uses an autoregressive LLM, which can hallucinate details not present in the source encounter.', solution: 'Apply hallucination-specific validation (previewed in 4.6) before deployment, distinct from the density-mechanism validation applied to image-generation tools elsewhere in the same health system.', risk: 'Treating an autoregressive text generator\'s output with the same validation checklist built for image-generation tools can miss the specific hallucination failure mode text generation carries, that image-diffusion validation does not surface.'},
-    {title: 'Checking sampling-speed trade-offs for real-time diffusion-based image enhancement in imaging workflows', problem: 'A radiology tool wants diffusion-based image enhancement but cannot tolerate the latency of a full diffusion sampling process during a live reading session.', solution: 'Evaluate a distilled or few-step diffusion variant, explicitly measuring diagnostic-relevant quality against the original full-step model before adopting it clinically.', risk: 'Deploying a distilled diffusion model in a diagnostic-adjacent workflow without measuring its specific quality trade-off against the full model can introduce a subtle image-quality regression in a clinically sensitive context.'},
-  ]}
-  telecom={[
-    {title: 'Choosing an autoregressive LLM for network-incident report generation', problem: 'A telecom operations team needs coherent, sequential incident-report text generated from structured alarm data.', solution: 'Use an autoregressive LLM for this drafting task, keeping image-generation-family models reserved for genuinely image-based synthetic network-topology visualization work.', risk: 'A diffusion or GAN-family model adapted for incident-report text, rather than an autoregressive LLM, has no token-by-token probability an on-call engineer can use to judge how confident the system actually was about a specific claimed root cause, which matters during an active outage when a wrong but fluent-sounding report can send the wrong team to the wrong equipment.'},
-    {title: 'Using a VAE\'s latent space for cell-tower traffic-pattern clustering', problem: 'A capacity-planning team wants a latent space where similar traffic patterns across cell towers cluster meaningfully, to identify towers needing similar interventions.', solution: 'Use a VAE specifically for this structured-latent-space property, validating that clusters correspond to genuinely similar operational traffic patterns.', risk: 'Clustering cell towers in a GAN\'s unstructured latent space can group towers that look superficially similar in generated samples but do not share the operational traffic characteristics that actually matter for capacity planning.'},
-    {title: 'Auditing diffusion-generated synthetic network traffic for rare surge coverage before load-testing', problem: 'A network-testing team generates synthetic traffic with a diffusion model, valuing its diversity advantage for capturing rare surge patterns like a viral event.', solution: 'Specifically validate rare-surge coverage in the generated traffic, not just aggregate similarity to typical traffic, before using it for load-testing decisions.', risk: 'A diffusion model that looks realistic in aggregate can still underweight rare surge patterns if not specifically validated, leaving load tests blind to exactly the surge conditions that most threaten network stability.'},
-    {title: 'Measuring a distilled diffusion model\'s quality loss before using it for real-time network-visualization tools', problem: 'A live network-operations dashboard wants diffusion-quality synthetic visualizations but needs low latency to remain useful during an active incident.', solution: 'Evaluate a distilled, few-step diffusion variant, explicitly measuring its visualization fidelity against the full model before adopting it for live incident use.', risk: 'Adopting a distilled diffusion model for live incident visualization without measuring its specific fidelity trade-off can present operators with a subtly misleading network-state picture during exactly the high-stakes moments that matter most.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why are VAEs described as "explicit-density, but only approximately," in a way that autoregressive LLMs are not?', answer: 'A VAE is trained by maximizing the evidence lower bound (ELBO), which is only a lower bound on the true data likelihood, not the exact likelihood itself. An autoregressive LLM computes an exact, tractable probability for each output token directly, with no approximation involved.'},
-    {question: 'What is the core mechanical difference between how a GAN and a diffusion model each learn to generate samples?', answer: 'A GAN trains a generator and a discriminator against each other in an adversarial game, with the generator learning only from whether it fooled the discriminator. A diffusion model learns to reverse a known, gradual noising process by predicting and removing a small amount of noise at each of many steps, learning directly from how real data was corrupted rather than from an adversarial signal.'},
-    {question: 'Why do latent diffusion models (the architecture behind Stable Diffusion) combine a VAE with a diffusion process, rather than running diffusion directly on raw pixels?', answer: 'Running the full noising-and-denoising process directly on raw pixels is computationally expensive. Latent diffusion models use a VAE to compress images into a much smaller latent space, run the diffusion process inside that compressed space, and only decode back to pixels at the end, making high-resolution generation practical.'},
-    {question: 'How do techniques like consistency models address the generative learning trilemma for diffusion models, and what do they trade away to do it?', answer: 'Consistency models train a model to map a noisy input to a clean sample in a small handful of steps, or even one, directly attacking diffusion\'s slow-sampling weakness. In exchange, they typically trade away some sample quality compared to the full, many-step diffusion process.'},
-    {question: 'Why would a team pick a VAE over a GAN specifically for a latent space used in patient-similarity or transaction-anomaly clustering?', answer: 'A VAE\'s training objective explicitly encourages a smooth, structured latent space where distance between latent codes is meaningful. A GAN\'s latent space carries no equivalent structural guarantee, so distances or clusters computed in it may not correspond to any real similarity between the underlying inputs.'},
-  ]}
-/>
+</details>

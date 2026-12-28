@@ -370,9 +370,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-1-what-is-generative-ai-generative-vs-discriminative-models",
-    "summary": "Chapter 1.2 introduced generative AI as one layer in the AI taxonomy: systems that produce new content rather than a label. This chapter opens up what \"generative\" actually means mechanically. A **discriminative model** learns a direct mapping from input to output, typically approximating P(label given input), and never represents how the input data itself was produced. A **generative model** instead learns, explicitly or implicitly, something about the distribution the data itself came from, which is what lets it sample new, never-before-seen examples rather than only label existing ones. This single distinction is why a discriminative fraud classifier can tell you a transaction looks suspicious but cannot produce a new synthetic transaction, while a generative model can produce entirely new text, images, or data that never previously existed. Generative models further split into **explicit-density** models, which compute a real probability for each output they produce (an autoregressive LLM, covered in Phase 3), and **implicit-density** models, which learn only to sample convincingly without ever computing an explicit probability (a GAN, covered in the next chapter). No single generative model family available today gets high sample quality, full coverage of the data's diversity, and fast sampling all at once, a tension known as the generative learning trilemma, which is why chapter 4.2 covers several structurally different families rather than one dominant approach.",
+    "summary": "What makes a model generative: discriminative models learn to label, generative models learn how the data is spread so they can create new examples; explicit versus implicit density, mode collapse, and the trilemma of quality, diversity and speed.",
     "published": true,
-    "presentationUrl": "../slides/4.1-Generative-vs-Discriminative-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#4"
    },
    {
     "id": "4.2",
@@ -380,9 +380,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-2-generative-model-families-compared-llms-diffusion-gans-vaes",
-    "summary": "Chapter 4.1 split generative models into explicit-density and implicit-density, and named the generative learning trilemma: no family gets high sample quality, full data diversity, and fast sampling all at once. This chapter puts four concrete families on that map. **Autoregressive LLMs** (3.3) compute an exact, tractable probability one token at a time, the same explicit-density mechanism whether the output is text or, less commonly, pixels. **Generative Adversarial Networks (GANs)** are implicit-density: a generator and a discriminator train against each other, producing fast, sharp samples at the cost of the mode-collapse risk covered in 4.1. **Variational Autoencoders (VAEs)** are explicit-density too, but only approximately: an encoder compresses input into a compact latent distribution and a decoder reconstructs from it, trained by maximizing a lower bound on the likelihood rather than the exact likelihood itself. **Diffusion models** learn to reverse a gradual noising process step by step, and as of 2026 are the dominant family for high-quality image, video, and audio generation, because their combination of quality and diversity outweighs their sampling-speed cost for those modalities, especially once fast-sampling techniques like distillation are applied.",
+    "summary": "The four families behind today's generative AI: autoregressive models, GANs, VAEs and diffusion models, how each one generates, and how they trade off sample quality, diversity and speed.",
     "published": true,
-    "presentationUrl": "../slides/4.2-Generative-Model-Families-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#9"
    },
    {
     "id": "4.3",
@@ -390,9 +390,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies",
-    "summary": "An autoregressive LLM (3.3, 4.1) computes an exact probability distribution over every possible next token at each step, but that distribution alone does not produce text; a **decoding strategy** is the algorithm that turns those probabilities into an actual chosen sequence. **Greedy decoding** always picks the single highest-probability token; it is cheap and deterministic but, along with **beam search**, which tracks several candidate sequences at once, tends toward repetitive, generic text because maximizing likelihood at every step does not actually match how real human text is distributed. **Temperature**, **top-k sampling**, and **nucleus (top-p) sampling** instead introduce controlled randomness, producing text statistically closer to human writing at the cost of determinism. **Speculative decoding** is a separate axis entirely: not a choice about which token to pick, but a technique for producing the exact same output faster, using a small draft model to propose several tokens that the full model verifies in one pass.",
+    "summary": "How a language model turns next-token probabilities into text: greedy decoding and beam search, temperature, top-k and top-p sampling, why the most likely text is often repetitive, and how speculative decoding speeds generation without changing the output.",
     "published": true,
-    "presentationUrl": "../slides/4.3-Decoding-Strategies-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#14"
    },
    {
     "id": "4.4",
@@ -400,9 +400,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-4-multimodal-generative-ai-text-to-image-text-to-video-speech",
-    "summary": "The model families from 4.2 and the decoding mechanisms from 4.3 are not tied to text alone; this chapter follows them into images, video, and speech. **Text-to-image** generation conditions a diffusion model (4.2) on a text prompt using cross-attention to a text encoder's embedding (such as CLIP's or a large language model's), strengthened at sampling time by **classifier-free guidance**, a technique that sharpens prompt adherence without needing a separate classifier. **Text-to-video** extends the same diffusion mechanism across a temporal dimension in addition to space, the added complexity being frame-to-frame consistency, which one prominent architecture addresses by treating video as spacetime patches processed by a diffusion transformer rather than by generating independent frames. **Text-to-speech**, by contrast, frequently abandons diffusion for the **autoregressive, token-based mechanism** from 3.3 and 4.1: a neural audio codec first compresses raw audio into discrete tokens, and a language model then generates new audio one token at a time, conditioned on text and, often, a short reference clip of a target voice. Which mechanism wins is not fixed by modality; it follows the same trade-offs the generative learning trilemma (4.1) already established.",
+    "summary": "How generative AI goes beyond text: text-to-image diffusion with cross-attention and classifier-free guidance, text-to-video as diffusion over space and time, and token-based speech generation, plus the new risks each brings.",
     "published": true,
-    "presentationUrl": "../slides/4.4-Multimodal-Generative-AI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#20"
    },
    {
     "id": "4.5",
@@ -410,9 +410,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-5-context-windows-memory-limits-cost-latency-tradeoffs",
-    "summary": "An LLM's **context window** is the maximum number of tokens, input and output combined, it can process at once, bounded both by its positional encoding scheme and by the raw compute and memory cost of self-attention (2.5), which scales quadratically with sequence length. Processing the prompt (**prefill**) is compute-bound and grows quadratically; generating each new token afterward (**decode**, 4.3) instead requires reading a **KV cache**, the stored keys and values for every prior token, whose memory footprint grows linearly with sequence length and whose repeated reads make decode memory-bandwidth-bound rather than compute-bound. Longer context is therefore never free: it raises prefill latency, decode latency, and, on a hosted API, dollar cost, all at once. FlashAttention computes the exact same attention output with far less memory traffic; RoPE and ALiBi extend how well a model generalizes to sequences longer than it was trained on; grouped-query attention shrinks the KV cache itself; and retrieval, previewed here and covered fully in Phase 6, sidesteps the problem entirely by fetching only the relevant material instead of lengthening the context at all.",
+    "summary": "What a context window is and what long context really costs: quadratic attention in prefill, the KV cache in decode, grouped-query attention and FlashAttention, information lost in the middle, and why retrieval often beats stuffing everything in.",
     "published": true,
-    "presentationUrl": "../slides/4.5-Context-Windows-Cost-Latency-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#25"
    },
    {
     "id": "4.6",
@@ -420,9 +420,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-6-hallucination-causes-types-mitigation-strategies-primer",
-    "summary": "**Hallucination** is an LLM generating content that is false or unsupported, stated with the same fluent confidence as accurate output. Ji et al. split it into **intrinsic hallucination** (the output directly contradicts a given source) and **extrinsic hallucination** (the output cannot be verified from the source at all, whether or not it happens to be true). Hallucination is not simply a bug to be patched away: Kalai and Vempala show that even a well-calibrated model trained on entirely accurate data must hallucinate at some baseline rate on facts that appeared rarely in training, and a 2025 OpenAI paper argues hallucination persists in deployed systems partly because standard evaluation scores a wrong, confident answer no worse than an honest \"I don't know,\" rewarding guessing over calibrated abstention. Exposure bias from training (3.3) and randomness from sampling-based decoding (4.3) further compound the base rate. Detection methods like SelfCheckGPT and semantic entropy catch likely hallucinations after the fact by sampling multiple outputs; mitigation techniques like Chain-of-Verification and retrieval-augmented generation, previewed here and covered fully in Phase 6, intervene earlier, at generation time or by grounding the model in external evidence.",
+    "summary": "Why language models state false things with confidence: intrinsic versus extrinsic hallucination, the statistical floor from rare facts, how right-or-wrong grading rewards guessing, and how self-consistency, grounding and verification reduce the risk.",
     "published": true,
-    "presentationUrl": "../slides/4.6-Hallucination-Primer-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#31"
    },
    {
     "id": "4.7",
@@ -430,9 +430,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/generative-ai-foundations/4-7-responsible-genai-content-safety-watermarking-provenance",
-    "summary": "Responsible GenAI in production rests on three complementary layers, none sufficient alone. **Content safety** works before and during generation: red-teaming (human or automated) probes a model for harmful failure modes before deployment, and runtime moderation classifiers such as Llama Guard screen both prompts and outputs against a harm taxonomy. **Watermarking** embeds a statistical signal directly into generated content so it can later be identified as AI-generated: Kirchenbauer et al.'s scheme biases token sampling (4.3) toward a pseudorandomly chosen \"green list,\" while Google DeepMind's SynthID uses a tournament-sampling scheme that better preserves the model's original output distribution, with a separate SynthID variant embedding an imperceptible signal directly into image and video pixel data (4.4). **Provenance** takes a different approach entirely: the C2PA standard attaches a cryptographically signed manifest to a piece of media recording its creation and edit history, including AI tool involvement, which is tamper-evident but, unlike a watermark, can be stripped if the metadata itself is removed. Each layer defends against a different failure mode and a different adversary, and regulation such as the EU AI Act's Article 50 increasingly requires some combination of them for AI-generated content specifically.",
+    "summary": "Three layers of responsible generative AI: content safety through red-teaming and moderation classifiers, watermarking that hides a detectable signal in generated content, and provenance records such as C2PA, with what each can and cannot do.",
     "published": true,
-    "presentationUrl": "../slides/4.7-Responsible-GenAI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-4-generative-ai-foundations.html#37"
    }
   ]
  },

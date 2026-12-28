@@ -4,57 +4,160 @@ sidebar_label: "4.7 Responsible GenAI"
 sidebar_position: 7
 phase: 4
 chapter: "4.7"
-lms_presentation: "4.7-Responsible-GenAI-Slides.pptx"
 prerequisites: ["4.3", "4.4"]
 tags: []
+lms_summary: "Three layers of responsible generative AI: content safety through red-teaming and moderation classifiers, watermarking that hides a detectable signal in generated content, and provenance records such as C2PA, with what each can and cannot do."
+lms_interactive: "phase-4-generative-ai-foundations.html#37"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-4-generative-ai-foundations.html#37"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: '4.3 Decoding', to: '/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies'}, {label: '4.4 Multimodal', to: '/docs/generative-ai-foundations/4-4-multimodal-generative-ai-text-to-image-text-to-video-speech'}]}
+  objectives={[
+    'Describe red-teaming and runtime moderation',
+    'Explain how a text watermark works and how it can be weakened',
+    'Explain what a provenance record proves',
+    'Combine the three layers for a deployment',
+  ]}
+/>
 
-Responsible GenAI in production rests on three complementary layers, none sufficient alone.
-**Content safety** works before and during generation: red-teaming (human or automated) probes a
-model for harmful failure modes before deployment, and runtime moderation classifiers such as Llama
-Guard screen both prompts and outputs against a harm taxonomy. **Watermarking** embeds a statistical
-signal directly into generated content so it can later be identified as AI-generated: Kirchenbauer et
-al.'s scheme biases token sampling (4.3) toward a pseudorandomly chosen "green list," while Google
-DeepMind's SynthID uses a tournament-sampling scheme that better preserves the model's original output
-distribution, with a separate SynthID variant embedding an imperceptible signal directly into image
-and video pixel data (4.4). **Provenance** takes a different approach entirely: the C2PA standard
-attaches a cryptographically signed manifest to a piece of media recording its creation and edit
-history, including AI tool involvement, which is tamper-evident but, unlike a watermark, can be
-stripped if the metadata itself is removed. Each layer defends against a different failure mode and a
-different adversary, and regulation such as the EU AI Act's Article 50 increasingly requires some
-combination of them for AI-generated content specifically.
+## In one minute
 
-## High-Level Explanation
+- **Content safety**: find harmful failure modes before launch (**red-teaming**) and screen prompts and outputs at runtime (**moderation classifiers**).
+- **Watermarking**: hide a statistical signal in generated content so it can later be identified as AI-made. Editing weakens it.
+- **Provenance**: attach a **signed record** of who made the content and how (the C2PA standard). It proves origin, but can be stripped. Use all three together.
 
-Think of how a physical product reaches a store shelf responsibly. Before it ships, it goes through
-quality control and safety testing designed to catch defects and failure modes in advance, the
-equivalent of red-teaming and safety classifiers screening an LLM's behavior before and during
-deployment. Once it ships, many products carry a hidden serial number or security thread woven into
-the material itself, invisible in normal use but readable with the right tool, the equivalent of a
-statistical watermark embedded in generated text, images, or video. And separately, some products
-travel with a certificate of authenticity or paperwork documenting where they came from and what
-happened to them along the way, the equivalent of a C2PA provenance record: useful and verifiable as
-long as it stays attached, but not something built into the product itself the way a security thread
-is, so it can be lost or discarded without altering the product.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/4-7-three-layers-responsible-genai.svg').default}
-    alt="A diagram showing three complementary layers of responsible generative AI: content safety, applied before and during generation via red-teaming and moderation classifiers; watermarking, an embedded statistical signal in the generated content itself; and provenance, a cryptographically signed record of the content's creation and edit history."
-  />
-  <figcaption>Content safety, watermarking, and provenance defend against different failure modes, and a production system typically layers more than one.</figcaption>
-</figure>
+Customer-facing assistants can be pushed into harmful or non-compliant answers. Generated documents, images and voices can be used for fraud. Regulations such as the EU AI Act increasingly require disclosure and labeling of AI-generated content. Each layer covers gaps in the others, so none is enough alone.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Content safety
+
+- **Red-teaming**: people and automated attackers try to make the system misbehave before launch: harmful advice, data leaks, policy breaches. Findings become fixes and test cases.
+- **Moderation**: classifiers, such as Llama Guard, screen each prompt and each response against a list of harm categories at runtime. Blocked items get a safe reply or go to a person.
+
+### Watermarking
+
+For text, one well-known scheme splits the vocabulary at each step into a secret **green list** and a red list, seeded by the previous token. Generation gives green tokens a small bonus. A detector that knows the key counts green tokens: human text has about half, watermarked text has far more. Google DeepMind's SynthID uses a different sampling scheme that better preserves quality, and has versions for images and video. Paraphrasing and editing replace tokens, which weakens the signal.
+
+### Provenance
+
+Instead of hiding a signal, **C2PA** attaches a cryptographically signed **manifest** describing the content's origin and edits. Anyone can verify it. Any change to the content breaks the signature. But removing the manifest leaves content with no record, which proves nothing either way.
+
+Step through the three layers.
+
+<FlowDiagram
+  title="Three layers around a generative system"
+  width={800}
+  height={270}
+  nodes={[
+    {id: 'rt', label: 'Red-teaming', sub: 'before launch', x: 90, y: 50, w: 140, kind: 'risk'},
+    {id: 'in', label: 'Input moderation', sub: 'screen the prompt', x: 90, y: 160, w: 150, kind: 'process'},
+    {id: 'gen', label: 'Generate', sub: 'with a watermark', x: 290, y: 160, w: 150, kind: 'model'},
+    {id: 'out', label: 'Output moderation', sub: 'screen the response', x: 490, y: 160, w: 160, kind: 'process'},
+    {id: 'sign', label: 'Sign provenance', sub: 'C2PA manifest', x: 490, y: 50, w: 160, kind: 'process'},
+    {id: 'user', label: 'Published content', sub: 'labeled, verifiable', x: 700, y: 110, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'rt', to: 'in', dashed: true, label: 'fixes and tests'}, {from: 'in', to: 'gen'}, {from: 'gen', to: 'out'},
+    {from: 'out', to: 'sign'}, {from: 'sign', to: 'user'}, {from: 'out', to: 'user'},
+  ]}
+  steps={[
+    {title: 'Before launch: red-team', text: 'Probe the system for harmful failures. Each finding becomes a fix and a regression test.', nodes: ['rt'], edges: ['rt>in']},
+    {title: 'Screen the input', text: 'A moderation classifier checks each prompt against harm categories, including attempts to bypass rules.', nodes: ['in'], edges: ['in>gen']},
+    {title: 'Generate with a watermark', text: 'The generator embeds a statistical signal that a key-holder can detect later.', nodes: ['gen'], edges: ['gen>out']},
+    {title: 'Screen the output', text: 'A second check catches harmful or non-compliant responses before anyone sees them.', nodes: ['out'], edges: ['out>user']},
+    {title: 'Sign and label', text: 'A signed manifest records origin and edits, and the content is labeled as AI-generated.', nodes: ['sign', 'user'], edges: ['out>sign', 'sign>user']},
+  ]}
+/>
+
+## Worked example: a watermark under attack, and a signature
+
+The notebook generates 200-token passages from a stand-in model, with and without a green-list watermark, and computes a detection z-score (flag above 4):
+
+| Text | Average z-score | Detected? |
+| --- | --- | --- |
+| Not watermarked | +0.2 | No |
+| Watermarked | **+11.0** | Yes |
+| Watermarked, 20% of tokens changed | +7.1 | Yes |
+| Watermarked, 40% changed | +4.4 | Barely |
+| Watermarked, 60% changed | +1.9 | **No** |
+
+Heavy editing erases the signal. Provenance behaves differently: the signed original verifies; a copy with one phrase changed fails; a copy with the record stripped simply has no provenance.
+
+<TryIt notebook="notebooks/phase-4/4-7-watermark-and-provenance.ipynb" minutes={15} title="Watermarking and provenance">
+
+You will watermark generated tokens, detect them, attack them with edits and sign content. Then weaken the watermark and find how long the text must be to detect it.
+
+</TryIt>
+
+## Common mistakes
+
+- **Relying on one layer.** *Symptom:* edited content evades the watermark, or stripped content has no record. *Fix:* combine safety checks, watermarking and provenance.
+- **Moderating only inputs.** *Symptom:* harmful responses to innocent-looking prompts. *Fix:* screen outputs too.
+- **One-off red-teaming.** *Symptom:* new failure modes after a model or prompt change. *Fix:* turn findings into tests and re-run them on every change.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Applying input/output moderation classifiers to a customer-facing banking chatbot', problem: 'A banking chatbot handling account questions has no runtime safeguard against a user manipulating it into disclosing another customer\'s account details or bypassing identity-verification steps.', solution: 'Deploy an input/output moderation classifier, such as a Llama Guard-style safeguard, tuned to a finance-specific taxonomy covering account-disclosure and identity-bypass attempts specifically.', risk: 'Without a runtime classifier tuned to finance-specific risks, a chatbot safe against generic harmful-content prompts could still be manipulated into disclosing account information or approving an identity bypass, since generic safety taxonomies are not built to recognize finance-specific social-engineering patterns.'},
+  ]}
+  healthcare={[
+    {title: 'Verifying provenance of medical imaging submitted for a second-opinion or research dataset', problem: 'A research dataset or second-opinion review process accepts submitted medical images without a way to verify whether an image is an authentic scan or a synthetically generated or altered one.', solution: 'Check submitted medical images for C2PA Content Credentials or equivalent provenance records, and flag images lacking any verifiable creation history for additional scrutiny before inclusion.', risk: 'A research dataset or second-opinion process that accepts medical images with no provenance verification risks incorporating a synthetically generated or altered image indistinguishable from an authentic scan by visual inspection alone, potentially corrupting a study\'s findings or a clinical judgment based on it.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Content safety classifiers', 'Text watermarking (Kirchenbauer / SynthID)', 'Image/video watermarking (SynthID)', 'C2PA provenance']}
+  rows={[
+    {aspect: 'What it protects against', values: ['Harmful content being generated or reaching a user at all', 'AI-generated text later being passed off as human-written', 'AI-generated images or video later being passed off as authentic', 'An unverifiable or misrepresented creation and edit history'], decisive: true},
+    {aspect: 'When it is applied', values: ['Before deployment (red-teaming) and continuously at runtime', 'At generation time, via biased or tournament-based sampling', 'At generation time, via an embedded pixel-level signal', 'At creation and each edit, via a signed manifest'], decisive: true},
+    {aspect: 'Survives paraphrasing, editing, or re-export?', values: ['Not applicable, operates on content as generated', 'Degrades under paraphrasing; needs sufficient text length', 'Degrades under aggressive editing, more robust to common transforms', 'No: stripping the metadata removes it entirely'] },
+    {aspect: 'Main limitation', values: ['Cannot catch what its taxonomy was not built to recognize', 'A statistical test, not a certainty; short text is hard to detect', 'Confidence-based detection, not an unconditional guarantee', 'Metadata-based, not embedded in the content itself'] },
+  ]}
+  caption="These four approaches address different failure modes and different points in a content's lifecycle; regulatory obligations increasingly expect more than one applied together."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="4.7"
+  questions={[
+    {q: 'What is red-teaming?', options: ['Coloring outputs', 'Deliberately probing a system for harmful failures before launch', 'A watermark', 'A training method'], answer: 1, why: 'People and tools attack the system to find problems first.'},
+    {q: 'How does a green-list watermark get detected?', options: ['By reading metadata', 'By counting how many tokens fall in the secret green list', 'By asking the model', 'By image analysis'], answer: 1, why: 'Watermarked text has far more green tokens than chance.'},
+    {q: 'What weakens a text watermark?', options: ['Copying', 'Paraphrasing and editing', 'Reading it', 'Saving it'], answer: 1, why: 'Replacing tokens removes the green bias.'},
+    {q: 'What does a C2PA manifest prove?', options: ['That content is true', 'Who made the content and how, as long as the signed record is intact', 'That no AI was used', 'Nothing'], answer: 1, why: 'It is a signed origin record; tampering breaks the signature.'},
+    {q: 'In the worked example, at what level of editing was the watermark missed?', options: ['0%', '20%', '40%', '60%'], answer: 3, why: 'At 60% changed, the z-score fell to 1.9, below the threshold of 4.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Safety checks stop harm; watermarks mark AI content; provenance proves origin.
+- Each has gaps: edits weaken watermarks, and records can be stripped.
+- Layer all three and keep red-team findings as regression tests.
+
+**Next:** Phase 5 begins with [5.1 Prompting Fundamentals](../05-prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> red-teaming and moderation, text watermarking, SynthID, C2PA, and regulation</summary>
 
 **Content safety: catching failure modes before and during deployment.** Two complementary approaches
 address content safety at different points in a system's lifecycle. Red-teaming happens before
@@ -141,75 +244,4 @@ edit history, verifiable as long as the record survives. None of the three subst
 and a determined adversary can attack any single layer in isolation, which is why a production system
 handling sensitive or regulated content typically layers more than one.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Content safety classifiers', 'Text watermarking (Kirchenbauer / SynthID)', 'Image/video watermarking (SynthID)', 'C2PA provenance']}
-  rows={[
-    {aspect: 'What it protects against', values: ['Harmful content being generated or reaching a user at all', 'AI-generated text later being passed off as human-written', 'AI-generated images or video later being passed off as authentic', 'An unverifiable or misrepresented creation and edit history'], decisive: true},
-    {aspect: 'When it is applied', values: ['Before deployment (red-teaming) and continuously at runtime', 'At generation time, via biased or tournament-based sampling', 'At generation time, via an embedded pixel-level signal', 'At creation and each edit, via a signed manifest'], decisive: true},
-    {aspect: 'Survives paraphrasing, editing, or re-export?', values: ['Not applicable, operates on content as generated', 'Degrades under paraphrasing; needs sufficient text length', 'Degrades under aggressive editing, more robust to common transforms', 'No: stripping the metadata removes it entirely'] },
-    {aspect: 'Main limitation', values: ['Cannot catch what its taxonomy was not built to recognize', 'A statistical test, not a certainty; short text is hard to detect', 'Confidence-based detection, not an unconditional guarantee', 'Metadata-based, not embedded in the content itself'] },
-  ]}
-  caption="These four approaches address different failure modes and different points in a content's lifecycle; regulatory obligations increasingly expect more than one applied together."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing responsible-GenAI controls for a given risk"
-  mermaid={`
-flowchart TD
-  PROBLEM[Responsible-GenAI risk to address] --> HARM{Is the risk that harmful content gets generated or reaches a user?}
-  HARM -->|Yes, before deployment| REDTEAM[Red-team the model to find and fix failure modes]
-  HARM -->|Yes, at runtime| CLASSIFY[Apply an input/output moderation classifier]
-  PROBLEM --> IDENTIFY{Does AI-generated content need to be identifiable later?}
-  IDENTIFY -->|Yes, for text| TEXTWATERMARK[Apply text watermarking, e.g. SynthID or green/red-list sampling]
-  IDENTIFY -->|Yes, for images or video| PIXELWATERMARK[Apply image/video watermarking, e.g. SynthID]
-  PROBLEM --> HISTORY{Does a verifiable creation and edit history need to travel with the content?}
-  HISTORY -->|Yes| C2PA[Attach a C2PA-signed Content Credentials manifest]
-  PROBLEM --> REGULATED{Is this content subject to a disclosure requirement, e.g. EU AI Act Article 50?}
-  REGULATED -->|Yes| COMBINE[Combine a durable watermark with a provenance manifest]
-`}
-  components={[
-    {name: 'Red-teaming', responsibility: 'Finds and helps fix harmful failure modes before deployment.'},
-    {name: 'Moderation classifier', responsibility: 'Screens prompts and outputs against a harm taxonomy at runtime.'},
-    {name: 'Watermarking (text, image/video)', responsibility: 'Embeds a detectable signal identifying content as AI-generated.'},
-    {name: 'C2PA Content Credentials', responsibility: 'Attaches a signed, tamper-evident record of creation and edit history.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Red-teaming an advisor-support LLM before deployment for compliance failure modes', problem: 'An internal LLM tool drafting client-facing investment communications has not been systematically tested for producing noncompliant or biased financial advice under adversarial prompting.', solution: 'Conduct structured red-teaming specifically targeting compliance-relevant failure modes, such as prompts designed to elicit unlicensed or unsuitable investment recommendations, before the tool reaches client-facing use.', risk: 'A tool deployed without compliance-focused red-teaming could be prompted, deliberately or accidentally, into producing advice that violates suitability or licensing rules, creating regulatory exposure the institution only discovers after the advice has already reached a client.'},
-    {title: 'Applying input/output moderation classifiers to a customer-facing banking chatbot', problem: 'A banking chatbot handling account questions has no runtime safeguard against a user manipulating it into disclosing another customer\'s account details or bypassing identity-verification steps.', solution: 'Deploy an input/output moderation classifier, such as a Llama Guard-style safeguard, tuned to a finance-specific taxonomy covering account-disclosure and identity-bypass attempts specifically.', risk: 'Without a runtime classifier tuned to finance-specific risks, a chatbot safe against generic harmful-content prompts could still be manipulated into disclosing account information or approving an identity bypass, since generic safety taxonomies are not built to recognize finance-specific social-engineering patterns.'},
-    {title: 'Evaluating watermark robustness against paraphrased AI-generated loan narratives', problem: 'A fraud-detection process relies on text watermarking to flag AI-generated loan-application narratives, but has not tested whether a lightly paraphrased version still triggers detection.', solution: 'Specifically test watermark detection reliability against paraphrased and edited variants of AI-generated narratives, not only against unmodified model output.', risk: 'A fraud-detection process that assumes watermark detection is reliable without testing against paraphrasing could let a fabricated loan narrative through simply because an applicant ran the AI-generated text through a light rewording pass, a known and documented watermark-detection weakness.'},
-    {title: 'Verifying C2PA provenance on submitted identity or income documents during KYC review', problem: 'A know-your-customer process accepts scanned identity and income documents without a way to verify whether an image was synthetically generated or manipulated after the fact.', solution: 'Check submitted documents for C2PA Content Credentials where available, and treat documents lacking any verifiable provenance record as requiring additional manual review.', risk: 'A synthetically generated income document that passes a purely visual check could open an account or approve a credit line for an identity that does not actually hold the income it claims, an exposure the institution only discovers once a payment default triggers a closer look at the original file.'},
-  ]}
-  healthcare={[
-    {title: 'Red-teaming a patient-facing symptom-checker chatbot for harmful medical misinformation', problem: 'A patient-facing symptom-checker tool has not been systematically tested for producing dangerous medical misinformation under adversarial or unusual phrasing of symptoms.', solution: 'Conduct structured red-teaming specifically targeting medically dangerous failure modes, such as prompts likely to elicit an unsafe self-treatment recommendation, before the tool is made available to patients.', risk: 'A symptom-checker deployed without medically focused red-teaming could produce a dangerous self-treatment suggestion under an adversarial or unusual phrasing pattern that ordinary testing never surfaced, reaching a patient before the failure mode is caught.'},
-    {title: 'Applying content-safety classifiers to a mental-health support chatbot\'s conversations', problem: 'A mental-health support chatbot has no runtime classifier tuned to recognize when a conversation has moved into territory requiring escalation to a human clinician rather than continued automated response.', solution: 'Deploy a runtime moderation classifier specifically tuned to recognize escalation-worthy conversational signals, routing those conversations to a human clinician rather than relying on the chatbot to continue unsupervised.', risk: 'A generic safety classifier not tuned to clinical escalation signals could allow a conversation that genuinely needs a human clinician\'s involvement to continue with the automated tool alone, missing the specific handoff point that matters most in a mental-health context.'},
-    {title: 'Verifying provenance of medical imaging submitted for a second-opinion or research dataset', problem: 'A research dataset or second-opinion review process accepts submitted medical images without a way to verify whether an image is an authentic scan or a synthetically generated or altered one.', solution: 'Check submitted medical images for C2PA Content Credentials or equivalent provenance records, and flag images lacking any verifiable creation history for additional scrutiny before inclusion.', risk: 'A research dataset or second-opinion process that accepts medical images with no provenance verification risks incorporating a synthetically generated or altered image indistinguishable from an authentic scan by visual inspection alone, potentially corrupting a study\'s findings or a clinical judgment based on it.'},
-    {title: 'Accounting for watermark limitations when tracing AI-generated patient-education material', problem: 'A health system distributes AI-generated patient-education handouts and assumes text watermarking alone can confirm authorship if a modified version later circulates externally.', solution: 'Treat watermark detection as one signal among several, not a certainty, particularly once external editing or paraphrasing of distributed material is a realistic possibility.', risk: 'Relying on watermark detection alone to confirm the origin of circulating patient-education material could produce a false negative once the material has been lightly edited externally, leaving the health system unable to confirm or deny authorship when it actually matters, such as during a misinformation dispute.'},
-  ]}
-  telecom={[
-    {title: 'Red-teaming and classifying a customer-service chatbot against account-disclosure jailbreaks', problem: 'A telecom customer-service chatbot has not been systematically tested against adversarial prompting designed to extract another customer\'s account or SIM-swap-relevant details.', solution: 'Red-team the chatbot specifically against account-disclosure and SIM-swap social-engineering patterns before deployment, and back it with a runtime moderation classifier tuned to the same risk category.', risk: 'A chatbot not specifically red-teamed against account-disclosure jailbreaks could be manipulated into revealing details that enable a SIM-swap fraud attempt, a telecom-specific attack pattern a generic safety evaluation would not be built to catch.'},
-    {title: 'Evaluating watermark detection reliability for AI-generated vishing scripts on a carrier network', problem: 'A fraud-detection effort wants to use text watermarking to flag AI-generated vishing scripts circulating over messaging channels, but has not evaluated detection reliability against realistically edited scripts.', solution: 'Specifically test watermark detection against scripts modified in the ways an actual scammer would edit them, such as light paraphrasing or reordering, not only against unmodified generated text.', risk: 'A fraud-detection process assuming watermark detection works reliably against real-world vishing scripts could miss scripts that were lightly edited specifically to evade detection, a gap that only testing against realistic adversarial edits would reveal.'},
-    {title: 'Using C2PA-style provenance verification for photo evidence in insurance or warranty claims', problem: 'A telecom-adjacent claims process, such as device-damage or outage-related claims, accepts submitted photo evidence without a way to verify whether an image is authentic or synthetically generated or altered.', solution: 'Check submitted claim photos for C2PA Content Credentials where available, and route photos lacking any verifiable provenance record to additional manual review.', risk: 'A fabricated damage photo that passes casual visual review could result in a warranty replacement device or an outage credit being issued for damage that never actually occurred, a cost that scales quickly if the same synthetic-photo pattern is reused across many claims before anyone notices.'},
-    {title: 'Meeting AI-generated-content disclosure obligations for an automated customer communications system', problem: 'A telecom provider\'s automated system generates customer-facing text and voice content, such as service-plan summaries and IVR responses, without a clear mechanism for disclosing AI involvement as regulation increasingly requires.', solution: 'Combine a durable watermark with a provenance manifest on AI-generated customer communications, tracking applicable disclosure requirements such as the EU AI Act\'s Article 50 transparency obligations.', risk: 'A telecom provider that has not implemented any disclosure mechanism for AI-generated customer communications risks noncompliance once applicable transparency obligations take effect, with no existing technical process to retrofit disclosure onto content already in circulation.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What distinct failure mode does each of the three responsible-GenAI layers, content safety, watermarking, and provenance, address, and why is no single layer sufficient alone?', answer: 'Content safety reduces the likelihood that harmful content is generated or reaches a user at all, through pre-deployment red-teaming and runtime moderation classifiers. Watermarking and provenance instead address identifying content as AI-generated after the fact: watermarking embeds a detectable signal in the content itself, while provenance attaches a signed record of its creation and edit history. None substitutes for the others because each defends against a different adversary and failure mode, and a determined actor can attack any single layer in isolation.'},
-    {question: 'How does Kirchenbauer et al.\'s watermarking scheme work mechanically, and what are its two main limitations?', answer: 'Before sampling each token, a pseudorandom hash of the preceding tokens partitions the vocabulary into a green list and a red list, and sampling is softly biased toward green-list tokens by boosting their logits. Detection is a statistical test on the fraction of green-list tokens in a piece of text, using the same hashing scheme, without needing the generating model\'s internals. Its two main limitations are that paraphrasing measurably degrades detection reliability, and that very short passages do not contain enough tokens for the statistical test to reach significance.'},
-    {question: 'How does SynthID for text differ mechanically from the green/red-list approach, and what advantage does that give it?', answer: 'Rather than biasing logits toward a fixed green list, SynthID draws several candidate tokens from the model\'s own unmodified next-token distribution and runs them through a pseudorandom, key-seeded tournament of pairwise comparisons, emitting the winner. This encodes a detectable pattern without distorting the underlying probability distribution the way a green-list logit bias does, which is why it measured a negligible quality change when deployed at scale, compared to the more noticeable distortion a logit-biasing approach can introduce.'},
-    {question: 'Why is C2PA provenance described as structurally different from watermarking, and what is the key trade-off between them?', answer: 'C2PA attaches a cryptographically signed manifest recording a piece of media\'s creation and edit history, rather than embedding a detectable signal in the content\'s pixels or token choices. The key trade-off is durability under transformation: a watermark travels with the content through many kinds of editing, while a C2PA manifest is metadata attached alongside the content, so an action like a screenshot or a platform\'s re-encoding pipeline can strip the provenance record entirely while leaving the underlying content unchanged.'},
-    {question: 'Why might a regulatory requirement, such as the EU AI Act\'s Article 50, call for combining a watermark with a provenance manifest rather than using just one?', answer: 'A watermark is built to survive copying and re-sharing but does not, by itself, document a fuller chain of creation and editing, while a C2PA manifest documents that fuller history but can be stripped if its metadata is removed. Combining the two covers both the case where content needs to be detected as AI-generated after being copied and re-shared, and the case where a verifiable chain of custody needs to be established, which neither technique alone fully addresses.'},
-  ]}
-/>
+</details>

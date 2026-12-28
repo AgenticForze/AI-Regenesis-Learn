@@ -4,55 +4,167 @@ sidebar_label: "4.6 Hallucination (Primer)"
 sidebar_position: 6
 phase: 4
 chapter: "4.6"
-lms_presentation: "4.6-Hallucination-Primer-Slides.pptx"
 prerequisites: ["3.3", "4.3"]
 tags: []
+lms_summary: "Why language models state false things with confidence: intrinsic versus extrinsic hallucination, the statistical floor from rare facts, how right-or-wrong grading rewards guessing, and how self-consistency, grounding and verification reduce the risk."
+lms_interactive: "phase-4-generative-ai-foundations.html#31"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-4-generative-ai-foundations.html#31"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: '3.3 LM objectives', to: '/docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq'}, {label: '4.3 Decoding', to: '/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies'}]}
+  objectives={[
+    'Define hallucination and tell intrinsic from extrinsic',
+    'Explain why some hallucination is unavoidable',
+    'Explain how evaluation incentives encourage guessing',
+    'Choose detection and mitigation steps for a use case',
+  ]}
+/>
 
-**Hallucination** is an LLM generating content that is false or unsupported, stated with the same
-fluent confidence as accurate output. Ji et al. split it into **intrinsic hallucination** (the output
-directly contradicts a given source) and **extrinsic hallucination** (the output cannot be verified
-from the source at all, whether or not it happens to be true). Hallucination is not simply a bug to
-be patched away: Kalai and Vempala show that even a well-calibrated model trained on entirely accurate
-data must hallucinate at some baseline rate on facts that appeared rarely in training, and a 2025
-OpenAI paper argues hallucination persists in deployed systems partly because standard evaluation
-scores a wrong, confident answer no worse than an honest "I don't know," rewarding guessing over
-calibrated abstention. Exposure bias from training (3.3) and randomness from sampling-based decoding
-(4.3) further compound the base rate. Detection methods like SelfCheckGPT and semantic entropy catch
-likely hallucinations after the fact by sampling multiple outputs; mitigation techniques like
-Chain-of-Verification and retrieval-augmented generation, previewed here and covered fully in Phase 6,
-intervene earlier, at generation time or by grounding the model in external evidence.
+## In one minute
 
-## High-Level Explanation
+- **Hallucination** is fluent, confident output that is false or unsupported. **Intrinsic**: it contradicts the source. **Extrinsic**: it cannot be checked against the source at all.
+- Some hallucination is **unavoidable**: facts seen rarely in training get answered wrongly at a predictable rate. Grading that never rewards "I don't know" makes it worse.
+- No single fix removes it. Combine **grounding** in sources, **verification** steps, **consistency** checks and human review where stakes are high.
 
-Picture a multiple-choice exam scored the ordinary way: one point for a correct answer, zero for a
-wrong one, and zero for leaving a question blank. A student who is unsure of an answer is still better
-off guessing than leaving it blank, since a guess sometimes pays off and a blank never does, even
-though the guess is really just confident-sounding uncertainty. An LLM trained and evaluated under a
-similar scoring pattern faces the same incentive: producing a specific, fluent, plausible-sounding
-answer scores better on average than expressing uncertainty or declining to answer, even when the
-model's actual grasp of the fact in question is closer to a guess than to genuine knowledge. Nothing
-in the model's output signals which case it is: a confidently stated but hallucinated fact sounds
-exactly like a confidently stated and correct one.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/4-6-confident-guesser-incentive.svg').default}
-    alt="A diagram showing a scoring scheme where a correct answer scores one point, a wrong answer scores zero, and a blank also scores zero, illustrating why guessing confidently is statistically favored over abstaining."
-  />
-  <figcaption>When a wrong, confident answer costs no more than an honest "I don't know," confident guessing is the statistically favored strategy, for a model as much as for a student.</figcaption>
-</figure>
+A fabricated regulation, dosage or account detail, stated confidently, is a compliance and safety incident. Because hallucinations sound exactly like correct answers, they slip through casual review. Designing for them, rather than hoping they will not happen, is a core skill for any regulated deployment.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### Two kinds
+
+- **Intrinsic**: the summary says a contract allows early repayment when the source says it does not.
+- **Extrinsic**: the summary adds a clause number that is not in the source. It might be true, but nothing given supports it.
+
+### Why it happens
+
+A language model learns to produce **plausible** text, not true text (chapter 3.3). Several forces push in the same direction:
+
+- **Rare facts.** Kalai and Vempala showed that even a well-calibrated model trained on accurate data will be wrong about as often as the share of facts it saw only once.
+- **Grading incentives.** If a test scores wrong answers and "I don't know" the same, guessing always scores better. Models tuned on such tests learn to guess confidently.
+- **Sampling and drift.** Higher temperature (chapter 4.3) and long generations make errors more likely, and an early error can snowball.
+
+### What helps
+
+- **Grounding**: give the model the relevant sources (Phase 6) and require it to cite them.
+- **Verification**: draft, then check each claim against sources, by a second prompt, a tool or a person.
+- **Consistency**: sample several answers; low agreement signals a likely guess.
+- **Abstention**: allow and reward "I don't know".
+
+Step through a mitigation pipeline.
+
+<FlowDiagram
+  title="Layers of defense against hallucination"
+  width={800}
+  height={270}
+  nodes={[
+    {id: 'q', label: 'Question', x: 70, y: 130, w: 110, kind: 'data'},
+    {id: 'ret', label: 'Retrieve sources', sub: 'ground the answer', x: 240, y: 60, w: 160, kind: 'process'},
+    {id: 'gen', label: 'Draft answer', sub: 'with citations', x: 240, y: 200, w: 150, kind: 'model'},
+    {id: 'chk', label: 'Checks', sub: 'consistency, claim-by-claim', x: 450, y: 130, w: 170, kind: 'process'},
+    {id: 'ok', label: 'Confident?', x: 640, y: 130, w: 120, kind: 'decision'},
+    {id: 'out', label: 'Answer', sub: 'with sources', x: 740, y: 60, w: 110, kind: 'output'},
+    {id: 'hum', label: 'Abstain or review', sub: 'human in the loop', x: 740, y: 210, w: 130, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'q', to: 'ret'}, {from: 'ret', to: 'gen'}, {from: 'gen', to: 'chk'}, {from: 'chk', to: 'ok'},
+    {from: 'ok', to: 'out', label: 'yes', labelPos: [668, 84]}, {from: 'ok', to: 'hum', label: 'no', labelPos: [668, 182]},
+  ]}
+  steps={[
+    {title: 'Start from the question', text: 'Some questions touch rare facts that the model is likely to get wrong from memory alone.', nodes: ['q']},
+    {title: 'Ground it', text: 'Retrieve the relevant documents first, so the answer is built from sources rather than memory.', nodes: ['ret'], edges: ['q>ret']},
+    {title: 'Draft with citations', text: 'Ask for an answer that cites the sources for each claim. Uncited claims are easy to spot.', nodes: ['gen'], edges: ['ret>gen']},
+    {title: 'Check before release', text: 'Sample several times and compare, or verify each claim against the sources with a second step.', nodes: ['chk', 'ok'], edges: ['gen>chk', 'chk>ok']},
+    {title: 'Release or escalate', text: 'Confident and supported answers go out with sources. The rest are withheld or sent to a person.', nodes: ['out', 'hum'], edges: ['ok>out', 'ok>hum']},
+  ]}
+/>
+
+## Worked example: the floor, the incentive and a cheap detector
+
+**The floor.** The notebook draws 100,000 mentions of facts from 200,000 possible ones, with a few facts common and most rare. **21.1%** of mentions are one-offs. By Kalai and Vempala's argument, a calibrated model would be wrong on roughly that share of questions about such facts, however accurate the data.
+
+**The incentive.** A model is unsure, with a 25% chance its guess is right:
+
+| Grading rule | Guess | "I don't know" | Better choice |
+| --- | --- | --- | --- |
+| Right 1, wrong 0, abstain 0 | +0.25 | 0 | Guess |
+| Right 1, wrong −1, abstain 0 | −0.50 | 0 | **Abstain** |
+
+**Self-consistency.** A simulated model answers 200 questions five times each. Overall, 28% of its answers are wrong. Flagging answers where fewer than 3 of 5 samples agree flags 26% of answers and catches **69%** of the wrong ones. Among unflagged answers, 12% are still wrong: a model can be consistently wrong.
+
+<TryIt notebook="notebooks/phase-4/4-6-hallucination.ipynb" minutes={15} title="Why models hallucinate, and how to catch some of it">
+
+You will estimate the hallucination floor, compare grading rules and build a self-consistency detector. Then make rare facts less common and watch the floor drop.
+
+</TryIt>
+
+## Common mistakes
+
+- **Trusting fluency.** *Symptom:* confident fake citations or figures pass review. *Fix:* require sources and verify citations automatically.
+- **Testing only common cases.** *Symptom:* fine in demos, wrong on rare products or conditions. *Fix:* build evaluation sets that over-sample the long tail.
+- **No way to say "I don't know".** *Symptom:* the system always answers, even when it should not. *Fix:* allow abstention and route it to a person.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Detecting fabricated regulatory citations in compliance-summary drafts', problem: 'An LLM drafting a compliance summary cites a specific regulation section number that sounds plausible but does not actually exist in the cited rule.', solution: 'Apply a verification pass, such as Chain-of-Verification, that independently checks each cited section number against the actual regulation text before the draft reaches a reviewer.', risk: 'A fabricated regulation citation that reads as plausible and specific can pass a reviewer\'s quick visual check, since the error is not a vague statement but a confidently wrong, specific-sounding reference indistinguishable in tone from a correct one.'},
+  ]}
+  healthcare={[
+    {title: 'Detecting hallucinated dosage or interaction details in patient-education material generation', problem: 'An LLM generating patient-education material about a medication occasionally states a dosage figure or drug-interaction detail not present in the actual prescribing information.', solution: 'Ground dosage and interaction statements in retrieval from the actual prescribing information rather than the model\'s unaided recall, with a verification pass on numeric claims specifically.', risk: 'A hallucinated dosage figure stated with the same fluent confidence as a correct one could lead a patient to misunderstand their actual prescribed dose, a distinct patient-safety risk that reads as authoritative rather than uncertain.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['SelfCheckGPT', 'Semantic entropy', 'Chain-of-Verification', 'Retrieval-augmented generation']}
+  rows={[
+    {aspect: 'What it does', values: ['Samples multiple responses and checks mutual consistency', 'Clusters sampled responses by meaning and measures entropy over clusters', 'Drafts an answer, independently verifies its own claims, then revises', 'Grounds generation in retrieved external documents at inference time'], decisive: true},
+    {aspect: 'When it intervenes', values: ['After generation, as a post-hoc check', 'After generation, as a post-hoc check', 'During generation, before the final answer is returned', 'Before and during generation, by supplying source material'], decisive: true},
+    {aspect: 'Needs model internals or a knowledge base?', values: ['No, black-box sampling only', 'No, black-box sampling only', 'No, uses the model\'s own further generations', 'Yes, an external retrieval index'] },
+    {aspect: 'Main limitation', values: ['Flags likely hallucination but does not prevent or fix it', 'Flags likely hallucination but does not prevent or fix it', 'Only catches errors the model can self-identify when prompted', 'Only helps for content the retriever actually surfaces'] },
+  ]}
+  caption="Detection methods (SelfCheckGPT, semantic entropy) flag likely hallucination after the fact; Chain-of-Verification and retrieval intervene earlier, and are commonly combined with a detection pass rather than used alone."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="4.6"
+  questions={[
+    {q: 'What is an intrinsic hallucination?', options: ['An answer that cannot be checked', 'An answer that contradicts the given source', 'A correct answer', 'A refusal'], answer: 1, why: 'Intrinsic means it conflicts with what the source says.'},
+    {q: 'Why is some hallucination unavoidable?', options: ['Models are badly coded', 'Facts seen rarely in training are answered wrongly at a predictable rate', 'GPUs make errors', 'Prompts are too short'], answer: 1, why: 'Kalai and Vempala tie the floor to how many facts appear only once.'},
+    {q: 'How does right-or-wrong grading encourage hallucination?', options: ['It does not', 'Guessing scores better than "I don\'t know" when wrong answers cost nothing', 'It rewards abstention', 'It lowers temperature'], answer: 1, why: 'Any chance of being right beats a guaranteed zero.'},
+    {q: 'What does self-consistency check?', options: ['Spelling', 'Whether several sampled answers agree', 'The model\'s size', 'The source documents'], answer: 1, why: 'Low agreement suggests the model is guessing.'},
+    {q: 'In the worked example, what share of wrong answers did the agreement flag catch?', options: ['12%', '26%', '69%', '100%'], answer: 2, why: 'It caught most, not all: consistent errors slip through.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Hallucinations are fluent and confident; design for them.
+- Some are unavoidable, and grading that punishes honesty makes them worse.
+- Layer grounding, verification, consistency checks and human review.
+
+**Next:** [4.7 Responsible GenAI](./4-7-responsible-genai-content-safety-watermarking-provenance.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> definitions, the statistical floor, evaluation incentives, detection and mitigation methods</summary>
 
 **Defining hallucination, and its two-way split.** Ji et al.
 ([*Survey of Hallucination in Natural Language Generation*](https://arxiv.org/abs/2202.03629),
@@ -136,74 +248,4 @@ the retriever actually surfaces, but does not help for reasoning or synthesis th
 do not directly answer. In practice, a production system combines several of these techniques rather
 than treating any single one as sufficient on its own.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['SelfCheckGPT', 'Semantic entropy', 'Chain-of-Verification', 'Retrieval-augmented generation']}
-  rows={[
-    {aspect: 'What it does', values: ['Samples multiple responses and checks mutual consistency', 'Clusters sampled responses by meaning and measures entropy over clusters', 'Drafts an answer, independently verifies its own claims, then revises', 'Grounds generation in retrieved external documents at inference time'], decisive: true},
-    {aspect: 'When it intervenes', values: ['After generation, as a post-hoc check', 'After generation, as a post-hoc check', 'During generation, before the final answer is returned', 'Before and during generation, by supplying source material'], decisive: true},
-    {aspect: 'Needs model internals or a knowledge base?', values: ['No, black-box sampling only', 'No, black-box sampling only', 'No, uses the model\'s own further generations', 'Yes, an external retrieval index'] },
-    {aspect: 'Main limitation', values: ['Flags likely hallucination but does not prevent or fix it', 'Flags likely hallucination but does not prevent or fix it', 'Only catches errors the model can self-identify when prompted', 'Only helps for content the retriever actually surfaces'] },
-  ]}
-  caption="Detection methods (SelfCheckGPT, semantic entropy) flag likely hallucination after the fact; Chain-of-Verification and retrieval intervene earlier, and are commonly combined with a detection pass rather than used alone."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Choosing a hallucination detection or mitigation approach"
-  mermaid={`
-flowchart TD
-  PROBLEM[Hallucination risk in an LLM application] --> SOURCE{Is there an external source the answer should be grounded in?}
-  SOURCE -->|Yes| RAG[Use retrieval-augmented generation, Phase 6]
-  SOURCE -->|No external source available| SELFCHECK{Can the application afford multiple sampled generations?}
-  SELFCHECK -->|Yes| DETECT[Apply SelfCheckGPT or semantic entropy to flag likely hallucination]
-  SELFCHECK -->|No, single generation only| COVE[Apply Chain-of-Verification before returning the answer]
-  PROBLEM --> RARE{Does the answer depend on a rare, long-tail fact?}
-  RARE -->|Yes| FLOOR[Expect a nonzero baseline hallucination rate regardless of technique]
-  PROBLEM --> EVAL{Does the evaluation or scoring setup penalize abstention as harshly as a wrong answer?}
-  EVAL -->|Yes| RESCORE[Revise scoring to reward calibrated abstention instead of guessing]
-`}
-  components={[
-    {name: 'Retrieval-augmented generation (Phase 6)', responsibility: 'Grounds generation in retrieved external evidence when a source exists.'},
-    {name: 'SelfCheckGPT / semantic entropy', responsibility: 'Flags likely hallucination after generation by sampling multiple responses.'},
-    {name: 'Chain-of-Verification', responsibility: 'Has the model verify its own draft claims before returning a final answer.'},
-    {name: 'Scoring revision', responsibility: 'Removes the incentive to guess confidently rather than abstain, at the evaluation layer.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Detecting fabricated regulatory citations in compliance-summary drafts', problem: 'An LLM drafting a compliance summary cites a specific regulation section number that sounds plausible but does not actually exist in the cited rule.', solution: 'Apply a verification pass, such as Chain-of-Verification, that independently checks each cited section number against the actual regulation text before the draft reaches a reviewer.', risk: 'A fabricated regulation citation that reads as plausible and specific can pass a reviewer\'s quick visual check, since the error is not a vague statement but a confidently wrong, specific-sounding reference indistinguishable in tone from a correct one.'},
-    {title: 'Flagging hallucinated transaction or account details in customer-facing statement explanations', problem: 'An LLM explaining a customer\'s account activity in plain language occasionally states a transaction detail, merchant name, or date not actually present in the account\'s real transaction log.', solution: 'Ground the explanation in retrieval from the actual transaction record rather than relying on the model to recall or synthesize account specifics unprompted.', risk: 'A customer reading a plausible but fabricated transaction detail in an official-sounding account explanation could reasonably believe it reflects their real activity, creating a factual dispute the institution has to resolve after the fact.'},
-    {title: 'Evaluating long-tail hallucination risk for less common financial instruments', problem: 'A research-assistant tool performs well on major, frequently discussed securities but is not separately evaluated on rarer, less-traded instruments.', solution: 'Specifically test factual accuracy on a sample of long-tail, infrequently discussed instruments, not only on the well-represented ones used in a general evaluation set.', risk: 'A tool validated only on common, frequently discussed securities can appear reliable overall while hallucinating specifics on rarer instruments precisely because those facts appeared rarely in training, a gap general accuracy testing would not surface.'},
-    {title: 'Auditing whether an internal LLM tool\'s scoring rewards confident guessing over flagged uncertainty', problem: 'An internal evaluation rubric for an analyst-support LLM tool scores a wrong, confident answer no worse than a flagged "uncertain, verify independently" response.', solution: 'Revise the evaluation rubric to specifically reward calibrated abstention or uncertainty flags, rather than scoring only on whether a specific answer was produced.', risk: 'A rubric that penalizes abstention as harshly as a wrong answer trains reviewers to prefer, and inadvertently reinforces, a tool that always guesses rather than one that flags genuine uncertainty on cases that matter most.'},
-  ]}
-  healthcare={[
-    {title: 'Checking for fabricated citations in clinical-literature summarization tools', problem: 'A tool summarizing recent clinical literature for a care team occasionally cites a study finding, author, or journal that does not actually exist or does not say what the summary claims.', solution: 'Apply a verification step that checks each cited claim against the actual source article before the summary is used in a clinical discussion.', risk: 'A fabricated but plausible-sounding citation in a clinical summary could shape a care team\'s discussion around a study finding that was never actually published, a risk distinct from and harder to catch than an openly uncertain or unsourced statement.'},
-    {title: 'Detecting hallucinated dosage or interaction details in patient-education material generation', problem: 'An LLM generating patient-education material about a medication occasionally states a dosage figure or drug-interaction detail not present in the actual prescribing information.', solution: 'Ground dosage and interaction statements in retrieval from the actual prescribing information rather than the model\'s unaided recall, with a verification pass on numeric claims specifically.', risk: 'A hallucinated dosage figure stated with the same fluent confidence as a correct one could lead a patient to misunderstand their actual prescribed dose, a distinct patient-safety risk that reads as authoritative rather than uncertain.'},
-    {title: 'Verifying that a clinical-documentation assistant does not fabricate patient-history details it was not given', problem: 'A documentation assistant summarizing a patient encounter occasionally adds a plausible-sounding history detail, such as a prior diagnosis, that was not actually mentioned in the encounter transcript.', solution: 'Constrain the assistant to ground every history detail in the actual transcript or chart, and flag any generated detail that cannot be traced to a specific source passage.', risk: 'A fabricated prior-diagnosis detail added to a patient\'s documented history could persist in the chart and influence future clinical decisions long after the specific encounter that introduced the error is forgotten.'},
-    {title: 'Evaluating long-tail hallucination risk for rare conditions in a clinical decision-support tool', problem: 'A decision-support tool performs well on common conditions but is not separately evaluated on rare diseases that appeared infrequently in its training data.', solution: 'Specifically test factual accuracy on a curated sample of rare-condition scenarios, not only the common-condition cases a general evaluation set is likely to emphasize.', risk: 'A tool that appears reliable on common conditions can still hallucinate specifics on rare diseases precisely because those facts were sparse in training, a gap that only surfaces if rare conditions are specifically tested rather than assumed to generalize.'},
-  ]}
-  telecom={[
-    {title: 'Detecting fabricated network-topology details in an AI-generated diagnostic summary', problem: 'A network-diagnostics assistant summarizing an incident occasionally states a topology detail, such as a specific router or link, that does not match the network\'s actual documented configuration.', solution: 'Ground topology statements in retrieval from the actual current network configuration database rather than the model\'s unaided recall.', risk: 'A fabricated topology detail stated with the same confidence as a verified one could send an on-call engineer investigating the wrong physical link or device, extending outage duration during an active incident.'},
-    {title: 'Flagging hallucinated resolution steps in an AI-assisted customer-support ticket tool', problem: 'A support-ticket assistant occasionally generates a plausible-sounding but incorrect resolution step, such as a setting that does not exist on a given device model.', solution: 'Ground resolution steps in retrieval from the actual device documentation for the specific model in question, and flag any generated step that cannot be matched to a source passage.', risk: 'A customer following a fabricated resolution step referencing a setting that does not exist on their specific device could become more confused or, in some cases, alter a different setting than intended while searching for the nonexistent one.'},
-    {title: 'Auditing citations in an internal tool summarizing telecom regulatory filings', problem: 'A regulatory-summary tool occasionally cites a specific tariff filing or interconnection rule reference that sounds plausible but does not match the actual filing record.', solution: 'Apply a verification pass checking each cited filing or rule reference against the actual regulatory database before the summary reaches a compliance reviewer.', risk: 'A compliance reviewer relying on a fabricated but specific-sounding tariff filing reference could sign off on a network-buildout or interconnection decision based on a rule that was never actually filed, an error that would not surface until an actual regulatory audit questioned the citation.'},
-    {title: 'Evaluating long-tail hallucination risk for rare account or plan configurations in customer support', problem: 'A customer-support assistant performs well on common service plans but is not separately evaluated on rare, legacy, or regionally specific plan configurations.', solution: 'Specifically test factual accuracy on a sample of rare or legacy plan configurations, not only the common, frequently discussed plans a general evaluation set is likely to emphasize.', risk: 'An assistant validated only on common plans can hallucinate specifics, such as data caps or fees, on rare or legacy configurations precisely because those details appeared infrequently in training, misinforming the smaller set of customers on those plans.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What is the difference between intrinsic and extrinsic hallucination, per Ji et al.?', answer: 'Intrinsic hallucination directly contradicts the source content provided, such as stating a different date than the source gives. Extrinsic hallucination is content the source can neither confirm nor deny, information added that is not present in or derivable from what the model was given, whether or not it happens to be true.'},
-    {question: 'In what sense does Kalai and Vempala\'s result show hallucination has a statistical floor, and what kind of facts does it apply to most strongly?', answer: 'They prove that even a perfectly calibrated model trained on entirely accurate data must still hallucinate at some baseline rate on facts that appeared only once or a handful of times in training, roughly tied to how many such singleton facts exist. This applies most strongly to arbitrary, rare facts with no learnable underlying pattern, and far less to systematic knowledge like arithmetic, where structure rather than memorization is doing the work.'},
-    {question: 'According to the 2025 "Why Language Models Hallucinate" paper, why does hallucination persist in deployed systems even beyond the statistical floor?', answer: 'Standard benchmark scoring is binary and treats a wrong, confident answer the same as an honest "I don\'t know," scoring both as zero. This statistically pushes a model optimized on such benchmarks toward guessing confidently rather than abstaining, the same incentive a test-taker faces guessing on a multiple-choice question with no penalty for being wrong. The paper argues the fix is revising how benchmarks are scored, not adding more hallucination-specific evaluations.'},
-    {question: 'How do SelfCheckGPT and semantic entropy detect likely hallucination without access to a ground-truth source?', answer: 'Both sample the same prompt multiple times and check whether the answers agree. SelfCheckGPT checks raw consistency across sampled responses, reasoning that a genuinely known fact tends to be reproduced consistently while a hallucinated detail is more likely to vary. Semantic entropy refines this by clustering sampled responses according to whether they mean the same thing, then measuring entropy over those meaning-based clusters rather than over surface wording, flagging high entropy as likely confabulation.'},
-    {question: 'Why does retrieval-augmented generation address hallucination differently than Chain-of-Verification?', answer: 'Chain-of-Verification works entirely within the model\'s own further generations: it drafts an answer, independently generates and answers verification questions about its own claims, and revises the draft based on inconsistencies it finds, without any external source. Retrieval-augmented generation instead grounds generation in externally retrieved documents at inference time, reducing reliance on the model\'s memorized, parametric knowledge for whatever the retriever actually surfaces, though it does not help for claims the retrieved material does not address.'},
-  ]}
-/>
+</details>
