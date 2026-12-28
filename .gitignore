@@ -18,3 +18,10 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Leftover artifacts (removed pre-launch)
+node_modules_to_delete/
+_to_delete/
+/repo/
+Claude outputs/
+*.bak
