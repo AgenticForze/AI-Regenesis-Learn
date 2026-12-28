@@ -4,63 +4,173 @@ sidebar_label: "2.6 Transfer Learning & Pretrain-Then-Adapt"
 sidebar_position: 6
 phase: 2
 chapter: "2.6"
-lms_presentation: "2.6-Transfer-Learning-Slides.pptx"
 prerequisites: ["2.3", "2.5"]
 tags: []
+lms_summary: "Why modern AI starts from pretrained models: feature extraction versus fine-tuning, when each works best, catastrophic forgetting, and the pretrain-then-adapt pattern behind today's vision and language models."
+lms_interactive: "phase-2-deep-learning-foundations.html#39"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#39"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: '2.3 CNNs', to: '/docs/deep-learning-foundations/2-3-convolutional-neural-networks'}, {label: '2.5 Transformers', to: '/docs/deep-learning-foundations/2-5-transformer-architecture'}]}
+  objectives={[
+    'Explain why a model trained on one task helps on another',
+    'Choose between feature extraction and fine-tuning for a given amount of data',
+    'Explain catastrophic forgetting and how to avoid it',
+    'Connect this pattern to how today\'s language models are built',
+  ]}
+/>
 
-Training a large network from scratch, an AlexNet-scale CNN (2.3) or a Transformer (2.5), needs
-huge labeled datasets and enormous compute. **Transfer learning** avoids repeating that cost by
-starting from a model already trained on a large source task and adapting it to a new target task,
-rather than starting from randomly initialized weights. Two main strategies exist: **feature
-extraction** freezes the pretrained weights and trains only a new final layer on the target data,
-while **fine-tuning** continues training some or all of the pretrained weights on the target task,
-usually with a smaller learning rate so the model adjusts without destroying what it already
-learned. Naively continuing to train on a new task risks **catastrophic forgetting**, where
-performance on the original task degrades as the new task overwrites earlier learning. This same
-pattern, pretrain on a large, general dataset, then adapt to a smaller, specific one, is the
-paradigm behind both modern computer vision, where ImageNet-pretrained backbones are standard
-starting points, and modern language models, where BERT and GPT-style models are pretrained on
-massive unlabeled text and then adapted to downstream tasks.
+## In one minute
 
-## High-Level Explanation
+- **Transfer learning** starts from a model already trained on a large, general task, instead of from random weights.
+- **Feature extraction** freezes the pretrained model and trains only a new final layer. **Fine-tuning** keeps training some or all of it, with a small learning rate.
+- With **very little data**, freeze. With **more data**, fine-tune. Either way you need far less data and compute than training from scratch.
 
-A CNN's layers form a hierarchy (2.3): early layers detect generic patterns like edges and
-textures, and later layers combine those into increasingly task-specific features. The generic,
-early-layer patterns turn out to be useful across a wide range of visual tasks, not just the one
-the network was originally trained on: an edge detector learned from classifying everyday photos
-is still a useful edge detector for classifying medical images or satellite photos. Transfer
-learning exploits this by reusing a network's early, general-purpose representations instead of
-relearning them from a small target dataset, and only adapting the later, more task-specific parts
-of the network. The benefit is largest exactly when it matters most: when the target dataset is too
-small to train a large network from scratch without overfitting.
+## Why it matters
 
-There are two common ways to adapt a pretrained network. In **feature extraction**, every
-pretrained weight is frozen (held fixed, receiving no gradient updates), a new final layer suited
-to the target task is added on top, and only that new layer is trained. In **fine-tuning**, some or
-all of the pretrained weights are unfrozen and continue to be updated by backpropagation (2.2) on
-the target data, typically with a much smaller learning rate than the original training used, so
-the already-useful weights shift gradually rather than being overwritten by large, disruptive
-updates.
+Almost nobody in industry trains large models from scratch. Hospitals adapt models pretrained on everyday photos to read scans; banks adapt language models to their documents. Knowing how to adapt well, and what can go wrong, is one of the most practical skills in this course, and the foundation for fine-tuning language models in Phase 7.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-6-pretrain-then-adapt.svg').default}
-    alt="A diagram showing a large source dataset feeding a pretraining phase that produces a pretrained model with general-purpose representations. That pretrained model then branches into two adaptation paths on a small target dataset: feature extraction, which freezes the pretrained weights and trains only a new head, and fine-tuning, which continues training some or all of the pretrained weights at a reduced learning rate."
-  />
-  <figcaption>Pretraining happens once on a large source dataset; adaptation happens per target task, on far less data.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Why knowledge transfers
+
+A CNN's early layers learn edges and textures (chapter 2.3). Those are useful for almost any image: an edge detector learned from holiday photos still detects edges in an X-ray. A language model's early layers learn grammar and word meaning, which are useful for almost any text. Transfer learning reuses those general layers and only adapts the specific ones.
+
+### Two ways to adapt
+
+- **Feature extraction**: freeze every pretrained weight. Add a new output layer for your task and train only that. Fast, cheap and safe with tiny datasets.
+- **Fine-tuning**: unfreeze some or all of the pretrained weights and keep training on your data with a **small learning rate**, so useful knowledge shifts gently rather than being overwritten. Usually better once you have a few hundred or more examples.
+
+A common recipe: train the new head first with the backbone frozen, then unfreeze the top layers and fine-tune at a low learning rate.
+
+### Catastrophic forgetting
+
+Train hard on a new task and the model can lose what it knew before. Small learning rates, unfreezing gradually, and mixing in some original data all help. The same risk reappears when language models are fine-tuned (Phase 7).
+
+Step through the pattern.
+
+<FlowDiagram
+  title="Pretrain once, adapt many times"
+  width={800}
+  height={300}
+  nodes={[
+    {id: 'big', label: 'Huge general data', sub: 'millions of examples', x: 100, y: 60, w: 180, kind: 'data'},
+    {id: 'pre', label: 'Pretrain', sub: 'expensive, done once', x: 300, y: 60, w: 150, kind: 'process'},
+    {id: 'bb', label: 'Pretrained model', sub: 'general features', x: 510, y: 60, w: 170, kind: 'model'},
+    {id: 'small', label: 'Your small dataset', sub: '20 to a few thousand labels', x: 100, y: 205, w: 180, kind: 'data'},
+    {id: 'how', label: 'How much data?', x: 310, y: 205, w: 150, kind: 'decision'},
+    {id: 'fx', label: 'Feature extraction', sub: 'freeze, train a new head', x: 520, y: 160, w: 180, kind: 'process'},
+    {id: 'ft', label: 'Fine-tuning', sub: 'unfreeze, small learning rate', x: 520, y: 255, w: 180, kind: 'process'},
+    {id: 'task', label: 'Your task model', sub: 'evaluate on held-out data', x: 715, y: 205, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'big', to: 'pre'}, {from: 'pre', to: 'bb'},
+    {from: 'bb', to: 'how', via: [[510, 120], [310, 120]]},
+    {from: 'small', to: 'how'},
+    {from: 'how', to: 'fx', label: 'tiny', labelPos: [398, 168]},
+    {from: 'how', to: 'ft', label: 'more', labelPos: [398, 248]},
+    {from: 'fx', to: 'task'}, {from: 'ft', to: 'task'},
+  ]}
+  steps={[
+    {title: 'Pretrain on a huge, general task', text: 'Someone, often a large lab, trains a model on millions of images or billions of words. This is the expensive part, and it is done once.', nodes: ['big', 'pre', 'bb'], edges: ['big>pre', 'pre>bb']},
+    {title: 'You have a small, specific task', text: 'Classify your scans, your tickets, your documents. You may have only dozens or hundreds of labeled examples. The pretrained model and your data meet here.', nodes: ['bb', 'small', 'how'], edges: ['bb>how', 'small>how']},
+    {title: 'Tiny data: freeze and add a head', text: 'Keep every pretrained weight fixed and train only a new output layer. Nothing pretrained can be damaged, and there is little to overfit.', nodes: ['how', 'fx'], edges: ['how>fx']},
+    {title: 'More data: fine-tune gently', text: 'Unfreeze some or all layers and keep training with a learning rate perhaps ten times smaller than usual, so general knowledge adjusts rather than being erased.', nodes: ['how', 'ft'], edges: ['how>ft']},
+    {title: 'Evaluate like any other model', text: 'Hold out test data from your task, exactly as in chapter 1.4. If the model must still do its original job, check that too: fine-tuning can make it forget.', nodes: ['fx', 'ft', 'task'], edges: ['fx>task', 'ft>task']},
+  ]}
+/>
+
+### The same pattern built today's AI
+
+ImageNet-pretrained backbones became the default starting point for computer vision. BERT and GPT applied the same idea to language: pretrain on huge amounts of unlabeled text, then adapt. Every large language model you use was built this way.
+
+## Worked example: 20 labels, four strategies
+
+In the notebook, a small CNN is pretrained to recognize all ten handwritten digits from 1,000 images. Then a **new task** arrives: "is this digit greater than 4?", with only **20 labeled examples**. Results on about 780 unseen images, averaged over five random choices of the 20:
+
+| Strategy | Accuracy |
+| --- | --- |
+| Logistic regression on raw pixels | 68.3% |
+| Small CNN trained from scratch on the 20 | 77.9% |
+| Fine-tune the whole pretrained network on the 20 | 77.1% |
+| **Logistic regression on frozen pretrained features** | **80.8%** |
+
+**What it shows.** The same simple classifier gains 12.5 points just by reading pretrained features instead of raw pixels. Fine-tuning everything on 20 examples does *worse* than freezing: with so little data, unfreezing lets the network overfit and lose what it learned. With more data, fine-tuning typically catches up and then wins.
+
+Real projects show much larger gains, because the pretrained models have seen millions of examples rather than 1,000.
+
+<TryIt notebook="notebooks/phase-2/2-6-transfer-learning-digits.ipynb" minutes={15} title="Pretrain on a big task, adapt to a small one">
+
+You will pretrain a small CNN, then compare four strategies on a new task with only 20 labels. Try 100 labels and watch fine-tuning improve fastest.
+
+</TryIt>
+
+## Common mistakes
+
+- **Fine-tuning everything on a tiny dataset.** *Symptom:* worse results than the frozen model. *Fix:* freeze first; unfreeze gradually only as data grows.
+- **Using the original learning rate.** *Symptom:* accuracy on the pretrained skills collapses. *Fix:* use a learning rate 10–100× smaller for pretrained layers.
+- **Ignoring the domain gap.** *Symptom:* a model pretrained on everyday photos struggles with scans or spectrograms. *Fix:* prefer a pretrained model from a closer domain, or add domain-adaptive pretraining (Phase 7).
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: 'Medical image classification from natural-image pretraining', problem: 'Labeled medical images (a specific rare condition, for instance) are far scarcer than labeled natural photos.', solution: 'A CNN pretrained on a large natural-image dataset is fine-tuned on the smaller labeled medical image set, transferring general visual features like edge and texture detectors.', risk: 'Medical images differ enough from natural photos (grayscale, different structures) that deeper fine-tuning is usually needed, not feature extraction alone.'},
+  ]}
+  finance={[
+    {title: 'Fraud detection with limited labeled fraud examples', problem: 'Confirmed fraud cases are rare, making it hard to train a large fraud-specific model from scratch.', solution: 'A model pretrained on related transaction-pattern data is fine-tuned on the institution\'s own limited labeled fraud examples.', risk: 'A small fine-tuning set can cause the model to overfit to the specific fraud patterns present in that sample and miss new patterns.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Train from scratch', 'Feature extraction', 'Fine-tuning']}
+  rows={[
+    {aspect: 'Target data needed', values: ['Large', 'Small to moderate', 'Moderate (small risks overfitting on unfrozen weights)'], decisive: true},
+    {aspect: 'Compute cost to adapt', values: ['Highest: trains every weight from a random start', 'Lowest: only a new final layer is trained', 'Moderate: some or all pretrained weights keep updating'], },
+    {aspect: 'Risk of catastrophic forgetting', values: ['Not applicable, no prior task to forget', 'None: pretrained weights never change', 'Present, mitigated by a small learning rate and/or partial unfreezing'], },
+    {aspect: 'Typical use case', values: ['Source task itself, or target data is genuinely large', 'Target task is very similar to the source task', 'Target task differs somewhat from the source task'], },
+  ]}
+  caption="Feature extraction and fine-tuning sit on a spectrum, not a binary choice: partial unfreezing (fine-tuning only the later layers) is a common middle ground."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.6"
+  questions={[
+    {q: 'Why does a model pretrained on everyday photos help classify medical scans?', options: ['It has seen the scans before', 'Its early layers learned general features like edges and textures that apply to any image', 'It ignores the scans', 'Medical scans are everyday photos'], answer: 1, why: 'General low-level features transfer across very different image tasks.'},
+    {q: 'You have 30 labeled examples. Which strategy is usually safest?', options: ['Train a large network from scratch', 'Freeze the pretrained model and train only a new head', 'Fine-tune all layers with a high learning rate', 'Use no model'], answer: 1, why: 'With tiny data, freezing avoids overfitting and protects what was pretrained.'},
+    {q: 'Why use a small learning rate when fine-tuning?', options: ['To train faster', 'So pretrained knowledge shifts gradually instead of being overwritten', 'Because large rates are forbidden', 'To freeze the model'], answer: 1, why: 'Large updates can wipe out useful pretrained weights: catastrophic forgetting.'},
+    {q: 'In the worked example, what gave the best result with 20 labels?', options: ['Fine-tuning everything', 'Training from scratch', 'A simple classifier on frozen pretrained features', 'Raw pixels'], answer: 2, why: 'Frozen pretrained features plus logistic regression reached 80.8%, ahead of the other three strategies.'},
+    {q: 'How are today\'s large language models built?', options: ['Trained from scratch for each task', 'Pretrained on huge amounts of text, then adapted', 'Written as rules', 'Trained only on labeled data'], answer: 1, why: 'Pretrain-then-adapt is the pattern behind BERT, GPT and every modern LLM.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Start from a pretrained model whenever one exists.
+- Freeze with tiny data; fine-tune gently with more.
+- Watch for forgetting and domain gaps, and evaluate on your own held-out data.
+
+**Next:** [2.7 Deep Learning Frameworks Compared](./2-7-deep-learning-frameworks-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> formalizing transfer, layer-by-layer transferability, forgetting, and domain versus task adaptation</summary>
 
 **Formalizing the transfer.** A source domain and task (D_s, T_s), typically a large, general
 dataset like ImageNet for vision or a large unlabeled text corpus for language, is used to train a
@@ -138,73 +248,4 @@ def configure_transfer(layers, strategy, unfreeze_from_layer=None):
     return trainable   # a new task-specific output layer is always trainable, added separately
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Train from scratch', 'Feature extraction', 'Fine-tuning']}
-  rows={[
-    {aspect: 'Target data needed', values: ['Large', 'Small to moderate', 'Moderate (small risks overfitting on unfrozen weights)'], decisive: true},
-    {aspect: 'Compute cost to adapt', values: ['Highest: trains every weight from a random start', 'Lowest: only a new final layer is trained', 'Moderate: some or all pretrained weights keep updating'], },
-    {aspect: 'Risk of catastrophic forgetting', values: ['Not applicable, no prior task to forget', 'None: pretrained weights never change', 'Present, mitigated by a small learning rate and/or partial unfreezing'], },
-    {aspect: 'Typical use case', values: ['Source task itself, or target data is genuinely large', 'Target task is very similar to the source task', 'Target task differs somewhat from the source task'], },
-  ]}
-  caption="Feature extraction and fine-tuning sit on a spectrum, not a binary choice: partial unfreezing (fine-tuning only the later layers) is a common middle ground."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Pretrain once, adapt per target task"
-  mermaid={`
-flowchart LR
-  SRC[Large source dataset] --> PRE[Pretraining: e.g. ImageNet classification, or masked/next-token language modeling]
-  PRE --> MODEL[Pretrained model: general-purpose representations]
-  MODEL --> FE[Feature extraction: freeze weights, train new head]
-  MODEL --> FT[Fine-tuning: unfreeze some/all layers, small learning rate]
-  TGT[Small target dataset] --> FE
-  TGT --> FT
-  FE --> OUT1[Target-task model]
-  FT --> OUT2[Target-task model]
-`}
-  components={[
-    {name: 'Pretraining', responsibility: 'Trains a model once on a large, general source dataset, producing broadly reusable representations.'},
-    {name: 'Feature extraction path', responsibility: 'Freezes every pretrained weight and trains only a newly added task-specific output layer.'},
-    {name: 'Fine-tuning path', responsibility: 'Continues updating some or all pretrained weights on the target data, usually at a reduced learning rate.'},
-    {name: 'Target-task model', responsibility: 'The adapted model, produced at a fraction of the data and compute cost of training from scratch.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Document image classification from a vision backbone', problem: 'Classifying scanned document types (statements, ID documents, checks) with only a modest labeled sample of each type.', solution: 'Fine-tuning an ImageNet-pretrained CNN backbone (2.3) on the smaller labeled document set reaches strong accuracy without needing millions of labeled documents.', risk: 'A backbone pretrained on natural photos can transfer imperfectly to scanned-document visual statistics, so accuracy still needs validation on real target-domain data.'},
-    {title: 'Domain-adapted financial sentiment models', problem: 'General-purpose language sentiment models are tuned on everyday text and misread finance-specific phrasing.', solution: 'A pretrained language model is fine-tuned on a smaller labeled set of finance-domain text, adapting its representations to financial terminology and tone.', risk: 'Fine-tuning on a narrow internal dataset risks catastrophic forgetting of general language understanding the model relied on for edge cases.'},
-    {title: 'Fraud detection with limited labeled fraud examples', problem: 'Confirmed fraud cases are rare, making it hard to train a large fraud-specific model from scratch.', solution: 'A model pretrained on related transaction-pattern data is fine-tuned on the institution\'s own limited labeled fraud examples.', risk: 'A small fine-tuning set can cause the model to overfit to the specific fraud patterns present in that sample and miss new patterns.'},
-    {title: 'Cross-institution model adaptation', problem: 'A model trained at one institution does not directly transfer to another institution\'s different customer base and product mix.', solution: 'Feature extraction or light fine-tuning adapts a pretrained model to the new institution\'s data with a much smaller retraining effort than starting over.', risk: 'Differences in customer population between institutions can be a domain shift large enough that light adaptation alone is insufficient.'},
-  ]}
-  healthcare={[
-    {title: 'Medical image classification from natural-image pretraining', problem: 'Labeled medical images (a specific rare condition, for instance) are far scarcer than labeled natural photos.', solution: 'A CNN pretrained on a large natural-image dataset is fine-tuned on the smaller labeled medical image set, transferring general visual features like edge and texture detectors.', risk: 'Medical images differ enough from natural photos (grayscale, different structures) that deeper fine-tuning is usually needed, not feature extraction alone.'},
-    {title: 'Clinical language model adaptation', problem: 'General-purpose language models are not tuned to clinical vocabulary, abbreviations, and documentation conventions.', solution: 'A pretrained language model is further pretrained or fine-tuned on de-identified clinical text before being adapted to a specific downstream task.', risk: 'Fine-tuning on institution-specific clinical text risks the model learning idiosyncrasies that do not generalize to other institutions.'},
-    {title: 'Rare disease prediction with limited patient data', problem: 'A rare condition may have too few historical patient records to train a dedicated model from scratch.', solution: 'A model pretrained on a related, larger patient population is fine-tuned on the smaller rare-condition cohort.', risk: 'A small target cohort makes it hard to detect if the adapted model is overfitting to that specific sample\'s characteristics.'},
-    {title: 'Cross-modality transfer for diagnostic imaging', problem: 'A new imaging modality at a facility may have far less labeled data than an established modality already used elsewhere.', solution: 'A model pretrained on the established modality is fine-tuned on the smaller new-modality dataset rather than training from scratch.', risk: 'Different imaging modalities can have different failure modes and artifacts, which fine-tuning may not fully correct if underrepresented in the target data.'},
-  ]}
-  telecom={[
-    {title: 'Network anomaly detection adapted across network segments', problem: 'A model trained on one network segment\'s traffic patterns does not directly transfer to a segment with a different normal traffic profile.', solution: 'Fine-tuning the source-segment model on a smaller sample of the new segment\'s traffic adapts it faster than training a dedicated model from scratch.', risk: 'A segment with a sufficiently different traffic profile can still need substantial fine-tuning data before it reaches acceptable accuracy.'},
-    {title: 'Customer support language model adaptation', problem: 'A general-purpose language model needs to understand carrier-specific product names, plans, and support terminology.', solution: 'A pretrained language model is fine-tuned on the carrier\'s own support transcripts and documentation.', risk: 'Fine-tuning on a narrow support-transcript dataset can degrade the model\'s general conversational ability outside that narrow domain.'},
-    {title: 'Equipment fault classification from limited labeled telemetry', problem: 'Labeled examples of specific equipment fault types are limited compared to the volume of normal operating telemetry.', solution: 'A model pretrained on a broader telemetry dataset (or a related equipment class) is fine-tuned on the smaller labeled fault dataset.', risk: 'Equipment fault classes evolve as hardware changes, so a fine-tuned model can silently degrade in accuracy as the underlying equipment population shifts.'},
-    {title: 'Multilingual customer communications adaptation', problem: 'A language model tuned mainly on one language needs to support customer communications in additional languages with limited labeled data.', solution: 'A multilingual pretrained model is fine-tuned on smaller labeled datasets per additional language, transferring shared linguistic representations.', risk: 'Low-resource languages with the least fine-tuning data available tend to see the smallest accuracy gains from adaptation.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What is the core idea of transfer learning, and why is it especially valuable when target data is limited?', answer: 'Transfer learning reuses a model already trained on a large source task as the starting point for a target task, instead of training from randomly initialized weights on the target data alone. It is especially valuable with limited target data because training a large network from scratch on a small dataset tends to overfit, while starting from pretrained, already-useful representations needs far less target data to reach good performance.'},
-    {question: 'What is the difference between feature extraction and fine-tuning as adaptation strategies?', answer: 'Feature extraction freezes every pretrained weight and trains only a newly added task-specific output layer. Fine-tuning unfreezes some or all of the pretrained weights and continues updating them via backpropagation on the target data, typically with a smaller learning rate so the useful pretrained weights shift gradually rather than being overwritten.'},
-    {question: 'According to the Yosinski et al. study, how does feature transferability change with layer depth, and why does fine-tuning from pretrained weights outperform training from scratch even with enough target data?', answer: 'Transferability decreases as layer depth increases, since later layers are more specific to the source task, and it also decreases as the source and target tasks become less related. Fine-tuning from pretrained weights outperforms training from scratch even with sufficient data because the pretrained weights are also a better optimization starting point, not merely a substitute for missing data.'},
-    {question: 'What is catastrophic forgetting, and why does it happen mechanically?', answer: 'Catastrophic forgetting is the collapse of a model\'s performance on a previously learned task after it continues training on a new task. It happens because gradient descent updates weights purely to reduce the current loss, with no built-in mechanism to preserve weights that mattered for a task it is no longer being trained or evaluated on, so updates useful for the new task can overwrite what was useful for the old one.'},
-    {question: 'How does the pretrain-then-adapt paradigm in modern language models (BERT, GPT) relate to the feature extraction and fine-tuning ideas described earlier in this chapter?', answer: 'BERT and GPT are pretrained once on a large, general text corpus (using masked-language-modeling and next-token-prediction objectives respectively), producing general-purpose language representations, and are then adapted to specific downstream tasks with far less task-specific data. This is the same pretrain-once, adapt-per-task pattern as feature extraction and fine-tuning, applied at a much larger scale.'},
-  ]}
-/>
+</details>

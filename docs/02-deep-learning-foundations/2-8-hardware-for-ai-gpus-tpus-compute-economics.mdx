@@ -4,62 +4,178 @@ sidebar_label: "2.8 Hardware for AI"
 sidebar_position: 8
 phase: 2
 chapter: "2.8"
-lms_presentation: "2.8-Hardware-for-AI-Slides.pptx"
 prerequisites: ["2.2", "2.7"]
 tags: []
+lms_summary: "Why AI runs on GPUs and TPUs, compute-bound versus memory-bound work, mixed precision and quantization, and how to estimate training and inference cost with simple rules of thumb."
+lms_interactive: "phase-2-deep-learning-foundations.html#51"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#51"
+  level="Beginner"
+  minutes={16}
+  handsOn={15}
+  prereqs={[{label: '2.2 Backpropagation', to: '/docs/deep-learning-foundations/2-2-backpropagation-optimization'}, {label: '2.7 Frameworks', to: '/docs/deep-learning-foundations/2-7-deep-learning-frameworks-compared'}]}
+  objectives={[
+    'Explain why GPUs and TPUs beat CPUs for deep learning',
+    'Tell compute-bound work from memory-bound work',
+    'Estimate a model\'s training compute, inference compute and memory',
+    'Explain how mixed precision and quantization save cost',
+  ]}
+/>
 
-Every framework in chapter 2.7 ultimately runs its forward pass, backward pass, and optimizer step
-(2.2) as matrix multiplications on physical hardware, and the choice of hardware changes what a
-model costs to train and to run. **GPUs**, originally built for graphics, became the default deep
-learning accelerator because their thousands of simple parallel cores suit the same matrix
-operation repeated across many data points at once; modern GPUs also add dedicated Tensor Cores for
-fast mixed-precision matrix multiply-accumulate. **TPUs** are Google's custom chips, built around a
-systolic array purpose-designed for matrix multiplication, trading general-purpose flexibility for
-efficiency on exactly the operations deep learning needs most. Training and inference stress this
-hardware differently: large-batch training tends to be compute-bound, while small-batch inference
-tends to be memory-bandwidth-bound, and because inference runs continuously against live traffic
-while training is a comparatively bounded, front-loaded cost, inference typically dominates a
-widely-deployed model's total lifetime compute cost.
+## In one minute
 
-## High-Level Explanation
+- Deep learning is mostly **matrix multiplication**. **GPUs** do thousands of simple multiplications at once; **TPUs** are chips built only for this.
+- **Training** with large batches is usually limited by **arithmetic** (compute-bound). **Inference** with small batches is often limited by how fast weights can be read from memory (memory-bound).
+- Rules of thumb: training ≈ **6 × parameters × training tokens** operations; generating one token ≈ **2 × parameters**. Fewer bits per weight (**quantization**) cuts memory and cost.
 
-The forward and backward passes chapter 2.2 derived by hand are, at scale, overwhelmingly matrix
-multiplications: a layer's weighted sum is a matrix-vector or matrix-matrix product, and
-backpropagation's chain rule steps are more matrix multiplications. A CPU has a small number of
-complex cores, each optimized to run one instruction stream with branches and varied logic as fast
-as possible, which suits general-purpose code but wastes most of a chip's area on control logic that
-a repetitive matrix multiply does not need. A GPU instead packs thousands of much simpler cores that
-all execute the same instruction across many data elements at once, a design called SIMT
-(single instruction, multiple threads), which is a close match for applying the same multiply-add
-operation across every element of a large matrix. This raw parallelism, not a higher clock speed, is
-why a GPU can train a neural network far faster than a CPU running the identical arithmetic.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-8-cpu-vs-gpu-architecture.svg').default}
-    alt="A diagram contrasting CPU and GPU chip design. The CPU panel shows a small number of large, complex cores, each capable of running different instructions with branching logic, well suited to varied general-purpose code. The GPU panel shows thousands of small, simple cores, all executing the same instruction across many data elements simultaneously, well suited to the repetitive matrix multiplications that dominate deep learning."
-  />
-  <figcaption>A CPU optimizes for one complex instruction stream; a GPU optimizes for the same simple instruction applied to thousands of data points at once.</figcaption>
-</figure>
+Hardware turns into budget lines: how many GPUs to rent, how long training takes, what each user request costs. A model that is cheap to train can still be expensive to serve to millions of users. These numbers decide whether an AI product is viable.
 
-The frameworks from chapter 2.7 all target this same underlying hardware through different paths:
-PyTorch and TensorFlow dispatch tensor operations to GPU kernels through NVIDIA's CUDA platform, and
-TensorFlow and JAX can also compile through XLA, the same linear-algebra compiler that targets both
-GPUs and TPUs. Understanding the hardware underneath explains why some choices in chapter 2.7,
-such as JAX's tight fit with TPUs or mixed-precision training's popularity on modern GPUs, exist in
-the first place.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Why GPUs
+
+A CPU has a few powerful cores built for varied, branching code. A GPU has **thousands of simple cores** that all apply the same instruction to different numbers at once. That matches deep learning exactly: the same multiply-add, repeated across every element of large matrices. Modern GPUs add **Tensor Cores**, units specialized for fast low-precision matrix maths.
+
+**TPUs** are Google's custom chips, built around a **systolic array**: a grid of multiply-add units that passes numbers from neighbour to neighbour. Less flexible than a GPU, very efficient at the matrix multiplications deep learning needs.
+
+### Compute-bound versus memory-bound
+
+Every operation needs data moved from memory and arithmetic done on it.
+
+- A big matrix multiply does **many** operations per number moved, so it is limited by arithmetic speed: **compute-bound**.
+- Adding two vectors does **one** operation per number moved, so it waits on memory: **memory-bound**.
+
+Generating text one token at a time for one user is memory-bound: every token requires reading all the model's weights, for very little arithmetic. That is why **batching** requests and **quantizing** weights matter so much for serving.
+
+### Training versus inference economics
+
+Training is a large, one-off cost. Inference is a smaller cost **per request**, paid forever. For a model used by millions of people, inference usually ends up costing more over its lifetime than training did.
+
+Step through where the money goes.
+
+<FlowDiagram
+  title="From model maths to hardware to cost"
+  width={800}
+  height={320}
+  nodes={[
+    {id: 'math', label: 'Model maths', sub: 'mostly matrix multiplies', x: 100, y: 160, w: 180, kind: 'model'},
+    {id: 'cpu', label: 'CPU', sub: 'few complex cores', x: 320, y: 60, w: 150, kind: 'data'},
+    {id: 'gpu', label: 'GPU', sub: 'thousands of simple cores', x: 320, y: 160, w: 180, kind: 'data'},
+    {id: 'tpu', label: 'TPU', sub: 'systolic array', x: 320, y: 260, w: 150, kind: 'data'},
+    {id: 'train', label: 'Training', sub: 'big batches · compute-bound', x: 560, y: 100, w: 190, kind: 'process'},
+    {id: 'inf', label: 'Inference', sub: 'small batches · memory-bound', x: 560, y: 220, w: 190, kind: 'process'},
+    {id: 'cost', label: 'Cost', sub: 'once vs ongoing', x: 735, y: 160, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'math', to: 'cpu'}, {from: 'math', to: 'gpu'}, {from: 'math', to: 'tpu'},
+    {from: 'gpu', to: 'train'}, {from: 'gpu', to: 'inf'},
+    {from: 'train', to: 'cost'}, {from: 'inf', to: 'cost'},
+  ]}
+  steps={[
+    {title: 'It is mostly matrix multiplication', text: 'Forward pass, backward pass and optimizer step are dominated by matrix multiplies: the same multiply-add repeated billions of times.', nodes: ['math']},
+    {title: 'A CPU is the wrong shape', text: 'A few powerful cores spend most of their chip area on logic for branching code, which a matrix multiply does not need. In the notebook, a CPU managed about 0.3 trillion operations per second.', nodes: ['math', 'cpu'], edges: ['math>cpu']},
+    {title: 'A GPU is the right shape', text: 'Thousands of simple cores apply the same operation in parallel, and Tensor Cores speed up low-precision matrix maths. A modern data-center GPU is rated in the hundreds of trillions of operations per second.', nodes: ['math', 'gpu'], edges: ['math>gpu']},
+    {title: 'A TPU is built for exactly this', text: 'Google\'s TPUs pass numbers through a grid of multiply-add units. JAX and TensorFlow reach them through the XLA compiler (chapter 2.7).', nodes: ['math', 'tpu'], edges: ['math>tpu']},
+    {title: 'Training: big batches, compute-bound', text: 'Large batches give lots of arithmetic per weight loaded, so training keeps the chips busy. Cost ≈ 6 × parameters × tokens.', nodes: ['gpu', 'train'], edges: ['gpu>train']},
+    {title: 'Inference: small batches, memory-bound', text: 'Generating one token reads every weight for very little arithmetic. Batching users together and quantizing weights are the main levers.', nodes: ['gpu', 'inf'], edges: ['gpu>inf']},
+    {title: 'Where the money goes', text: 'Training is paid once. Inference is paid on every request, forever. At high traffic it usually dominates the lifetime cost.', nodes: ['train', 'inf', 'cost'], edges: ['train>cost', 'inf>cost']},
+  ]}
+/>
+
+### Fewer bits, lower cost
+
+- **Mixed-precision training** does most arithmetic in 16-bit numbers instead of 32-bit, roughly halving memory and speeding up Tensor Cores. It keeps a 32-bit master copy of the weights for stability.
+- **Quantization** stores weights in 8 or even 4 bits for inference. Memory and bandwidth fall 2–4× compared with 16-bit, usually with a small accuracy loss that must be measured (Phase 7).
+
+## Worked example: costing a 7-billion-parameter model
+
+Rules of thumb with round, illustrative numbers. A GPU rated at 400 trillion operations per second, running at 40% utilization, delivers about 160 trillion per second in practice.
+
+| Question | Calculation | Answer |
+| --- | --- | --- |
+| Training compute (2 trillion tokens) | 6 × 7×10⁹ × 2×10¹² | 8.4 × 10²² operations |
+| Training time on one GPU | 8.4×10²² ÷ 1.6×10¹⁴ per second | ≈ **6,100 GPU-days** (e.g. 512 GPUs for ~12 days) |
+| Compute per generated token | 2 × 7×10⁹ | 1.4 × 10¹⁰ operations |
+| Weights in 16-bit | 7×10⁹ × 2 bytes | **14 GB** |
+| Weights in 8-bit | 7×10⁹ × 1 byte | 7 GB |
+| Weights in 4-bit | 7×10⁹ × 0.5 bytes | **3.5 GB** |
+
+**Training versus serving.** At 1 million requests a day of 500 generated tokens each, inference is 7 × 10¹⁸ operations a day: training's compute equals about 33 years of that traffic. At 100 million requests a day, serving matches the whole training bill in about four months, and keeps going.
+
+**Measured in the notebook (CPU).** A 2,048 × 2,048 matrix multiply ran at about **168 billion** operations per second. Adding two vectors of the same size managed about **1.1 billion**, because it does one operation per three numbers moved. Your numbers will differ by machine; switch Colab to a GPU to compare.
+
+<TryIt notebook="notebooks/phase-2/2-8-compute-and-cost.ipynb" minutes={15} title="Measure compute, estimate cost">
+
+You will measure your machine's matrix-multiply speed, compare a compute-bound and a memory-bound operation, and redo the cost table for a model size of your choice.
+
+</TryIt>
+
+## Common mistakes
+
+- **Budgeting only for training.** *Symptom:* a launch that costs far more to run than planned. *Fix:* estimate cost per request and expected traffic before choosing a model size.
+- **Serving one request at a time.** *Symptom:* expensive GPUs sitting mostly idle. *Fix:* batch requests with a serving engine built for it.
+- **Quantizing without measuring.** *Symptom:* subtle quality drops in production. *Fix:* run your evaluation set before and after quantizing.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: 'Edge inference hardware at cell towers for anomaly detection', problem: 'Detecting network anomalies at the radio edge needs a response fast enough to act before the anomaly affects service, with limited power available at the site.', solution: 'A small, power-constrained edge accelerator runs a quantized anomaly-detection model directly at the tower.', risk: 'A less accurate edge model can miss anomalies that feed into carrier service-level and emergency-service reliability obligations a data-center-grade model would catch.'},
+  ]}
+  finance={[
+    {title: 'Cost-optimized inference serving for real-time fraud scoring', problem: 'Fraud scoring runs on every transaction, so inference cost accumulates continuously at high volume.', solution: 'Quantization and request batching raise arithmetic intensity, lowering the per-transaction cost of high-volume fraud inference.', risk: 'Aggressive quantization can shift a fraud model\'s decision boundary enough to change which borderline transactions it flags.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['CPU', 'GPU', 'TPU']}
+  rows={[
+    {aspect: 'Core design', values: ['Few complex cores, optimized for varied, branchy instruction streams', 'Thousands of simple cores executing one instruction across many data points (SIMT), plus dedicated Tensor Cores', 'A systolic array of processing elements purpose-built for matrix multiplication'], decisive: true},
+    {aspect: 'Flexibility', values: ['General-purpose: runs any code well', 'General-purpose parallel: runs most deep learning workloads well', 'Purpose-built: highly efficient on matrix-multiply-heavy workloads, a poor fit otherwise'], },
+    {aspect: 'Typical role in a deep learning pipeline', values: ['Data loading, preprocessing, and orchestrating the accelerator', 'Default accelerator for both training and inference across most organizations', 'Large-scale training, especially on Google Cloud, tightly coupled to XLA'], },
+    {aspect: 'Best suited for', values: ['Control-flow-heavy, non-parallelizable code', 'The broadest range of training and inference workloads', 'Very large-scale, matrix-multiply-dominated training runs'], },
+  ]}
+  caption="Every deep learning workload eventually runs on one of these three; the right choice depends on how matrix-multiply-heavy the workload is and how much general-purpose flexibility it needs."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.8"
+  questions={[
+    {q: 'Why are GPUs much faster than CPUs for deep learning?', options: ['Higher clock speed', 'Thousands of simple cores apply the same operation to many numbers at once', 'They have more storage', 'They run Python faster'], answer: 1, why: 'Deep learning is mostly identical multiply-adds over large matrices: exactly what massive parallelism suits.'},
+    {q: 'Generating text for a single user is usually…', options: ['Compute-bound', 'Memory-bound', 'Disk-bound', 'Network-bound'], answer: 1, why: 'Each token requires reading every weight for very little arithmetic, so memory bandwidth is the limit.'},
+    {q: 'Roughly how many operations does it take to train a 1-billion-parameter model on 100 billion tokens?', options: ['6 × 10²⁰', '2 × 10¹¹', '6 × 10¹¹', '1 × 10³⁰'], answer: 0, why: '6 × 10⁹ × 10¹¹ = 6 × 10²⁰.'},
+    {q: 'How much memory do the weights of a 7-billion-parameter model need in 4-bit?', options: ['28 GB', '14 GB', '7 GB', '3.5 GB'], answer: 3, why: '7 × 10⁹ weights × 0.5 bytes = 3.5 GB.'},
+    {q: 'For a model used by millions of people, which usually dominates lifetime compute cost?', options: ['Training', 'Inference', 'Data labeling', 'Storage'], answer: 1, why: 'Training is paid once; inference is paid on every request, so at scale it usually wins.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Deep learning is matrix maths, and GPUs and TPUs are built for it.
+- Training is compute-bound; serving is often memory-bound.
+- Estimate with rules of thumb, and measure: cost per request decides viability.
+
+**Phase 2 complete.** Next, [Phase 3 — NLP & Language Model Foundations](/docs/nlp-llm-foundations).
+
+<details>
+<summary><strong>Go deeper:</strong> GPU and TPU architecture, the roofline model, mixed precision and quantization</summary>
 
 **GPU architecture for deep learning.** A modern NVIDIA GPU combines general-purpose CUDA cores,
 which handle ordinary floating-point arithmetic, with dedicated Tensor Cores, introduced with the
@@ -143,72 +259,4 @@ directly increasing arithmetic intensity and throughput at some cost to numerica
 hardware to the workload matters too: a data-center training GPU provisioned for a low-traffic
 inference endpoint is typically far more capacity, and cost, than that workload needs.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['CPU', 'GPU', 'TPU']}
-  rows={[
-    {aspect: 'Core design', values: ['Few complex cores, optimized for varied, branchy instruction streams', 'Thousands of simple cores executing one instruction across many data points (SIMT), plus dedicated Tensor Cores', 'A systolic array of processing elements purpose-built for matrix multiplication'], decisive: true},
-    {aspect: 'Flexibility', values: ['General-purpose: runs any code well', 'General-purpose parallel: runs most deep learning workloads well', 'Purpose-built: highly efficient on matrix-multiply-heavy workloads, a poor fit otherwise'], },
-    {aspect: 'Typical role in a deep learning pipeline', values: ['Data loading, preprocessing, and orchestrating the accelerator', 'Default accelerator for both training and inference across most organizations', 'Large-scale training, especially on Google Cloud, tightly coupled to XLA'], },
-    {aspect: 'Best suited for', values: ['Control-flow-heavy, non-parallelizable code', 'The broadest range of training and inference workloads', 'Very large-scale, matrix-multiply-dominated training runs'], },
-  ]}
-  caption="Every deep learning workload eventually runs on one of these three; the right choice depends on how matrix-multiply-heavy the workload is and how much general-purpose flexibility it needs."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Where a training step actually runs, across host and accelerator"
-  mermaid={`
-flowchart LR
-  DATA[Data loader: host CPU] --> XFER[Host-to-device transfer]
-  XFER --> FWD[Forward pass: GPU or TPU]
-  FWD --> LOSS[Loss]
-  LOSS --> BACK[Backward pass: GPU or TPU]
-  BACK --> SYNC[Gradient sync across devices: NVLink or interconnect]
-  SYNC --> OPT[Optimizer step: GPU or TPU]
-  OPT --> DATA
-`}
-  components={[
-    {name: 'Data loader (host CPU)', responsibility: 'Reads and preprocesses the next batch on the CPU, since this step is branchy, I/O-bound work a CPU handles well.'},
-    {name: 'Host-to-device transfer', responsibility: 'Moves the prepared batch from host memory to accelerator (GPU/TPU) memory, a step that itself consumes memory bandwidth.'},
-    {name: 'Forward and backward pass', responsibility: 'Runs the matrix-multiplication-heavy compute from chapter 2.2 on the accelerator, using Tensor Cores or the systolic array as available.'},
-    {name: 'Gradient sync', responsibility: 'Combines gradients computed on each device in a multi-device job, over the interconnect, before any device takes an optimizer step.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'On-premise GPU cluster for market risk model training', problem: 'Regulatory and data-residency requirements keep sensitive market and position data from leaving controlled infrastructure.', solution: 'An on-premise GPU cluster trains risk models within the institution\'s own data center rather than relying on external cloud compute.', risk: 'The training infrastructure itself falls under the same model-risk-management controls as the models it produces, so idle capacity still carries ongoing audit and compliance overhead beyond its capital cost.'},
-    {title: 'Cost-optimized inference serving for real-time fraud scoring', problem: 'Fraud scoring runs on every transaction, so inference cost accumulates continuously at high volume.', solution: 'Quantization and request batching raise arithmetic intensity, lowering the per-transaction cost of high-volume fraud inference.', risk: 'Aggressive quantization can shift a fraud model\'s decision boundary enough to change which borderline transactions it flags.'},
-    {title: 'Spot capacity for overnight batch model retraining', problem: 'Periodic retraining on the prior day\'s data is not latency-sensitive and can tolerate interruption.', solution: 'Preemptible or spot-priced GPU capacity trains non-urgent overnight jobs at a lower cost than reserved, always-available hardware.', risk: 'A preempted spot job that loses checkpoint state can silently retrain on a different effective dataset than the one recorded for the model\'s audit trail, undermining the reproducibility a regulated retraining process requires.'},
-    {title: 'TPU pod training for a large alternative-data language model', problem: 'Pretraining a large language model on alternative financial data at scale needs very large matrix-multiply throughput.', solution: 'A TPU pod, tightly integrated with XLA, provides the large-scale, matrix-multiply-dominated training throughput the pretraining run needs.', risk: 'Concentrating large-scale pretraining on one cloud vendor\'s TPU infrastructure raises the kind of vendor-concentration risk financial regulators specifically expect institutions to assess for critical models.'},
-  ]}
-  healthcare={[
-    {title: 'On-device inference for a diagnostic imaging edge device', problem: 'A point-of-care imaging device has a small, fixed compute and power budget with no server round trip available.', solution: 'A quantized model reduces memory bandwidth demand enough to run within the device\'s limited on-device compute budget.', risk: 'Quantization applied without clinical validation can degrade sensitivity to subtle diagnostic findings.'},
-    {title: 'GPU cluster for training large medical imaging models', problem: '3D medical imaging volumes are large, and training on them moves substantial data through GPU memory per example.', solution: 'A GPU cluster with high memory bandwidth and multi-GPU interconnect handles the large per-example memory movement 3D imaging training requires.', risk: 'A batch size forced smaller by memory-bandwidth limits reduces the model\'s exposure to rare pathology patterns per training step, a tradeoff that needs clinical validation, not just a training-speed one.'},
-    {title: 'Latency-cost tradeoff for real-time clinical decision support', problem: 'A clinical decision support tool must return a recommendation within a clinician\'s workflow, not after a long batch delay.', solution: 'Right-sized inference hardware and light batching balance response latency against the cost of the inference service.', risk: 'Batching to reduce cost can add latency that makes a recommendation arrive after the clinical moment it was meant to support has passed.'},
-    {title: 'Federated training across hospital GPU nodes', problem: 'Multiple hospitals want to jointly train a model without moving patient data off-site, using whatever GPU hardware each site already has.', solution: 'Federated training coordinates updates across each hospital\'s own, often heterogeneous, GPU hardware.', risk: 'Hospitals with slower hardware can get dropped or truncated from aggregation rounds, systematically underrepresenting their patient population in the resulting model.'},
-  ]}
-  telecom={[
-    {title: 'Edge inference hardware at cell towers for anomaly detection', problem: 'Detecting network anomalies at the radio edge needs a response fast enough to act before the anomaly affects service, with limited power available at the site.', solution: 'A small, power-constrained edge accelerator runs a quantized anomaly-detection model directly at the tower.', risk: 'A less accurate edge model can miss anomalies that feed into carrier service-level and emergency-service reliability obligations a data-center-grade model would catch.'},
-    {title: 'GPU training cluster for network traffic forecasting', problem: 'Forecasting network traffic at national scale requires training on a very large volume of historical telemetry.', solution: 'A multi-GPU training cluster with high-bandwidth interconnect trains the forecasting model across the full telemetry history.', risk: 'Capital tied up in retraining-only compute competes directly against the network capacity buildouts the forecasts themselves are meant to inform.'},
-    {title: 'Inference cost optimization for high-volume customer service NLP', problem: 'A customer-service chatbot handles a high volume of concurrent conversations, and inference cost scales directly with that volume.', solution: 'Request batching and quantization lower the per-conversation inference cost at the chatbot\'s serving volume.', risk: 'Added latency during a traffic spike lands exactly when customers are already frustrated, often during a service outage, compounding churn risk at the worst possible moment.'},
-    {title: 'GPU versus TPU choice for telemetry pretraining infrastructure', problem: 'Committing to infrastructure for a large telemetry-model pretraining program is a significant, hard-to-reverse investment decision.', solution: 'The choice between a GPU-based and TPU-based pretraining infrastructure investment weighs raw throughput per dollar against portability and tooling flexibility.', risk: 'Locking into one accelerator\'s tooling can constrain which network-operations teams\' existing monitoring and alerting systems are able to integrate with the resulting models.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why does a GPU train a neural network faster than a CPU running the same arithmetic, given both can do floating-point math?', answer: 'A CPU has a small number of complex cores optimized for varied, branchy instruction streams, while a GPU has thousands of simple cores that all execute the same instruction across many data elements at once (SIMT). Since the forward and backward pass are dominated by the same matrix-multiply operation repeated across many data points, the GPU\'s massive parallelism, not a faster clock, is what makes it faster for this specific kind of workload.'},
-    {question: 'What is a TPU, and how does its systolic array differ from how a GPU executes a matrix multiplication?', answer: 'A TPU is an application-specific integrated circuit (ASIC) purpose-built for matrix multiplication, implemented as a systolic array: a grid of simple processing elements where values and partial sums flow through the grid in a tightly pipelined wave. A GPU instead orchestrates many independent cores executing the same instruction, which is more flexible for general parallel code but not as specialized for matrix multiplication specifically as a systolic array.'},
-    {question: 'What is arithmetic intensity, and how does the roofline model use it to distinguish compute-bound from memory-bound workloads?', answer: 'Arithmetic intensity is the number of floating-point operations performed per byte moved from memory (FLOPs / bytes moved). The roofline model plots achievable performance against arithmetic intensity: at low arithmetic intensity, performance is capped by memory bandwidth (memory-bound), and at high arithmetic intensity, performance is capped by the hardware\'s peak compute throughput (compute-bound), with the ridge point marking where the two limits meet.'},
-    {question: 'Why does large-batch training tend to be compute-bound while small-batch inference tends to be memory-bound?', answer: 'Training processes many examples through the same loaded weights at once, amortizing the cost of moving those weights from memory across a large batch and pushing arithmetic intensity up toward the compute-bound region. A single inference request, especially at batch size 1, reuses those same weights for comparatively little computation, keeping arithmetic intensity low and leaving the workload limited by how fast weights can be read from memory.'},
-    {question: 'Why does inference cost typically dominate a widely-deployed model\'s total lifetime compute cost, and what are the standard levers for controlling it?', answer: 'Training is a comparatively bounded, front-loaded cost that happens a finite number of times, while inference runs continuously for as long as the model is deployed, so its total cost scales with usage and commonly exceeds the one-time training cost at meaningful production traffic. The standard levers for controlling inference cost are batching requests to raise arithmetic intensity and quantization to shrink the bytes moved per request, both of which push a memory-bound workload back toward the compute-bound region.'},
-  ]}
-/>
+</details>

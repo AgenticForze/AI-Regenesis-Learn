@@ -4,72 +4,188 @@ sidebar_label: "2.5 The Transformer Architecture"
 sidebar_position: 5
 phase: 2
 chapter: "2.5"
-lms_presentation: "2.5-Transformer-Architecture-Slides.pptx"
 prerequisites: ["2.2", "2.4"]
 tags: []
+lms_summary: "How the Transformer works: self-attention as a soft lookup, queries, keys and values, multi-head attention, positional encoding, masking, the encoder and decoder, and the quadratic cost of long inputs."
+lms_interactive: "phase-2-deep-learning-foundations.html#31"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#31"
+  level="Intermediate"
+  minutes={18}
+  handsOn={15}
+  prereqs={[{label: '2.2 Backpropagation', to: '/docs/deep-learning-foundations/2-2-backpropagation-optimization'}, {label: '2.4 Sequence Models', to: '/docs/deep-learning-foundations/2-4-sequence-models-rnn-lstm-gru'}]}
+  objectives={[
+    'Explain self-attention in plain words, and compute it for three words',
+    'Describe queries, keys and values, and why there are several heads',
+    'Explain positional encoding and the causal mask',
+    'Explain why long inputs are expensive for Transformers',
+  ]}
+/>
 
-An RNN (2.4), even with LSTM or GRU gating, still processes a sequence one step at a time: step 50
-cannot start until step 49 finishes, and information connecting two distant positions still has to
-travel through every step in between. The Transformer removes recurrence entirely and replaces it
-with **self-attention**: every position looks directly at every other position in a single step,
-so the path length between any two positions is constant regardless of distance, and every
-position in a sequence can be processed in parallel during training. Because attention alone has no
-built-in sense of order, a **positional encoding** is added to each token's representation so the
-model can recover word order. **Multi-head attention** runs several attention computations in
-parallel with different learned projections, letting the model attend to different kinds of
-relationships (say, syntactic agreement and topical relevance) at once. Stacked layers of
-attention and a position-wise feedforward network, each wrapped in a residual connection (2.3) and
-layer normalization, form the encoder and decoder stacks that make up the full architecture
-(Vaswani et al., 2017).
+## In one minute
 
-## High-Level Explanation
+- **Self-attention** lets every word look directly at every other word and decide how relevant each one is, all at once.
+- Each word becomes a **query** ("what am I looking for?"), a **key** ("what do I offer?") and a **value** ("what do I pass on?"). Several **heads** do this in parallel to capture different relationships.
+- Stack attention with a small feed-forward network, residual connections and normalization, and you have the **Transformer**: the architecture inside every modern language model.
 
-**Self-attention** lets every word in a sequence directly weigh how relevant every other word is to
-understanding it, and then builds a new representation for that word as a weighted combination of
-all the others, weighted by that relevance. Reading "the animal didn't cross the street because it
-was too tired," resolving what "it" refers to means the word "it" needs to attend strongly to
-"animal" and weakly to everything else; self-attention computes exactly this kind of relevance
-score between every pair of words in the sequence, all at once, rather than relying on a hidden
-state that has been carried step by step from wherever "animal" appeared.
+## Why it matters
 
-**Multi-head attention** runs this relevance-and-combine process several times in parallel, each
-with its own learned set of projections, so different heads can specialize in different kinds of
-relationships. One head might learn to track subject-verb agreement, another might track
-coreference like the "it" example above, and another might track topical similarity; the model
-learns what each head specializes in during training, nothing is hand-assigned.
+GPT, Claude, Gemini, Llama, BERT and modern vision and speech models are all Transformers. Understanding attention explains their strengths (rich context, parallel training) and their costs (long prompts get expensive fast), which shape every design decision in Phases 4 to 12.
 
-Because self-attention treats a sequence as a set of positions to compare rather than a chain
-processed in order, it has no inherent notion of which word came first, second, or last: shuffling
-the input words would produce the same set of pairwise comparisons. A **positional encoding** is
-added to each word's embedding before the first attention layer, injecting a signal that varies
-with position so the model can recover order and relative distance between words.
+## The idea in plain words
 
-The full architecture is organized as an **encoder** and a **decoder**. The encoder reads the
-entire input sequence and builds a contextual representation of it, with every position attending
-to every other input position. The decoder generates the output sequence one token at a time; at
-each step it attends to the tokens it has already generated (masked so it cannot look ahead at
-tokens it hasn't produced yet) and separately attends to the encoder's output, pulling in relevant
-information from the input.
+### Attention as a soft lookup
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-5-attention-intuition.svg').default}
-    alt="A sentence showing self-attention: the word 'it' is connected by attention weight lines of varying thickness to every other word in the sentence, with the thickest line connecting 'it' to 'animal', showing that self-attention resolves which earlier word a pronoun refers to by directly attending to it, rather than carrying that information through a chain of intermediate hidden states."
-  />
-  <figcaption>Self-attention lets "it" connect directly to "animal" in one step, regardless of how many words separate them.</figcaption>
-</figure>
+Read: "The animal didn't cross the street because **it** was too tired." To understand "it", you look back at "animal". Self-attention does exactly this for every word at once. Each word scores every other word for relevance and turns the scores into weights that add up to 1. It then builds a new version of itself as a weighted blend of the others.
 
-## Deep-Dive Explanation
+To do that, each word's vector is projected three ways:
+
+- a **query**: what this word is looking for,
+- a **key**: what this word can be matched on,
+- a **value**: the information this word passes on.
+
+Relevance is the dot product of one word's query with another's key (chapter 1.8). The weighted values form the output. Unlike an RNN, the path between any two words is one step, however far apart they are, and all positions are processed in parallel.
+
+### More pieces
+
+- **Multi-head attention** runs several attention computations side by side with different learned projections. One head might track grammar, another which noun a pronoun refers to.
+- **Positional encoding** adds a position signal to each word, because attention on its own has no sense of order.
+- **Masking**: when generating text, each word may only attend to earlier words, so the model cannot peek at the answer.
+- A **block** is attention, then a small feed-forward network, each wrapped in a **residual connection** and **layer normalization**. Models stack dozens of blocks.
+
+Step through one block.
+
+<FlowDiagram
+  title="Inside one Transformer block"
+  width={780}
+  height={330}
+  nodes={[
+    {id: 'tok', label: 'Tokens', sub: '“it was too tired”', x: 90, y: 60, w: 160, kind: 'data'},
+    {id: 'emb', label: 'Embeddings', sub: '+ position signal', x: 90, y: 180, w: 160, kind: 'process'},
+    {id: 'qkv', label: 'Q, K, V', sub: 'three projections', x: 290, y: 180, w: 140, kind: 'model'},
+    {id: 'att', label: 'Multi-head attention', sub: 'each word weighs all others', x: 500, y: 180, w: 200, kind: 'model'},
+    {id: 'add1', label: 'Add & normalize', sub: 'residual', x: 500, y: 290, w: 170, kind: 'process'},
+    {id: 'ffn', label: 'Feed-forward', sub: 'per position', x: 700, y: 290, w: 140, kind: 'model'},
+    {id: 'out', label: 'Next block', sub: '× dozens', x: 700, y: 180, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'tok', to: 'emb'}, {from: 'emb', to: 'qkv'}, {from: 'qkv', to: 'att'}, {from: 'att', to: 'add1'},
+    {from: 'emb', to: 'add1', dashed: true, label: 'skip', via: [[90, 290]], labelPos: [250, 282]},
+    {from: 'add1', to: 'ffn'}, {from: 'ffn', to: 'out'},
+  ]}
+  steps={[
+    {title: 'Text becomes tokens', text: 'The input is split into tokens (chapter 3.5 covers how). Each token is looked up in a table of learned vectors.', nodes: ['tok', 'emb'], edges: ['tok>emb']},
+    {title: 'Add a sense of position', text: 'Attention treats the input as an unordered set, so a position signal is added to each token vector. Now “dog bites man” and “man bites dog” look different.', nodes: ['emb']},
+    {title: 'Project into queries, keys and values', text: 'Three learned weight matrices turn each token vector into a query, a key and a value.', nodes: ['emb', 'qkv'], edges: ['emb>qkv']},
+    {title: 'Every token attends to every token', text: 'Each query is compared with every key; softmax turns the scores into weights; the output is the weighted sum of values. Several heads do this in parallel and their results are combined.', nodes: ['qkv', 'att'], edges: ['qkv>att']},
+    {title: 'Add the input back, then normalize', text: 'A residual connection adds the block\'s input to the attention output, the same shortcut that made deep CNNs trainable. Layer normalization keeps the numbers in a stable range.', nodes: ['emb', 'att', 'add1'], edges: ['att>add1', 'emb>add1']},
+    {title: 'A small network per position', text: 'A feed-forward network processes each position on its own. This is where much of a model\'s stored knowledge is thought to live. Another residual and normalization follow.', nodes: ['add1', 'ffn'], edges: ['add1>ffn']},
+    {title: 'Stack it', text: 'The output has the same shape as the input, so blocks stack. Large language models use dozens of much wider blocks.', nodes: ['ffn', 'out'], edges: ['ffn>out']},
+  ]}
+/>
+
+### Encoder, decoder, or both
+
+The original Transformer (Vaswani et al., 2017) had two halves. The **encoder** reads the whole input, with every word seeing every other. The **decoder** generates output one token at a time, with a causal mask, and also attends to the encoder. Today's families use different parts: BERT is encoder-only, GPT-style chat models are decoder-only, and T5 uses both (chapter 3.4).
+
+### The cost of long inputs
+
+Attention compares every token with every other, so the work grows with the **square** of the input length. Double the prompt and attention costs four times as much. This is why long context windows are expensive (chapter 4.5), and why so much research targets cheaper attention.
+
+## Worked example: attention for three words
+
+Three words with 4-number vectors (made up so the pattern is visible). For simplicity the query, key and value projections are left as identity. Scores are dot products divided by √4 = 2, then softmax.
+
+Attention weights from the notebook (each row adds up to 1):
+
+| Word attending → to: | animal | tired | it |
+| --- | --- | --- | --- |
+| **animal** | 0.51 | 0.02 | 0.47 |
+| **tired** | 0.07 | 0.83 | 0.10 |
+| **it** | **0.48** | **0.03** | 0.49 |
+
+"it" draws almost half its new meaning from "animal" and almost nothing from "tired", because its vector is similar to "animal". With a **causal mask**, "animal" (the first word) can only attend to itself (weight 1.00), and "tired" splits 0.08 / 0.92 between "animal" and itself.
+
+**The quadratic cost.** One head in one layer computes a score for every pair of tokens:
+
+| Prompt length | Pairs scored |
+| --- | --- |
+| 1,000 tokens | 1 million |
+| 10,000 tokens | 100 million |
+| 100,000 tokens | 10 billion |
+
+**One block's size.** A block of the original Transformer's dimensions (width 512, 8 heads, feed-forward width 2,048) has **3,152,384** parameters.
+
+<TryIt notebook="notebooks/phase-2/2-5-attention-by-hand.ipynb" minutes={15} title="Self-attention by hand">
+
+You will compute the attention table above in NumPy, apply a causal mask, then build a real Transformer block in PyTorch and count its parameters.
+
+</TryIt>
+
+## Common mistakes
+
+- **Assuming attention means understanding.** *Symptom:* reading attention weights as a full explanation of a decision. *Fix:* treat them as one clue; they show where information flowed, not why.
+- **Ignoring the quadratic cost.** *Symptom:* latency and cost jump when prompts grow. *Fix:* budget tokens; retrieve only what is needed (Phase 6); measure cost per request.
+- **Forgetting the causal mask when building a generator.** *Symptom:* perfect training loss, nonsense generation. *Fix:* mask future positions in decoder self-attention.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Long-document contract and filing analysis', problem: 'Legal and compliance teams need to extract obligations and flag anomalous clauses across lengthy contracts and regulatory filings.', solution: 'A Transformer-based model processes the full document with self-attention connecting relevant clauses regardless of how far apart they appear, unlike an RNN that would need to carry that context step by step.', risk: 'Very long documents can exceed a model\'s context window or push into the quadratic-cost region, requiring chunking that can split apart genuinely related clauses.'},
+  ]}
+  healthcare={[
+    {title: 'Clinical note summarization', problem: 'Clinicians need a concise summary of a long, multi-visit patient history without re-reading every note.', solution: 'A Transformer-based summarization model attends across the full note history to produce a structured summary for the current visit.', risk: 'A summary can omit an infrequently mentioned but clinically important detail if it does not recur across enough of the source notes.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['RNN / LSTM / GRU (2.4)', 'Transformer']}
+  rows={[
+    {aspect: 'Path length between any two positions', values: ['O(n): information travels through every intermediate step', 'O(1): every position attends directly to every other position'], decisive: true},
+    {aspect: 'Parallelization across sequence positions during training', values: ['Limited: step t needs step t-1’s output', 'Full: all positions processed simultaneously'], },
+    {aspect: 'Compute cost per layer', values: ['O(n · d^2)', 'O(n^2 · d), quadratic in sequence length'], },
+    {aspect: 'How order is represented', values: ['Implicit in the order of recurrent steps', 'Explicit positional encoding added to embeddings'], },
+  ]}
+  caption="The Transformer trades an RNN's sequential-but-cheaper-per-token computation for a fully parallel but quadratic-in-length computation, and trades an implicit sense of order for an explicit one."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.5"
+  questions={[
+    {q: 'What does self-attention let each word do?', options: ['Read only the previous word', 'Weigh how relevant every other word is and blend their information', 'Ignore context', 'Predict its own position'], answer: 1, why: 'Every position scores every other position and builds a new representation as a weighted blend.'},
+    {q: 'In attention, how is the relevance of word B to word A computed?', options: ['By counting letters', 'The dot product of A\'s query with B\'s key, scaled and passed through softmax', 'At random', 'By the distance between them'], answer: 1, why: 'Query-key similarity, scaled by √d, then softmax across all keys, gives the attention weights.'},
+    {q: 'Why does a Transformer need positional encoding?', options: ['To make it faster', 'Because attention alone has no sense of word order', 'To reduce parameters', 'To remove the mask'], answer: 1, why: 'Without a position signal, shuffling the words would give the same set of comparisons.'},
+    {q: 'A prompt grows from 2,000 to 4,000 tokens. Roughly how does the attention work change?', options: ['It stays the same', 'It doubles', 'It roughly quadruples', 'It halves'], answer: 2, why: 'Attention compares every pair, so cost grows with the square of the length.'},
+    {q: 'Why do decoder models use a causal mask?', options: ['To speed up training', 'So each position can only attend to earlier positions while generating', 'To hide the labels from the loss', 'To add positional information'], answer: 1, why: 'When generating left to right, the model must not see the tokens it has not produced yet.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Attention is a soft, learned lookup: queries match keys, and values are blended.
+- Multiple heads, positional encoding, residuals and normalization complete the block.
+- Power comes with a price: cost grows with the square of the input length.
+
+**Next:** [2.6 Transfer Learning](./2-6-transfer-learning-pretrain-then-adapt.mdx) explains how one pretrained model is reused for many tasks.
+
+<details>
+<summary><strong>Go deeper:</strong> scaled dot-product attention formally, multi-head attention, positional encoding and masking</summary>
 
 **Scaled dot-product attention, formally.** Every input position's embedding is linearly projected
 into three vectors: a query Q, a key K, and a value V, using three learned weight matrices (W_Q,
@@ -163,75 +279,4 @@ def scaled_dot_product_attention(Q, K, V, mask=None):
     return weights @ V, weights               # weighted sum of values, and the weights themselves
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['RNN / LSTM / GRU (2.4)', 'Transformer']}
-  rows={[
-    {aspect: 'Path length between any two positions', values: ['O(n): information travels through every intermediate step', 'O(1): every position attends directly to every other position'], decisive: true},
-    {aspect: 'Parallelization across sequence positions during training', values: ['Limited: step t needs step t-1’s output', 'Full: all positions processed simultaneously'], },
-    {aspect: 'Compute cost per layer', values: ['O(n · d^2)', 'O(n^2 · d), quadratic in sequence length'], },
-    {aspect: 'How order is represented', values: ['Implicit in the order of recurrent steps', 'Explicit positional encoding added to embeddings'], },
-  ]}
-  caption="The Transformer trades an RNN's sequential-but-cheaper-per-token computation for a fully parallel but quadratic-in-length computation, and trades an implicit sense of order for an explicit one."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="The Transformer encoder-decoder stack"
-  mermaid={`
-flowchart TB
-  IN[Input tokens] --> EMB[Input embedding + positional encoding]
-  EMB --> ENC1[Encoder layer: self-attention, then feedforward, each with residual + layer norm]
-  ENC1 --> ENCN[... x N encoder layers]
-  ENCN --> ENCOUT[Encoder output representations]
-  OUT[Output tokens so far] --> DEMB[Output embedding + positional encoding]
-  DEMB --> DEC1[Decoder layer: masked self-attention, then cross-attention to encoder output, then feedforward]
-  ENCOUT --> DEC1
-  DEC1 --> DECN[... x N decoder layers]
-  DECN --> LIN[Linear projection to vocabulary size]
-  LIN --> SOFT[Softmax: probability of next token]
-`}
-  components={[
-    {name: 'Input/output embedding + positional encoding', responsibility: 'Converts tokens to vectors and injects a position-dependent signal, since attention alone carries no notion of order.'},
-    {name: 'Encoder layer', responsibility: 'Self-attention over the whole input sequence, then a position-wise feedforward network, each wrapped in a residual connection and layer normalization.'},
-    {name: 'Decoder layer', responsibility: 'Masked self-attention over tokens generated so far, cross-attention to the encoder\'s output, then a feedforward network, each wrapped in a residual connection and layer normalization.'},
-    {name: 'Linear + softmax', responsibility: 'Projects the final decoder representation to a probability distribution over the vocabulary for the next token.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Long-document contract and filing analysis', problem: 'Legal and compliance teams need to extract obligations and flag anomalous clauses across lengthy contracts and regulatory filings.', solution: 'A Transformer-based model processes the full document with self-attention connecting relevant clauses regardless of how far apart they appear, unlike an RNN that would need to carry that context step by step.', risk: 'Very long documents can exceed a model\'s context window or push into the quadratic-cost region, requiring chunking that can split apart genuinely related clauses.'},
-    {title: 'Financial research summarization', problem: 'Analysts need condensed summaries of lengthy earnings calls, filings, and research notes without losing material details.', solution: 'A Transformer-based summarization model generates a summary by attending across the entire source document at each generation step.', risk: 'A fluent summary can quietly drop a material qualifier or caveat that changes the interpretation of a financial statement.'},
-    {title: 'Customer service and advisory chat assistants', problem: 'Customers expect natural-language answers to account and product questions without waiting for a human agent.', solution: 'A Transformer-based conversational model, grounded in account data and product documentation, handles routine inquiries and escalates complex ones.', risk: 'A model can produce fluent, confident-sounding answers on topics like specific account terms where it should defer to verified data instead.'},
-    {title: 'Cross-lingual client communications', problem: 'Global institutions need to translate client communications and disclosures accurately across languages.', solution: 'A Transformer-based machine translation model, the architecture\'s original application domain, translates communications while preserving financial terminology.', risk: 'Domain-specific financial or legal terms can be mistranslated in ways that are not obvious without bilingual review.'},
-  ]}
-  healthcare={[
-    {title: 'Clinical note summarization', problem: 'Clinicians need a concise summary of a long, multi-visit patient history without re-reading every note.', solution: 'A Transformer-based summarization model attends across the full note history to produce a structured summary for the current visit.', risk: 'A summary can omit an infrequently mentioned but clinically important detail if it does not recur across enough of the source notes.'},
-    {title: 'Medical literature question answering', problem: 'Clinicians and researchers need fast, accurate answers grounded in a large and constantly growing body of medical literature.', solution: 'A Transformer-based model, often paired with retrieval over a literature database, answers questions citing the specific supporting passages.', risk: 'A model can generate a plausible-sounding but unsupported claim if not tightly constrained to only its retrieved sources.'},
-    {title: 'Clinical documentation drafting from visit transcripts', problem: 'Clinicians spend significant time converting a spoken patient encounter into structured documentation.', solution: 'A Transformer-based model drafts structured clinical notes from a visit transcript for clinician review and signoff.', risk: 'An error in a drafted note can persist into the permanent record if not caught during clinician review.'},
-    {title: 'Genomic and protein sequence modeling', problem: 'Understanding function from long biological sequences requires capturing dependencies between distant positions in the sequence.', solution: 'Transformer variants adapted for biological sequences use self-attention to relate distant positions directly, an approach that has been applied to protein structure prediction.', risk: 'A sequence model\'s predictions still require experimental validation before being used in clinical or drug-development decisions.'},
-  ]}
-  telecom={[
-    {title: 'Customer support chat and ticket triage', problem: 'Support organizations need to route and often directly resolve a high volume of customer inquiries in natural language.', solution: 'A Transformer-based conversational model classifies intent and drafts or delivers responses grounded in account and product data.', risk: 'A model confidently answering outside its grounded knowledge can give a customer inaccurate account or billing information.'},
-    {title: 'Network incident report summarization', problem: 'Operations teams need to quickly understand long incident logs and postmortem reports spanning many systems and timestamps.', solution: 'A Transformer-based summarization model condenses incident timelines and root-cause discussion into a structured summary.', risk: 'A summary can misattribute a root cause if the model weighs a coincidental correlation in the log text too heavily.'},
-    {title: 'Multilingual customer communications', problem: 'Global carriers need to support customer communications and documentation across many languages.', solution: 'A Transformer-based translation model handles customer-facing communications across supported languages.', risk: 'Mistranslation of a billing or contract term can create a customer dispute or a regulatory disclosure gap.'},
-    {title: 'Code generation and review assistance for network automation', problem: 'Network engineering teams write and maintain large volumes of automation scripts and configuration code.', solution: 'A Transformer-based code model, trained on code as a token sequence like any other, assists with drafting and reviewing automation scripts.', risk: 'Generated configuration code that looks syntactically correct can still contain a logic error that only surfaces in production.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What specific limitation of RNNs (2.4) does self-attention remove, and how?', answer: 'An RNN must process a sequence step by step, so the path length between two positions grows with the distance between them and every position must wait for the previous one to finish. Self-attention lets every position attend directly to every other position in a single step, making the path length constant (O(1)) regardless of distance, and allows all positions to be processed in parallel during training.'},
-    {question: 'Why is attention scaled by the square root of the key dimension (√d_k) before the softmax?', answer: 'As the key dimension grows, dot products between queries and keys tend to grow large in magnitude simply from summing more terms. Without scaling, this pushes the softmax into a region where its gradient is very small (a saturated-gradient problem similar to sigmoid saturation from chapter 2.1), which slows or stalls learning. Dividing by √d_k keeps the scores in a range where softmax gradients stay informative.'},
-    {question: 'What does multi-head attention add beyond a single attention computation?', answer: 'Multi-head attention runs several attention computations in parallel, each with its own learned query, key, and value projections into a smaller subspace, then concatenates the results and applies one more projection. This gives the model several separate subspaces in which to learn distinct kinds of relationships (for example, syntactic agreement in one head and coreference in another) rather than averaging everything into one pattern.'},
-    {question: 'Why does the Transformer need an explicit positional encoding, and why don\'t RNNs need one?', answer: 'Self-attention compares a sequence as a set of positions rather than processing it in order, so on its own it has no notion of which token came first, second, or last, shuffling the input would not change the pairwise comparisons. A positional encoding injects a position-dependent signal into each token\'s embedding so order can be recovered. An RNN does not need this because its recurrence inherently processes tokens in sequence order.'},
-    {question: 'What is the causal mask in a decoder\'s self-attention, and why is it necessary?', answer: 'The causal mask sets the attention score to negative infinity for any position after the current one, before the softmax, so a decoder position cannot attend to tokens that have not been generated yet. This is necessary because at inference time those future tokens do not exist yet, and training must match that same autoregressive constraint or the model would learn to rely on information it will not have when actually generating text.'},
-  ]}
-/>
+</details>

@@ -8,11 +8,13 @@ sidebar_position: 0
 
 From the perceptron to the Transformer: neural network mechanics, optimization, and the architectures every modern LLM is built on.
 
-:::info[Chapter shells]
-The chapters below marked "Planned" are tracked but not yet written. Content is added
-incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
-draft one. Check the [Recently Added](/docs) page for what has shipped so far.
-:::
+**About 2 hours of reading and 1.7 hours of hands-on practice**, in eight chapters. Every chapter has objectives, an interactive diagram, a worked example, a Colab notebook (PyTorch, no GPU needed) and a scored quiz.
+
+## Teaching deck
+
+[**Phase 2 slides: Deep Learning Foundations**](pathname:///decks/phase-2-deep-learning-foundations.html) is one 60-slide interactive deck for the whole phase. It has 10 modules: an introduction, one module per chapter and a wrap-up with a mini project. Each module opens with an overview and closes with the top 5 production anti-patterns. The diagrams animate, and the charts use the numbers from the notebooks.
+
+Use **← →** to move between slides, **M** for the module menu, **N** for presenter notes and **A** to switch animation on or off. Every chapter also has a **Slides for this chapter** button that opens the deck at its module.
 
 ## Chapters
 
@@ -25,6 +27,6 @@ draft one. Check the [Recently Added](/docs) page for what has shipped so far.
 - [2.7 Deep Learning Frameworks Compared: PyTorch, TensorFlow, and JAX](./2-7-deep-learning-frameworks-compared.mdx)
 - [2.8 Hardware for AI: GPUs, TPUs, and Training vs. Inference Compute Economics](./2-8-hardware-for-ai-gpus-tpus-compute-economics.mdx)
 
-## Planned chapters
+## Hands-on notebooks
 
-_All Phase 2 chapters have shipped._
+All eight notebooks live in the [`notebooks/phase-2`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-2) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly.

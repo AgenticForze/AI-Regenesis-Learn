@@ -190,9 +190,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-1-neural-networks-101",
-    "summary": "A neural network is built from a simple unit, the perceptron, that takes a weighted sum of its inputs, adds a bias, and passes the result through an activation function. One perceptron alone can only separate data with a straight line, so it cannot even learn the XOR function. Stacking perceptrons into layers, an architecture called a multilayer perceptron (MLP), and giving each unit a nonlinear activation function, lets the network bend that straight line into an arbitrarily complex decision boundary. This single change, adding a hidden layer with a nonlinearity, is the mechanical difference between a model that can only draw lines and one that, per the universal approximation theorem, can approximate essentially any continuous function given enough hidden units.",
+    "summary": "How a neural network works: the perceptron, why one neuron cannot solve XOR, how hidden layers and activation functions bend the decision boundary, and the forward pass worked by hand.",
     "published": true,
-    "presentationUrl": "../slides/2.1-Neural-Networks-101-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#4"
    },
    {
     "id": "2.2",
@@ -200,9 +200,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-2-backpropagation-optimization",
-    "summary": "Chapter 2.1 covered the forward pass: features go in, a prediction comes out. Backpropagation is how a network learns from being wrong. It runs the chain rule backward through the network, starting at the loss and working toward the input layer, to compute exactly how much each individual weight contributed to the error. Gradient descent then nudges every weight in the direction that reduces that error. Plain gradient descent is slow and easily gets stuck, so in practice almost nobody uses it unmodified: momentum smooths the update direction using recent history, and Adam, the most widely used optimizer in deep learning today, adapts the step size separately for every single parameter.",
+    "summary": "How networks learn: the loss, backpropagation as the chain rule run backwards, one gradient step worked by hand, SGD versus momentum versus Adam, vanishing gradients and learning-rate choices.",
     "published": true,
-    "presentationUrl": "../slides/2.2-Backpropagation-Optimization-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#11"
    },
    {
     "id": "2.3",
@@ -210,9 +210,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-3-convolutional-neural-networks",
-    "summary": "The fully connected MLP from 2.1 treats every input feature as independent, which is wasteful for images: a photo's pixels have spatial structure, and the pattern that makes something an edge or a texture looks the same whether it appears in the top-left or bottom-right corner. A convolutional neural network (CNN) exploits that structure with a small filter that slides across the entire image, reusing the same weights at every position instead of learning a separate weight for every pixel location. This parameter sharing makes CNNs dramatically more efficient than a fully connected network on image-like data, and stacking convolution and pooling layers builds a hierarchy of features automatically, from edges, to textures, to object parts, to whole objects.",
+    "summary": "How convolutional neural networks see: filters that slide across an image, feature maps, pooling, parameter sharing, the edge-to-object hierarchy, and residual connections.",
     "published": true,
-    "presentationUrl": "../slides/2.3-Convolutional-Neural-Networks-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#18"
    },
    {
     "id": "2.4",
@@ -220,9 +220,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-4-sequence-models-rnn-lstm-gru",
-    "summary": "A CNN (2.3) exploits spatial structure by reusing a filter across positions in an image. A recurrent neural network (RNN) applies the same idea to time: it reuses the same weights at every step of a sequence, carrying a running summary forward from one step to the next called the hidden state. This makes RNNs a natural fit for text, time series, and sensor data, anything where order matters. Plain RNNs struggle to remember information from many steps earlier, because backpropagating through a long sequence multiplies the same shrinking or growing gradient factor from chapter 2.2 many times over. LSTM and GRU cells add gating mechanisms specifically designed to keep that gradient flowing over long sequences, which is why they, not plain RNNs, were the practical default for sequence modeling for two decades before the Transformer (2.5).",
+    "summary": "How networks handle sequences before Transformers: the recurrent hidden state, why plain RNNs forget, how LSTM and GRU gates keep memory alive, and where they still fit.",
     "published": true,
-    "presentationUrl": "../slides/2.4-Sequence-Models-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#25"
    },
    {
     "id": "2.5",
@@ -230,9 +230,9 @@
     "tags": [],
     "hours": 4,
     "url": "../docs/deep-learning-foundations/2-5-transformer-architecture",
-    "summary": "An RNN (2.4), even with LSTM or GRU gating, still processes a sequence one step at a time: step 50 cannot start until step 49 finishes, and information connecting two distant positions still has to travel through every step in between. The Transformer removes recurrence entirely and replaces it with **self-attention**: every position looks directly at every other position in a single step, so the path length between any two positions is constant regardless of distance, and every position in a sequence can be processed in parallel during training. Because attention alone has no built-in sense of order, a **positional encoding** is added to each token's representation so the model can recover word order. **Multi-head attention** runs several attention computations in parallel with different learned projections, letting the model attend to different kinds of relationships (say, syntactic agreement and topical relevance) at once. Stacked layers of attention and a position-wise feedforward network, each wrapped in a residual connection (2.3) and layer normalization, form the encoder and decoder stacks that make up the full architecture (Vaswani et al., 2017).",
+    "summary": "How the Transformer works: self-attention as a soft lookup, queries, keys and values, multi-head attention, positional encoding, masking, the encoder and decoder, and the quadratic cost of long inputs.",
     "published": true,
-    "presentationUrl": "../slides/2.5-Transformer-Architecture-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#31"
    },
    {
     "id": "2.6",
@@ -240,9 +240,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-6-transfer-learning-pretrain-then-adapt",
-    "summary": "Training a large network from scratch, an AlexNet-scale CNN (2.3) or a Transformer (2.5), needs huge labeled datasets and enormous compute. **Transfer learning** avoids repeating that cost by starting from a model already trained on a large source task and adapting it to a new target task, rather than starting from randomly initialized weights. Two main strategies exist: **feature extraction** freezes the pretrained weights and trains only a new final layer on the target data, while **fine-tuning** continues training some or all of the pretrained weights on the target task, usually with a smaller learning rate so the model adjusts without destroying what it already learned. Naively continuing to train on a new task risks **catastrophic forgetting**, where performance on the original task degrades as the new task overwrites earlier learning. This same pattern, pretrain on a large, general dataset, then adapt to a smaller, specific one, is the paradigm behind both modern computer vision, where ImageNet-pretrained backbones are standard starting points, and modern language models, where BERT and GPT-style models are pretrained on massive unlabeled text and then adapted to downstream tasks.",
+    "summary": "Why modern AI starts from pretrained models: feature extraction versus fine-tuning, when each works best, catastrophic forgetting, and the pretrain-then-adapt pattern behind today's vision and language models.",
     "published": true,
-    "presentationUrl": "../slides/2.6-Transfer-Learning-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#39"
    },
    {
     "id": "2.7",
@@ -250,9 +250,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-7-deep-learning-frameworks-compared",
-    "summary": "Every network described so far in this phase, from a two-layer MLP (2.1) to a full Transformer (2.5), needs to actually be implemented, trained on real hardware, and have its gradients computed correctly for backpropagation (2.2) to work. A **deep learning framework** provides three things that make this practical: **automatic differentiation** (computing exact gradients of arbitrary differentiable code without hand-deriving them), GPU-accelerated tensor operations, and pre-built layers and optimizers. The three dominant frameworks take different design approaches. **PyTorch** runs eagerly, executing operations immediately in ordinary Python, which makes it easy to debug and has made it the default in research. **TensorFlow** now also runs eagerly by default but retains strong tooling for compiling models into optimized graphs and deploying them to servers, mobile, and browsers. **JAX** takes a functional approach, offering composable transformations, most notably automatic differentiation and just-in-time compilation, that can be combined in ways the other two do not support as directly. All three exist to do the same underlying job: mechanize the chain rule so nobody has to re-derive backpropagation by hand for every new architecture.",
+    "summary": "What deep learning frameworks actually do — automatic differentiation, GPU tensors and ready-made layers — and how PyTorch, TensorFlow and JAX differ in style, deployment and speed.",
     "published": true,
-    "presentationUrl": "../slides/2.7-Deep-Learning-Frameworks-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#45"
    },
    {
     "id": "2.8",
@@ -260,9 +260,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/deep-learning-foundations/2-8-hardware-for-ai-gpus-tpus-compute-economics",
-    "summary": "Every framework in chapter 2.7 ultimately runs its forward pass, backward pass, and optimizer step (2.2) as matrix multiplications on physical hardware, and the choice of hardware changes what a model costs to train and to run. **GPUs**, originally built for graphics, became the default deep learning accelerator because their thousands of simple parallel cores suit the same matrix operation repeated across many data points at once; modern GPUs also add dedicated Tensor Cores for fast mixed-precision matrix multiply-accumulate. **TPUs** are Google's custom chips, built around a systolic array purpose-designed for matrix multiplication, trading general-purpose flexibility for efficiency on exactly the operations deep learning needs most. Training and inference stress this hardware differently: large-batch training tends to be compute-bound, while small-batch inference tends to be memory-bandwidth-bound, and because inference runs continuously against live traffic while training is a comparatively bounded, front-loaded cost, inference typically dominates a widely-deployed model's total lifetime compute cost.",
+    "summary": "Why AI runs on GPUs and TPUs, compute-bound versus memory-bound work, mixed precision and quantization, and how to estimate training and inference cost with simple rules of thumb.",
     "published": true,
-    "presentationUrl": "../slides/2.8-Hardware-for-AI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-2-deep-learning-foundations.html#51"
    }
   ]
  },

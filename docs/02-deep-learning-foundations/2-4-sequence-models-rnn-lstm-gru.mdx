@@ -4,60 +4,183 @@ sidebar_label: "2.4 Sequence Models (RNN, LSTM, GRU)"
 sidebar_position: 4
 phase: 2
 chapter: "2.4"
-lms_presentation: "2.4-Sequence-Models-Slides.pptx"
 prerequisites: ["2.1", "2.2"]
 tags: []
+lms_summary: "How networks handle sequences before Transformers: the recurrent hidden state, why plain RNNs forget, how LSTM and GRU gates keep memory alive, and where they still fit."
+lms_interactive: "phase-2-deep-learning-foundations.html#25"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#25"
+  level="Beginner"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: '2.2 Backpropagation', to: '/docs/deep-learning-foundations/2-2-backpropagation-optimization'}]}
+  objectives={[
+    'Explain how an RNN carries a hidden state through a sequence',
+    'Explain why plain RNNs forget over long gaps',
+    'Describe what an LSTM\'s gates do, in plain words',
+    'Say why Transformers replaced RNNs for most language tasks',
+  ]}
+/>
 
-A CNN (2.3) exploits spatial structure by reusing a filter across positions in an image. A
-recurrent neural network (RNN) applies the same idea to time: it reuses the same weights at every
-step of a sequence, carrying a running summary forward from one step to the next called the hidden
-state. This makes RNNs a natural fit for text, time series, and sensor data, anything where order
-matters. Plain RNNs struggle to remember information from many steps earlier, because
-backpropagating through a long sequence multiplies the same shrinking or growing gradient factor
-from chapter 2.2 many times over. LSTM and GRU cells add gating mechanisms specifically designed to
-keep that gradient flowing over long sequences, which is why they, not plain RNNs, were the
-practical default for sequence modeling for two decades before the Transformer (2.5).
+## In one minute
 
-## High-Level Explanation
+- A **recurrent neural network (RNN)** reads a sequence one step at a time and carries a running summary, the **hidden state**, from step to step.
+- Plain RNNs **forget** information from many steps back, because the training signal shrinks a little at every step on its way back.
+- **LSTM** and **GRU** cells add **gates** that decide what to keep and what to forget, protecting memory across long gaps.
 
-A **recurrent neural network** processes a sequence one element at a time, and at each step it
-combines the current input with a **hidden state** carried over from the previous step, producing a
-new hidden state to pass forward. The same weights are reused at every time step, exactly as a
-CNN's filter is reused at every spatial position, so the network learns one update rule and applies
-it repeatedly rather than learning a separate rule for position 1, position 2, and so on. This
-hidden state is the network's working memory: reading a sentence word by word, it is the running
-summary of everything read so far, updated with each new word.
+## Why it matters
 
-Plain RNNs are unreliable at carrying information across long gaps. Because the same recurrence is
-applied at every step, "unrolling" a sequence of length T for training is mathematically like
-having a T-layer-deep network (chapter 2.2's backpropagation runs through all T steps, called
-backpropagation through time), and the vanishing/exploding gradient problem from 2.2 compounds over
-however many steps separate a relevant piece of information from where it is needed. A plain RNN
-trying to connect a pronoun to a subject mentioned forty words earlier is fighting the same
-shrinking-gradient problem a 40-layer plain feedforward network would face. **LSTM** and **GRU**
-cells were designed specifically to fix this by adding gates: small learned sub-networks that
-control what information the cell keeps, discards, and outputs at each step, giving the gradient a
-much more direct path across long sequences.
+Transactions, vital signs, network telemetry, sensor readings and conversations all arrive in order, and order carries meaning. RNNs were the standard sequence model for two decades, and they are still useful for streaming data on small devices. Their main weakness, forgetting, explains why the Transformer (chapter 2.5) took over.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-4-rnn-unrolled.svg').default}
-    alt="A recurrent neural network cell unrolled across four time steps. The same cell, with the same weights, is applied at each step. At each step it takes the current input and the previous hidden state, and produces a new hidden state that is passed to the next step and optionally used to produce an output at that step."
-  />
-  <figcaption>The same cell and the same weights are reused at every time step; only the hidden state carried between steps changes.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### One update rule, applied at every step
+
+A CNN reuses a filter across positions in an image. An RNN reuses one set of weights across **steps in time**. At each step it takes:
+
+- the current input, such as today's transaction, and
+- the **hidden state** from the previous step: its memory so far.
+
+It combines them into a new hidden state and passes it on. Reading "the card was used abroad at 3 a.m.", the hidden state after the last word is a compressed summary of the whole phrase.
+
+### Why plain RNNs forget
+
+To train an RNN, backpropagation runs back through every step ("backpropagation through time"). A sequence of 100 steps behaves like a 100-layer network, so the vanishing gradients of chapter 2.2 hit hard. The influence of an early input shrinks a little at every step until it is gone.
+
+### Gates: learned memory control
+
+An **LSTM** (long short-term memory) cell adds a separate **cell state**, a memory lane that runs alongside the hidden state, and three **gates**:
+
+- the **forget gate** decides what old memory to drop,
+- the **input gate** decides what new information to write,
+- the **output gate** decides what to reveal at this step.
+
+Because the cell state is updated by adding rather than repeatedly multiplying, information and gradients can travel much further. A **GRU** (gated recurrent unit) is a simpler variant with two gates that often performs about as well. Step through it.
+
+<FlowDiagram
+  title="An RNN reading a sequence, and why it forgets"
+  width={780}
+  height={310}
+  nodes={[
+    {id: 'x1', label: '“card”', x: 90, y: 260, w: 110, kind: 'data'},
+    {id: 'x2', label: '“abroad”', x: 270, y: 260, w: 110, kind: 'data'},
+    {id: 'x3', label: '“3 a.m.”', x: 450, y: 260, w: 110, kind: 'data'},
+    {id: 'h1', label: 'hidden state 1', x: 90, y: 150, w: 140, kind: 'model'},
+    {id: 'h2', label: 'hidden state 2', x: 270, y: 150, w: 140, kind: 'model'},
+    {id: 'h3', label: 'hidden state 3', x: 450, y: 150, w: 140, kind: 'model'},
+    {id: 'out', label: 'P(fraud)', sub: 'from the last state', x: 660, y: 150, w: 150, kind: 'output'},
+    {id: 'cell', label: 'LSTM cell state', sub: 'gated memory lane', x: 360, y: 45, w: 560, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'x1', to: 'h1'}, {from: 'x2', to: 'h2'}, {from: 'x3', to: 'h3'},
+    {from: 'h1', to: 'h2'}, {from: 'h2', to: 'h3'}, {from: 'h3', to: 'out'},
+    {from: 'h3', to: 'h1', dashed: true, label: 'gradient fades', via: [[450, 210], [90, 210]], labelPos: [270, 224]},
+  ]}
+  steps={[
+    {title: 'Read the first step', text: 'The first input updates the hidden state from empty to a summary of “card”.', nodes: ['x1', 'h1'], edges: ['x1>h1']},
+    {title: 'Carry the memory forward', text: 'The next input and the previous hidden state are combined with the same weights to give a new state. The rule is learned once and reused every step.', nodes: ['h1', 'x2', 'h2'], edges: ['h1>h2', 'x2>h2']},
+    {title: 'Keep going to the end', text: 'After the last step, the hidden state summarizes the whole sequence.', nodes: ['h2', 'x3', 'h3'], edges: ['h2>h3', 'x3>h3']},
+    {title: 'Predict from the final state', text: 'A small output layer turns the final hidden state into a prediction, here a fraud probability.', nodes: ['h3', 'out'], edges: ['h3>out']},
+    {title: 'Training runs backwards through time', text: 'The gradient must travel back through every step to reach the first input. At each step it is multiplied again and usually shrinks. Over 100 steps it all but vanishes, so the RNN cannot learn long-range patterns.', nodes: ['h3', 'h2', 'h1'], edges: ['h3>h1']},
+    {title: 'LSTM: a protected memory lane', text: 'An LSTM adds a cell state that is updated by adding, under the control of learned gates. Information and gradients flow along it much further, which is why LSTMs remember across long gaps.', nodes: ['cell', 'h1', 'h2', 'h3']},
+  ]}
+/>
+
+### Why Transformers took over
+
+Even with gates, an RNN must process step 50 before step 51, so it cannot use a GPU's parallelism fully during training. Distant information also still has to pass through every step in between. The Transformer lets every position look at every other position directly, in parallel. RNNs remain a good fit for small, streaming, on-device models where tokens arrive one at a time.
+
+## Worked example: how fast memory fades
+
+Suppose that at each step, backpropagation multiplies the gradient by about 0.5. Then the signal from an input *n* steps back is roughly 0.5ⁿ of its original size:
+
+| Steps back | 0.5ⁿ |
+| --- | --- |
+| 5 | 0.03 |
+| 20 | 0.000001 |
+| 50 | 0.000000000000001 |
+
+**Measured in the notebook.** We measured how much the first input of a sequence still affects the final hidden state. Each figure is the average over 20 random networks:
+
+| Sequence length | Plain RNN | LSTM |
+| --- | --- | --- |
+| 5 | 3.0 × 10⁻² | 7.4 × 10⁻² |
+| 20 | 1.3 × 10⁻⁵ | 3.1 × 10⁻² |
+| 50 | 8.1 × 10⁻¹² | 1.9 × 10⁻² |
+| 100 | 3.0 × 10⁻²¹ | 1.1 × 10⁻² |
+
+The plain RNN's sensitivity collapses by about 19 orders of magnitude over 100 steps. The LSTM's barely moves. Training cannot learn what it cannot feel.
+
+<TryIt notebook="notebooks/phase-2/2-4-rnn-vs-lstm-memory.ipynb" minutes={10} title="How far back can it remember? RNN versus LSTM">
+
+You will measure the first input's influence on the final state for sequences of growing length, plot it on a log scale, and see how much one initialization choice, opening the LSTM's forget gate, matters.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using a plain RNN for long sequences.** *Symptom:* the model ignores anything more than a few steps back. *Fix:* use an LSTM or GRU, or a Transformer.
+- **No gradient clipping.** *Symptom:* training suddenly diverges. *Fix:* clip gradients; recurrent networks are prone to exploding gradients too.
+- **Leaking the future.** *Symptom:* excellent validation, useless in production. *Fix:* in time series, train on the past and validate on the future, and never let a feature use later data (chapter 1.4).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Transaction sequence fraud detection', problem: 'Fraud often shows up as a suspicious pattern across a sequence of transactions, not any single transaction in isolation.', solution: 'An LSTM processes a customer\'s recent transaction sequence, using its hidden state to flag accounts whose recent pattern deviates from their own history.', risk: 'A model trained on historical fraud sequences can miss a genuinely new multi-step fraud pattern it has not seen examples of.'},
+  ]}
+  healthcare={[
+    {title: 'ICU deterioration prediction from vital-sign sequences', problem: 'Early signs of patient deterioration often appear as a trend across a sequence of vital-sign readings rather than any single abnormal reading.', solution: 'An LSTM trained on sequential vital-sign data produces a rolling deterioration risk score to support earlier clinical intervention.', risk: 'A missed or delayed vital-sign reading changes the sequence a model sees, and gaps in monitoring data need explicit handling, not silent interpolation.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Plain RNN', 'LSTM', 'GRU']}
+  rows={[
+    {aspect: 'Long-range dependency handling', values: ['Poor: gradient vanishes over many steps', 'Strong: additive cell state preserves gradient', 'Strong: additive update, simpler than LSTM'], decisive: true},
+    {aspect: 'Gates', values: ['None', '3: forget, input, output', '2: update, reset'], },
+    {aspect: 'Parameters per hidden unit', values: ['Fewest', 'Most', 'Fewer than LSTM, more than plain RNN'], },
+    {aspect: 'Typical choice today', values: ['Rarely used alone in production', 'Common where long dependencies matter most', 'Common where training speed matters and LSTM is not clearly better'], },
+  ]}
+  caption="LSTM and GRU differ mainly in how many gates control the update; both address the plain RNN's core weakness, and choosing between them is usually an empirical question for a given dataset and sequence length."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.4"
+  questions={[
+    {q: 'What does an RNN\'s hidden state hold?', options: ['The labels', 'A running summary of the sequence so far', 'The learning rate', 'A copy of every input'], answer: 1, why: 'It is the network\'s working memory, updated at each step from the new input and the previous state.'},
+    {q: 'Why do plain RNNs struggle with long sequences?', options: ['They cannot read numbers', 'The gradient shrinks at every step on its way back, so early inputs stop influencing learning', 'They need labels at every step', 'They are too fast'], answer: 1, why: 'Backpropagation through time multiplies many factors together: the vanishing gradient problem, stretched across time.'},
+    {q: 'What does an LSTM\'s forget gate do?', options: ['Deletes the training data', 'Decides how much of the old cell-state memory to keep', 'Chooses the learning rate', 'Picks the output label'], answer: 1, why: 'It is a learned switch for each memory slot: keep, partly keep, or drop.'},
+    {q: 'If the gradient shrinks by half at every step, roughly how big is it after 20 steps?', options: ['About 0.5', 'About 0.05', 'About one millionth', 'Exactly zero'], answer: 2, why: '0.5²⁰ ≈ 0.000001.'},
+    {q: 'Why did Transformers replace RNNs for most language tasks?', options: ['RNNs cannot be trained', 'Transformers let every position attend to every other directly and train in parallel', 'Transformers use no weights', 'RNNs only work on images'], answer: 1, why: 'Direct attention removes the long chain that information must pass through, and parallel training uses GPUs far better.'},
+  ]}
+/>
+
+## Key takeaways
+
+- An RNN reuses one update rule across time and carries a hidden state.
+- Plain RNNs forget because gradients fade with every step.
+- LSTM and GRU gates protect memory; Transformers removed the step-by-step chain entirely.
+
+**Next:** [2.5 The Transformer Architecture](./2-5-transformer-architecture.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the recurrence formally, LSTM and GRU equations, bidirectional RNNs</summary>
 
 **The plain RNN recurrence, formally.** At each time step t, a simple recurrent network computes
 h_t = φ(W_hh·h_(t-1) + W_xh·x_t + b), where h_(t-1) is the previous hidden state, x_t is the current
@@ -124,73 +247,4 @@ def sigmoid(z):
     return 1 / (1 + np.exp(-z))
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Plain RNN', 'LSTM', 'GRU']}
-  rows={[
-    {aspect: 'Long-range dependency handling', values: ['Poor: gradient vanishes over many steps', 'Strong: additive cell state preserves gradient', 'Strong: additive update, simpler than LSTM'], decisive: true},
-    {aspect: 'Gates', values: ['None', '3: forget, input, output', '2: update, reset'], },
-    {aspect: 'Parameters per hidden unit', values: ['Fewest', 'Most', 'Fewer than LSTM, more than plain RNN'], },
-    {aspect: 'Typical choice today', values: ['Rarely used alone in production', 'Common where long dependencies matter most', 'Common where training speed matters and LSTM is not clearly better'], },
-  ]}
-  caption="LSTM and GRU differ mainly in how many gates control the update; both address the plain RNN's core weakness, and choosing between them is usually an empirical question for a given dataset and sequence length."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="An RNN/LSTM processing a sequence, unrolled across time"
-  mermaid={`
-flowchart LR
-  X1[x_1] --> C1[Cell, h_0 to h_1]
-  H0[h_0: initial hidden state] --> C1
-  C1 --> C2[Cell, h_1 to h_2]
-  X2[x_2] --> C2
-  C2 --> C3[Cell, h_2 to h_3]
-  X3[x_3] --> C3
-  C3 --> H3[Final hidden state h_3]
-  H3 --> Y[Output: classification, next-step prediction, etc.]
-`}
-  components={[
-    {name: 'Cell', responsibility: 'The same weights (plain RNN recurrence, or LSTM/GRU gates) applied at every time step; only the hidden (and for LSTM, cell) state changes between steps.'},
-    {name: 'Hidden state (h)', responsibility: 'Carries a running summary of the sequence so far forward to the next step.'},
-    {name: 'Cell state (LSTM only)', responsibility: 'A largely additive memory channel that gives gradients a more direct path across many time steps.'},
-    {name: 'Output', responsibility: 'Built from the final hidden state (sequence classification) or from every step\'s hidden state (sequence tagging, next-step prediction).'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Transaction sequence fraud detection', problem: 'Fraud often shows up as a suspicious pattern across a sequence of transactions, not any single transaction in isolation.', solution: 'An LSTM processes a customer\'s recent transaction sequence, using its hidden state to flag accounts whose recent pattern deviates from their own history.', risk: 'A model trained on historical fraud sequences can miss a genuinely new multi-step fraud pattern it has not seen examples of.'},
-    {title: 'Short-horizon cash flow forecasting', problem: 'Treasury teams need a near-term cash position forecast built from a sequence of past inflows and outflows.', solution: 'A GRU-based forecasting model trained on historical ledger sequences produces a rolling short-horizon cash flow estimate.', risk: 'A sequence model trained on stable historical patterns can underforecast around unusual one-off events it saw few examples of.'},
-    {title: 'Customer service conversation sentiment tracking', problem: 'Understanding how a customer\'s sentiment shifts over the course of a support conversation requires modeling the conversation as an ordered sequence.', solution: 'A bidirectional LSTM processes the conversation transcript turn by turn to track sentiment shifts and flag conversations trending negative.', risk: 'Sentiment models trained on one channel\'s language patterns (chat) can transfer poorly to another (phone transcripts) with different phrasing norms.'},
-    {title: 'Sequential credit behavior scoring', problem: 'A borrower\'s payment behavior over a sequence of billing cycles carries more signal than any single cycle\'s snapshot.', solution: 'An LSTM trained on sequences of payment history produces a risk score that updates as new cycles complete.', risk: 'A model that weighs recent behavior heavily can be slow to reflect a genuine, sudden improvement in a borrower\'s situation.'},
-  ]}
-  healthcare={[
-    {title: 'ICU deterioration prediction from vital-sign sequences', problem: 'Early signs of patient deterioration often appear as a trend across a sequence of vital-sign readings rather than any single abnormal reading.', solution: 'An LSTM trained on sequential vital-sign data produces a rolling deterioration risk score to support earlier clinical intervention.', risk: 'A missed or delayed vital-sign reading changes the sequence a model sees, and gaps in monitoring data need explicit handling, not silent interpolation.'},
-    {title: 'Clinical note sequence tagging for medication extraction', problem: 'Identifying medication mentions and dosages within free-text clinical notes requires labeling each word in the context of the words around it.', solution: 'A bidirectional LSTM tagger, a standard pre-Transformer approach to this task, labels each word in the note as part of a medication mention or not.', risk: 'A tagger trained on one institution\'s note-writing conventions can perform noticeably worse on another institution\'s documentation style.'},
-    {title: 'ECG waveform sequence classification', problem: 'Classifying an ECG reading for arrhythmia requires interpreting a continuous waveform sequence over time, not a single point measurement.', solution: 'An RNN-based model processes the waveform sequence to classify likely rhythm abnormalities for cardiologist review.', risk: 'Sensor and lead placement variation across devices can shift the waveform characteristics a model was trained on.'},
-    {title: 'Disease progression modeling from visit sequences', problem: 'Modeling how a chronic condition is likely to progress uses the sequence and timing of a patient\'s past clinical visits and measurements.', solution: 'A sequence model trained on visit histories estimates progression trajectories to support care planning conversations.', risk: 'Irregular visit spacing carries information itself (a gap can reflect access barriers, not stability), and a model that ignores timing can misread the sequence.'},
-  ]}
-  telecom={[
-    {title: 'Network traffic anomaly detection', problem: 'Distinguishing a genuine network anomaly from normal traffic fluctuation requires modeling the recent traffic sequence, not a single snapshot reading.', solution: 'An LSTM trained on historical traffic sequences flags patterns that deviate meaningfully from the learned normal sequence behavior.', risk: 'A model trained on one network segment\'s traffic patterns can generate excess false alerts on a segment with a genuinely different normal pattern.'},
-    {title: 'Call center intent modeling across dialogue turns', problem: 'A caller\'s intent often only becomes clear after several turns of a conversation, not from the first utterance alone.', solution: 'An RNN-based dialogue model updates its intent estimate turn by turn as the conversation progresses, routing the call once confidence is high enough.', risk: 'A model that commits to an early, wrong intent estimate can misroute a call before enough turns have accumulated to correct it.'},
-    {title: 'Predictive maintenance from sequential sensor telemetry', problem: 'Equipment failure is often preceded by a gradual, sequential drift in sensor telemetry rather than a single anomalous reading.', solution: 'A GRU-based model trained on historical telemetry sequences flags equipment showing a drift pattern consistent with past pre-failure sequences.', risk: 'A genuinely novel failure mode without a similar pattern in training history will not be reliably flagged by a model trained only on past failure sequences.'},
-    {title: 'Churn prediction from sequential usage-event streams', problem: 'Churn risk often builds up as a sequence of usage-event changes (falling data use, more support contacts) rather than appearing in a single snapshot.', solution: 'An LSTM trained on sequences of usage events produces a churn risk score that updates as new events occur.', risk: 'The same feedback-loop risk covered in 1.9 applies here: retention actions taken on flagged customers change the very event sequences the model is trained on next.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What does an RNN reuse across time steps, and what is the hidden state\'s role?', answer: 'An RNN reuses the same weights (W_hh and W_xh) at every time step, exactly as a CNN reuses the same filter at every spatial position. The hidden state is the network\'s running summary of the sequence so far, updated at each step and carried forward to the next.'},
-    {question: 'Why do plain RNNs struggle with long-range dependencies, and what specifically causes this?', answer: 'Training unrolls the recurrence across all T steps of a sequence, so backpropagation through time runs through what is effectively a T-layer-deep network. The vanishing/exploding gradient problem from chapter 2.2 compounds over however many steps separate relevant information from where it is needed, making it hard for a plain RNN to learn dependencies spanning many steps.'},
-    {question: 'What is the key structural difference that lets an LSTM\'s cell state carry a gradient over long sequences better than a plain RNN\'s hidden state?', answer: 'The LSTM cell state update is largely additive (c_t = f_t times c_(t-1) plus i_t times a candidate value), controlled by gates, rather than being repeatedly passed through a nonlinearity via matrix multiplication at every step the way a plain RNN\'s hidden state is. This additive path gives the gradient a much more direct route backward through time.'},
-    {question: 'What are the three LSTM gates, and what does each one control?', answer: 'The forget gate controls what fraction of the existing cell state to keep; the input gate controls how much of a new candidate value to add to the cell state; the output gate controls how much of the cell state to expose as the hidden state at that step.'},
-    {question: 'How does a GRU differ structurally from an LSTM, and what is the practical tradeoff?', answer: 'A GRU has two gates (update and reset) instead of an LSTM\'s three, and no separate cell state, only a hidden state. This gives it fewer parameters and typically faster training, often with comparable accuracy, though which one performs better is task-dependent rather than settled in GRU\'s favor generally.'},
-  ]}
-/>
+</details>

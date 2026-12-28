@@ -4,63 +4,163 @@ sidebar_label: "2.7 Deep Learning Frameworks Compared"
 sidebar_position: 7
 phase: 2
 chapter: "2.7"
-lms_presentation: "2.7-Deep-Learning-Frameworks-Slides.pptx"
 prerequisites: ["2.2", "2.6"]
 tags: []
+lms_summary: "What deep learning frameworks actually do — automatic differentiation, GPU tensors and ready-made layers — and how PyTorch, TensorFlow and JAX differ in style, deployment and speed."
+lms_interactive: "phase-2-deep-learning-foundations.html#45"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#45"
+  level="Beginner"
+  minutes={13}
+  handsOn={10}
+  prereqs={[{label: '2.2 Backpropagation', to: '/docs/deep-learning-foundations/2-2-backpropagation-optimization'}]}
+  objectives={[
+    'Explain what automatic differentiation does, and why it is not an approximation',
+    'Write the four-step training loop every framework shares',
+    'Compare PyTorch, TensorFlow and JAX on style, deployment and speed',
+    'Choose a framework for a new project and justify it',
+  ]}
+/>
 
-Every network described so far in this phase, from a two-layer MLP (2.1) to a full Transformer
-(2.5), needs to actually be implemented, trained on real hardware, and have its gradients computed
-correctly for backpropagation (2.2) to work. A **deep learning framework** provides three things
-that make this practical: **automatic differentiation** (computing exact gradients of arbitrary
-differentiable code without hand-deriving them), GPU-accelerated tensor operations, and pre-built
-layers and optimizers. The three dominant frameworks take different design approaches. **PyTorch**
-runs eagerly, executing operations immediately in ordinary Python, which makes it easy to debug and
-has made it the default in research. **TensorFlow** now also runs eagerly by default but retains
-strong tooling for compiling models into optimized graphs and deploying them to servers, mobile,
-and browsers. **JAX** takes a functional approach, offering composable transformations, most
-notably automatic differentiation and just-in-time compilation, that can be combined in ways the
-other two do not support as directly. All three exist to do the same underlying job: mechanize the
-chain rule so nobody has to re-derive backpropagation by hand for every new architecture.
+## In one minute
 
-## High-Level Explanation
+- A framework gives you three things: **automatic differentiation** (exact gradients for any code), **fast tensors on GPUs and TPUs**, and **ready-made layers and optimizers**.
+- Every framework runs the same loop: **forward → loss → backward → update**.
+- **PyTorch** is the research and industry default and runs line by line; **TensorFlow** is strong on deployment tooling; **JAX** composes transformations such as gradients and compilation.
 
-Chapter 2.2 derived backpropagation by hand for a small MLP: computing each weight's gradient by
-applying the chain rule layer by layer, backward from the loss. A real network, especially one as
-large as a modern CNN (2.3) or Transformer (2.5), makes this manual approach impractical. **Automatic
-differentiation** (autodiff) solves this generically: as the framework runs the forward pass, it
-records every operation performed on the input tensors, building up a record of exactly how the
-output depends on each input. Running that record backward, applying the chain rule at each
-recorded step, computes the gradient of the loss with respect to every parameter automatically, no
-matter how deep or unusual the network's structure is. This is not an approximation of
-backpropagation, it is a direct, mechanized implementation of the same chain rule from chapter 2.2,
-generalized to arbitrary differentiable code rather than a fixed sequence of layers.
+## Why it matters
 
-Every framework built on autodiff supports roughly the same training loop: define a model as a
-collection of parameters and operations, run a forward pass to get a prediction, compute a loss,
-run a backward pass (autodiff computes every gradient), and take an optimizer step (2.2's gradient
-descent, momentum, or Adam) to update the parameters. What differs between PyTorch, TensorFlow, and
-JAX is how directly Python code maps onto this loop, and how much of it can be compiled and
-optimized before it runs.
+Your team will pick a framework once and live with it for years: hiring, tooling, deployment and the libraries you can reuse all follow from that choice. Understanding what they have in common also makes any of them easier to learn.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-7-autodiff-loop.svg').default}
-    alt="A diagram showing the shared training loop across deep learning frameworks: a forward pass through model parameters producing a prediction, a loss computed against the target, a backward pass where automatic differentiation computes the gradient of the loss with respect to every parameter, and an optimizer step that updates the parameters using those gradients, feeding back into the next forward pass."
-  />
-  <figcaption>All three frameworks implement the same loop; they differ in execution model, not in the underlying math.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Automatic differentiation
+
+In chapter 2.2 we computed a gradient by hand with the chain rule. Real networks have billions of weights, so frameworks do it for you. As your code runs forward, the framework **records every operation**. Running that record backwards, applying the chain rule at each step, gives the exact gradient of the loss for every parameter. This is **automatic differentiation**, or **autodiff**. It is not an approximation: it is the same chain rule, mechanized.
+
+### Eager versus compiled
+
+- **Eager** execution runs each line immediately, like ordinary Python. Easy to debug: print anything, use a debugger. PyTorch made this the default, and TensorFlow followed.
+- **Compiled** execution traces your code into a graph and optimizes it, fusing operations and planning memory, before running. Faster, harder to debug. All three frameworks offer it: `torch.compile`, TensorFlow's `tf.function`, and JAX's `jit`, all of which can build on compilers such as XLA.
+
+Step through the loop and where each framework fits.
+
+<FlowDiagram
+  title="The training loop every framework shares"
+  width={780}
+  height={320}
+  nodes={[
+    {id: 'model', label: 'Model', sub: 'layers + parameters', x: 90, y: 70, w: 150, kind: 'model'},
+    {id: 'fwd', label: 'Forward pass', sub: 'ops are recorded', x: 290, y: 70, w: 160, kind: 'process'},
+    {id: 'loss', label: 'Loss', x: 480, y: 70, w: 110, kind: 'risk'},
+    {id: 'bwd', label: 'Backward pass', sub: 'autodiff: chain rule', x: 480, y: 190, w: 170, kind: 'process'},
+    {id: 'opt', label: 'Optimizer step', sub: 'update parameters', x: 260, y: 190, w: 170, kind: 'decision'},
+    {id: 'comp', label: 'Compiler', sub: 'torch.compile · tf.function · jit', x: 680, y: 130, w: 180, kind: 'data'},
+    {id: 'dev', label: 'GPU / TPU', sub: 'chapter 2.8', x: 680, y: 260, w: 150, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'model', to: 'fwd'}, {from: 'fwd', to: 'loss'}, {from: 'loss', to: 'bwd'}, {from: 'bwd', to: 'opt'},
+    {from: 'opt', to: 'model', via: [[90, 190]], dashed: true, label: 'repeat', labelPos: [150, 178]},
+    {from: 'comp', to: 'dev'},
+    {from: 'fwd', to: 'comp', dashed: true, via: [[290, 130]], labelPos: [520, 122], label: 'optional'},
+  ]}
+  steps={[
+    {title: 'Define the model', text: 'A model is a collection of layers holding parameters, written in ordinary code.', nodes: ['model']},
+    {title: 'Forward pass, recorded', text: 'Run a batch through the model. As each operation runs, the framework records how the output depends on every parameter.', nodes: ['model', 'fwd'], edges: ['model>fwd']},
+    {title: 'Compute the loss', text: 'One number: how wrong the predictions are.', nodes: ['fwd', 'loss'], edges: ['fwd>loss']},
+    {title: 'Backward pass: autodiff', text: 'One call, such as loss.backward() in PyTorch, walks the record backwards and fills in every parameter\'s gradient. No calculus by hand.', nodes: ['loss', 'bwd'], edges: ['loss>bwd']},
+    {title: 'Optimizer step, then repeat', text: 'The optimizer updates every parameter using its gradient (chapter 2.2), and the loop starts again with the next batch.', nodes: ['bwd', 'opt', 'model'], edges: ['bwd>opt', 'opt>model']},
+    {title: 'Optional: compile for speed', text: 'Tracing the forward and backward code into an optimized graph can make it several times faster. In the notebook, JAX\'s jit made one gradient computation about 12× faster.', nodes: ['fwd', 'comp', 'dev'], edges: ['fwd>comp', 'comp>dev']},
+  ]}
+/>
+
+### The three frameworks
+
+- **PyTorch**: eager by default, feels like normal Python, with the largest ecosystem of models and libraries (including Hugging Face). The default choice in research and most industry teams today.
+- **TensorFlow**: eager by default since version 2, with mature tools for serving models on servers, phones and browsers. Common in long-running production systems built in its earlier years.
+- **JAX**: a NumPy-like library of **composable transformations**, such as `grad`, `jit`, `vmap` and parallel mapping, which can be stacked freely. A natural fit for TPUs and large-scale research.
+
+## Worked example: one gradient, three ways
+
+Take f(w) = (3w² + 2w − 5)² at w = 1.5.
+
+- Inner value: 3 × 2.25 + 3 − 5 = 4.75.
+- Chain rule: f′(w) = 2 × (inner) × (6w + 2) = 2 × 4.75 × 11 = **104.5**.
+
+The notebook gets exactly **104.5** by hand, in PyTorch (`backward()`) and in JAX (`jax.grad`). Same chain rule, three spellings.
+
+**Compiling, from the notebook.** We computed the gradient of a least-squares loss on a 4,000 × 400 table. It took **6.87 ms** per call in plain JAX and **0.57 ms** with `jax.jit`: about **12×** faster after a one-time compile. The four-line PyTorch training loop recovered a slope of 2.98 and an intercept of 0.50 (true values 3.00 and 0.50).
+
+<TryIt notebook="notebooks/phase-2/2-7-autodiff-pytorch-and-jax.ipynb" minutes={10} title="The same gradient in PyTorch and JAX">
+
+You will differentiate one function three ways, write the standard training loop, and time JAX before and after compilation.
+
+</TryIt>
+
+## Common mistakes
+
+- **Forgetting to reset gradients.** *Symptom:* training behaves strangely because gradients pile up across steps in PyTorch. *Fix:* call `optimizer.zero_grad()` every step.
+- **Choosing by benchmark headlines.** *Symptom:* a team stuck with tooling nobody knows. *Fix:* choose for your team's skills, the models you need, and your deployment target.
+- **Timing compiled code once.** *Symptom:* "compilation made it slower". *Fix:* the first call includes compilation; measure steady-state calls.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Low-latency production inference serving', problem: 'A fraud-scoring model needs to serve predictions within a strict latency budget at high transaction volume.', solution: 'TensorFlow Serving or a compiled JAX/PyTorch graph provides optimized, low-latency inference for the production scoring path.', risk: 'A compiled graph optimized for one input shape or batch size can silently underperform if production traffic patterns shift.'},
+  ]}
+  healthcare={[
+    {title: 'Federated model training across institutions', problem: 'Multiple hospitals want to jointly improve a model without centralizing sensitive patient data.', solution: 'Framework-level support for distributed and federated training coordinates model updates across institutions without sharing raw data.', risk: 'Coordinating training across institutions with different data distributions can produce a model that underperforms for any single institution\'s population.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['PyTorch', 'TensorFlow', 'JAX']}
+  rows={[
+    {aspect: 'Default execution model', values: ['Eager (dynamic graph each forward pass)', 'Eager by default; @tf.function compiles a graph', 'Functional; jit compiles ahead of time'], decisive: true},
+    {aspect: 'Debugging experience', values: ['Ordinary Python, easy to step through', 'Easy in eager mode; harder inside a compiled graph', 'Easy outside jit; harder once jit-compiled'], },
+    {aspect: 'Built-in layers/model objects', values: ['Yes: nn.Module', 'Yes: Keras', 'No: provided by libraries built on JAX (e.g. Flax)'], },
+    {aspect: 'Primary strength', values: ['Research iteration speed and debuggability', 'Production deployment tooling (Serving, Lite, .js)', 'Composable transformations for custom, large-scale training'], },
+  ]}
+  caption="All three mechanize the same chain rule from chapter 2.2; the differences are in execution model, ecosystem, and how much structure the framework itself provides versus leaves to add-on libraries."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.7"
+  questions={[
+    {q: 'What does automatic differentiation do?', options: ['Estimates gradients with random samples', 'Records operations in the forward pass and applies the chain rule backwards to get exact gradients', 'Chooses the model architecture', 'Splits the data'], answer: 1, why: 'Autodiff is the chain rule, mechanized. It is exact, not an approximation.'},
+    {q: 'What is the shared training loop?', options: ['Load, save, print, repeat', 'Forward, loss, backward, optimizer step', 'Compile, deploy, monitor', 'Label, split, test'], answer: 1, why: 'Every framework runs these four steps; only the syntax differs.'},
+    {q: 'What is the main benefit of eager execution?', options: ['Maximum speed', 'Code runs line by line and is easy to debug', 'It needs no GPU', 'It removes the loss'], answer: 1, why: 'Eager code behaves like ordinary Python, so you can print and step through it.'},
+    {q: 'Which framework is built around composable transformations like grad, jit and vmap?', options: ['PyTorch', 'TensorFlow', 'JAX', 'scikit-learn'], answer: 2, why: 'JAX\'s defining feature is that these transformations can be combined freely.'},
+    {q: 'A compiled function looks slower than the plain one on its first call. Why?', options: ['Compilation is always slower', 'The first call includes the one-time compile; later calls are faster', 'The GPU is broken', 'The gradient is wrong'], answer: 1, why: 'Measure the steady state after compilation; in the notebook it was about 12× faster.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Frameworks mechanize the chain rule and run it fast on accelerators.
+- The training loop is the same everywhere: forward, loss, backward, update.
+- Pick PyTorch by default unless your team, deployment target or hardware points elsewhere.
+
+**Next:** [2.8 Hardware for AI](./2-8-hardware-for-ai-gpus-tpus-compute-economics.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> reverse-mode autodiff formally, and each framework in detail</summary>
 
 **Reverse-mode automatic differentiation, formally.** As the forward pass executes, the framework
 builds a computation graph (dynamically, operation by operation, in PyTorch and JAX's tracing;
@@ -140,71 +240,4 @@ loss.backward()   # autodiff walks the recorded graph backward, applying the cha
 print(w.grad, b.grad)   # gradients autodiff computed, with no manual chain-rule derivation
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['PyTorch', 'TensorFlow', 'JAX']}
-  rows={[
-    {aspect: 'Default execution model', values: ['Eager (dynamic graph each forward pass)', 'Eager by default; @tf.function compiles a graph', 'Functional; jit compiles ahead of time'], decisive: true},
-    {aspect: 'Debugging experience', values: ['Ordinary Python, easy to step through', 'Easy in eager mode; harder inside a compiled graph', 'Easy outside jit; harder once jit-compiled'], },
-    {aspect: 'Built-in layers/model objects', values: ['Yes: nn.Module', 'Yes: Keras', 'No: provided by libraries built on JAX (e.g. Flax)'], },
-    {aspect: 'Primary strength', values: ['Research iteration speed and debuggability', 'Production deployment tooling (Serving, Lite, .js)', 'Composable transformations for custom, large-scale training'], },
-  ]}
-  caption="All three mechanize the same chain rule from chapter 2.2; the differences are in execution model, ecosystem, and how much structure the framework itself provides versus leaves to add-on libraries."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="The training loop every framework implements"
-  mermaid={`
-flowchart LR
-  PARAMS[Model parameters] --> FWD["Forward pass: model(input)"]
-  FWD --> PRED[Prediction]
-  PRED --> LOSS[Loss: compare prediction to target]
-  LOSS --> BACK[Backward pass: automatic differentiation computes every gradient]
-  BACK --> OPT["Optimizer step: SGD, momentum, or Adam (2.2) updates parameters"]
-  OPT --> PARAMS
-`}
-  components={[
-    {name: 'Forward pass', responsibility: 'Runs the model on a batch of inputs, recording (or, in JAX/graph mode, having already compiled) the computation for later differentiation.'},
-    {name: 'Loss', responsibility: 'Compares the prediction to the target, producing a single scalar the backward pass differentiates.'},
-    {name: 'Backward pass (autodiff)', responsibility: 'Applies the chain rule automatically across the recorded computation, producing a gradient for every parameter.'},
-    {name: 'Optimizer step', responsibility: 'Uses the gradients to update parameters via an optimization rule from chapter 2.2 (SGD, momentum, Adam).'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Research prototyping for new risk models', problem: 'Quantitative researchers need to iterate quickly on novel model architectures before committing to a production build.', solution: 'PyTorch\'s eager execution and easy debugging make it a common choice for fast research iteration on new risk and pricing model architectures.', risk: 'A model prototyped for research speed still needs to clear formal model-risk-management validation and sign-off before any production use, a step research code rarely anticipates.'},
-    {title: 'Low-latency production inference serving', problem: 'A fraud-scoring model needs to serve predictions within a strict latency budget at high transaction volume.', solution: 'TensorFlow Serving or a compiled JAX/PyTorch graph provides optimized, low-latency inference for the production scoring path.', risk: 'A compiled graph optimized for one input shape or batch size can silently underperform if production traffic patterns shift.'},
-    {title: 'Large-scale distributed training for market models', problem: 'Training a large model on years of market data requires distributing computation across many accelerators.', solution: 'JAX\'s pmap or a framework\'s native distributed training utilities parallelize training across multiple devices.', risk: 'A regulated model needs its training run reproducible for audit purposes; distributed synchronization can make two runs on the same data produce subtly different weights, complicating that audit trail.'},
-    {title: 'On-device model inference for mobile banking', problem: 'Certain fraud or personalization checks need to run directly on a customer\'s mobile device rather than a server round trip.', solution: 'TensorFlow Lite compiles a trained model for efficient on-device inference within a mobile banking app.', risk: 'Compressing a fraud model for on-device deployment can lower its recall on rare, high-value transaction fraud specifically, exactly the pattern the check exists to catch.'},
-  ]}
-  healthcare={[
-    {title: 'Research prototyping for clinical models', problem: 'Researchers need to rapidly test new model architectures against clinical datasets before validation studies begin.', solution: 'PyTorch\'s debuggability and large ecosystem of published research code make it a common choice for clinical model research.', risk: 'Research-stage code often lacks the validation and reproducibility controls needed before any clinical use.'},
-    {title: 'Production deployment of imaging models', problem: 'A validated diagnostic imaging model needs to run reliably in a hospital\'s clinical infrastructure.', solution: 'TensorFlow Serving or an equivalent production-serving stack deploys the validated model with consistent, monitored inference.', risk: 'Any framework version or dependency change after validation requires re-verification that behavior has not shifted.'},
-    {title: 'Federated model training across institutions', problem: 'Multiple hospitals want to jointly improve a model without centralizing sensitive patient data.', solution: 'Framework-level support for distributed and federated training coordinates model updates across institutions without sharing raw data.', risk: 'Coordinating training across institutions with different data distributions can produce a model that underperforms for any single institution\'s population.'},
-    {title: 'On-device inference for wearable health monitors', problem: 'A wearable device needs to run inference locally without a continuous connection to a server.', solution: 'A framework\'s mobile/embedded deployment path compiles a lightweight model version for on-device inference.', risk: 'Compressing a model for embedded deployment can reduce sensitivity to rare but clinically important patterns.'},
-  ]}
-  telecom={[
-    {title: 'Research prototyping for network models', problem: 'Network engineering teams need to quickly test new anomaly-detection or forecasting model architectures.', solution: 'PyTorch\'s fast iteration cycle supports rapid experimentation with new network telemetry model architectures.', risk: 'A model that performs well in offline research experiments can behave differently against live, evolving network traffic.'},
-    {title: 'Large-scale distributed training on network telemetry', problem: 'Training on the full volume of network telemetry data requires distributing computation across many machines.', solution: 'JAX or a framework\'s native distributed training tools scale training across a multi-device cluster.', risk: 'Distributed training at scale increases the operational complexity of reproducing and debugging a specific training run.'},
-    {title: 'Real-time inference for network operations', problem: 'Network anomaly detection needs to run inference in near real time against high-volume streaming telemetry.', solution: 'A compiled, optimized graph (via @tf.function or JAX\'s jit) provides the low-latency inference the streaming pipeline needs.', risk: 'Compiled graphs are less flexible to update quickly, creating a tradeoff between inference speed and how fast a model can be revised.'},
-    {title: 'On-device inference for network edge equipment', problem: 'Some network equipment needs to run inference locally without depending on a connection back to a central system.', solution: 'A framework\'s embedded/edge deployment tooling compiles a model to run directly on network edge hardware.', risk: 'Edge hardware constraints can force a smaller, less accurate model version than what runs centrally.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What problem does automatic differentiation solve, and how does it relate to the backpropagation chapter 2.2 introduced?', answer: 'Automatic differentiation mechanizes the chain rule so gradients for arbitrary differentiable code can be computed without hand-deriving them for every new architecture. It is a direct, generalized implementation of the same backpropagation chapter 2.2 walked through by hand for a small MLP, extended to work over any computation graph shape rather than a fixed sequence of layers.'},
-    {question: 'What is the key difference between PyTorch\'s and classic TensorFlow\'s approach to building a computation graph?', answer: 'PyTorch builds its computation graph dynamically: each forward pass records the actual sequence of operations Python executes, including data-dependent control flow. Classic TensorFlow required defining a static computation graph up front and running it in a separate session, which enabled aggressive optimization and deployment but made step-by-step debugging harder.'},
-    {question: 'What does it mean that JAX\'s function transformations compose, and why does this matter?', answer: 'JAX transformations like grad, jit, vmap, and pmap can be layered on top of each other, for example compiling the gradient computation itself with jit(grad(loss_fn)). This matters because it lets researchers build custom training procedures beyond a standard forward-loss-backward-step loop without needing framework-specific escape hatches.'},
-    {question: 'What is the practical tradeoff between eager execution and graph/compiled execution?', answer: 'Eager execution runs each operation immediately as ordinary Python, making debugging straightforward at some cost to raw speed, since the framework cannot see the whole computation ahead of time to optimize it. Graph or compiled execution traces or compiles the computation before running it, allowing operations to be fused and scheduled efficiently, at the cost of a compilation step and a debugging experience one step removed from ordinary Python.'},
-    {question: 'Why might a team choose TensorFlow over PyTorch or JAX for a specific project, given all three implement the same underlying training loop?', answer: 'TensorFlow\'s deployment ecosystem, including TensorFlow Serving for servers, TensorFlow Lite for mobile and embedded devices, and TensorFlow.js for browsers, is a distinguishing strength built up over its graph-based history. A team prioritizing a well-supported path to production deployment across many target environments might choose TensorFlow even though PyTorch or JAX could implement the same model.'},
-  ]}
-/>
+</details>

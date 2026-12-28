@@ -4,63 +4,182 @@ sidebar_label: "2.1 Neural Networks 101"
 sidebar_position: 1
 phase: 2
 chapter: "2.1"
-lms_presentation: "2.1-Neural-Networks-101-Slides.pptx"
 prerequisites: ["1.3", "1.4", "1.8"]
 tags: []
+lms_summary: "How a neural network works: the perceptron, why one neuron cannot solve XOR, how hidden layers and activation functions bend the decision boundary, and the forward pass worked by hand."
+lms_interactive: "phase-2-deep-learning-foundations.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#4"
+  level="Beginner"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: '1.4 Core ML Concepts', to: '/docs/ai-ml-foundations/1-4-core-ml-concepts'}, {label: '1.8 Math Refresher', to: '/docs/ai-ml-foundations/1-8-math-refresher'}]}
+  objectives={[
+    'Explain what a single artificial neuron computes',
+    'Explain why one neuron cannot learn XOR, and what fixes it',
+    'Trace a forward pass through a small network by hand',
+    'Say why activation functions are essential, not optional',
+  ]}
+/>
 
-A neural network is built from a simple unit, the perceptron, that takes a weighted sum of its
-inputs, adds a bias, and passes the result through an activation function. One perceptron alone can
-only separate data with a straight line, so it cannot even learn the XOR function. Stacking
-perceptrons into layers, an architecture called a multilayer perceptron (MLP), and giving each unit
-a nonlinear activation function, lets the network bend that straight line into an arbitrarily
-complex decision boundary. This single change, adding a hidden layer with a nonlinearity, is the
-mechanical difference between a model that can only draw lines and one that, per the universal
-approximation theorem, can approximate essentially any continuous function given enough hidden
-units.
+## In one minute
 
-## High-Level Explanation
+- A **neuron** (perceptron) multiplies its inputs by weights, adds them up with a bias, and passes the result through an **activation function**.
+- One neuron can only draw a **straight line** between classes, so it cannot solve even simple problems like XOR.
+- Stacking neurons into **hidden layers**, with a **nonlinear** activation, lets a network bend that line into almost any shape.
 
-A **perceptron** takes a set of numeric inputs, multiplies each by a learned weight, adds them
-together with a learned bias term, and checks whether the result crosses a threshold. Frank
-Rosenblatt introduced it in 1958 as a simplified model of a biological neuron: dendrites as
-weighted inputs, the cell body as the summation, and the axon firing or not firing as the
-threshold decision (Rosenblatt,
-[*The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain*](https://pubmed.ncbi.nlm.nih.gov/13602029/),
-*Psychological Review*, 1958). Geometrically, a single perceptron can only draw one straight line
-(or, in higher dimensions, one flat hyperplane) through its input space and say "everything on
-this side is class A, everything on the other side is class B." That is enough for problems where a
-straight line genuinely separates the classes, but many real problems are not shaped that way.
+## Why it matters
 
-A **multilayer perceptron (MLP)** stacks perceptron-like units into layers: an input layer that
-just holds the feature values, one or more **hidden layers** where the actual computation happens,
-and an output layer that produces the prediction. Every unit in a layer connects to every unit in
-the next layer, which is why this is also called a fully connected or dense network. Crucially, each
-hidden unit applies a nonlinear **activation function** to its weighted sum before passing the
-result on. Without that nonlinearity, stacking layers would be pointless: a chain of purely linear
-transformations collapses algebraically into one single linear transformation, so a "deep" network
-with no nonlinear activation is mathematically no more expressive than a single perceptron. The
-nonlinearity is what lets the network bend and fold its decision boundary instead of only ever
-drawing a straight line.
+Every model in the rest of this course, from image classifiers to large language models, is built from this one unit repeated millions or billions of times. Understand one neuron and one hidden layer, and the rest is scale and architecture.
+
+## The idea in plain words
+
+### One neuron
+
+A **perceptron** takes a few numbers in, multiplies each by a learned **weight**, adds them together with a learned **bias**, and decides. Frank Rosenblatt introduced it in 1958 as a simplified model of a brain cell. Geometrically, one perceptron draws one straight line (or flat plane) through the data: everything on one side is class A, everything on the other side is class B.
+
+That is enough when a straight line separates the classes. Often it does not. The classic example is **XOR**: output 1 when two inputs differ, 0 when they match. The two "1" points sit on one diagonal and the two "0" points on the other. No single straight line separates them.
+
+### Layers and activations
+
+A **multilayer perceptron (MLP)** stacks neurons in layers:
+
+- an **input layer** that holds the feature values,
+- one or more **hidden layers** where the computation happens,
+- an **output layer** that produces the prediction.
+
+Each hidden neuron applies a **nonlinear activation function** to its weighted sum. The most common today is **ReLU**: keep positive numbers, turn negatives into zero. That small bend is everything. Without it, stacking layers achieves nothing, because a chain of straight-line steps is still a straight line. With it, the network can fold its decision boundary into curves.
+
+Step through one prediction flowing forward through a small network.
+
+<FlowDiagram
+  title="A forward pass: from three inputs to one probability"
+  width={760}
+  height={330}
+  nodes={[
+    {id: 'x1', label: 'income', sub: 'scaled: 0.6', x: 80, y: 60, w: 130, kind: 'data'},
+    {id: 'x2', label: 'debt ratio', sub: 'scaled: 0.3', x: 80, y: 165, w: 130, kind: 'data'},
+    {id: 'x3', label: 'years as customer', sub: 'scaled: 0.5', x: 80, y: 270, w: 150, kind: 'data'},
+    {id: 'h1', label: 'Hidden neuron 1', sub: 'sum → ReLU = 0.48', x: 340, y: 100, w: 170, kind: 'model'},
+    {id: 'h2', label: 'Hidden neuron 2', sub: 'sum → ReLU = 0', x: 340, y: 230, w: 170, kind: 'model'},
+    {id: 'out', label: 'Output neuron', sub: 'sum = 0.52', x: 560, y: 165, w: 150, kind: 'model'},
+    {id: 'p', label: 'P(repays)', sub: 'sigmoid → 0.63', x: 700, y: 280, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'x1', to: 'h1'}, {from: 'x2', to: 'h1'}, {from: 'x3', to: 'h1'},
+    {from: 'x1', to: 'h2'}, {from: 'x2', to: 'h2'}, {from: 'x3', to: 'h2'},
+    {from: 'h1', to: 'out'}, {from: 'h2', to: 'out'},
+    {from: 'out', to: 'p', via: [[700, 165]]},
+  ]}
+  steps={[
+    {title: 'Inputs: numbers about one customer', text: 'Three features, scaled to similar ranges as in chapter 1.7. The network sees only these numbers.', nodes: ['x1', 'x2', 'x3']},
+    {title: 'Hidden neuron 1: weigh, add, bend', text: 'Weights 0.8, −1.0 and 0.4, plus bias 0.1: 0.8×0.6 − 1.0×0.3 + 0.4×0.5 + 0.1 = 0.48. ReLU keeps positive numbers, so the output is 0.48.', nodes: ['x1', 'x2', 'x3', 'h1'], edges: ['x1>h1', 'x2>h1', 'x3>h1']},
+    {title: 'Hidden neuron 2: a different view', text: 'Different weights: −0.5, 1.2 and −0.3, no bias. The sum is −0.09. ReLU turns any negative into 0, so this neuron stays silent for this customer.', nodes: ['x1', 'x2', 'x3', 'h2'], edges: ['x1>h2', 'x2>h2', 'x3>h2']},
+    {title: 'Output neuron combines the hidden layer', text: 'Weights 1.5 and −2.0, bias −0.2: 1.5×0.48 − 2.0×0 − 0.2 = 0.52. Each hidden neuron acts as a learned feature; the output weighs them.', nodes: ['h1', 'h2', 'out'], edges: ['h1>out', 'h2>out']},
+    {title: 'Squash to a probability', text: 'A sigmoid turns 0.52 into 0.63: a 63% estimated chance this customer repays. Training (chapter 2.2) adjusts every weight so these estimates match reality.', nodes: ['out', 'p'], edges: ['out>p']},
+    {title: 'Why the bend matters', text: 'Remove ReLU and the whole network collapses into one weighted sum: a straight line again. The nonlinearity is what lets hidden layers carve curved boundaries and solve XOR.', nodes: ['h1', 'h2']},
+  ]}
+/>
 
 <figure>
   <img
     src={require('@site/static/img/illustrations/2-1-perceptron-to-mlp.svg').default}
-    alt="Left: a single perceptron computing a weighted sum of three inputs plus a bias, passed through an activation function, drawing one straight decision line that fails to separate the two classes of the XOR problem. Right: a small multilayer perceptron with one hidden layer of three units, whose combined nonlinear boundaries correctly separate the same XOR data into a folded, non-linear region."
+    alt="A single perceptron drawing one straight line through data, next to a multilayer perceptron whose hidden layer lets it draw a curved boundary."
   />
-  <figcaption>A single perceptron can only cut its input space with one straight line. A hidden layer of perceptrons, each contributing its own line, combines into a folded boundary that a single unit cannot produce.</figcaption>
+  <figcaption>One neuron draws a line. A hidden layer with a nonlinearity draws curves.</figcaption>
 </figure>
 
-## Deep-Dive Explanation
+### How big should it be?
+
+The **universal approximation theorem** says one hidden layer with enough neurons can approximate almost any continuous function. In practice, **deeper** networks (more layers) usually learn the same patterns with far fewer neurons, which is why modern networks are deep rather than just wide.
+
+## Worked example: the forward pass by hand
+
+The diagram above, written out. A customer has scaled features income 0.6, debt ratio 0.3, years 0.5.
+
+| Step | Calculation | Result |
+| --- | --- | --- |
+| Hidden 1 sum | 0.8×0.6 − 1.0×0.3 + 0.4×0.5 + 0.1 | 0.48 |
+| Hidden 1 after ReLU | max(0, 0.48) | **0.48** |
+| Hidden 2 sum | −0.5×0.6 + 1.2×0.3 − 0.3×0.5 + 0 | −0.09 |
+| Hidden 2 after ReLU | max(0, −0.09) | **0** |
+| Output sum | 1.5×0.48 − 2.0×0 − 0.2 | 0.52 |
+| Probability | sigmoid(0.52) = 1 ÷ (1 + e^−0.52) | **0.63** |
+
+These weights are made up for the example. A trained network learns them from data, which is the subject of chapter 2.2.
+
+**The XOR test, from the notebook.** Trained on XOR's four points, a single perceptron gets **50%** right: no better than guessing. A network with one hidden layer of 8 ReLU neurons gets **100%**. Remove the ReLU from that same network and it falls back to **50%**. On a curved two-moons dataset, logistic regression scores **84.0%** on unseen points and a small two-hidden-layer network **96.3%**.
+
+<TryIt notebook="notebooks/phase-2/2-1-perceptron-vs-mlp.ipynb" minutes={10} title="Why one neuron is not enough">
+
+You will train a perceptron and a small network on XOR in PyTorch, remove the activation function to see the network collapse, then compare a straight-line model with a small network on curved data.
+
+</TryIt>
+
+## Common mistakes
+
+- **Forgetting the activation.** *Symptom:* a "deep" network that performs like logistic regression. *Fix:* put a nonlinearity such as ReLU after every hidden layer.
+- **Skipping feature scaling.** *Symptom:* training that is slow or unstable. *Fix:* standardize inputs; networks are trained by gradient descent and are sensitive to scale.
+- **Reaching for a network first on small tables.** *Symptom:* a complex model no better than gradient boosting. *Fix:* on small tabular data, compare against the classical baselines from chapter 1.5.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Credit default scoring with a shallow MLP', problem: 'Logistic regression underfits a credit dataset where risk depends on nonlinear interactions between income, utilization, and delinquency history.', solution: 'A small MLP with one or two hidden layers captures those interactions directly instead of requiring hand-engineered interaction features.', risk: 'A shallow MLP is harder to explain to a regulator than logistic regression; without SHAP-style tooling (1.9), reason codes for declined applications become harder to produce.'},
+  ]}
+  healthcare={[
+    {title: 'Triage priority scoring from vital signs', problem: 'Deciding which patients need immediate attention depends on nonlinear combinations of vital signs that simple threshold rules handle poorly.', solution: 'An MLP trained on vital-sign trends outputs a triage priority score that a nurse reviews rather than acts on automatically.', risk: 'A false negative (a genuinely urgent case scored low) carries a materially different cost than a false positive, so the decision threshold needs clinical, not just statistical, calibration.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Single Perceptron', 'Multilayer Perceptron (MLP)', 'Logistic Regression', 'Decision Tree']}
+  rows={[
+    {aspect: 'Decision boundary shape', values: ['One straight line/hyperplane', 'Arbitrarily complex, folded regions', 'One straight line/hyperplane', 'Axis-aligned rectangular regions'], decisive: true},
+    {aspect: 'Can it solve XOR', values: ['No', 'Yes, with one hidden layer', 'No', 'Yes, with enough splits'], },
+    {aspect: 'How it learns', values: ['Perceptron update rule (historic) or gradient descent', 'Backpropagation + gradient descent (2.2)', 'Gradient descent on log loss', 'Greedy recursive splitting (1.5)'], },
+    {aspect: 'Interpretability', values: ['High: weights are directly readable', 'Low without extra tooling (SHAP/LIME, 1.9)', 'High: coefficients are directly readable', 'High: the split path is directly readable'], },
+  ]}
+  caption="Logistic regression is mathematically a single perceptron with a sigmoid activation; what makes an MLP qualitatively different is stacking a hidden layer beneath the output unit, not the activation function choice."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.1"
+  questions={[
+    {q: 'What does a single neuron compute?', options: ['A random guess', 'A weighted sum of its inputs plus a bias, passed through an activation function', 'The average of its inputs', 'A decision tree split'], answer: 1, why: 'Weights times inputs, added up with a bias, then an activation. Everything else in deep learning is built from this.'},
+    {q: 'Why can\'t a single perceptron learn XOR?', options: ['XOR has too many inputs', 'No single straight line separates XOR\'s two classes', 'Perceptrons cannot use weights', 'XOR needs labels'], answer: 1, why: 'The positive and negative points sit on opposite diagonals. One perceptron can only draw one straight line.'},
+    {q: 'A two-layer network has no activation functions. What can it represent?', options: ['Any continuous function', 'Only what a single linear model can', 'Only XOR', 'Images but not tables'], answer: 1, why: 'Stacked linear steps collapse into one linear step. The nonlinearity is what adds power.'},
+    {q: 'A hidden neuron\'s weighted sum is −0.4. What does ReLU output?', options: ['−0.4', '0.4', '0', '1'], answer: 2, why: 'ReLU outputs max(0, z): negatives become zero.'},
+    {q: 'What does the universal approximation theorem say?', options: ['Every network trains easily', 'One hidden layer with enough neurons can approximate almost any continuous function', 'Deep networks never overfit', 'You need at least ten layers'], answer: 1, why: 'It guarantees that a suitable network exists, not that training will find it or that it will be small. In practice, depth is more efficient.'},
+  ]}
+/>
+
+## Key takeaways
+
+- A neuron is a weighted sum plus a bias, passed through an activation.
+- One neuron draws a line; hidden layers with nonlinear activations draw curves.
+- Weights are learned, not chosen: chapter 2.2 shows how.
+
+**Next:** [2.2 Backpropagation & Optimization](./2-2-backpropagation-optimization.mdx) explains how a network learns its weights.
+
+<details>
+<summary><strong>Go deeper:</strong> activation functions, XOR, the universal approximation theorem and initialization</summary>
 
 **The forward pass, formally.** For a single unit, the pre-activation value is z = Σ(wi·xi) + b,
 where wi are the unit's learned weights, xi are its inputs, and b is the learned bias. The unit's
@@ -139,69 +258,4 @@ b2 = np.array([0.0])
 print(forward_pass(x, W1, b1, W2, b2))  # ~0.73, above the 0.5 threshold for this XOR-separating weight set
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Single Perceptron', 'Multilayer Perceptron (MLP)', 'Logistic Regression', 'Decision Tree']}
-  rows={[
-    {aspect: 'Decision boundary shape', values: ['One straight line/hyperplane', 'Arbitrarily complex, folded regions', 'One straight line/hyperplane', 'Axis-aligned rectangular regions'], decisive: true},
-    {aspect: 'Can it solve XOR', values: ['No', 'Yes, with one hidden layer', 'No', 'Yes, with enough splits'], },
-    {aspect: 'How it learns', values: ['Perceptron update rule (historic) or gradient descent', 'Backpropagation + gradient descent (2.2)', 'Gradient descent on log loss', 'Greedy recursive splitting (1.5)'], },
-    {aspect: 'Interpretability', values: ['High: weights are directly readable', 'Low without extra tooling (SHAP/LIME, 1.9)', 'High: coefficients are directly readable', 'High: the split path is directly readable'], },
-  ]}
-  caption="Logistic regression is mathematically a single perceptron with a sigmoid activation; what makes an MLP qualitatively different is stacking a hidden layer beneath the output unit, not the activation function choice."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Forward pass through a 2-hidden-layer MLP"
-  mermaid={`
-flowchart LR
-  A[Input Layer: raw feature vector] --> B[Hidden Layer 1: weighted sum + ReLU]
-  B --> C[Hidden Layer 2: weighted sum + ReLU]
-  C --> D[Output Layer: weighted sum + sigmoid or softmax]
-  D --> E[Prediction]
-`}
-  components={[
-    {name: 'Input Layer', responsibility: 'Holds the feature vector as-is; performs no computation of its own.'},
-    {name: 'Hidden Layer 1 / 2', responsibility: 'Each unit computes a weighted sum of the previous layer\'s outputs plus a bias, then applies a nonlinear activation (typically ReLU).'},
-    {name: 'Output Layer', responsibility: 'Produces the final prediction; sigmoid for binary classification, softmax for multi-class, linear (no activation) for regression.'},
-    {name: 'Prediction', responsibility: 'The network\'s output, compared against the true label to compute a loss during training (chapter 2.2 covers how that loss updates every weight).'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Credit default scoring with a shallow MLP', problem: 'Logistic regression underfits a credit dataset where risk depends on nonlinear interactions between income, utilization, and delinquency history.', solution: 'A small MLP with one or two hidden layers captures those interactions directly instead of requiring hand-engineered interaction features.', risk: 'A shallow MLP is harder to explain to a regulator than logistic regression; without SHAP-style tooling (1.9), reason codes for declined applications become harder to produce.'},
-    {title: 'Transaction fraud flagging on tabular features', problem: 'Fraud patterns involve nonlinear combinations of transaction amount, merchant category, location, and recency that a linear model misses.', solution: 'An MLP trained on engineered tabular features (1.7) scores each transaction in real time against those nonlinear patterns.', risk: 'A model that only ever sees historical fraud patterns can miss a genuinely new fraud technique until enough new fraud accumulates to retrain on.'},
-    {title: 'Insurance claim severity prediction', problem: 'The relationship between policy, claimant, and incident features and eventual claim payout is not well fit by a straight line.', solution: 'An MLP regression head (linear output, no activation) predicts expected claim severity for reserving purposes.', risk: 'An MLP trained on historical claims can inherit any systematic under- or over-reserving pattern present in that history.'},
-    {title: 'Early-stage anomaly detection on account activity', problem: 'Account takeover often shows up as a subtle combination of login velocity, device change, and transaction pattern shifts, not any single flagged event.', solution: 'An MLP autoencoder (trained to reconstruct normal activity) flags accounts whose activity the network reconstructs poorly as anomalous.', risk: 'A model tuned only on past takeover patterns can be blind to new account-takeover tactics until retrained on labeled examples of them.'},
-  ]}
-  healthcare={[
-    {title: 'Readmission risk from structured EHR features', problem: 'Thirty-day readmission risk depends on nonlinear interactions among diagnosis codes, prior admissions, and lab values that a linear risk score underfits.', solution: 'An MLP trained on structured EHR features estimates readmission risk to prioritize discharge-planning resources.', risk: 'Structured EHR data reflects who historically received which tests, so a model can encode access-to-care disparities as if they were purely clinical signal (1.9).'},
-    {title: 'Triage priority scoring from vital signs', problem: 'Deciding which patients need immediate attention depends on nonlinear combinations of vital signs that simple threshold rules handle poorly.', solution: 'An MLP trained on vital-sign trends outputs a triage priority score that a nurse reviews rather than acts on automatically.', risk: 'A false negative (a genuinely urgent case scored low) carries a materially different cost than a false positive, so the decision threshold needs clinical, not just statistical, calibration.'},
-    {title: 'Length-of-stay prediction for capacity planning', problem: 'Hospital bed and staffing plans need an estimate of how long an admitted patient is likely to stay, a target with nonlinear dependence on admission features.', solution: 'An MLP regression model estimates expected length of stay from admission-time features to support daily capacity planning.', risk: 'A model trained on historical length-of-stay data absorbs whatever historical discharge practices (not just clinical need) shaped those numbers.'},
-    {title: 'Medication dosage support from patient covariates', problem: 'Selecting an appropriate starting dose for some medications depends on nonlinear interactions among weight, age, renal function, and comorbidities.', solution: 'An MLP-based decision-support tool suggests a starting-dose range for a clinician to confirm, rather than prescribing directly.', risk: 'A dosage model trained predominantly on one demographic subgroup can generalize poorly to patients underrepresented in that training data (1.9).'},
-  ]}
-  telecom={[
-    {title: 'Customer churn scoring from usage and billing features', problem: 'Churn depends on nonlinear combinations of usage trend, billing changes, and support-ticket history that a linear model captures only partially.', solution: 'An MLP churn model scores every active customer monthly, feeding retention-offer targeting.', risk: 'The same feedback-loop risk covered in 1.9 applies here: retention offers change the very behavior the model is trying to predict for its next training round.'},
-    {title: 'Network fault prediction from telemetry features', problem: 'Equipment failure risk depends on nonlinear interactions among temperature, load, and error-rate telemetry that threshold-based alerting misses.', solution: 'An MLP trained on rolling telemetry windows scores fault risk per network element to prioritize preventive maintenance.', risk: 'Telemetry gaps from under-instrumented older equipment can make that equipment look artificially low-risk simply because less data is being reported.'},
-    {title: 'Call-drop root-cause classification', problem: 'Classifying why a call dropped (congestion, handoff failure, coverage gap, equipment fault) from network KPIs is not linearly separable.', solution: 'An MLP classifier assigns a most-likely root-cause category per dropped call to route the ticket to the right team.', risk: 'A misclassified root cause routes the fix effort to the wrong team, delaying resolution of the actual problem.'},
-    {title: 'Bandwidth demand forecasting per cell site', problem: 'Short-term demand at a cell site depends on nonlinear combinations of time-of-day, event calendars, and recent trend that simple seasonal models underfit.', solution: 'An MLP regression model forecasts near-term demand per site to guide dynamic capacity allocation.', risk: 'A model trained on typical demand patterns can underforecast sharply during atypical events (outages elsewhere, large public gatherings) it has not seen enough examples of.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why can a single perceptron not learn the XOR function, and what specifically about an MLP fixes it?', answer: 'A single perceptron can only separate its input space with one straight line (or hyperplane), and XOR\'s positive and negative examples are diagonally interleaved so no single line separates them. An MLP fixes this by adding a hidden layer: each hidden unit draws its own line, and the output unit combines them into a folded, non-linear boundary that can carve out the diagonal region XOR needs.'},
-    {question: 'Why does stacking layers with no nonlinear activation function fail to add any expressive power?', answer: 'A linear transformation followed by another linear transformation is algebraically still just one linear transformation. Without a nonlinear activation function between layers, any depth of stacked layers collapses to the same expressive power as a single layer, so the nonlinearity, not the stacking itself, is what makes depth useful.'},
-    {question: 'What does the universal approximation theorem actually guarantee, and what does it not guarantee?', answer: 'It guarantees that a feedforward network with a single hidden layer and enough hidden units can approximate any continuous function on a bounded input region to arbitrary precision. It does not guarantee how many hidden units are actually needed for a specific function, and it says nothing about whether gradient descent will successfully find the weights that achieve that approximation.'},
-    {question: 'Why does initializing every weight in a network to the same value break training, and what is the standard fix?', answer: 'If every weight in a layer starts identical, every unit in that layer computes the same output and receives the same gradient update, so they remain identical through every training step, a failure called the symmetry problem. The standard fix is initializing weights to small random values, typically scaled to the layer\'s number of inputs so activation variance neither explodes nor collapses across layers.'},
-    {question: 'Why did ReLU replace sigmoid as the default hidden-layer activation in deep networks?', answer: 'Nair and Hinton showed ReLU units train faster than sigmoid or tanh units in deep architectures, largely because ReLU\'s gradient does not shrink toward zero for positive inputs the way sigmoid\'s does across many stacked layers, which chapter 2.2 covers in full as the vanishing gradient problem.'},
-  ]}
-/>
+</details>

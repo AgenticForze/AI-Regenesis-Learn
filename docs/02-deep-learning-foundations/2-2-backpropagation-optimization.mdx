@@ -4,57 +4,186 @@ sidebar_label: "2.2 Backpropagation & Optimization"
 sidebar_position: 2
 phase: 2
 chapter: "2.2"
-lms_presentation: "2.2-Backpropagation-Optimization-Slides.pptx"
 prerequisites: ["2.1", "1.8"]
 tags: []
+lms_summary: "How networks learn: the loss, backpropagation as the chain rule run backwards, one gradient step worked by hand, SGD versus momentum versus Adam, vanishing gradients and learning-rate choices."
+lms_interactive: "phase-2-deep-learning-foundations.html#11"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-2-deep-learning-foundations.html#11"
+  level="Beginner"
+  minutes={16}
+  handsOn={15}
+  prereqs={[{label: '2.1 Neural Networks 101', to: '/docs/deep-learning-foundations/2-1-neural-networks-101'}, {label: '1.8 Math Refresher', to: '/docs/ai-ml-foundations/1-8-math-refresher'}]}
+  objectives={[
+    'Explain what backpropagation computes, and why it runs backwards',
+    'Take one gradient step for a single neuron by hand',
+    'Compare SGD, momentum and Adam, and pick a sensible default',
+    'Recognize vanishing and exploding gradients and their fixes',
+  ]}
+/>
 
-Chapter 2.1 covered the forward pass: features go in, a prediction comes out. Backpropagation is
-how a network learns from being wrong. It runs the chain rule backward through the network,
-starting at the loss and working toward the input layer, to compute exactly how much each
-individual weight contributed to the error. Gradient descent then nudges every weight in the
-direction that reduces that error. Plain gradient descent is slow and easily gets stuck, so in
-practice almost nobody uses it unmodified: momentum smooths the update direction using recent
-history, and Adam, the most widely used optimizer in deep learning today, adapts the step size
-separately for every single parameter.
+## In one minute
 
-## High-Level Explanation
+- A **loss** scores how wrong the network is. **Backpropagation** works out, for every weight, which way to nudge it to reduce that loss.
+- It is the **chain rule** from calculus, run **backwards** from the loss to the first layer, reusing work as it goes.
+- An **optimizer** then updates the weights. Plain gradient descent is slow; **momentum** and **Adam** are the everyday defaults.
 
-The forward pass (2.1) computes a prediction, and a **loss function** compares that prediction to
-the true label with a single number: how wrong was the network. **Backpropagation** answers the
-next question: for each individual weight in the network, if I nudged it slightly, would the loss
-go up or down, and by how much? It answers this efficiently by starting at the loss and working
-backward, layer by layer, reusing the arithmetic from the forward pass rather than recomputing
-everything from scratch for every single weight. The name comes directly from this direction: error
-information propagates backward, from the output layer toward the input layer, which is the
-opposite direction the forward pass ran in.
+## Why it matters
 
-Once every weight has a gradient (a number saying "increasing this weight increases the loss by
-this much"), an **optimizer** decides how to actually update the weights. The simplest choice,
-gradient descent, moves every weight a small step in the direction that reduces the loss, and
-repeats this thousands or millions of times. In practice, plain gradient descent converges slowly
-and can get stuck in flat regions or oscillate in narrow valleys of the loss surface, which is why
-virtually every production training run instead uses a variant that adds memory of past updates
-(momentum) or adapts the step size per parameter (Adam and its relatives).
+Training is the most expensive thing most teams do with deep learning, and most training failures look the same: a loss curve that is flat, jumpy or exploding. Knowing what backpropagation and the optimizer are doing lets you diagnose those curves instead of guessing.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/2-2-forward-backward-pass.svg').default}
-    alt="A network diagram showing the forward pass moving left to right through input, hidden, and output layers to produce a prediction and a loss value, and the backward pass moving right to left along the same connections, computing a gradient for every weight via the chain rule before an optimizer step updates each weight."
-  />
-  <figcaption>The forward pass computes a prediction and a loss. The backward pass reuses that same computation graph in reverse to compute a gradient for every weight.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### The loop
+
+Training repeats four steps thousands or millions of times:
+
+1. **Forward pass**: run a batch of examples through the network to get predictions (chapter 2.1).
+2. **Loss**: compare predictions with the true labels; one number says how wrong the network is.
+3. **Backward pass**: backpropagation computes a **gradient** for every weight: "if this weight went up a little, the loss would change by this much".
+4. **Update**: the optimizer moves every weight a small step in the direction that lowers the loss.
+
+Backpropagation is efficient because it starts at the loss and walks backwards layer by layer, reusing what it already computed for the next layer. It never recomputes the whole chain for each weight separately. Step through it.
+
+<FlowDiagram
+  title="One training step: forward, loss, backward, update"
+  width={760}
+  height={320}
+  nodes={[
+    {id: 'x', label: 'Batch of examples', sub: 'inputs + labels', x: 90, y: 70, w: 160, kind: 'data'},
+    {id: 'l1', label: 'Layer 1', x: 270, y: 70, w: 110, kind: 'model'},
+    {id: 'l2', label: 'Layer 2', x: 410, y: 70, w: 110, kind: 'model'},
+    {id: 'pred', label: 'Predictions', x: 560, y: 70, w: 130, kind: 'output'},
+    {id: 'loss', label: 'Loss', sub: 'how wrong?', x: 700, y: 170, w: 110, kind: 'risk'},
+    {id: 'g2', label: 'Gradients, layer 2', x: 410, y: 260, w: 170, kind: 'process'},
+    {id: 'g1', label: 'Gradients, layer 1', x: 220, y: 260, w: 170, kind: 'process'},
+    {id: 'opt', label: 'Optimizer', sub: 'SGD, momentum, Adam', x: 90, y: 170, w: 160, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'x', to: 'l1'}, {from: 'l1', to: 'l2'}, {from: 'l2', to: 'pred'},
+    {from: 'pred', to: 'loss', via: [[700, 70]]},
+    {from: 'loss', to: 'g2', via: [[700, 260]], dashed: true, label: 'backward'},
+    {from: 'g2', to: 'g1', dashed: true},
+    {from: 'g1', to: 'opt', via: [[90, 260]], dashed: true},
+    {from: 'opt', to: 'l1', label: 'update', labelPos: [215, 128]},
+  ]}
+  steps={[
+    {title: 'Forward pass', text: 'A batch of examples flows through the layers to produce predictions, exactly as in chapter 2.1.', nodes: ['x', 'l1', 'l2', 'pred'], edges: ['x>l1', 'l1>l2', 'l2>pred']},
+    {title: 'Score it with a loss', text: 'The loss compares predictions with the true labels. Cross-entropy for classification, squared error for numbers. Lower is better.', nodes: ['pred', 'loss'], edges: ['pred>loss']},
+    {title: 'Backward: start at the loss', text: 'The chain rule gives the gradient for the last layer\'s weights first: how much each one pushed the loss up or down.', nodes: ['loss', 'g2'], edges: ['loss>g2']},
+    {title: 'Keep going backwards, reusing work', text: 'Layer 1\'s gradients are built from layer 2\'s, so nothing is computed twice. This reuse is what makes backpropagation fast enough for billions of weights.', nodes: ['g2', 'g1'], edges: ['g2>g1']},
+    {title: 'The optimizer updates every weight', text: 'Each weight moves a small step against its gradient. Momentum and Adam make those steps smarter by remembering recent gradients.', nodes: ['g1', 'opt', 'l1'], edges: ['g1>opt', 'opt>l1']},
+    {title: 'Repeat, batch after batch', text: 'One pass over all the training data is an epoch. Training runs for many epochs, watching the training and validation loss from chapter 1.4.', nodes: ['x', 'l1', 'l2', 'pred', 'loss'], edges: ['x>l1', 'l1>l2', 'l2>pred', 'pred>loss']},
+  ]}
+/>
+
+### Choosing an optimizer
+
+- **Stochastic gradient descent (SGD)** steps straight downhill using a small random batch. Simple, but slow in flat regions and jumpy in narrow valleys.
+- **Momentum** keeps a running average of recent gradients, like a ball rolling downhill. It speeds up along consistent directions and smooths out zig-zags.
+- **Adam** adapts the step size for every weight separately, based on how large and how noisy its recent gradients have been. It is the most common default in deep learning.
+
+### When gradients vanish or explode
+
+Backpropagation multiplies one factor per layer. If those factors are mostly **smaller than 1**, the gradient shrinks towards zero on its way back, and early layers stop learning: **vanishing gradients**. If they are mostly **larger than 1**, it blows up: **exploding gradients**. The everyday fixes are ReLU activations, careful weight initialization, normalization layers, residual connections (chapter 2.3) and **gradient clipping**.
+
+## Worked example: one neuron, one step
+
+One neuron predicts with prediction = sigmoid(w × x + b). The example has x = 2 and true label y = 1. Start at w = 0.5, b = 0. The loss is (prediction − y)².
+
+| Step | Calculation | Result |
+| --- | --- | --- |
+| Forward | sigmoid(0.5 × 2) = sigmoid(1.0) | 0.7311 |
+| Loss | (0.7311 − 1)² | 0.0723 |
+| How loss changes with prediction | 2 × (0.7311 − 1) | −0.5378 |
+| How prediction changes with the sum | 0.7311 × (1 − 0.7311) | 0.1966 |
+| How the sum changes with w | x | 2 |
+| **Gradient** (chain rule: multiply them) | −0.5378 × 0.1966 × 2 | **−0.2115** |
+| Update with learning rate 0.5 | 0.5 − 0.5 × (−0.2115) | w = 0.6058 |
+| New prediction and loss | sigmoid(1.2115) = 0.7706; (0.7706 − 1)² | loss **0.0526** |
+
+One step cut the loss by about a quarter. PyTorch's automatic differentiation computes exactly the same −0.2115.
+
+**Optimizers, from the notebook.** The same small network trained on the same data for 300 steps:
+
+| Optimizer | Loss after 50 steps | Loss after 300 steps |
+| --- | --- | --- |
+| SGD, learning rate 0.05 | 0.617 | 0.306 |
+| SGD + momentum 0.9 | 0.306 | 0.153 |
+| Adam, learning rate 0.01 | 0.178 | 0.146 |
+
+**Vanishing gradients, from the notebook.** In a 10-layer network with sigmoid activations, the gradient reaching the first layer was about **9.6 × 10⁻¹⁰**, against **0.24** at the last layer: the first layer barely learns. Switching to ReLU raised the first layer's gradient by a factor of about 20,000.
+
+<TryIt notebook="notebooks/phase-2/2-2-backprop-and-optimizers.ipynb" minutes={15} title="Backpropagation and optimizers">
+
+You will check the hand calculation against PyTorch, race three optimizers on the same network with a loss chart, and measure gradient sizes layer by layer in a deep sigmoid network and a deep ReLU network.
+
+</TryIt>
+
+## Common mistakes
+
+- **Learning rate too high.** *Symptom:* loss jumps around or becomes `NaN`. *Fix:* lower it by 10×; add gradient clipping; use a warm-up schedule.
+- **Learning rate too low.** *Symptom:* loss falls painfully slowly. *Fix:* raise it gradually, or run a learning-rate range test.
+- **Deep sigmoid or tanh stacks.** *Symptom:* early layers barely change during training. *Fix:* ReLU-family activations, good initialization, normalization and residual connections.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Diagnosing a stalled loss curve on a fraud model', problem: 'A fraud-detection MLP\'s training loss plateaus early and validation accuracy stays flat across epochs.', solution: 'The team checks the learning rate first, then activation saturation and gradient magnitude per layer, before assuming the model architecture itself is the problem.', risk: 'Increasing model capacity to fix what is actually an optimization problem wastes compute and can make the real cause harder to diagnose.'},
+  ]}
+  telecom={[
+    {title: 'Exploding gradients in a deep network-anomaly model', problem: 'A deep network-telemetry anomaly model occasionally produces NaN loss values partway through training.', solution: 'Gradient norm clipping combined with a lower initial learning rate eliminates the divergent updates causing the NaN losses.', risk: 'Treating NaN losses as a data problem rather than an optimization problem can lead to discarding perfectly valid training data unnecessarily.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Batch Gradient Descent', 'SGD (mini-batch)', 'SGD + Momentum', 'Adam']}
+  rows={[
+    {aspect: 'Gradient computed over', values: ['Entire training set', 'Small random batch', 'Small random batch', 'Small random batch'], },
+    {aspect: 'Per-parameter learning rate', values: ['No, one global rate', 'No, one global rate', 'No, one global rate', 'Yes, adapted per parameter'], decisive: true},
+    {aspect: 'Convergence behavior', values: ['Accurate but slow, memory-heavy', 'Fast per step, noisy', 'Smoother than plain SGD', 'Fast, reliable with default settings'], },
+    {aspect: 'Typical use', values: ['Small datasets, convex problems', 'Rare alone in deep learning', 'Large-scale vision, careful tuning', 'Default first choice for most deep learning'], },
+  ]}
+  caption="Adam's main practical advantage is the per-parameter adaptive learning rate; well-tuned SGD with momentum can still edge out Adam on generalization for some large image-classification tasks, at the cost of more manual tuning."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="2.2"
+  questions={[
+    {q: 'What does backpropagation compute?', options: ['The network\'s predictions', 'The gradient of the loss with respect to every weight', 'The best learning rate', 'The training data labels'], answer: 1, why: 'It applies the chain rule backwards from the loss to get each weight\'s gradient. The optimizer then uses those gradients.'},
+    {q: 'Why does backpropagation run backwards, from the loss to the first layer?', options: ['It is a historical convention', 'Each layer\'s gradients reuse the next layer\'s, so nothing is computed twice', 'Forward passes are not allowed during training', 'It makes the loss smaller'], answer: 1, why: 'Going backwards lets each layer build on work already done, which makes training networks with billions of weights practical.'},
+    {q: 'A weight\'s gradient is −0.2 and the learning rate is 0.5. How does the weight change?', options: ['It goes down by 0.1', 'It goes up by 0.1', 'It goes up by 0.2', 'It stays the same'], answer: 1, why: 'new w = w − learning rate × gradient = w − 0.5 × (−0.2) = w + 0.1.'},
+    {q: 'In a 20-layer sigmoid network, the first layers barely change during training. What is the likely cause?', options: ['Exploding gradients', 'Vanishing gradients', 'Too much data', 'The wrong loss function'], answer: 1, why: 'Many small factors multiplied together shrink the gradient towards zero before it reaches the early layers.'},
+    {q: 'What does Adam do that plain SGD does not?', options: ['Uses no gradients', 'Adapts the step size for each weight from its recent gradients', 'Trains without a loss', 'Removes the need for data'], answer: 1, why: 'Adam keeps running averages of each weight\'s gradients and their size, giving every weight its own effective step size.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Training is a loop: forward, loss, backward, update.
+- Backpropagation is the chain rule, run backwards and reusing work.
+- Use Adam or momentum by default, and watch the loss curve for vanishing, exploding or stalled gradients.
+
+**Next:** [2.3 Convolutional Neural Networks](./2-3-convolutional-neural-networks.mdx) shows how networks exploit the structure of images.
+
+<details>
+<summary><strong>Go deeper:</strong> the chain rule, vanishing gradients, optimizer variants and schedules</summary>
 
 **The chain rule, applied layer by layer.** For a single weight w feeding into a unit with
 pre-activation z, activation a = φ(z), and eventual loss L, the chain rule gives
@@ -148,73 +277,4 @@ for t in range(1, 6):
 print(theta)  # theta moves toward 0, the minimum of L(theta) = theta^2
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Batch Gradient Descent', 'SGD (mini-batch)', 'SGD + Momentum', 'Adam']}
-  rows={[
-    {aspect: 'Gradient computed over', values: ['Entire training set', 'Small random batch', 'Small random batch', 'Small random batch'], },
-    {aspect: 'Per-parameter learning rate', values: ['No, one global rate', 'No, one global rate', 'No, one global rate', 'Yes, adapted per parameter'], decisive: true},
-    {aspect: 'Convergence behavior', values: ['Accurate but slow, memory-heavy', 'Fast per step, noisy', 'Smoother than plain SGD', 'Fast, reliable with default settings'], },
-    {aspect: 'Typical use', values: ['Small datasets, convex problems', 'Rare alone in deep learning', 'Large-scale vision, careful tuning', 'Default first choice for most deep learning'], },
-  ]}
-  caption="Adam's main practical advantage is the per-parameter adaptive learning rate; well-tuned SGD with momentum can still edge out Adam on generalization for some large image-classification tasks, at the cost of more manual tuning."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="One training step: forward pass, loss, backward pass, optimizer update"
-  mermaid={`
-flowchart LR
-  A[Forward Pass: 2.1] --> B[Loss Function]
-  B --> C[Backward Pass: chain rule, layer by layer]
-  C --> D[Gradient for every weight]
-  D --> E[Optimizer: SGD, Momentum, or Adam]
-  E --> F[Updated Weights]
-  F -.-> A
-`}
-  components={[
-    {name: 'Forward Pass', responsibility: 'Computes a prediction from the current weights, exactly as in chapter 2.1.'},
-    {name: 'Loss Function', responsibility: 'Reduces the prediction and true label to a single number measuring how wrong the network was.'},
-    {name: 'Backward Pass', responsibility: 'Applies the chain rule from the loss backward through every layer, reusing forward-pass computations.'},
-    {name: 'Gradient', responsibility: 'One number per weight: how much that specific weight contributed to the loss.'},
-    {name: 'Optimizer', responsibility: 'Turns each gradient into an actual weight update; SGD, momentum, and Adam differ in exactly how.'},
-    {name: 'Updated Weights (dashed)', responsibility: 'Feed back into the next training step\'s forward pass; this loop repeats for every mini-batch, every epoch.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Diagnosing a stalled loss curve on a fraud model', problem: 'A fraud-detection MLP\'s training loss plateaus early and validation accuracy stays flat across epochs.', solution: 'The team checks the learning rate first, then activation saturation and gradient magnitude per layer, before assuming the model architecture itself is the problem.', risk: 'Increasing model capacity to fix what is actually an optimization problem wastes compute and can make the real cause harder to diagnose.'},
-    {title: 'Gradient clipping for a deep risk-scoring network', problem: 'A deep credit-risk network occasionally produces a loss spike that derails an otherwise stable training run.', solution: 'Clipping the gradient norm before each optimizer step caps the size of any single bad update without changing the overall training procedure.', risk: 'Clipping too aggressively can silently slow learning on batches that legitimately need a larger update, masking the issue instead of fixing its root cause.'},
-    {title: 'Choosing Adam vs. tuned SGD for a production credit model', problem: 'A team must pick an optimizer for a model that will be retrained regularly as new transaction data arrives, under a fixed compute and tuning budget.', solution: 'Adam is chosen as the default given limited tuning time; SGD with momentum is reserved for a later accuracy push if Adam\'s generalization proves insufficient.', risk: 'An optimizer choice tuned for one data distribution can silently underperform after a retraining cycle if the new data has meaningfully different scale or noise characteristics.'},
-    {title: 'Learning-rate warm-up for a large tabular ensemble network', problem: 'A wide, deep tabular network diverges in the first few hundred training steps when trained with the same learning rate used for a smaller prior model.', solution: 'A short learning-rate warm-up period stabilizes early training before the main schedule takes over.', risk: 'Skipping warm-up on a scaled-up architecture is a common, easy-to-miss cause of an otherwise inexplicable early divergence.'},
-  ]}
-  healthcare={[
-    {title: 'Vanishing gradients in a deep patient-outcome network', problem: 'A deep sigmoid-activation network predicting patient outcomes trains well in its last few layers but its earliest layers barely change during training.', solution: 'Switching hidden layers to ReLU and applying He initialization restores gradient flow to the earliest layers.', risk: 'A model that appears to have converged can actually have several early layers stuck near their random initialization, contributing little beyond noise.'},
-    {title: 'Batch size tradeoffs for a clinical imaging model', problem: 'Memory constraints on clinical imaging hardware limit how large a training batch can be, and small batches produce noisy gradient estimates.', solution: 'Momentum-based optimization smooths the noisy per-batch gradients that a memory-constrained small batch size produces.', risk: 'Too small a batch, even with momentum, can still produce update noise that meaningfully slows or destabilizes convergence on a hard clinical target.'},
-    {title: 'Reproducibility of a regulatory-submission model\'s training run', problem: 'A model submitted as part of a regulatory filing must have a training process a reviewer can reproduce and audit.', solution: 'The optimizer, learning-rate schedule, and random seed are documented explicitly as part of the model\'s training record, not left as ambient defaults.', risk: 'An undocumented optimizer or schedule change between training runs can produce a materially different model that regulatory reviewers cannot reconcile with prior submissions.'},
-    {title: 'Cosine annealing for a long-running genomic prediction model', problem: 'A genomic prediction model trains for many epochs and needs to fine-tune to a precise minimum without oscillating late in training.', solution: 'A cosine annealing schedule smoothly lowers the learning rate over the full training run, letting later epochs make finer adjustments than earlier ones.', risk: 'An ill-chosen annealing schedule length can end training with the learning rate still too high, leaving accuracy on the table.'},
-  ]}
-  telecom={[
-    {title: 'Exploding gradients in a deep network-anomaly model', problem: 'A deep network-telemetry anomaly model occasionally produces NaN loss values partway through training.', solution: 'Gradient norm clipping combined with a lower initial learning rate eliminates the divergent updates causing the NaN losses.', risk: 'Treating NaN losses as a data problem rather than an optimization problem can lead to discarding perfectly valid training data unnecessarily.'},
-    {title: 'Retraining cadence and optimizer state for churn models', problem: 'A churn model is retrained weekly on a rolling data window, and the team must decide whether to warm-start optimizer state or reset it each time.', solution: 'Optimizer state (Adam\'s moment estimates) is reset on each retrain since the underlying data distribution shifts week to week, rather than carried over.', risk: 'Warm-starting Adam\'s moment estimates across a materially shifted data distribution can bias early updates in the new training run in a stale direction.'},
-    {title: 'Learning rate selection for a resource-constrained edge model', problem: 'A network-anomaly model destined for on-device inference at cell sites must be trained under a tight compute and iteration budget.', solution: 'Adam\'s fast, reliable convergence with minimal tuning fits the limited iteration budget better than a carefully hand-tuned SGD schedule would.', risk: 'A model that trains fast under Adam can still generalize worse than a more carefully tuned alternative if validation performance is not checked, not just training loss.'},
-    {title: 'Diagnosing a capacity-forecasting model that overfits early', problem: 'A bandwidth-demand forecasting network\'s training loss keeps dropping while validation loss starts rising after just a few epochs.', solution: 'The team distinguishes this overfitting pattern (1.4) from an optimization problem by checking that both losses are actually decreasing together at first, then diverging, rather than assuming a learning-rate issue.', risk: 'Misdiagnosing overfitting as an optimization failure and lowering the learning rate further does not fix the actual problem and wastes a retraining cycle.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why is backpropagation more efficient than computing each weight\'s gradient independently from scratch?', answer: 'Backpropagation computes each layer\'s gradients once, moving backward from the loss, and reuses those results for every weight feeding into that layer via the chain rule. Recomputing the full chain rule from the loss down to each individual weight independently would repeat the same arithmetic many times over.'},
-    {question: 'What causes the vanishing gradient problem, and why does ReLU help with it?', answer: 'Because the chain rule multiplies a factor for every layer, if those factors are consistently below 1 (as sigmoid and tanh gradients are away from zero), the product shrinks toward zero as depth increases, leaving early layers with too small a gradient to learn from. ReLU\'s gradient is exactly 1 for any positive input, so it does not contribute a shrinking factor the way sigmoid and tanh do.'},
-    {question: 'What two things does Adam track, and what does each one do?', answer: 'Adam tracks a first moment estimate (an exponentially-weighted average of past gradients, like momentum, which smooths the update direction) and a second moment estimate (an exponentially-weighted average of squared gradients, which scales the effective learning rate down for parameters that have historically had large gradients).'},
-    {question: 'Why does a learning-rate warm-up period help stabilize early training in a large network?', answer: 'A network\'s weights start close to their random initialization, where a large update step is more likely to push the network into an unstable or divergent region of the loss surface. Gradually increasing the learning rate from near zero over the first steps lets the network settle before the main, larger-step schedule takes over.'},
-    {question: 'What is the practical difference between batch gradient descent, stochastic gradient descent, and mini-batch gradient descent?', answer: 'Batch gradient descent computes the gradient over the entire training set before each step, which is accurate but slow and memory-heavy. Stochastic gradient descent updates after every single example, which is fast per step but noisy. Mini-batch gradient descent, the practical default, computes the gradient over a small batch as a middle ground between the two.'},
-  ]}
-/>
+</details>
