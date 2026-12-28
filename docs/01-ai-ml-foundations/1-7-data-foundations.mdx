@@ -7,60 +7,186 @@ chapter: "1.7"
 lms_presentation: "1.7-Data-Foundations-Slides.pptx"
 prerequisites: ["1.3", "1.4"]
 tags: []
+lms_summary: "Why most ML problems are data problems: how a data pipeline works, how to clean data and build features, the four dimensions of data quality, and how to avoid training-serving skew."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={16}
+  handsOn={15}
+  prereqs={[{label: '1.4 Core ML Concepts', to: '/docs/ai-ml-foundations/1-4-core-ml-concepts'}]}
+  objectives={[
+    'Describe the stages of a data pipeline, from source to prediction',
+    'Find and fix duplicates, inconsistent values, outliers and missing data',
+    'Encode categories and scale numbers so a model can use them',
+    'Explain training-serving skew and how one shared pipeline prevents it',
+  ]}
+/>
 
-Most real-world machine learning problems are data problems, not algorithm problems. Before any
-model in chapter 1.5 can be trained, raw data has to survive a pipeline: cleaning, encoding,
-scaling, and validation, each stage capable of silently corrupting what the model eventually
-learns. Feature engineering turns raw fields into model-ready inputs. Data quality issues, missing
-values, duplicates, and mismatches between how a feature is computed for training versus serving,
-degrade a model without ever throwing an error, which is exactly what makes them dangerous.
+## In one minute
 
-## High-Level Explanation
+- Most ML problems are **data problems**. Bad data breaks models **silently**: nothing crashes, the predictions just get worse.
+- **Feature engineering** turns raw fields into numbers a model can use: encoding categories, scaling numbers and handling missing values.
+- Compute features **the same way** when training and when serving live predictions, or the model sees data it never learned from.
 
-A production data pipeline moves raw data through several stages before it ever reaches a model:
-ingestion from source systems, cleaning (deduplication, outlier handling), feature engineering
-(the transformations covered in this chapter), validation, and finally delivery to training or, in
-production, to a live model making predictions. A failure at any stage propagates forward silently,
-because a pipeline that runs without crashing gives no signal that its output is wrong.
+## Why it matters
 
-**Feature engineering** covers three recurring jobs. Encoding turns categorical values (a merchant
-category, a diagnosis code, a device type) into numbers a model can use: one-hot encoding creates a
-binary column per category, ordinal encoding assigns an integer (appropriate only when the
-categories have a genuine order), and target encoding replaces a category with a statistic of the
-target variable within that category, which is powerful but has a specific leakage risk covered in
-the Deep-Dive. Scaling puts numeric features on comparable ranges, which matters for
-distance-based methods like k-NN (chapter 1.5) and gradient-based training, but not for
-tree-based splits, which only compare values within one feature at a time. Handling missing values
-means deciding whether to drop, impute, or explicitly flag a gap, a decision that depends on why
-the data is missing in the first place.
+Practitioners commonly report spending most of a project on data rather than on models. A model trained on duplicated, mislabeled or inconsistent data will score well in the lab and fail in production, and no error message will warn you. The habits in this chapter are what separate a demo from a system you can trust.
 
-**Data quality** is usually described along a few practical dimensions: completeness (how much
-data is missing), accuracy (does the recorded value match reality), consistency (does the same
-entity look the same across sources), and timeliness (is the data current enough to be useful). A
-pipeline that looks healthy on every one of these dimensions can still fail in a way none of them
-catch: training-serving skew, where a feature is computed one way when a model is trained offline
-and a subtly different way when the same model serves live predictions, so the model sees data at
-serving time that does not match what it learned from.
+## The idea in plain words
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/1-7-data-pipeline-quality.svg').default}
-    alt="A data pipeline flowing from raw data sources through cleaning, feature engineering, and validation to a fork feeding both offline model training and live model serving, with a callout showing that if the feature engineering logic differs between the training branch and the serving branch, the two branches see different values for what is supposed to be the same feature, causing training-serving skew."
-  />
-  <figcaption>A pipeline can pass every data-quality check and still corrupt a model, if training and serving compute a feature differently.</figcaption>
-</figure>
+### The pipeline
 
-## Deep-Dive Explanation
+Data travels through several stages before it reaches a model. A failure at any stage flows downstream without a sound: a pipeline that runs without crashing tells you nothing about whether its output is right. Step through the journey, including the second path that live predictions take.
+
+<FlowDiagram
+  title="A data pipeline, for training and for live predictions"
+  width={870}
+  height={320}
+  nodes={[
+    {id: 'src', label: 'Source systems', sub: 'CRM, billing, apps', x: 85, y: 80, w: 150, kind: 'data'},
+    {id: 'clean', label: 'Clean', sub: 'duplicates, typos, outliers', x: 260, y: 80, w: 170, kind: 'process'},
+    {id: 'featT', label: 'Feature code', sub: 'encode, scale, fill gaps', x: 450, y: 80, w: 175, kind: 'process'},
+    {id: 'valid', label: 'Validate', sub: 'types, ranges, nulls', x: 630, y: 80, w: 150, kind: 'decision'},
+    {id: 'train', label: 'Train model', sub: 'offline, on history', x: 790, y: 80, w: 140, kind: 'model'},
+    {id: 'live', label: 'Live request', sub: 'one customer, now', x: 85, y: 255, w: 150, kind: 'data'},
+    {id: 'featS', label: 'Feature code', sub: 'at prediction time', x: 450, y: 255, w: 175, kind: 'process'},
+    {id: 'serve', label: 'Prediction', sub: 'in milliseconds', x: 790, y: 255, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'src', to: 'clean'},
+    {from: 'clean', to: 'featT'},
+    {from: 'featT', to: 'valid'},
+    {from: 'valid', to: 'train'},
+    {from: 'live', to: 'featS'},
+    {from: 'featS', to: 'serve', label: 'features'},
+    {from: 'featT', to: 'featS', label: 'must be identical', dashed: true, both: true, labelPos: [540, 172]},
+    {from: 'train', to: 'serve', label: 'deploy', dashed: true},
+  ]}
+  steps={[
+    {title: 'Data arrives from source systems', text: 'Customer records, bills and app events are pulled from the systems that own them. Each system has its own formats, gaps and mistakes.', nodes: ['src']},
+    {title: 'Clean it', text: 'Remove duplicates, make spellings consistent ("silver", "Silver", "SILVER"), and investigate impossible values such as a $4,200 monthly phone bill. In the worked example below, 3 of 10 rows have a problem, and none of them raises an error.', nodes: ['src', 'clean'], edges: ['src>clean']},
+    {title: 'Turn fields into features', text: 'Models need numbers. Categories become columns of 0s and 1s, numbers are put on similar scales, and missing values are filled in or flagged. This code is the heart of the pipeline.', nodes: ['clean', 'featT'], edges: ['clean>featT']},
+    {title: 'Validate before you train', text: 'Check the output automatically: are the types right, are values in their expected ranges, has the share of missing values jumped? Catching a broken feed here is far cheaper than finding it in production.', nodes: ['featT', 'valid'], edges: ['featT>valid']},
+    {title: 'Train the model offline', text: 'The model learns from the prepared history. It now expects every input to look exactly the way the feature code made it look.', nodes: ['valid', 'train'], edges: ['valid>train']},
+    {title: 'A live request arrives', text: 'The model is deployed. Now a single customer\'s data arrives and needs a prediction in milliseconds, through a second path.', nodes: ['train', 'live', 'serve'], edges: ['train>serve']},
+    {title: 'Features are computed again, live', text: 'The live request goes through feature code too, then into the model. Often a different team writes this part, in a different language, for speed.', nodes: ['live', 'featS', 'serve'], edges: ['live>featS', 'featS>serve']},
+    {title: 'Training-serving skew', text: 'The two copies of the feature code can drift apart. Say one fills gaps with the average and the other with zero: the model then receives inputs unlike anything it learned from. Accuracy drops with no error. The fix is one shared pipeline, or a feature store, used by both paths.', nodes: ['featT', 'featS'], edges: ['featT>featS']},
+  ]}
+/>
+
+### Feature engineering: three jobs
+
+1. **Encode categories.** A model cannot read "Gold" or "Silver". **One-hot encoding** makes one 0/1 column per category. If the categories have a real order (Low, Medium, High), you can use 1, 2, 3 instead.
+2. **Scale numbers.** Put numbers on comparable ranges so a feature in dollars does not drown out one in years. This matters for distance-based and gradient-trained models (chapter 1.5), but not for trees.
+3. **Handle missing values.** Drop the row, fill the gap (for example with the median), or add a flag saying the value was missing. *Why* it is missing matters: if sicker patients are more likely to have a lab test, a missing test result is itself information.
+
+### Data quality: four questions
+
+- **Completeness**: how much is missing?
+- **Accuracy**: does the value match reality?
+- **Consistency**: does the same customer look the same in every system?
+- **Timeliness**: is the data recent enough to be useful?
+
+A dataset can pass all four and still fail through training-serving skew, which is why the pipeline itself must be tested.
+
+## Worked example: cleaning ten customers
+
+Here is a small churn table straight from a source system:
+
+| customer_id | plan | monthly_spend | tenure_months | churned |
+| --- | --- | --- | --- | --- |
+| 101 | Gold | 82.50 | 24 | 0 |
+| 102 | silver | 41.00 | 6 | 1 |
+| 103 | Silver | 39.90 | 13 | 0 |
+| 103 | Silver | 39.90 | 13 | 0 |
+| 104 | GOLD | *missing* | 40 | 0 |
+| 105 | *missing* | 25.00 | 2 | 1 |
+| 106 | Bronze | 12.00 | 30 | 0 |
+| 107 | bronze | 15.50 | 18 | 1 |
+| 108 | Silver | 4,200.00 | 9 | 0 |
+| 109 | Gold | 76.00 | *missing* | 0 |
+
+**Step 1. List the problems.**
+- One exact duplicate: customer 103 appears twice. It would count double in training.
+- Six spellings of three plans: Gold, GOLD, Silver, silver, Bronze, bronze.
+- Three missing values, one in each of plan, spend and tenure.
+- One impossible value: $4,200 a month for a phone plan is almost certainly a data-entry error.
+
+**Step 2. Fix them.** Drop the duplicate (10 rows become 9). Standardize the plan names to three values. Mark the $4,200 as suspect and treat it as missing, then ask the billing team.
+
+**Step 3. Build features.** Fill missing numbers with the median *and* add a 0/1 column saying a value was missing. Fill a missing plan with "Unknown". One-hot encode the plans. Scale the numbers. The model ends up seeing eight columns: two scaled numbers, two missing-value flags and four plan columns.
+
+**Step 4. Use one pipeline everywhere.** The fill values, the list of plans and the scaling are learned from the training data once and saved with the model. Then a live customer arrives with a missing spend and a brand-new plan called "Platinum". The same steps run, and the model still returns a churn probability, with no special code and no crash.
+
+<TryIt notebook="notebooks/phase-1/1-7-clean-and-prepare-data.ipynb" minutes={15} title="Clean a messy table and build a safe pipeline">
+
+You will clean the table above with pandas, then build a scikit-learn pipeline that handles encoding, scaling and missing values. Expect the model to see eight features, and the live "Platinum" request to return a churn probability of about **0.29**.
+
+</TryIt>
+
+## Common mistakes
+
+- **Filling gaps with statistics from all the data.** *Symptom:* validation scores that are slightly too good. *Fix:* split first, then learn fill values and scaling from the training set only. A pipeline does this for you.
+- **Deleting every row with a missing value.** *Symptom:* a model that ignores exactly the customers or patients who matter most. *Fix:* ask why values are missing, and consider a "was missing" flag.
+- **Writing the feature code twice.** *Symptom:* a model that was accurate offline drifts in production with no error. *Fix:* share one pipeline or a feature store between training and serving, and test that both produce identical features.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Feature store for real-time transaction scoring', problem: 'A fraud model trained on batch-computed rolling averages performed worse in production than in offline evaluation.', solution: 'A shared feature store computes the same rolling-average logic for both the training pipeline and the real-time scoring service.', risk: 'Without a shared computation layer, a batch job and a streaming job can each reimplement "the same" feature slightly differently, reintroducing skew.'},
+  ]}
+  healthcare={[
+    {title: 'MNAR-aware handling of missing lab values', problem: 'A lab value is more likely to be recorded precisely when a clinician suspects a problem, so missingness itself carries information.', solution: 'A missingness indicator is retained as a feature in its own right, rather than treating the gap as pure noise to be imputed away.', risk: 'Treating this as ordinary MCAR missingness and applying simple mean imputation would erase the very signal the missingness carries.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['One-Hot Encoding', 'Ordinal Encoding', 'Target / Mean Encoding', 'Learned Embeddings']}
+  rows={[
+    {aspect: 'Leakage risk', values: ['None', 'None', 'High if not computed out-of-fold', 'Low, but requires enough data per category to train well'], decisive: true},
+    {aspect: 'Dimensionality impact', values: ['Grows with category count', 'None: one column', 'None: one column', 'Adds a small fixed-size vector per category'], },
+    {aspect: 'Assumes an order', values: ['No', 'Yes, often incorrectly', 'No', 'No'], },
+    {aspect: 'Best suited to', values: ['Low-cardinality categories', 'Genuinely ordinal categories', 'Medium-to-high cardinality, careful cross-validation', 'Very high cardinality, enough data to train embeddings'], },
+  ]}
+  caption="The decisive question is leakage risk, not compactness: an encoding that looks efficient but leaks the label produces a model that fails exactly when it reaches production."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="1.7"
+  questions={[
+    {q: 'Why are data problems especially dangerous for ML systems?', options: ['They always crash the pipeline', 'They usually make the model worse without raising any error', 'They only affect deep learning', 'They make training slower'], answer: 1, why: 'A pipeline full of duplicates or wrong values still runs. The only symptom is worse predictions, which is why validation checks matter.'},
+    {q: 'A "plan" column holds Gold, Silver and Bronze. How do you usually prepare it for a model?', options: ['Delete it', 'One-hot encode it into a 0/1 column per plan', 'Scale it between 0 and 1', 'Replace it with the average plan'], answer: 1, why: 'Most models need numbers. One-hot encoding creates a column per category without inventing an order.'},
+    {q: 'Which of these models does NOT need its features scaled?', options: ['k-nearest neighbors', 'A decision tree', 'Logistic regression trained with gradient descent', 'A support vector machine'], answer: 1, why: 'A tree splits on one feature at a time, so the units of other features do not matter. Distance-based and gradient-trained models are sensitive to scale.'},
+    {q: 'A model is accurate offline but worse in production. The live system fills missing income with 0; training filled it with the median. What is this?', options: ['Overfitting', 'Training-serving skew', 'Reward hacking', 'Underfitting'], answer: 1, why: 'The same feature is computed differently in training and serving, so the model sees inputs unlike its training data. One shared pipeline prevents it.'},
+    {q: 'Sicker patients are more likely to have a certain lab test. What should you do about rows where that test is missing?', options: ['Always delete them', 'Fill them with zero and move on', 'Treat "missing" as possible information, for example with a flag column', 'Ignore the column'], answer: 2, why: 'When missingness depends on the patient\'s condition, the gap itself carries information. Deleting or blindly filling those rows biases the model.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Data problems are silent. Check data before you trust a model.
+- Encode, scale and handle missing values deliberately, learning each step from training data only.
+- One pipeline for training and serving prevents skew.
+
+**Next:** [1.8 Math Refresher](./1-8-math-refresher.mdx) explains the math running underneath every model in this phase.
+
+<details>
+<summary><strong>Go deeper:</strong> missing-data types, encoding, scaling and skew, formally</summary>
 
 **Missing data, formally.** Missing values fall into three categories that determine which
 handling strategy is valid, a taxonomy generally attributed to Rubin's work on statistical
@@ -132,73 +258,4 @@ rather than the model itself (Sculley et al.,
 feature store, used by both the training pipeline and the serving path, so "the same feature" is
 guaranteed to mean the same code rather than two independent implementations kept in sync by hand.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['One-Hot Encoding', 'Ordinal Encoding', 'Target / Mean Encoding', 'Learned Embeddings']}
-  rows={[
-    {aspect: 'Leakage risk', values: ['None', 'None', 'High if not computed out-of-fold', 'Low, but requires enough data per category to train well'], decisive: true},
-    {aspect: 'Dimensionality impact', values: ['Grows with category count', 'None: one column', 'None: one column', 'Adds a small fixed-size vector per category'], },
-    {aspect: 'Assumes an order', values: ['No', 'Yes, often incorrectly', 'No', 'No'], },
-    {aspect: 'Best suited to', values: ['Low-cardinality categories', 'Genuinely ordinal categories', 'Medium-to-high cardinality, careful cross-validation', 'Very high cardinality, enough data to train embeddings'], },
-  ]}
-  caption="The decisive question is leakage risk, not compactness: an encoding that looks efficient but leaks the label produces a model that fails exactly when it reaches production."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A data pipeline that keeps training and serving in sync"
-  mermaid={`
-flowchart LR
-  A[Raw Data Sources] --> B[Ingestion and Validation]
-  B --> C[Cleaning: Dedupe, Outliers]
-  C --> D[Feature Engineering]
-  D --> E[Feature Store]
-  E --> F[Model Training]
-  E --> G[Model Serving]
-`}
-  components={[
-    {name: 'Ingestion and Validation', responsibility: 'Checks incoming data against an expected schema and basic quality rules before anything downstream trusts it.'},
-    {name: 'Cleaning', responsibility: 'Deduplicates records and handles outliers before feature logic runs, so both are computed on a consistent base.'},
-    {name: 'Feature Engineering', responsibility: 'Applies encoding, scaling, and imputation, fit only on the training split (chapter 1.4).'},
-    {name: 'Feature Store', responsibility: 'A single, shared feature-computation layer used by both training and serving, so the two never silently diverge.'},
-    {name: 'Model Training', responsibility: 'Trains the model offline, in batch, on features read from the shared feature store rather than a separately maintained copy of the logic.'},
-    {name: 'Model Serving', responsibility: 'Computes the same features, via the same feature store, for a live prediction request.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Model-based imputation for underwriting income data', problem: 'Applicant income is missing more often for specific channels, such as gig-economy applicants, which is not missing at random.', solution: 'MICE-style model-based imputation uses other observed applicant fields to estimate a plausible value, with a missingness indicator retained alongside it.', risk: 'Because the missingness is MNAR, tied to the very applicant segment most likely to be under-documented, even careful imputation cannot fully correct for information that was never captured.'},
-    {title: 'Out-of-fold target encoding for merchant category codes', problem: 'Merchant category is a high-cardinality categorical feature strongly predictive of fraud, but one-hot encoding it would explode the feature space.', solution: 'Target encoding computed out-of-fold, with smoothing toward the global mean for rare merchant categories, compresses the feature without leaking the fraud label.', risk: 'Computing the encoding on the full dataset before the train/test split, instead of out-of-fold, silently leaks label information into training.'},
-    {title: 'Feature store for real-time transaction scoring', problem: 'A fraud model trained on batch-computed rolling averages performed worse in production than in offline evaluation.', solution: 'A shared feature store computes the same rolling-average logic for both the training pipeline and the real-time scoring service.', risk: 'Without a shared computation layer, a batch job and a streaming job can each reimplement "the same" feature slightly differently, reintroducing skew.'},
-    {title: 'Record linkage for KYC account deduplication', problem: 'Exact-match deduplication misses fraudulent accounts opened with minor variations of the same identity details.', solution: 'Fuzzy record-linkage techniques catch near-duplicate identity records that exact matching would miss.', risk: 'Overly aggressive fuzzy matching can merge two genuinely distinct customers who happen to share similar details.'},
-  ]}
-  healthcare={[
-    {title: 'MNAR-aware handling of missing lab values', problem: 'A lab value is more likely to be recorded precisely when a clinician suspects a problem, so missingness itself carries information.', solution: 'A missingness indicator is retained as a feature in its own right, rather than treating the gap as pure noise to be imputed away.', risk: 'Treating this as ordinary MCAR missingness and applying simple mean imputation would erase the very signal the missingness carries.'},
-    {title: 'Embeddings for high-cardinality diagnosis codes', problem: 'ICD-10 diagnosis codes number in the thousands, making one-hot encoding impractical for a diagnosis-prediction model.', solution: 'Learned embeddings let the model discover which diagnosis codes behave similarly from data, rather than requiring that structure to be hand-specified.', risk: 'Rare diagnosis codes get few training examples to learn a good embedding from, so model performance can be uneven across common versus rare conditions.'},
-    {title: 'Schema-drift detection after an EHR system upgrade', problem: 'An electronic health record system upgrade silently changed how a vital-sign field is recorded, and the pipeline kept running without error.', solution: 'Automated schema and distribution checks at ingestion flag the change before it reaches feature engineering.', risk: 'Without active validation, a pipeline that keeps running gives no signal that its output has quietly changed meaning.'},
-    {title: 'Patient record deduplication across merged hospital systems', problem: 'The same patient appears as multiple records after two hospital systems merge, fragmenting their visit history.', solution: 'Record linkage matches patients across systems using multiple partially-identifying fields rather than a single exact key.', risk: 'Fragmented records understate features like visit count or prior diagnosis history, biasing any model trained on them.'},
-  ]}
-  telecom={[
-    {title: 'MNAR missing call detail records during outages', problem: 'Call detail records are more likely to be lost during exactly the high-load periods a network-health model most needs to see.', solution: 'The pipeline flags periods of record loss explicitly rather than silently treating a data gap as a period of no activity.', risk: 'Imputing a gap as zero activity would teach a network-health model the opposite of what actually happened during an outage.'},
-    {title: 'Target encoding for handset and device type in churn models', problem: 'Device type has hundreds of values and is predictive of churn, but many device categories have very few customers.', solution: 'Smoothed target encoding blends a sparse device category\'s churn rate toward the overall average, avoiding overconfident estimates from tiny samples.', risk: 'Without smoothing, rare device categories get a highly variable, overfit encoding driven by a handful of customers.'},
-    {title: 'Feature-store alignment for real-time churn scoring', problem: 'A churn model\'s live predictions drifted from its offline evaluation results after launch.', solution: 'Auditing found the streaming service computed a usage-trend feature over a different time window than the offline training job; both were moved onto a shared feature store.', risk: 'Two independently maintained implementations of "the same" feature will eventually diverge as each is updated separately.'},
-    {title: 'Customer record deduplication after a billing-system migration', problem: 'A billing-system migration created duplicate customer records, inflating usage aggregates used as churn-model features.', solution: 'Deduplication logic keyed on multiple billing identifiers, not just account number, before features are computed.', risk: 'Inflated usage aggregates from unresolved duplicates bias the churn model toward whatever pattern the duplication happens to create.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why is fitting an imputer\'s statistics (like a mean or a MICE model) on the full dataset before splitting into train and test a form of data leakage?', answer: 'Fitting on the full dataset lets information from the validation and test rows influence the imputation values used during training, the same boundary violation covered in chapter 1.4. The imputer must be fit on the training split only and then applied unchanged to validation and test.'},
-    {question: 'What is the difference between MCAR, MAR, and MNAR missingness, and why does it matter for choosing a strategy?', answer: 'MCAR means missingness is unrelated to any variable, so dropping rows loses data but adds no bias. MAR means missingness depends on other observed variables, which model-based imputation can account for. MNAR means missingness depends on the missing value itself, which no imputation method can fully correct, because the information needed to correct it is exactly what was not recorded.'},
-    {question: 'Why can target encoding a categorical variable leak label information, and how is that risk mitigated?', answer: 'Target encoding replaces a category with a statistic of the target variable for that category; if a row\'s own label contributes to its own encoded value, the encoding has effectively seen the answer. The standard mitigation is to compute the encoding out-of-fold, so no row contributes to its own encoded value, and to smooth rare categories toward the global mean.'},
-    {question: 'What is training-serving skew, and why might a model that performed well in offline evaluation still fail in production because of it?', answer: 'Training-serving skew happens when a feature is computed differently by the training pipeline than by the live serving system, so the model receives inputs at serving time that do not match what it learned from. Offline evaluation metrics cannot detect this, because they run entirely inside the training-side code path and never exercise the serving path.'},
-    {question: 'Why does real-world deduplication usually require more than exact-match comparison?', answer: 'The same real-world entity, a customer or a patient, is frequently recorded with small variations, typos, formatting differences, or partial fields, across different source systems. Exact-match comparison misses these near-duplicates, so record linkage techniques that compare multiple partially-identifying fields are needed instead.'},
-  ]}
-/>
+</details>

@@ -9,9 +9,9 @@ export interface UseCase {
 }
 
 interface UseCaseGridProps {
-  finance: UseCase[];
-  healthcare: UseCase[];
-  telecom: UseCase[];
+  finance?: UseCase[];
+  healthcare?: UseCase[];
+  telecom?: UseCase[];
 }
 
 const DOMAINS: {key: keyof UseCaseGridProps; label: string; icon: string}[] = [
@@ -21,18 +21,20 @@ const DOMAINS: {key: keyof UseCaseGridProps; label: string; icon: string}[] = [
 ];
 
 /**
- * Renders the Content Standard's mandatory 12 use cases (4 each for
- * Finance / Healthcare / Telecom) as a tabbed grid so a chapter page
- * doesn't turn into an unreadable wall of 12 stacked cards.
+ * Renders a chapter's industry use cases as a tabbed grid, one tab per
+ * industry that has cases. Learner-first chapters carry two focused cases;
+ * older chapters may still carry four per industry.
  */
-export default function UseCaseGrid({finance, healthcare, telecom}: UseCaseGridProps): React.JSX.Element {
+export default function UseCaseGrid({finance = [], healthcare = [], telecom = []}: UseCaseGridProps): React.JSX.Element {
   const data: UseCaseGridProps = {finance, healthcare, telecom};
-  const [active, setActive] = useState<keyof UseCaseGridProps>('finance');
+  // Show only the industries this chapter actually has cases for.
+  const shown = DOMAINS.filter((d) => (data[d.key]?.length ?? 0) > 0);
+  const [active, setActive] = useState<keyof UseCaseGridProps>(shown[0]?.key ?? 'finance');
 
   return (
     <div className={styles.wrapper}>
       <div className={styles.tabs} role="tablist" aria-label="Industry use cases">
-        {DOMAINS.map((d) => (
+        {shown.map((d) => (
           <button
             key={d.key}
             role="tab"

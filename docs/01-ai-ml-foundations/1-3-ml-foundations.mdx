@@ -7,56 +7,192 @@ chapter: "1.3"
 lms_presentation: "1.3-ML-Foundations-Slides.pptx"
 prerequisites: ["1.1", "1.2"]
 tags: []
+lms_summary: "The three ways a machine learns — from labeled examples, from unlabeled data, and from rewards — what feedback each one gets, and when to use which."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={14}
+  handsOn={10}
+  prereqs={[{label: '1.2 A Taxonomy of AI', to: '/docs/ai-ml-foundations/1-2-taxonomy-of-ai'}]}
+  objectives={[
+    'Describe supervised, unsupervised and reinforcement learning in plain words',
+    'Say what feedback each one gets and where it comes from',
+    'Tell classification from regression',
+    'Pick the right kind of learning for a business problem',
+  ]}
+/>
 
-Chapter 1.2 named "machine learning" as one layer in the AI taxonomy: logic learned from data via
-a loss function and an optimizer. This chapter opens that layer up. What a model learns from, and
-how it's told whether it's doing well, splits into three paradigms: supervised learning (learn
-from labeled examples), unsupervised learning (find structure with no labels at all), and
-reinforcement learning (learn from a reward signal earned by acting in an environment). Most
-production ML systems combine more than one of these, often in the same pipeline.
+## In one minute
 
-## High-Level Explanation
+- **Supervised learning** learns from examples with the right answer attached.
+- **Unsupervised learning** finds structure in data that has no answers attached.
+- **Reinforcement learning** learns by acting, and is scored with a reward.
 
-**Supervised learning** starts from labeled examples: pairs of an input and the correct output,
-like a set of past loan applications each labeled "defaulted" or "repaid." The model learns a
-mapping from input to output and is graded against the labels it was given. Supervised problems
-split into two shapes: classification, where the output is one of a fixed set of categories (fraud
-or not fraud), and regression, where the output is a continuous number (the price of a house).
+The real difference between them is **what feedback the model gets**.
 
-**Unsupervised learning** starts from the same kind of input data but with no labels at all. There
-is no "correct answer" to be graded against; the goal is to find structure that was already there.
-Clustering groups similar records together (segmenting customers by behavior); dimensionality
-reduction compresses many correlated features into a few informative ones (compressing thousands of
-sensor readings into a handful of components for visualization); anomaly detection flags records
-that don't resemble the rest of the data, without ever having been shown a labeled example of what
-"anomalous" looks like.
+## Why it matters
 
-**Reinforcement learning (RL)** doesn't start from a fixed dataset at all. An agent takes actions
-inside an environment, observes what happens, and receives a reward signal, a number saying how
-good or bad the outcome was, then adjusts its behavior to earn more reward over time. AlphaGo Zero
-(Silver et al.,
-[*Mastering the Game of Go without Human Knowledge*](https://www.nature.com/articles/nature24270),
-*Nature*, 2017) is the cleanest example: starting from random play with no human game data at all,
-nobody labels the "correct" move in a given board position, but the system improves purely from
-whether it eventually wins or loses against itself.
+The kind of learning you need is decided by the data you have, not by the model you like. If nobody has labeled past fraud cases, you cannot simply "train a fraud classifier". Recognizing which situation you are in saves weeks of work and sets honest expectations with the business.
 
-![Three data flows: supervised learning compares a prediction to a label, unsupervised learning looks for structure with no label to compare against, and reinforcement learning loops an agent's actions through an environment that returns a new state and a reward](/img/illustrations/1-3-three-paradigms.svg)
+## The idea in plain words
 
-The dividing question across all three: what feedback does the model get, and where does that
-feedback come from? A human-supplied label, no feedback signal at all beyond the data's own
-structure, or a reward earned by interacting with a live environment.
+### Supervised: learning with an answer key
 
-## Deep-Dive Explanation
+You give the model examples *and* the correct answer for each one, called the **label**. Past loan applications each marked "repaid" or "defaulted" are a typical example. The model learns to map inputs to answers and is graded against the labels.
+
+Supervised problems come in two shapes:
+
+- **Classification**: the answer is one of a fixed set of categories, such as fraud or not fraud.
+- **Regression**: the answer is a number, such as the price of a house.
+
+### Unsupervised: finding structure without answers
+
+Here the data has no labels. There is no right answer to grade against. The goal is to find structure that is already there:
+
+- **Clustering** groups similar records, such as customers who behave alike.
+- **Dimensionality reduction** squeezes many related measurements into a few informative ones.
+- **Anomaly detection** flags records that look unlike the rest, without ever seeing a labeled example of "unusual".
+
+A person still has to decide what the groups *mean*.
+
+### Reinforcement: learning by trial and reward
+
+There is no fixed dataset. An **agent** takes actions in an **environment**, sees what happens, and receives a **reward**: a number saying how good the outcome was. Over many tries it learns to earn more reward. AlphaGo Zero learned to play Go this way, starting from random moves and improving only from whether it won or lost against itself.
+
+Step through all three side by side.
+
+<FlowDiagram
+  title="Three ways to learn, three kinds of feedback"
+  width={760}
+  height={395}
+  nodes={[
+    {id: 'sd', label: 'Examples + labels', sub: 'supervised', x: 100, y: 80, w: 170, kind: 'data'},
+    {id: 'sm', label: 'Model', x: 290, y: 80, w: 110, kind: 'model'},
+    {id: 'sp', label: 'Prediction', sub: '"will default"', x: 450, y: 80, w: 130, kind: 'output'},
+    {id: 'sc', label: 'Compare with label', sub: 'right or wrong?', x: 640, y: 80, w: 180, kind: 'decision'},
+    {id: 'ud', label: 'Unlabeled data', sub: 'unsupervised', x: 100, y: 205, w: 170, kind: 'data'},
+    {id: 'um', label: 'Model', x: 290, y: 205, w: 110, kind: 'model'},
+    {id: 'ug', label: 'Groups found', sub: 'three clusters', x: 450, y: 205, w: 130, kind: 'output'},
+    {id: 'up', label: 'Person names them', sub: '"bargain hunters"…', x: 640, y: 205, w: 180, kind: 'person'},
+    {id: 'ra', label: 'Agent', sub: 'reinforcement', x: 130, y: 320, w: 150, kind: 'model'},
+    {id: 're', label: 'Environment', sub: 'a game, a network', x: 420, y: 320, w: 160, kind: 'process'},
+    {id: 'rr', label: 'Reward + new state', sub: '+1 win, −1 loss', x: 640, y: 320, w: 180, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'sd', to: 'sm'},
+    {from: 'sm', to: 'sp'},
+    {from: 'sp', to: 'sc'},
+    {from: 'sc', to: 'sm', label: 'adjust', dashed: true, via: [[640, 28], [290, 28]], labelPos: [465, 21]},
+    {from: 'ud', to: 'um'},
+    {from: 'um', to: 'ug'},
+    {from: 'ug', to: 'up'},
+    {from: 'ra', to: 're', label: 'action'},
+    {from: 're', to: 'rr'},
+    {from: 'rr', to: 'ra', label: 'learn from reward', dashed: true, via: [[640, 375], [130, 375]], labelPos: [385, 390]},
+  ]}
+  steps={[
+    {title: 'Supervised: start with answered examples', text: 'You have past cases with the right answer attached, such as 10,000 loans each marked repaid or defaulted. Someone had to produce those labels, often at real cost.', nodes: ['sd']},
+    {title: 'The model makes a prediction', text: 'The model looks at one example and guesses its answer. At first its guesses are poor.', nodes: ['sd', 'sm', 'sp'], edges: ['sd>sm', 'sm>sp']},
+    {title: 'Compare with the label, adjust, repeat', text: 'Each guess is checked against the true label, and the model adjusts itself to be less wrong next time. Thousands of rounds of this loop are what "training" means.', nodes: ['sp', 'sc', 'sm'], edges: ['sp>sc', 'sc>sm']},
+    {title: 'Unsupervised: data with no answers', text: 'Now the data has no labels, for example a year of customer purchases. There is nothing to be graded against.', nodes: ['ud']},
+    {title: 'The model finds groups on its own', text: 'A clustering model groups customers whose behavior is similar. It finds real structure, but it cannot tell you what each group means.', nodes: ['ud', 'um', 'ug'], edges: ['ud>um', 'um>ug']},
+    {title: 'A person gives the groups meaning', text: 'An analyst looks at each group and names it, for example "bargain hunters" or "loyal premium". Unsupervised results always need this human step.', nodes: ['ug', 'up'], edges: ['ug>up']},
+    {title: 'Reinforcement: an agent acts', text: 'An agent, such as a program playing a game or managing network capacity, takes an action in its environment.', nodes: ['ra', 're'], edges: ['ra>re']},
+    {title: 'The environment returns a reward', text: 'The environment changes and sends back a reward: a win, a loss, a dropped call, a saved cost. The agent learns which actions lead to more reward over time.', nodes: ['re', 'rr', 'ra'], edges: ['re>rr', 'rr>ra']},
+    {title: 'The difference is the feedback', text: 'Supervised learning is corrected by labels. Unsupervised learning gets no correction, only the data\'s own shape. Reinforcement learning is scored by rewards it earns by acting.', nodes: ['sc', 'up', 'rr']},
+  ]}
+/>
+
+### Choosing the right kind
+
+| You have… | Use | Example |
+| --- | --- | --- |
+| Past cases with known outcomes | Supervised | Predict which customers will cancel |
+| Lots of data, no outcomes, and a question about structure | Unsupervised | Find customer segments, or unusual network traffic |
+| A way to try actions and measure the result safely | Reinforcement | Tune network capacity in a simulator |
+
+Real systems often mix them. A fraud team might cluster transactions to find suspicious groups, have analysts label some of them, then train a supervised model on those labels.
+
+## Worked example: one dataset, three questions
+
+A telecom company has a table of 50,000 customers: plan, monthly spend, calls to support and data use.
+
+1. **"Who will cancel next month?"** Last year's table shows who actually cancelled. Those outcomes are labels, so this is **supervised classification**.
+2. **"What kinds of customers do we have?"** No label answers this. Clustering the table might reveal four groups, such as heavy streamers, light users, frequent complainers and business accounts. That is **unsupervised**. A marketer then names and uses the groups.
+3. **"Which retention offer should we make to each customer?"** Each offer is an action. The reward is whether the customer stays, minus the cost of the offer. Learning a policy from those rewards is **reinforcement learning**. Testing it carefully on a small group first matters, because the agent learns from real customers.
+
+The notebook shows the first two side by side on a small, famous dataset of 150 iris flowers. With labels, a classifier gets **100% of 45 unseen flowers** right. Without labels, k-means still sorts **89%** of flowers into the right group. It separates one species perfectly and confuses the two that genuinely overlap.
+
+<TryIt notebook="notebooks/phase-1/1-3-supervised-vs-unsupervised.ipynb" minutes={10} title="Supervised and unsupervised learning on one dataset">
+
+You will train a classifier with labels, then hide the labels and let k-means find groups on its own. A table at the end shows which species ended up in which group.
+
+</TryIt>
+
+## Common mistakes
+
+- **Planning supervised learning without labels.** *Symptom:* a project stalls because nobody recorded outcomes. *Fix:* check for labels first. If there are none, budget for labeling or start with unsupervised methods.
+- **Trusting clusters as facts.** *Symptom:* "the model found five customer types" becomes a strategy deck. *Fix:* clusters depend on the features and settings chosen. Check that they are stable and make business sense.
+- **Rewarding the wrong thing.** *Symptom:* an agent maximizes its reward in a way nobody intended, such as cutting call times by hanging up. This is called **reward hacking**. *Fix:* design rewards with care, watch the agent's behavior, and test in a simulator first.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Transaction clustering for fraud rings', problem: 'Coordinated fraud rings spread transactions across many accounts, so no single transaction looks obviously fraudulent.', solution: 'Unsupervised clustering groups transactions by behavioral similarity to surface coordinated patterns with no prior labeled example of that ring\'s specific tactic.', risk: 'Clusters have no ground truth to validate against, so an analyst can mistake an ordinary seasonal pattern for a coordinated ring and waste an investigation.'},
+  ]}
+  telecom={[
+    {title: 'Dynamic network resource allocation', problem: 'Allocating bandwidth across cells in real time as demand shifts requires a continuously updated decision, not a one-time plan.', solution: 'A reinforcement learning agent learns an allocation policy rewarded for overall network throughput and latency over time.', risk: 'A policy optimized for average throughput can learn to systematically underserve a low-traffic rural cell because it contributes little to the reward the agent is actually optimizing.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Supervised', 'Unsupervised', 'Reinforcement Learning']}
+  rows={[
+    {aspect: 'Feedback signal', values: ['A human-supplied label for every example', 'None (no ground truth at all)', 'A reward earned by acting, often delayed'], decisive: true},
+    {aspect: 'What it learns', values: ['A mapping from input to output', 'Structure already present in the data', 'A policy for choosing actions over time'], },
+    {aspect: 'Does its own behavior change its training data', values: ['No (the dataset is fixed)', 'No (the dataset is fixed)', 'Yes (actions determine what happens next)'], },
+    {aspect: 'Typical output', values: ['A label or a number (classification/regression)', 'Clusters, components, or an anomaly score', 'A policy: a rule for which action to take'], },
+    {aspect: 'Classic example', values: ['Credit default classifier', 'Customer segmentation via clustering', 'AlphaGo Zero, robotic control'], },
+  ]}
+  caption="The decisive difference is where the feedback comes from. Self-supervised learning (chapter 1.2's generative AI layer) is mechanically supervised: the labels are just generated from the data itself rather than by a human."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="1.3"
+  questions={[
+    {q: 'A hospital has 20,000 past X-rays, each marked "pneumonia" or "clear" by a radiologist. What kind of learning fits?', options: ['Unsupervised', 'Supervised classification', 'Reinforcement learning', 'Supervised regression'], answer: 1, why: 'Each example has a label from a fixed set of categories, so this is supervised classification.'},
+    {q: 'Predicting a house\'s sale price in dollars is an example of…', options: ['Classification', 'Regression', 'Clustering', 'Reinforcement learning'], answer: 1, why: 'The answer is a number, not a category, so it is regression.'},
+    {q: 'An analyst wants to discover natural groups among customers, and no group labels exist. Which approach fits?', options: ['Supervised classification', 'Clustering (unsupervised)', 'Reinforcement learning', 'Regression'], answer: 1, why: 'With no labels and a question about structure, clustering is the right tool. A person then interprets the groups.'},
+    {q: 'What feedback does a reinforcement learning agent learn from?', options: ['Labels attached to examples', 'Nothing: it only sees data', 'Rewards earned by taking actions', 'A person rewriting its rules'], answer: 2, why: 'The agent acts, the environment responds, and the reward tells it how good the outcome was.'},
+    {q: 'A call-center agent is rewarded for short calls and learns to end calls early without solving the problem. What is this called?', options: ['Overfitting', 'Data leakage', 'Reward hacking', 'Underfitting'], answer: 2, why: 'The agent found a way to earn reward that its designers did not intend. The fix is a better reward and close monitoring.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Supervised learns from answers, unsupervised finds structure, reinforcement learns from rewards.
+- The data you have decides the kind of learning you can use.
+- Real systems often combine all three.
+
+**Next:** [1.4 Core ML Concepts](./1-4-core-ml-concepts.mdx) shows how to tell whether a supervised model will work on new data.
+
+<details>
+<summary><strong>Go deeper:</strong> the formal definitions, self-supervised learning and reward hacking</summary>
 
 **Supervised learning, formally.** Given a labeled dataset of examples (x₁, y₁) through (xₙ, yₙ),
 the goal is to learn a function f(x) that approximates y for inputs the model hasn't seen yet,
@@ -133,73 +269,4 @@ model trained on human preference comparisons (Christiano et al.,
 2017) is itself a supervised model, whose imperfections become exactly the kind of reward-hacking
 surface described above once an RL policy is optimized against it.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Supervised', 'Unsupervised', 'Reinforcement Learning']}
-  rows={[
-    {aspect: 'Feedback signal', values: ['A human-supplied label for every example', 'None (no ground truth at all)', 'A reward earned by acting, often delayed'], decisive: true},
-    {aspect: 'What it learns', values: ['A mapping from input to output', 'Structure already present in the data', 'A policy for choosing actions over time'], },
-    {aspect: 'Does its own behavior change its training data', values: ['No (the dataset is fixed)', 'No (the dataset is fixed)', 'Yes (actions determine what happens next)'], },
-    {aspect: 'Typical output', values: ['A label or a number (classification/regression)', 'Clusters, components, or an anomaly score', 'A policy: a rule for which action to take'], },
-    {aspect: 'Classic example', values: ['Credit default classifier', 'Customer segmentation via clustering', 'AlphaGo Zero, robotic control'], },
-  ]}
-  caption="The decisive difference is where the feedback comes from. Self-supervised learning (chapter 1.2's generative AI layer) is mechanically supervised: the labels are just generated from the data itself rather than by a human."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A churn-prevention pipeline using all three paradigms"
-  mermaid={`
-flowchart LR
-  A[Customer Data] --> B[Behavioral Segmentation<br/>Unsupervised]
-  B --> C[Churn Risk Scoring<br/>Supervised]
-  C --> D[Next-Best-Action Agent<br/>Reinforcement Learning]
-  D --> E[Retention Offer]
-  E --> F[Observed Outcome]
-  F -.reward.-> D
-`}
-  components={[
-    {name: 'Behavioral Segmentation (Unsupervised)', responsibility: 'Clusters customers into behavioral cohorts with no predefined labels, before any prediction happens.'},
-    {name: 'Churn Risk Scoring (Supervised)', responsibility: 'Trained on historical labeled churn outcomes, scores each customer within their cohort.'},
-    {name: 'Next-Best-Action Agent (Reinforcement Learning)', responsibility: 'Chooses which retention offer to make, learning from the long-run value of past offers rather than a single labeled correct choice.'},
-    {name: 'Retention Offer', responsibility: 'The action the agent selects and the system executes.'},
-    {name: 'Observed Outcome', responsibility: 'Whether the customer stayed and how much they spent afterward, converted into the reward that updates the agent.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Credit default prediction', problem: 'Deciding whether to approve a loan requires estimating the risk of default before any repayment history exists.', solution: 'A supervised classifier trained on historical labeled loan outcomes scores new applications.', risk: 'The labels only exist for applicants who were previously approved, so the model never learns from the applicants it would have rejected: a selection-bias blind spot, not a data-quality bug.'},
-    {title: 'Transaction clustering for fraud rings', problem: 'Coordinated fraud rings spread transactions across many accounts, so no single transaction looks obviously fraudulent.', solution: 'Unsupervised clustering groups transactions by behavioral similarity to surface coordinated patterns with no prior labeled example of that ring\'s specific tactic.', risk: 'Clusters have no ground truth to validate against, so an analyst can mistake an ordinary seasonal pattern for a coordinated ring and waste an investigation.'},
-    {title: 'Algorithmic trade execution', problem: 'Executing a large order without moving the market price against the trader requires deciding order size and timing continuously.', solution: 'A reinforcement learning agent learns an execution policy that is rewarded for minimizing market impact and cost over the life of the order.', risk: 'A reward function that only measures execution cost can learn a policy that increases systemic risk during volatile periods, a cost the reward never priced in.'},
-    {title: 'Revenue forecasting', problem: 'Planning requires a numeric forecast of next quarter\'s revenue, not just a category.', solution: 'A supervised regression model trained on historical financials predicts a continuous revenue figure.', risk: 'A model trained only on stable-period data quietly degrades during a regime change (a rate shock, a new competitor) because nothing in training resembled the new pattern.'},
-  ]}
-  healthcare={[
-    {title: 'Diagnostic image classification', problem: 'Classifying a scan as showing a specific condition or not requires consistent judgment across thousands of images.', solution: 'A supervised classifier trained on physician-labeled images predicts the diagnostic category for new scans.', risk: 'Label quality is bounded by inter-radiologist disagreement on the training labels themselves, so the model can inherit and amplify a labeling inconsistency rather than correct it.'},
-    {title: 'Patient subgroup discovery', problem: 'Treatment protocols are often written for "the average patient," missing subgroups that respond differently.', solution: 'Unsupervised clustering on patient records surfaces subgroups with distinct clinical patterns with no predefined subgroup labels.', risk: 'A discovered cluster can reflect a data-collection artifact (which clinic a patient visited) rather than a real clinical subgroup, and get treated as medically meaningful anyway.'},
-    {title: 'ICU treatment policy optimization', problem: 'Choosing a dosing strategy over the course of treatment involves a long sequence of decisions whose effects unfold over days.', solution: 'A reinforcement learning agent learns a dosing policy rewarded for patient outcomes over the full treatment course rather than the immediate response to one dose.', risk: 'A reward defined on retrospective clinical data can encode the biases of the clinicians whose decisions generated that data, and the agent then automates that bias rather than correcting it.'},
-    {title: 'Length-of-stay prediction', problem: 'Bed and staffing planning requires a numeric estimate of how long an admitted patient will stay.', solution: 'A supervised regression model trained on historical admissions predicts expected length of stay.', risk: 'A forecast trained on historical average-case data underpredicts for patients whose combination of conditions rarely co-occurred in the training set.'},
-  ]}
-  telecom={[
-    {title: 'Device upgrade eligibility scoring', problem: 'Deciding whether to offer a subsidized device upgrade requires estimating credit and usage risk before extending the offer.', solution: 'A supervised classifier trained on historical labeled repayment and usage outcomes scores each eligible account.', risk: 'A model trained mostly on postpaid accounts extends poorly to prepaid customers, whose usage and repayment patterns look statistically unlike anything in the training set.'},
-    {title: 'Network traffic anomaly clustering', problem: 'A developing network fault or attack pattern rarely resembles any previously labeled incident.', solution: 'Unsupervised clustering on traffic patterns flags behavior that doesn\'t resemble the rest of the network\'s normal clusters, with no labeled example of that specific fault required.', risk: 'A legitimate but unusual traffic spike (a product launch, a viral event) clusters as anomalous and triggers an unnecessary incident response.'},
-    {title: 'Dynamic network resource allocation', problem: 'Allocating bandwidth across cells in real time as demand shifts requires a continuously updated decision, not a one-time plan.', solution: 'A reinforcement learning agent learns an allocation policy rewarded for overall network throughput and latency over time.', risk: 'A policy optimized for average throughput can learn to systematically underserve a low-traffic rural cell because it contributes little to the reward the agent is actually optimizing.'},
-    {title: 'Capacity demand forecasting', problem: 'Infrastructure investment decisions require a numeric forecast of future demand, months in advance.', solution: 'A supervised regression model trained on historical usage data forecasts demand by region.', risk: 'A forecast trained before a major demand shift (a new large enterprise customer, a competitor\'s network outage) has no mechanism to anticipate it and just extrapolates the old trend.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'A system has no labeled data but receives a numeric score after each action it takes in a live environment. Which of the three paradigms is this, and what specifically makes it that paradigm rather than unsupervised learning?', answer: 'Reinforcement learning. The presence of a reward signal tied to the system\'s own actions is the deciding factor: unsupervised learning has no feedback signal of any kind, while RL has a reward, even though neither one has human-supplied labels.'},
-    {question: 'What is the difference between the classification and regression subtypes of supervised learning?', answer: 'Classification predicts a category from a fixed set of options (fraud or not fraud); regression predicts a continuous number (a price or a forecast). Both are supervised because both are graded against a ground-truth label during training.'},
-    {question: 'Why is next-token prediction in LLM pretraining called "self-supervised" rather than "unsupervised," given that no human labels the training text?', answer: 'Because there is still a label being predicted at every step (the actual next token), and the model is graded against it with an ordinary loss function: mechanically identical to supervised learning. The label is just generated automatically from the data itself instead of by a human annotator, which is what "self-supervised" specifically means.'},
-    {question: 'How does reward hacking differ from label leakage as a failure mode?', answer: 'Label leakage means a supervised model learned a shortcut from information that won\'t be available at inference time, so it performs well in training and poorly in production. Reward hacking means an RL agent optimized its reward function exactly as designed, but the reward function itself was an imperfect proxy for what its designers actually wanted: the model isn\'t broken, the objective was.'},
-    {question: 'In the churn-prevention reference architecture, why does unsupervised segmentation run before the supervised churn model rather than after it?', answer: 'Segmentation groups customers by behavioral similarity with no predefined labels, which gives the supervised model cohort-specific structure to score within, rather than treating the entire customer base as one undifferentiated population.'},
-  ]}
-/>
+</details>

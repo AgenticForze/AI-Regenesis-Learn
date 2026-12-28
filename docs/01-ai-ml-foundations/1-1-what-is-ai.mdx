@@ -7,66 +7,168 @@ chapter: "1.1"
 lms_presentation: "1.1-What-Is-AI-Slides.pptx"
 prerequisites: []
 tags: []
+lms_summary: "What AI is, why its definition keeps moving, how six eras and two AI winters got us to today, and why every system you can use today is still narrow AI."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={12}
+  objectives={[
+    'Explain what artificial intelligence is in one sentence',
+    'Describe the six eras of AI and what ended each one',
+    'Tell narrow AI from general AI, and spot a hype claim',
+    'Explain why the word "AI" keeps changing meaning',
+  ]}
+/>
 
-Artificial intelligence is the field of building systems that do things we've historically
-assumed require human intelligence: recognizing a face, holding a conversation, deciding a next
-move. The odd thing about the label is that it keeps moving. Optical character recognition, chess
-engines, and spam filters were all once called "AI," and almost nobody calls them that today,
-because once a task is reliably automated it quietly gets reclassified as "just software"
-(sometimes called the *AI effect*). That's also why AI has a reputation for overpromising: twice
-in its history, funding and interest collapsed (two "AI winters") after the field's ambitions
-outran what the era's compute and data could support. The systems people mean when they say "AI"
-in 2026 are still **narrow**: extremely capable at specific tasks, not generally intelligent the
-way a human is. Think of AI's history less as one continuous invention and more like a relay race,
-where each runner hands off the baton once the previous approach hits its ceiling.
+## In one minute
 
-## High-Level Explanation
+- **AI** is software that does tasks we used to think needed human intelligence.
+- It has grown in **six eras**, each started when the previous approach hit its limits. Twice, hype ran ahead of results and funding collapsed: the **AI winters**.
+- Every AI system you can use today is **narrow**: excellent at specific tasks, but not generally intelligent like a person.
 
-Six eras, each a response to the previous one's limits. The first wave (1950s to early 1970s)
-built **symbolic, rule-based systems**: hand-written logic that manipulated symbols according to
-explicit human-authored rules. It worked for tightly bounded problems (theorem proving, simple
-games) but broke down as soon as a problem's rule count grew combinatorially, a "combinatorial
-explosion" no amount of hand-authoring could keep up with. Funding followed enthusiasm, and when
-the approach hit its ceiling, funding collapsed: the **first AI winter** (roughly 1974–1980).
+## Why it matters
 
-The second wave, **expert systems** (1980s), narrowed the ambition: instead of general reasoning,
-encode one domain expert's rules into a system that only had to be as good as that expert, in that
-one domain (medical diagnosis, equipment configuration). It found real commercial traction for a
-few years, then hit its own ceiling (brittle outside its narrow rule set, and costly to keep
-current as the world it modeled changed), triggering the **second AI winter** (late 1980s to
-early 1990s).
+You will hear "AI" used for everything from a spreadsheet formula to a chatbot. Knowing the history helps you ask the right question about any product: *which kind of AI is this, and what are its limits?* It also explains why experienced buyers stay calm about bold claims. The field has overpromised before.
 
-The thaw came from a different direction entirely: **statistical machine learning** (1990s–2010s)
-replaced hand-written rules with parameters *learned* from data. **Deep learning** (2012 onward)
-went further, learning the features themselves rather than requiring a human to engineer them.
-**Generative AI**, built on the 2017 [Transformer architecture](https://arxiv.org/abs/1706.03762)
-and mainstream since [ChatGPT's November 2022 launch](https://openai.com/index/chatgpt/), learned
-to produce new content (text, images, code) rather than only classify or predict. **Agentic AI**
-(2023 onward) is the current frontier: systems that don't just generate an answer but decide a
-*sequence* of actions toward a goal, the subject of this site's flagship Phase 8. Both of these
-last two eras have earlier technical roots than their mainstream-adoption dates suggest; see the
-Deep-Dive's dating caveat below.
+## The idea in plain words
 
-![Six eras of AI history, from rule-based systems through agentic AI, with the two AI winters marked as dips in funding and interest between eras](/img/illustrations/1-1-ai-timeline.svg)
+### A label that keeps moving
 
-Layered on top of this timeline is a second, orthogonal distinction: **narrow AI (ANI)** versus
-**general AI (AGI)** versus the still-hypothetical **superintelligence (ASI)**. This isn't about
-how "smart" a system seems in conversation. It's about *generality*: whether competence at one
-task transfers to unrelated tasks the way it does for a human. Every system across all six eras
-above, including today's most capable LLM agents, is narrow: remarkably capable within its
-training and tooling, but not able to walk into an unrelated cognitive task the way a person can.
+**Artificial intelligence** is the field of building systems that do things we have assumed need human intelligence: recognizing a face, holding a conversation, choosing the next move in a game.
 
-## Deep-Dive Explanation
+The odd thing about the label is that it moves. Reading printed text, playing chess and filtering spam were all once called AI. Today most people call them "just software". Once a task is reliably automated, it stops feeling intelligent. This is called the **AI effect**.
+
+### Six eras and two winters
+
+AI did not arrive in one invention. It grew more like a relay race: each approach ran until it hit a wall, then handed over to the next. Step through the timeline.
+
+<FlowDiagram
+  title="Six eras of AI, and the two winters between them"
+  width={760}
+  height={300}
+  nodes={[
+    {id: 'rules', label: 'Rule-based AI', sub: '1950s – early 1970s', x: 95, y: 70, w: 160, kind: 'process'},
+    {id: 'w1', label: 'First AI winter', sub: 'about 1974 – 1980', x: 285, y: 70, w: 150, kind: 'risk'},
+    {id: 'expert', label: 'Expert systems', sub: '1980s', x: 475, y: 70, w: 150, kind: 'process'},
+    {id: 'w2', label: 'Second AI winter', sub: 'late 1980s – early 1990s', x: 665, y: 70, w: 170, kind: 'risk'},
+    {id: 'ml', label: 'Statistical ML', sub: '1990s – 2010s', x: 665, y: 230, w: 170, kind: 'model'},
+    {id: 'dl', label: 'Deep learning', sub: '2012 onward', x: 475, y: 230, w: 150, kind: 'model'},
+    {id: 'gen', label: 'Generative AI', sub: 'mainstream from 2022', x: 285, y: 230, w: 150, kind: 'model'},
+    {id: 'agent', label: 'Agentic AI', sub: '2023 onward', x: 95, y: 230, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'rules', to: 'w1', label: 'hit limits'},
+    {from: 'w1', to: 'expert', label: 'aim lower'},
+    {from: 'expert', to: 'w2', label: 'too brittle'},
+    {from: 'w2', to: 'ml', label: 'learn from data'},
+    {from: 'ml', to: 'dl', label: 'learn features'},
+    {from: 'dl', to: 'gen', label: 'create content'},
+    {from: 'gen', to: 'agent', label: 'take actions'},
+  ]}
+  steps={[
+    {title: 'Rule-based AI: hand-written logic', text: 'Early researchers wrote explicit rules for the computer to follow. It worked for small, tidy problems like simple games and logic puzzles. But real problems need far too many rules: every new situation adds more combinations to cover.', nodes: ['rules']},
+    {title: 'The first AI winter', text: 'Governments in the US and the UK concluded that AI was not delivering beyond toy problems, and cut funding in the 1970s. The technical problem was real: rule systems grew too large for the computers of the time.', nodes: ['rules', 'w1'], edges: ['rules>w1']},
+    {title: 'Expert systems: aim lower', text: 'Instead of general reasoning, capture one expert\'s know-how in one narrow area, such as configuring computers or choosing an antibiotic. This made real money for a few years. DEC\'s XCON system saved the company an estimated $25 million a year.', nodes: ['w1', 'expert'], edges: ['w1>expert']},
+    {title: 'The second AI winter', text: 'Expert systems were brittle: they failed on any case their rules did not cover, and every new case needed an expert to write another rule. The specialized hardware market collapsed in 1987 and funding dried up again.', nodes: ['expert', 'w2'], edges: ['expert>w2']},
+    {title: 'Statistical machine learning: learn from data', text: 'The thaw came from a new idea. Instead of writing rules, let the computer learn patterns from examples. Credit scores, spam filters and recommendation systems all come from this era.', nodes: ['w2', 'ml'], edges: ['w2>ml']},
+    {title: 'Deep learning: learn the features too', text: 'Older ML needed people to decide which inputs mattered. Deep neural networks learn those inputs themselves from raw data such as pixels. The breakthrough came in 2012, once large labeled datasets and fast graphics chips (GPUs) existed.', nodes: ['ml', 'dl'], edges: ['ml>dl']},
+    {title: 'Generative AI: create new content', text: 'Built on the Transformer design published in 2017, these models produce text, images and code instead of only classifying or predicting. ChatGPT made them mainstream in November 2022.', nodes: ['dl', 'gen'], edges: ['dl>gen']},
+    {title: 'Agentic AI: plan and act', text: 'Agents do not stop at an answer. They decide a sequence of actions towards a goal, such as searching, calling tools and checking results. This is today\'s frontier and the subject of Phase 8.', nodes: ['gen', 'agent'], edges: ['gen>agent']},
+    {title: 'All of it is still narrow AI', text: 'Every system across all six eras, including today\'s most capable agents, is narrow. Each is very good within its training and tools, but none can walk into an unrelated task the way a person can.', nodes: ['rules', 'expert', 'ml', 'dl', 'gen', 'agent']},
+  ]}
+/>
+
+### Narrow AI versus general AI
+
+On top of the timeline sits a second idea: how *general* a system is.
+
+- **Narrow AI (ANI)** is very good at specific tasks. Its skill does not carry over to unrelated tasks. Every real system today is narrow.
+- **General AI (AGI)** would handle almost any thinking task a person can, including ones it was never built for. No system has achieved it.
+- **Superintelligence (ASI)** would exceed people at nearly everything. It is hypothetical.
+
+Generality is not about how clever a system *sounds*. A chatbot can write fluently about law or medicine without real competence in either. That fluency is a narrow language skill, and confusing it with understanding is how people end up over-trusting AI.
+
+## Worked example: sort the products
+
+Here are eight everyday products. For each one: which era does it come from, and is it narrow or general?
+
+| Product | Era | Narrow or general? | Why |
+| --- | --- | --- | --- |
+| An email spam filter | Statistical ML | Narrow | Learned from labeled spam; it cannot do anything else |
+| A bank's "decline if over $5,000 abroad" check | Rule-based | Narrow | A hand-written rule, nothing learned |
+| A phone's face unlock | Deep learning | Narrow | Learned features from images of one task |
+| A chess engine | Rule-based search, later deep learning | Narrow | Superhuman at chess, useless at checkers without rebuilding |
+| A chatbot that drafts emails | Generative AI | Narrow | Fluent across topics, but skill comes from text patterns and the prompt, not general understanding |
+| A product recommender ("you may also like") | Statistical ML | Narrow | Learned from past purchases |
+| An assistant that books travel by searching sites and filling in forms | Agentic AI | Narrow | Plans and acts, but only within its tools and training |
+| A system that can learn any new job as well as a person | None yet | General | This would be AGI, which does not exist |
+
+Every real product lands in "narrow". That is the point: the useful question is never "is it AGI?" but "what exactly is it good at, and where does it break?"
+
+**Your turn: spot the hype.** A vendor says their customer-service bot "has achieved AGI because it can answer questions on any topic." What would you ask them? *(Suggested answer: Can it do a genuinely different task it was never built for, such as reconciling invoices, without retraining? Answering questions on many topics is breadth in one narrow skill.)*
+
+## Common mistakes
+
+- **Treating fluency as understanding.** *Symptom:* trusting a confident answer in an area where the system has no grounding. *Fix:* check its claims against a source, and keep a person responsible for decisions.
+- **Thinking "AI" means one technology.** *Symptom:* comparing a rule engine and a large language model as if they were alternatives. *Fix:* name the era (rules, ML, deep learning, generative, agentic) and judge it by that era's strengths and limits.
+- **Believing the hype cycle is new.** *Symptom:* planning as if current tools will soon do everything. *Fix:* remember that AI has had two winters. Plan for what systems do reliably today.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Rule-based transaction fraud flags (expert-system era)', problem: 'Manual review of every transaction was too slow to catch fraud before settlement.', solution: 'Hand-authored if-then rule engines flagged transactions matching known fraud patterns in real time.', risk: 'Rules go stale as fraud patterns evolve, and are easily reverse-engineered once a fraud ring learns the thresholds.'},
+  ]}
+  healthcare={[
+    {title: 'Deep learning diagnostic imaging (e.g., diabetic retinopathy screening)', problem: 'Specialist shortages mean many at-risk patients never get screened in time.', solution: 'A CNN trained on labeled retinal images flags likely disease for specialist confirmation.', risk: 'Performance degrades on imaging hardware or patient populations not represented in the training set.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['AI (the field)', 'Machine Learning', 'Deep Learning', 'Generative AI']}
+  rows={[
+    {aspect: 'What decides the output', values: ['Any approach: rules, statistics, or learned parameters', 'Parameters learned from data via a loss function', 'Learned, hierarchical representations (no manual feature engineering)', 'A learned probability distribution over possible outputs'], decisive: true},
+    {aspect: 'Data requirement', values: ['Varies by approach', 'Moderate (structured/tabular data works)', 'Large: typically needs volume to learn representations', 'Very large: internet-scale corpora for frontier models'], },
+    {aspect: 'Characteristic era', values: ['1950s onward (umbrella term)', '1990s–2010s', '2012 onward', 'Transformer-based lineage from 2017, mainstream since Nov. 2022'], },
+    {aspect: 'Canonical example', values: ['Any system in this chapter’s timeline', 'Logistic regression credit scorecard', 'CNN image classifier', 'GPT-style text or diffusion image model'], },
+  ]}
+  caption="AI is the umbrella; ML, deep learning, and generative AI are progressively narrower, nested specializations, not competing alternatives. Agentic AI narrows further still and gets its own comparison in 8.1 and 8.8."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="1.1"
+  questions={[
+    {q: 'Optical character recognition (reading printed text) was once called AI. Why do few people call it AI today?', options: ['It was proven not to be AI', 'Once a task is reliably automated, it tends to be seen as ordinary software', 'It was replaced by humans', 'It only works on handwriting'], answer: 1, why: 'This is the AI effect: the label moves on to whatever is still unsolved.'},
+    {q: 'What mainly caused the first AI winter in the 1970s?', options: ['Computers became too cheap', 'Rule-based systems could not scale beyond small problems, and governments cut funding', 'Deep learning replaced rule-based AI', 'Expert systems were banned'], answer: 1, why: 'Reports in the US and UK concluded AI was not delivering beyond toy problems. Rule systems grew too large for the computers of the time.'},
+    {q: 'Backpropagation was popularized in 1986. Why did deep learning only take off in 2012?', options: ['The algorithm was secret until 2012', 'It needed large labeled datasets and fast parallel hardware, which arrived later', 'Nobody had tried neural networks before 2012', 'Laws prevented its use'], answer: 1, why: 'ImageNet supplied the labeled data and GPUs supplied the computing power. AlexNet\'s 2012 win showed what the combination could do.'},
+    {q: 'Which statement about today\'s AI systems is correct?', options: ['The best chatbots are general AI', 'Agentic AI is general AI', 'All of them are narrow AI', 'Only rule-based systems are narrow'], answer: 2, why: 'Every system available today, including the most capable agents, is narrow: strong within its training and tools, but not able to take on unrelated tasks the way a person can.'},
+    {q: 'A vendor says their chatbot "has achieved AGI because it can discuss any topic". What is the best response?', options: ['Accept it: breadth of topics proves generality', 'Ask whether it can do genuinely different tasks it was never built for', 'Ask how many parameters it has', 'Ask whether it uses deep learning'], answer: 1, why: 'Talking about many topics is breadth within one narrow skill, language. AGI would mean transferring competence to unrelated tasks without being rebuilt.'},
+  ]}
+/>
+
+## Key takeaways
+
+- AI means tasks we thought needed human intelligence, and that line keeps moving.
+- Six eras, two winters: each approach was replaced when it hit its limits.
+- Everything real today is narrow AI. Ask what it is good at and where it breaks.
+
+**Next:** [1.2 A Taxonomy of AI](./1-2-taxonomy-of-ai.mdx) shows how these eras fit together inside one real system today.
+
+<details>
+<summary><strong>Go deeper:</strong> what really caused the winters, why 2012, and how generality is measured</summary>
 
 **What actually caused the first AI winter.** Two separate national retrenchments compound into
 what's remembered as a single winter. In the US, the 1966
@@ -123,8 +225,7 @@ pattern, was published in October 2022, several months before the 2023 mainstrea
 
 **How narrowness is actually measured.** Generality isn't asserted, it's tested via transfer:
 evaluate a system on tasks it wasn't specifically built for and see whether performance holds up
-without task-specific retraining. This is why agent evaluation work (Phase 15 covers this in
-depth) increasingly leans on out-of-distribution and multi-domain benchmarks rather than
+without task-specific retraining. This is why agent evaluation work increasingly leans on out-of-distribution and multi-domain benchmarks rather than
 single-task leaderboards; a model that tops one narrow benchmark and collapses on a slightly
 different one is exhibiting exactly the task-specificity that defines narrow AI. A related
 mechanism worth naming: an LLM's apparent flexibility across topics in conversation is mostly
@@ -133,63 +234,4 @@ mechanism worth naming: an LLM's apparent flexibility across topics in conversat
 learning does in a human). The two produce superficially similar fluency, but only one of them is
 what AGI would require.
 
-**Failure mode to watch for:** conflating a narrow system's fluency with generality. A model that
-writes convincingly about a subject it has no grounded competence in (law, medicine, a codebase it
-has never seen) is exhibiting narrow linguistic capability, not general understanding. This
-distinction is the seed of the hallucination and over-trust failure modes covered throughout this
-site's Phase 8 and Phase 15.
-
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['AI (the field)', 'Machine Learning', 'Deep Learning', 'Generative AI']}
-  rows={[
-    {aspect: 'What decides the output', values: ['Any approach: rules, statistics, or learned parameters', 'Parameters learned from data via a loss function', 'Learned, hierarchical representations (no manual feature engineering)', 'A learned probability distribution over possible outputs'], decisive: true},
-    {aspect: 'Data requirement', values: ['Varies by approach', 'Moderate (structured/tabular data works)', 'Large: typically needs volume to learn representations', 'Very large: internet-scale corpora for frontier models'], },
-    {aspect: 'Characteristic era', values: ['1950s onward (umbrella term)', '1990s–2010s', '2012 onward', 'Transformer-based lineage from 2017, mainstream since Nov. 2022'], },
-    {aspect: 'Canonical example', values: ['Any system in this chapter’s timeline', 'Logistic regression credit scorecard', 'CNN image classifier', 'GPT-style text or diffusion image model'], },
-  ]}
-  caption="AI is the umbrella; ML, deep learning, and generative AI are progressively narrower, nested specializations, not competing alternatives. Agentic AI narrows further still and gets its own comparison in 8.1 and 8.8."
-/>
-
-## Reference Architecture
-
-N/A for this concept: this chapter surveys AI's history and taxonomy rather than describing one
-system, so there's no single architecture to diagram here. See [chapter 1.2](./1-2-taxonomy-of-ai.mdx)
-(A Taxonomy of AI) for the layered diagram showing how these eras stack together inside a real
-production system today.
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Rule-based transaction fraud flags (expert-system era)', problem: 'Manual review of every transaction was too slow to catch fraud before settlement.', solution: 'Hand-authored if-then rule engines flagged transactions matching known fraud patterns in real time.', risk: 'Rules go stale as fraud patterns evolve, and are easily reverse-engineered once a fraud ring learns the thresholds.'},
-    {title: 'Statistical ML credit scoring', problem: 'Manual loan underwriting was slow and inconsistent across underwriters.', solution: 'Logistic-regression and scorecard models trained on historical repayment data standardized decisions.', risk: 'Historical repayment data can bake in proxy discrimination that regulators (fair lending law) specifically look for.'},
-    {title: 'Deep learning check and document image processing', problem: 'Manually keying data from scanned checks and forms was slow and error-prone.', solution: 'CNN-based image models read handwritten and printed fields directly from scanned documents.', risk: 'Silent accuracy drops on document formats or handwriting styles underrepresented in training data.'},
-    {title: 'Agentic research and filings-review assistant', problem: 'Analysts spend hours summarizing filings and cross-referencing prior research.', solution: 'An LLM agent reads source documents, drafts a cited summary memo, and flags discrepancies for review.', risk: 'The agent misattributes or fabricates a filing detail in the summary memo, and it reaches a decision-maker without the analyst re-checking primary sources: a control gap under model-risk-management frameworks like SR 11-7.'},
-  ]}
-  healthcare={[
-    {title: 'Rule-based antibiotic-selection decision support (MYCIN-era expert systems)', problem: 'Selecting the right antibiotic quickly, before lab cultures return, required specialist knowledge not always available.', solution: 'A rule-based inference engine encoded infectious-disease specialists’ decision logic into a diagnostic support tool, in MYCIN’s research tradition (MYCIN itself was never deployed clinically).', risk: 'Brittle outside the scenarios its rules covered, with no real explanation beyond a trace of which rule fired.'},
-    {title: 'Statistical ML readmission risk prediction', problem: 'Hospitals face financial and quality penalties for preventable 30-day readmissions.', solution: 'Logistic regression or random-forest models trained on EHR features flag high-risk patients at discharge.', risk: 'Bias from historical disparities in care access can produce systematically wrong risk scores for underserved populations.'},
-    {title: 'Deep learning diagnostic imaging (e.g., diabetic retinopathy screening)', problem: 'Specialist shortages mean many at-risk patients never get screened in time.', solution: 'A CNN trained on labeled retinal images flags likely disease for specialist confirmation.', risk: 'Performance degrades on imaging hardware or patient populations not represented in the training set.'},
-    {title: 'Agentic clinical documentation assistant', problem: 'Physician burnout is heavily driven by time spent on manual note-taking.', solution: 'An agent listens to (or reads notes from) a visit, drafts structured documentation, and flags follow-up items.', risk: 'PHI handling requirements and unverified clinical suggestions entering the permanent record without clinician sign-off.'},
-  ]}
-  telecom={[
-    {title: 'Rule-based network alarm correlation', problem: 'A single outage could trigger thousands of downstream alarms, burying the root cause.', solution: 'Expert-system correlation rules grouped related alarms back to a likely root cause for the NOC team.', risk: 'Brittle rule sets miss novel failure combinations that weren’t anticipated when the rules were written.'},
-    {title: 'Statistical ML churn prediction', problem: 'Identifying which customers are likely to cancel, early enough to intervene.', solution: 'Gradient-boosted or logistic-regression models trained on usage and billing data score churn risk.', risk: 'Model drift as competitor pricing and plans shift the underlying patterns the model learned.'},
-    {title: 'Deep learning network anomaly detection', problem: 'Detecting novel attack or failure patterns in traffic that don’t match any known signature.', solution: 'Sequence models trained on traffic telemetry flag statistically anomalous patterns for investigation.', risk: 'False positives at carrier scale can trigger unnecessary throttling or customer-facing service impact.'},
-    {title: 'Agentic network operations copilot', problem: 'NOC engineers manually triage tickets across multiple monitoring and ticketing systems.', solution: 'An agent queries monitoring tools, correlates probable root cause, and proposes a remediation plan.', risk: 'An agent taking automated remediation action on live production infrastructure without adequate human-approval guardrails.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What triggered the first AI winter, and what ended it?', answer: 'Two separate national retrenchments: in the US, the 1966 ALPAC report on machine translation and the 1969 Mansfield Amendment redirecting DARPA funding; in the UK, the 1973 Lighthill Report. Both concluded, independently, that symbolic AI had failed to scale past toy problems (the combinatorial explosion problem). It thawed as narrow, commercially useful expert systems, especially XCON’s proven commercial payoff for DEC, emerged in the early 1980s.'},
-    {question: 'What is the difference between narrow AI and AGI?', answer: 'Narrow AI performs well at a specific, bounded task without that competence transferring to unrelated tasks. AGI, not yet achieved by any system, would generalize across essentially any cognitive task the way a human does.'},
-    {question: 'Backpropagation was popularized in 1986. Why did deep learning only take off in 2012?', answer: 'The algorithm existed, but training a deep network well requires large labeled datasets and heavy parallel compute; neither was available at the needed scale until ImageNet supplied the data (introduced 2009, grown to roughly 14 million labeled images over time) and GPUs supplied the compute, culminating in AlexNet’s 2012 ImageNet win.'},
-    {question: 'Why does the definition of "AI" keep shifting over time?', answer: 'Because a task that gets reliably automated tends to get relabeled as "just software" rather than "AI" (sometimes called the AI effect), so the label keeps moving to whatever capability is still unsolved.'},
-    {question: 'A vendor claims their chatbot has "achieved AGI." What should you check before taking that claim at face value?', answer: 'Whether the claim is about generalization across genuinely unrelated cognitive tasks (the actual AGI bar) or about fluency/breadth within language-based tasks, which is narrow-AI capability however impressive, and often just in-context learning rather than weight-level generalization. Treat the claim with the same evidentiary skepticism as any other extraordinary technical claim, checking the date and source.'},
-  ]}
-/>
+</details>

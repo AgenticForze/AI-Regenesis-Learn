@@ -1,0 +1,299 @@
+.wrapper {
+  margin: 1.75rem 0;
+  border: 1px solid var(--regai-hairline);
+  border-radius: 12px;
+  background: #1c1e2c;
+  padding: 1rem 1rem 0.75rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--regai-ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  font-size: 0.75rem;
+  color: #a9abb8;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.5px solid var(--k);
+  background: color-mix(in srgb, var(--k) 25%, transparent);
+}
+
+.canvas {
+  border-radius: 8px;
+  outline: none;
+}
+
+.canvas:focus-visible {
+  box-shadow: 0 0 0 2px var(--ifm-color-primary);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* Node kinds share one colour variable, so legend and boxes always agree. */
+.k_data { --k: #8fa3bf; }
+.k_process { --k: #b5abfc; }
+.k_model { --k: #f0b45a; }
+.k_decision { --k: #e7d27c; }
+.k_output { --k: #5bb8b1; }
+.k_risk { --k: #f07178; }
+.k_person { --k: #e9e9ed; }
+
+.node {
+  cursor: pointer;
+  transition: opacity 0.35s ease;
+}
+
+.node rect {
+  fill: color-mix(in srgb, var(--k) 12%, #1c1e2c);
+  stroke: var(--k);
+  stroke-width: 1.4;
+  transition: stroke-width 0.3s ease, fill 0.3s ease;
+}
+
+.nodeOn rect {
+  fill: color-mix(in srgb, var(--k) 26%, #1c1e2c);
+  stroke-width: 2.6;
+}
+
+.nodeOff {
+  opacity: 0.38;
+}
+
+.node:hover {
+  opacity: 1;
+}
+
+.nodeLabel {
+  fill: #f1f1f5;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nodeSub {
+  fill: #b9bbc8;
+  font-size: 11.5px;
+}
+
+.edge path {
+  stroke: #5a5d72;
+  stroke-width: 1.5;
+  transition: stroke 0.3s ease;
+}
+
+.edgeOn path {
+  stroke: #d2cefd;
+  stroke-width: 2.2;
+}
+
+.arrowHead { fill: #5a5d72; }
+.arrowHeadActive { fill: #d2cefd; }
+
+.packet {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 4px #b5abfc);
+}
+
+.edgeLabel,
+.edgeLabelOn {
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: #1c1e2c;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.edgeLabel { fill: #8d8fa1; }
+.edgeLabelOn { fill: #e7e5fe; font-weight: 600; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.btn,
+.btnPrimary {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--regai-hairline);
+  background: #232532;
+  color: var(--regai-ink);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.btnPrimary {
+  background: #b5abfc;
+  border-color: #b5abfc;
+  color: #161826;
+  font-weight: 600;
+}
+
+.btn:disabled,
+.btnPrimary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dots {
+  display: flex;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0 auto 0 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+.dot,
+.dotOn,
+.dotDone {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--regai-hairline);
+  background: transparent;
+  color: #a9abb8;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.dotDone {
+  color: #d2cefd;
+  border-color: #796cbf;
+}
+
+.dotOn {
+  background: #b5abfc;
+  border-color: #b5abfc;
+  color: #161826;
+  font-weight: 700;
+}
+
+.panel {
+  position: relative;
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: #232532;
+  border-left: 3px solid #b5abfc;
+  min-height: 7.5rem;
+}
+
+.stepCount {
+  margin: 0 0 0.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a9abb8;
+}
+
+.stepTitle {
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+  font-size: 1.02rem;
+  color: #f1f1f5;
+}
+
+.stepText {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #d6d7df;
+}
+
+.timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 0 0 8px 8px;
+}
+
+.timer span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #b5abfc;
+  transform-origin: left;
+  animation: fill 5s linear forwards;
+}
+
+@keyframes fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.caption {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: #a9abb8;
+}
+
+.all {
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+  color: #c4c5d0;
+}
+
+.all summary {
+  cursor: pointer;
+  color: #b5abfc;
+}
+
+.all ol {
+  margin: 0.5rem 0 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node, .node rect, .edge path { transition: none; }
+  .timer span { animation: none; }
+}
+
+.viewToggle {
+  margin-top: 0.4rem;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--regai-hairline);
+  background: transparent;
+  color: #b5abfc;
+  cursor: pointer;
+}

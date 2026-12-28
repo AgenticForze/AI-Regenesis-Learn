@@ -6,13 +6,21 @@ sidebar_position: 0
 
 # Phase 1 — AI & Machine Learning Foundations
 
-The building blocks: what AI/ML actually is, the classical algorithm landscape, evaluation metrics, and the math and data-pipeline foundations every later phase assumes.
+The building blocks: what AI and machine learning are, how models learn, how to tell whether they work, and how to use them responsibly. No prior ML experience is needed.
 
-:::info[Chapter shells]
-Chapters below marked as links are live; the rest are planned and tracked but not yet written.
-Content is added incrementally — see the [Contribution Guide](/docs/capstones-and-contributing)
-to propose or draft one. Check the [Recently Added](/docs) page for what has shipped so far.
-:::
+**About 2 hours 20 minutes of reading and 1.5 hours of hands-on practice**, in nine chapters.
+
+## How each chapter works
+
+Every chapter follows the same pattern, so you always know where you are:
+
+1. **By the end of this chapter you can…**: what you will be able to do, plus reading time.
+2. **In one minute**: the three ideas to remember.
+3. **The idea in plain words**, with an **interactive diagram**. Press **Play** or step through with **Next**; on a phone, the diagram zooms to each step.
+4. **Worked example**: real numbers, worked step by step.
+5. **Try it**: a short notebook that runs free in Google Colab. Nothing to install.
+6. **Common mistakes**, **industry cases** and a **five-question quiz**. Score 4 or more to mark the chapter complete in your [Regenesis Learn progress](pathname:///lms/AI-Regenesis-Learn.html).
+7. **Go deeper** (folded): formal definitions, formulas and sources, for when you want more.
 
 ## Chapters
 
@@ -26,6 +34,10 @@ to propose or draft one. Check the [Recently Added](/docs) page for what has shi
 - [1.8 Math Refresher for AI: Linear Algebra, Probability, Statistics, and Optimization](./1-8-math-refresher.mdx)
 - [1.9 Ethics & Responsible AI Foundations: Bias, Fairness, and Explainability](./1-9-ethics-responsible-ai.mdx)
 
-## Planned chapters
+:::tip[Math when you need it]
+Chapter 1.8 is a toolkit, not a hurdle. Read it whenever a formula in another chapter looks unfamiliar; you don't need to finish it first.
+:::
 
-Phase 1 is complete. See the [Contribution Guide](/docs/capstones-and-contributing) to propose new chapters.
+## Hands-on notebooks
+
+All eight notebooks live in the [`notebooks/phase-1`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-1) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly.

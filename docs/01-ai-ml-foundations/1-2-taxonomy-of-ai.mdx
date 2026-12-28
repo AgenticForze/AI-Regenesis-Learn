@@ -7,51 +7,185 @@ chapter: "1.2"
 lms_presentation: "1.2-Taxonomy-of-AI-Slides.pptx"
 prerequisites: ["1.1"]
 tags: []
+lms_summary: "The five kinds of AI — rule-based, machine learning, deep learning, generative and agentic — what makes each one different, and how real systems stack them together."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={14}
+  handsOn={10}
+  prereqs={[{label: '1.1 What Is AI?', to: '/docs/ai-ml-foundations/1-1-what-is-ai'}]}
+  objectives={[
+    'Name the five kinds of AI and what sets each one apart',
+    'Classify a system by where its logic comes from, not by how clever it looks',
+    'Explain why real systems combine several kinds instead of picking one',
+    'Choose a sensible starting approach for a new problem',
+  ]}
+/>
 
-The five terms from 1.1's timeline (rule-based AI, machine learning, deep learning, generative AI,
-agentic AI; folding 1.1's separate rule-based and expert-systems eras into one rule-based layer,
-and its statistical-ML era into machine learning) aren't five competing technologies. They're five layers, each a narrower
-specialization of the one below it: rule-based systems run any human-authored logic, machine
-learning narrows that to logic learned from data, deep learning narrows further to logic learned
-without hand-built features, generative AI narrows further still to systems that produce new
-content rather than a label, and agentic AI narrows the most by choosing its own sequence of
-actions. It's similar to medical specialization: a general practitioner can treat a wide range of
-conditions; a subspecialist treats a narrower set, but goes deeper on each one. A real production
-system today usually stacks several of these layers together rather than picking just one.
+## In one minute
 
-## High-Level Explanation
+- There are **five kinds** of AI: rule-based, machine learning, deep learning, generative and agentic.
+- Each is a **narrower specialization** of the one before it, and the difference is **where the logic comes from**.
+- Real systems **stack** several kinds: a cheap rule in front, a learned model in the middle, an agent deciding what to do next.
 
-Picture the five layers as a pyramid, widest at the base. **Rule-based AI** is the widest layer:
-any system whose logic a person wrote out explicitly, like an if/then rule flagging a suspicious
-transaction. **Machine learning** narrows that down to systems whose logic was learned from data
-instead of hand-written, like a logistic-regression scorecard fit to historical repayment records.
-**Deep learning** narrows further to learning systems that also learn their own features rather
-than relying on a human to engineer them, like a CNN that learns to recognize handwriting directly
-from pixels. **Generative AI** narrows further to systems that produce new content rather than a
-label or score, like a model that writes a paragraph or draws an image. **Agentic AI**, at the
-narrow tip, adds one more constraint on top of generative capability: the system chooses its own
-sequence of actions toward a goal rather than producing one output and stopping.
+## Why it matters
+
+People argue about "AI versus machine learning" or "deep learning versus generative AI" as if they were rival products. They are not. Knowing the five kinds lets you read any architecture diagram and ask the right question about a vendor's product. It also stops you using an expensive model where one line of code would do.
+
+## The idea in plain words
+
+### Five kinds, each narrower than the last
+
+Think of medicine. A general practitioner treats many conditions. A specialist treats fewer, but goes deeper. A subspecialist goes deeper still. Each kind of AI narrows the one before it in the same way.
+
+| Kind | Where the logic comes from | Everyday example |
+| --- | --- | --- |
+| **Rule-based** | A person writes every rule | "Decline if over $5,000 and abroad" |
+| **Machine learning** | Learned from examples; a person picks the inputs | A credit score learned from past repayments |
+| **Deep learning** | Learned from examples, *including* which inputs matter | Face unlock learning straight from pixels |
+| **Generative AI** | A deep model that produces new content instead of a label | A chatbot writing an email |
+| **Agentic AI** | A model that chooses its own next actions towards a goal | An assistant that searches, checks and books |
 
 ![Five layers of the AI taxonomy, narrowing from rule-based systems at the base to agentic AI at the tip, each layer a specialization of the one beneath it](/img/illustrations/1-2-layered-stack.svg)
 
-The narrowing matters because it tracks a real tradeoff. A wider layer is more general and more
-predictable; a narrower layer is more powerful within its scope but also more specific about what
-it can do and how it was built. None of the layers make the ones below them obsolete: a rule-based
-input check still runs in front of a machine-learned model in most production systems, for the
-simple reason that catching an obviously malformed input with one line of code is cheaper and more
-reliable than asking a trained model to notice it.
+The narrower layers are more powerful within their scope, but also harder to predict and more expensive to run. None of them makes the others obsolete.
 
-## Deep-Dive Explanation
+### How the kinds work together
+
+Most production systems use several kinds at once, each doing what it does best. Here is a loan application moving through a system that uses all five. Step through it.
+
+<FlowDiagram
+  title="One loan application, five kinds of AI"
+  width={760}
+  height={330}
+  nodes={[
+    {id: 'app', label: 'Application', sub: 'form + scanned pay stubs', x: 90, y: 70, w: 150, kind: 'data'},
+    {id: 'rules', label: 'Input check', sub: 'rule-based', x: 280, y: 70, w: 140, kind: 'process'},
+    {id: 'ocr', label: 'Read documents', sub: 'deep learning', x: 470, y: 70, w: 150, kind: 'model'},
+    {id: 'score', label: 'Risk score', sub: 'machine learning', x: 660, y: 70, w: 150, kind: 'model'},
+    {id: 'sum', label: 'Draft summary', sub: 'generative AI', x: 660, y: 200, w: 150, kind: 'model'},
+    {id: 'agent', label: 'Decide next step', sub: 'agentic AI', x: 430, y: 200, w: 170, kind: 'decision'},
+    {id: 'human', label: 'Human reviewer', sub: 'makes the final call', x: 170, y: 200, w: 170, kind: 'person'},
+    {id: 'more', label: 'Ask for documents', sub: 'automatic email', x: 430, y: 295, w: 170, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'app', to: 'rules'},
+    {from: 'rules', to: 'ocr', label: 'valid'},
+    {from: 'ocr', to: 'score', label: 'income, debts'},
+    {from: 'score', to: 'sum', label: 'risk 0.18'},
+    {from: 'sum', to: 'agent'},
+    {from: 'agent', to: 'human', label: 'route'},
+    {from: 'agent', to: 'more', label: 'missing info'},
+    {from: 'agent', to: 'ocr', label: 'reread a page', dashed: true, labelPos: [520, 140]},
+  ]}
+  steps={[
+    {title: 'An application arrives', text: 'A customer submits a form and photos of their pay stubs. Nothing intelligent has happened yet: it is just data.', nodes: ['app']},
+    {title: 'Rule-based: check the basics', text: 'Hand-written rules reject anything obviously wrong, such as a missing date of birth or an amount above the product limit. One line of code is cheaper and more reliable than asking a model to notice this.', nodes: ['app', 'rules'], edges: ['app>rules']},
+    {title: 'Deep learning: read the documents', text: 'A deep learning model reads the scanned pay stubs and extracts income and employer. It learned to read from millions of images; nobody wrote rules for every font or handwriting style.', nodes: ['rules', 'ocr'], edges: ['rules>ocr']},
+    {title: 'Machine learning: score the risk', text: 'A model trained on past loans turns income, debts and history into a risk score. People chose these inputs, and the model learned how much each one matters.', nodes: ['ocr', 'score'], edges: ['ocr>score']},
+    {title: 'Generative AI: write a summary', text: 'A language model drafts a plain-English summary of the application and the main risk factors, so a reviewer can read it in seconds instead of minutes.', nodes: ['score', 'sum'], edges: ['score>sum']},
+    {title: 'Agentic AI: decide what happens next', text: 'An agent looks at everything so far and chooses an action. It can route the case to a person, email the customer for a missing document, or go back and reread a page it skipped. It works in a loop, not a straight line.', nodes: ['sum', 'agent', 'more', 'ocr'], edges: ['sum>agent', 'agent>more', 'agent>ocr']},
+    {title: 'A person makes the final call', text: 'In a regulated decision like lending, the agent recommends and a qualified person decides. Each kind of AI did one job; none of them replaced the reviewer.', nodes: ['agent', 'human'], edges: ['agent>human']},
+  ]}
+/>
+
+### Choosing where to start
+
+For a new problem, start with the simplest kind that can work:
+
+1. **Can you write the rule down, and does it rarely change?** Use rules.
+2. **Do you have labeled examples, in a table?** Use machine learning.
+3. **Is the input raw, such as images, audio or free text?** Use deep learning.
+4. **Is the output new content, such as a draft or a summary?** Use generative AI.
+5. **Does the task need several steps, tools or decisions?** Consider an agent, with a person checking the result.
+
+## Worked example: catching card fraud four ways
+
+A bank wants to flag fraudulent card transactions. About 2% are fraud.
+
+- **Rule-based.** An analyst writes "flag anything over $200 made abroad." It is easy to explain and to audit. But fraud rarely looks like one clean pattern, and fraudsters learn the threshold.
+- **Machine learning.** A decision tree learns its own rules from past transactions labeled fraud or not fraud. It combines amount, time of day, location and how fast the card is being used.
+- **Deep learning.** A neural network reads each card's whole sequence of recent transactions and spots unusual patterns no one thought to describe.
+- **Generative or agentic AI.** These are not the right tool for scoring each transaction in milliseconds. They fit next to it: drafting the case notes for an investigator, or gathering evidence across systems.
+
+In the notebook below, the hand-written rule and the learned tree are tested on the same 1,500 transactions, which include 37 frauds:
+
+| Approach | Transactions flagged | Frauds caught |
+| --- | --- | --- |
+| Rule: over $200 and abroad | 5 | 2 of 37 (5%) |
+| Learned decision tree | 308 | 25 of 37 (68%) |
+
+The tree catches far more fraud, but it flags far more good transactions too. Chapter 1.6 shows how to weigh that trade-off.
+
+<TryIt notebook="notebooks/phase-1/1-2-rules-vs-learning.ipynb" minutes={10} title="A hand-written rule vs. a learned model">
+
+You will generate 5,000 card transactions, write your own fraud rule, then let a decision tree learn one from the same data. At the end you can print the tree and compare its rules with yours.
+
+</TryIt>
+
+## Common mistakes
+
+- **Calling every deep learning model "generative AI".** *Symptom:* a ticket classifier gets described as GenAI. *Fix:* ask what it outputs. A label from a fixed list is not generative, even if a large model produced it.
+- **Using the most advanced kind by default.** *Symptom:* a language model checks whether a field is empty. *Fix:* use rules for anything a rule can do reliably; they are faster, cheaper and easier to audit.
+- **Judging by appearance.** *Symptom:* a decision tree is called "rules" because its output reads like if/then logic. *Fix:* classify by where the logic came from. A learned tree is machine learning.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Loan document intake', problem: 'Manually reading scanned pay stubs and bank statements to extract the fields underwriting needs.', solution: 'A deep-learning OCR model extracts structured fields from scanned documents, which then feed a separate underwriting score.', risk: 'OCR extraction errors on unusual document formats silently corrupt a downstream score that was never designed to sanity-check its own inputs.'},
+  ]}
+  healthcare={[
+    {title: 'Sepsis alert stack', problem: 'Early sepsis signs are easy to miss in a busy ward until vitals have already deteriorated significantly.', solution: 'A rule-based threshold check triggers a first-level alert; a machine-learning risk model layered on top ranks alerted patients by estimated urgency.', risk: 'Alert fatigue from the rule layer causes clinicians to deprioritize the ML layer’s ranking along with everything else.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Rule-Based', 'Machine Learning', 'Deep Learning', 'Generative AI', 'Agentic AI']}
+  rows={[
+    {aspect: 'Does it decide its own next action', values: ['No', 'No', 'No', 'No (single output, then stops)', 'Yes'], decisive: true},
+    {aspect: 'What defines the logic', values: ['Human-authored branching logic', 'Parameters fit to a loss function', 'Learned hierarchical representations', 'A learned output distribution', 'A model plus a perceive/decide/act loop'], },
+    {aspect: 'Data requirement', values: ['None required', 'Moderate, structured data works', 'Large, needs volume to learn features', 'Large, but scale varies widely by use case', 'Inherits its base model’s requirement'], },
+    {aspect: 'Typical output', values: ['A fixed decision or flag', 'A label or score', 'A label, score, or learned embedding', 'New content: text, image, audio, code', 'A sequence of tool calls or actions'], },
+  ]}
+  caption="Each column is a narrower specialization of the one to its left, not a competing option. Most production systems use several columns together, as the reference architecture below shows."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="1.2"
+  questions={[
+    {q: 'What decides which of the five kinds a system belongs to?', options: ['How intelligent it looks', 'Where its decision logic came from', 'How much it costs to run', 'Which company built it'], answer: 1, why: 'The taxonomy classifies a system by how its logic was produced: written by a person, learned from data, learned with its own features, generating content, or choosing actions.'},
+    {q: 'A fine-tuned transformer sorts support tickets into one of ten categories. Which kind is it?', options: ['Generative AI', 'Agentic AI', 'Deep learning, but not generative', 'Rule-based'], answer: 2, why: 'It outputs one label from a fixed list, so it is a discriminative deep learning model. Generative models produce new content.'},
+    {q: 'Why do most production systems keep a rule-based check in front of a learned model?', options: ['Regulators ban machine learning', 'Rules catch obvious problems more cheaply and reliably', 'Learned models cannot read numbers', 'Rules are more accurate at everything'], answer: 1, why: 'A one-line rule that rejects a malformed input is faster, cheaper and easier to audit than asking a model to notice it.'},
+    {q: 'A decision tree was trained on past data, and its result can be printed as if/then rules. What is it?', options: ['Rule-based AI, because it reads like rules', 'Machine learning, because its rules were learned from data', 'Deep learning', 'Agentic AI'], answer: 1, why: 'Its splits were learned by an algorithm, so it is machine learning. This is the edge case that shows the taxonomy is about origin, not appearance.'},
+    {q: 'Which task most needs an agentic approach?', options: ['Rejecting forms with a missing date of birth', 'Scoring a loan\'s risk from a table of numbers', 'Gathering evidence across several systems, then deciding whether to escalate a case', 'Reading text from a scanned page'], answer: 2, why: 'Agents fit multi-step tasks that need tools and decisions. The other tasks are each done well by a single rule or model.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Five kinds of AI, each a narrower specialization of the one before.
+- Classify a system by where its logic came from.
+- Start with the simplest kind that works, and combine kinds in real systems.
+
+**Next:** [1.3 Machine Learning Foundations](./1-3-ml-foundations.mdx) looks inside machine learning at its three ways of learning.
+
+<details>
+<summary><strong>Go deeper:</strong> what formally separates each kind, and where the lines blur</summary>
 
 **What formally distinguishes each layer.** The distinction isn't about how sophisticated a system
 looks; it's about where its decision logic came from.
@@ -126,74 +260,4 @@ learning and generative AI overlap heavily in today's systems (most generative m
 deep learning models) but the two properties are independent, and the taxonomy layer a system
 belongs to depends on which property is being asked about.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Rule-Based', 'Machine Learning', 'Deep Learning', 'Generative AI', 'Agentic AI']}
-  rows={[
-    {aspect: 'Does it decide its own next action', values: ['No', 'No', 'No', 'No (single output, then stops)', 'Yes'], decisive: true},
-    {aspect: 'What defines the logic', values: ['Human-authored branching logic', 'Parameters fit to a loss function', 'Learned hierarchical representations', 'A learned output distribution', 'A model plus a perceive/decide/act loop'], },
-    {aspect: 'Data requirement', values: ['None required', 'Moderate, structured data works', 'Large, needs volume to learn features', 'Large, but scale varies widely by use case', 'Inherits its base model’s requirement'], },
-    {aspect: 'Typical output', values: ['A fixed decision or flag', 'A label or score', 'A label, score, or learned embedding', 'New content: text, image, audio, code', 'A sequence of tool calls or actions'], },
-  ]}
-  caption="Each column is a narrower specialization of the one to its left, not a competing option. Most production systems use several columns together, as the reference architecture below shows."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A loan-intake pipeline stacking all five layers"
-  mermaid={`
-flowchart LR
-  A[Input Validation<br/>Rule-Based] --> B[Risk Scoring<br/>Machine Learning]
-  B --> C[Document OCR<br/>Deep Learning]
-  C --> D[Case Summary Draft<br/>Generative AI]
-  D --> E[Escalation Decision<br/>Agentic AI]
-  E --> F[Human Reviewer]
-  E -.->|re-runs a rule check| A
-  E -.->|requests OCR on another page| C
-`}
-  components={[
-    {name: 'Input Validation (Rule-Based)', responsibility: 'Rejects malformed or incomplete applications before any model runs, cheaply and deterministically.'},
-    {name: 'Risk Scoring (Machine Learning)', responsibility: 'Scores approved applications against historical repayment patterns to produce a numeric risk estimate.'},
-    {name: 'Document OCR (Deep Learning)', responsibility: 'Extracts fields from scanned pay stubs and statements that the risk model needs as input.'},
-    {name: 'Case Summary Draft (Generative AI)', responsibility: 'Drafts a plain-language summary of the application and flagged risk factors for the reviewer.'},
-    {name: 'Escalation Decision (Agentic AI)', responsibility: 'Decides whether to auto-approve, request more documents, or route to a human, then acts on that choice. Unlike the earlier stages, it can also call back into an earlier layer, such as re-running the rule check after a document amendment or requesting OCR on a page it skipped, which is why the pipeline is a loop with a linear happy path through it rather than a strict one-way sequence.'},
-    {name: 'Human Reviewer', responsibility: 'Makes or confirms the final call on anything the agentic layer routes to them.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Real-time payments screening stack', problem: 'Screening every payment for fraud in milliseconds, without blocking the large majority of legitimate transactions.', solution: 'A rule-based filter clears obviously legitimate transactions instantly; anything it can’t clear goes to a machine-learning model trained on historical fraud patterns.', risk: 'The rule layer and the ML layer disagree on edge cases in ways nobody audits, so a transaction pattern quietly stops being screened by either layer.'},
-    {title: 'Loan document intake', problem: 'Manually reading scanned pay stubs and bank statements to extract the fields underwriting needs.', solution: 'A deep-learning OCR model extracts structured fields from scanned documents, which then feed a separate underwriting score.', risk: 'OCR extraction errors on unusual document formats silently corrupt a downstream score that was never designed to sanity-check its own inputs.'},
-    {title: 'Earnings call summarization', problem: 'Analysts spend hours turning hour-long earnings call transcripts into a usable summary.', solution: 'A generative model drafts a structured summary of the call, which an analyst edits rather than writing from scratch.', risk: 'A generated summary omits a material caveat the executives stated verbally, and it goes out under the analyst’s name unverified against the transcript.'},
-    {title: 'Agentic reconciliation assistant', problem: 'Investigating a mismatched balance across ledgers requires manually cross-referencing several internal systems.', solution: 'An agent queries each system in turn, narrows down the likely source of the mismatch, and drafts a reconciliation entry for a human to approve.', risk: 'The agent proposes a plausible-looking reconciliation entry that fixes the visible symptom without addressing the actual upstream data error.'},
-  ]}
-  healthcare={[
-    {title: 'Sepsis alert stack', problem: 'Early sepsis signs are easy to miss in a busy ward until vitals have already deteriorated significantly.', solution: 'A rule-based threshold check triggers a first-level alert; a machine-learning risk model layered on top ranks alerted patients by estimated urgency.', risk: 'Alert fatigue from the rule layer causes clinicians to deprioritize the ML layer’s ranking along with everything else.'},
-    {title: 'Radiology triage', problem: 'Radiologists can’t read every study the moment it’s captured, so urgent findings can sit in an unprioritized queue.', solution: 'A deep-learning model flags studies with likely urgent findings and moves them to the top of the radiologist’s queue.', risk: 'A finding type underrepresented in the model’s training data doesn’t get flagged and waits in the queue like everything else.'},
-    {title: 'Ambient clinical note drafting', problem: 'Physicians spend a large share of each visit typing notes instead of talking with the patient.', solution: 'A generative model drafts a structured visit note from the conversation, for the physician to review and sign.', risk: 'A drafted note includes a plausible-sounding detail that was never actually said in the visit, and it goes uncorrected into the permanent record.'},
-    {title: 'Agentic prior-authorization assistant', problem: 'Getting a procedure pre-approved by insurance means assembling documentation across multiple systems and following up repeatedly.', solution: 'An agent gathers the required clinical documentation, submits the prior-authorization request, and follows up on its status automatically.', risk: 'The agent submits a request with a coding error it isn’t positioned to catch, triggering an automatic denial that then requires a manual appeal.'},
-  ]}
-  telecom={[
-    {title: 'Provisioning and capacity stack', problem: 'Provisioning new service capacity has both hard rules (a link either has spare capacity or it doesn’t) and softer forecasting questions.', solution: 'A rule-based check confirms hard capacity constraints; a machine-learning forecast estimates demand growth over the next planning cycle.', risk: 'The forecast quietly drifts out of date as usage patterns shift, while the rule layer keeps passing checks that no longer reflect real headroom.'},
-    {title: 'Network signal anomaly detection', problem: 'Detecting a developing hardware fault in network signal data before it causes a customer-facing outage.', solution: 'A deep-learning model trained on historical signal telemetry flags statistically anomalous patterns for a technician to inspect.', risk: 'A genuinely novel fault pattern that doesn’t resemble anything in the training data goes undetected until it causes a visible outage.'},
-    {title: 'Support response drafting', problem: 'Support agents spend significant time writing similar responses to common billing and service questions.', solution: 'A generative model drafts a first-pass response from the customer’s message and account context, for the agent to edit and send.', risk: 'A drafted response states an account-specific fact (a balance, a plan detail) that the model inferred rather than looked up, and the agent sends it unchecked.'},
-    {title: 'Agentic truck-roll dispatch assistant', problem: 'Deciding whether a service issue needs an on-site technician visit involves checking several diagnostic systems in sequence.', solution: 'An agent runs the standard remote diagnostics in order, and only schedules a technician visit if remote steps can’t resolve the issue.', risk: 'The agent schedules an unnecessary technician visit because a diagnostic step it depended on returned a stale or cached result.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'A decision tree learns its splits from training data, but its output looks like a hand-written if/then rule set. Which taxonomy layer does it belong to, and why?', answer: 'Machine learning. The taxonomy classifies a system by how its logic was produced, not by what the logic looks like afterward: a decision tree’s splits are fit from data by an algorithm, which is what makes it ML even though a human could read and follow the resulting rules by hand.'},
-    {question: 'Why is deep learning described as a subset of machine learning rather than a separate category next to it?', answer: 'Because deep learning uses the same underlying idea as other machine learning (parameters fit to minimize a loss function via gradient-based optimization) and only narrows it further, to models that also learn their own feature representations instead of relying on hand-engineered ones.'},
-    {question: 'A company fine-tunes a deep learning model to sort support tickets into one of ten fixed categories. Is this generative AI? Why or why not?', answer: 'No. It’s a deep-learning discriminative model: it draws a boundary between ten known classes rather than learning a distribution it can sample new content from. Deep learning and generative AI overlap often in practice, but they are independent properties.'},
-    {question: 'What is the one property that separates agentic AI from generative AI in this taxonomy?', answer: 'Whether the system decides its own next action. A generative model produces one output and stops; an agentic system wraps a model in a perceive/decide/act loop that lets it choose and execute a sequence of actions toward a goal.'},
-    {question: 'In the loan-intake reference architecture, why does the rule-based input-validation step still exist even though a far more capable machine-learning model runs right after it?', answer: 'Because a narrower, more general-purpose layer is often cheaper and more reliable for what it’s good at: catching an obviously malformed input with one line of deterministic logic doesn’t need a trained model, and running the rule first saves the expensive model from ever seeing garbage input.'},
-  ]}
-/>
+</details>

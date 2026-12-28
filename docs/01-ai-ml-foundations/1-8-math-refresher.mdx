@@ -7,124 +7,152 @@ chapter: "1.8"
 lms_presentation: "1.8-Math-Refresher-Slides.pptx"
 prerequisites: ["1.3", "1.4"]
 tags: []
+lms_summary: "The four kinds of math behind machine learning — linear algebra, probability, statistics and optimization — each explained with a small worked example you can check by hand."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={18}
+  handsOn={15}
+  objectives={[
+    'Compute a dot product and explain why it is how linear models predict',
+    'Use Bayes\' rule to see why most positive results for a rare condition are false alarms',
+    'Take one gradient-descent step by hand',
+    'Judge whether a small improvement in a model is real or just luck',
+  ]}
+/>
 
-Four areas of math do essentially all the work behind every chapter so far and every chapter still
-to come. Linear algebra is the language a model's inputs and parameters are written in. Probability
-is how a model expresses and reasons about uncertainty. Statistics is how a practitioner decides
-whether a result is real or noise. Optimization is the mechanism, almost always gradient descent,
-by which a model actually learns. None of this requires proving theorems; it requires knowing what
-each tool is for well enough to recognize when a result is suspicious.
+:::tip[Use this chapter as a toolkit]
+You don't need to read this chapter before the others. Earlier chapters link here when an idea first appears, and you can come back whenever a formula looks unfamiliar.
+:::
 
-## High-Level Explanation
+## In one minute
 
-**Linear algebra** is how data is represented. A single example, a house's square footage, bedroom
-count, and age, is a vector: an ordered list of numbers. A full dataset is a matrix: one row per
-example, one column per feature. A model's parameters (the weights in linear regression, chapter
-1.5, or a neural network layer) are also vectors and matrices, and a prediction is usually computed
-as a matrix multiplication between the two. Two operations recur constantly: the dot product, which
-measures how aligned two vectors are, and matrix multiplication, which is really many dot products
-computed at once.
+- **Linear algebra** represents data as lists of numbers and computes predictions.
+- **Probability** expresses uncertainty; **Bayes' rule** updates a belief when evidence arrives.
+- **Optimization** is how a model learns: take small steps downhill on its error.
+- **Statistics** tells you whether a difference is real or luck.
 
-**Probability** is how a model represents not knowing something for certain. A classifier's output
-is not "spam" or "not spam", it is a probability, such as 0.92, that the email is spam. Bayes'
-theorem is the formal rule for updating a probability estimate when new evidence arrives, and it
-underlies Naive Bayes (chapter 1.2), Bayesian approaches to A/B testing, and the reasoning a
-clinician uses when interpreting a diagnostic test result.
+## Why it matters
 
-**Statistics** is how a practitioner decides whether an observed difference is real. If model B
-scores 0.2 percentage points higher than model A on a test set, is that a genuine improvement or
-random variation from which examples happened to land in the test split? Descriptive statistics
-(mean, variance, correlation) summarize data; inferential statistics (hypothesis tests, confidence
-intervals) quantify how much an estimate could plausibly be due to chance.
+You can use ML libraries without much math. But the math is what lets you notice when something is wrong. Think of a learning rate that makes training explode, a "better" model that is only lucky, or a test result that is probably a false alarm. You need the ideas, not the proofs, and a few small calculations make them stick.
 
-**Optimization** is how learning actually happens. Training a model means searching for the
-parameter values that minimize a loss function, a number that measures how wrong the model's
-predictions currently are. Gradient descent is the standard search procedure: compute the
-direction that most steeply increases the loss (the gradient), then take a small step in the
-opposite direction, repeatedly, until the loss stops improving.
+## The idea in plain words
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/1-8-math-pipeline.svg').default}
-    alt="A training pipeline showing where each of the four math areas does its work: linear algebra represents the data and parameters as vectors and matrices, a probability-based loss function scores how wrong the current predictions are, gradient descent (optimization) updates the parameters to reduce that loss, and statistics is used afterward to evaluate whether the resulting model is genuinely better than the one it replaced."
-  />
-  <figcaption>Each math area does a distinct job in the same loop: represent, score, update, evaluate.</figcaption>
-</figure>
+All four kinds of math meet in one loop: the loop a model runs while it learns. Step through it.
 
-## Deep-Dive Explanation
+<FlowDiagram
+  title="Where each kind of math does its job while a model learns"
+  width={760}
+  height={300}
+  nodes={[
+    {id: 'data', label: 'Data as vectors', sub: 'linear algebra', x: 95, y: 80, w: 160, kind: 'data'},
+    {id: 'pred', label: 'Prediction', sub: 'weights · features', x: 300, y: 80, w: 160, kind: 'model'},
+    {id: 'loss', label: 'Loss', sub: 'how wrong? (probability)', x: 505, y: 80, w: 180, kind: 'risk'},
+    {id: 'grad', label: 'Gradient step', sub: 'optimization', x: 505, y: 225, w: 180, kind: 'process'},
+    {id: 'w', label: 'Updated weights', sub: 'a little less wrong', x: 300, y: 225, w: 160, kind: 'model'},
+    {id: 'eval', label: 'Really better?', sub: 'statistics', x: 685, y: 155, w: 140, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'data', to: 'pred'},
+    {from: 'pred', to: 'loss', label: 'vs. truth'},
+    {from: 'loss', to: 'grad', label: 'slope'},
+    {from: 'grad', to: 'w', label: 'small step'},
+    {from: 'w', to: 'pred', label: 'repeat', dashed: true},
+    {from: 'loss', to: 'eval', label: 'when done', labelPos: [640, 98]},
+  ]}
+  steps={[
+    {title: 'Linear algebra: data becomes vectors', text: 'Each example becomes a list of numbers, called a vector. A customer might be [2, 1, 3]: two products, one support call, three years as a customer. A whole dataset is a table of these, called a matrix.', nodes: ['data']},
+    {title: 'A prediction is a weighted sum', text: 'The model holds one weight per feature, say [0.5, 2, 1]. Its prediction is the dot product: 2×0.5 + 1×2 + 3×1 = 6. Multiply matching numbers, then add them up.', nodes: ['data', 'pred'], edges: ['data>pred']},
+    {title: 'The loss measures how wrong it is', text: 'Compare the prediction with the true answer. The loss is one number that grows the more wrong the model is. For classifiers, the loss is built from probabilities: a confident wrong answer costs much more than a hesitant one.', nodes: ['pred', 'loss'], edges: ['pred>loss']},
+    {title: 'The gradient points uphill', text: 'Calculus gives the gradient: which way, and how steeply, the loss rises as each weight changes. To reduce the loss, move the opposite way.', nodes: ['loss', 'grad'], edges: ['loss>grad']},
+    {title: 'Take a small step downhill', text: 'Change each weight by a small amount against its gradient. The step size is the learning rate. Too big and the model overshoots; too small and learning crawls.', nodes: ['grad', 'w'], edges: ['grad>w']},
+    {title: 'Repeat until the loss stops falling', text: 'Predict, measure, step, again and again. In the worked example below, the loss drops from 36 to 1.44 to 0.06 in just three steps.', nodes: ['w', 'pred', 'loss', 'grad'], edges: ['w>pred', 'pred>loss', 'loss>grad', 'grad>w']},
+    {title: 'Statistics: is it really better?', text: 'Training is done. Is the new model truly better than the old one, or did it get lucky on this test set? Statistics answers that before anyone ships it.', nodes: ['loss', 'eval'], edges: ['loss>eval']},
+  ]}
+/>
 
-**Linear algebra, formally.** A vector x in ℝᵈ is an ordered list of d real numbers. The dot
-product of two vectors, x · y = Σᵢ xᵢyᵢ, is large and positive when the vectors point in similar
-directions, near zero when they are roughly perpendicular (unrelated), and negative when they point
-in opposite directions. Cosine similarity, x · y / (‖x‖‖y‖), normalizes the dot product by each
-vector's length, so it measures direction alone, independent of magnitude, which is why it is the
-standard similarity measure for text and recommendation embeddings regardless of how long a
-document is. Matrix multiplication generalizes the dot product: multiplying a data matrix X (rows
-are examples, columns are features) by a weight vector w computes every example's weighted sum in
-one operation, which is exactly how linear regression, logistic regression, and a single neural
-network layer compute their output. Eigenvectors and eigenvalues decompose a square matrix into the
-directions it stretches (eigenvectors) and by how much (eigenvalues); Principal Component Analysis
-uses the eigenvectors of a dataset's covariance matrix to find the directions of greatest variance,
-the basis for dimensionality reduction. The L1 and L2 norms, ‖w‖₁ = Σ|wᵢ| and ‖w‖₂ = √(Σwᵢ²),
-measure a vector's overall size and are exactly what L1 and L2 regularization (chapter 1.4) penalize
-to control model complexity.
+### Linear algebra: how data and predictions are written
 
-**Probability, formally.** Bayes' theorem states P(A | B) = P(B | A) · P(A) / P(B): the probability
-of A given evidence B equals the probability of that evidence given A, weighted by how likely A was
-before seeing any evidence (the prior), normalized by how likely the evidence is overall. The
-counterintuitive case that trips up even careful reasoning is a rare-condition diagnostic test:
-even a test with 99% sensitivity and 99% specificity produces mostly false positives when the
-condition's true prevalence (the prior) is very low, because the number of healthy people
-multiplied by a 1% false-positive rate can exceed the number of truly sick people multiplied by a
-99% true-positive rate. This is the same base-rate reasoning that makes accuracy misleading on
-imbalanced classes (chapter 1.6). A random variable's expectation, E[X] = Σₓ x · P(X = x), is its
-long-run average value, and its variance, Var(X) = E[(X − E[X])²], measures how spread out it is
-around that average, the same variance that appears in the bias-variance tradeoff (chapter 1.4).
-The Gaussian (normal) distribution recurs constantly because many real-world quantities that result
-from summing many small independent effects converge to it (the Central Limit Theorem), and because
-several standard loss functions, including mean squared error, are the mathematically correct
-choice specifically when a model's errors are assumed to be Gaussian-distributed.
+- A **vector** is an ordered list of numbers: one example, or one set of weights.
+- A **matrix** is a table of numbers: a whole dataset, one row per example.
+- The **dot product** multiplies two vectors element by element and adds the results. It is how a linear model turns features into a prediction. It also measures how *aligned* two vectors are, which is how search engines and recommenders find similar items (**cosine similarity**).
 
-**Statistics, formally.** A p-value is the probability of observing a difference at least as
-extreme as the one measured, if there were actually no true difference at all; a small p-value
-(conventionally below 0.05) is evidence against "no difference," not proof of a specific effect
-size. A confidence interval gives a range of plausible values for the true effect and is often more
-useful than a p-value alone, because a statistically significant result can still have a
-practically tiny effect size, and a wide confidence interval signals that a point estimate is
-unreliable even if it clears the significance threshold. Correlation, the standardized covariance
-between two variables scaled to [−1, 1], measures a linear relationship, not causation; two
-variables can be strongly correlated because one causes the other, because both are driven by a
-third factor, or by coincidence in a small sample. Model comparison in production, deciding whether
-a new model actually outperforms the one it replaces, is a direct application of hypothesis testing
-to the evaluation metrics from chapter 1.6, and is exactly why A/B tests need a large enough sample
-before a result is trustworthy.
+### Probability: putting a number on uncertainty
 
-**Optimization, formally.** Gradient descent updates parameters with the rule θ ← θ − η∇L(θ), where
-∇L(θ) is the gradient of the loss function with respect to the parameters (the direction of
-steepest increase) and η (eta) is the learning rate, a small positive number controlling step size.
-Too large a learning rate causes the loss to oscillate or diverge instead of decreasing; too small a
-learning rate converges reliably but slowly. Stochastic Gradient Descent (SGD) computes the
-gradient on a small random batch of examples rather than the full dataset at every step, trading a
-noisier gradient estimate for dramatically faster iteration, and that noise can itself help the
-search escape shallow local minima. A convex loss surface (linear regression's squared-error loss
-is convex) has exactly one minimum, so gradient descent is guaranteed to find it; a non-convex loss
-surface (the loss landscape of a deep neural network) can have many local minima and saddle points,
-so where training starts and how it is regularized materially affects where it ends up.
-Backpropagation, the algorithm that trains neural networks, is not a separate technique from
-gradient descent, it is the chain rule from calculus applied systematically to compute ∇L(θ) for
-every parameter in a multi-layer network efficiently.
+A classifier rarely says "spam". It says "92% likely to be spam". **Bayes' rule** updates a probability when new evidence arrives. Its most important lesson is the **base-rate trap**: when something is rare, even a very accurate test produces mostly false alarms. The worked example shows the numbers.
 
-## Comparison & Related Concepts
+### Optimization: how learning actually happens
+
+Training means searching for the weights that make the loss as small as possible. **Gradient descent** does this by repeatedly taking a small step in the direction that reduces the loss fastest, like walking downhill in fog by feeling which way the ground slopes.
+
+### Statistics: real difference or luck?
+
+If model B beats model A by 0.5 points on a test set, is B better, or did it happen to get easier examples? **Statistics** gives the tools: averages and spread to describe data, and tests and confidence intervals to judge whether a difference could be chance. And remember: **correlation is not causation**.
+
+## Worked examples: four small calculations
+
+**1. A dot product.** Features $x = [2, 1, 3]$, weights $w = [0.5, 2, 1]$:
+
+$$
+x \cdot w = 2 \times 0.5 + 1 \times 2 + 3 \times 1 = 6
+$$
+
+**2. One gradient-descent step.** The model is $\text{prediction} = w \times x$. One example has $x = 2$ and true answer $y = 8$. Start at $w = 1$, learning rate $0.1$.
+
+- Prediction: $1 \times 2 = 2$. Loss (squared error): $(2 - 8)^2 = 36$.
+- Gradient of the loss with respect to $w$: $2 \times (2 - 8) \times 2 = -24$. Negative means "increase $w$".
+- Step: $w = 1 - 0.1 \times (-24) = 3.4$.
+- New prediction: $3.4 \times 2 = 6.8$. New loss: $(6.8 - 8)^2 = 1.44$, down from 36.
+
+One more step takes $w$ to 3.88 and the loss to 0.06. The right answer is $w = 4$.
+
+**3. Bayes' rule and the base-rate trap.** A disease affects 1 in 1,000 people. A test catches 99% of sick people and wrongly flags 1% of healthy people. You test positive. How likely is it that you are sick?
+
+Picture 100,000 people:
+
+| | Count | Test positive |
+| --- | --- | --- |
+| Sick | 100 | 99 (99% of 100) |
+| Healthy | 99,900 | 999 (1% of 99,900) |
+
+Of 1,098 positive tests, only 99 come from sick people: 99 ÷ 1,098 ≈ **9%**. The test is excellent, but the condition is so rare that false alarms outnumber real cases ten to one. The same logic explains why accuracy misleads on rare fraud (chapter 1.6).
+
+**4. Is a small gain real?** Model A gets 900 of 1,000 test cases right; model B gets 912. That looks like a clear 1.2-point win. The notebook shuffles the results 10,000 times to see how often pure luck produces a gap at least that big: about **20%** of the time. A one-in-five chance of a fluke is not convincing evidence. You would want a larger test set, or the paired test described in *Go deeper*.
+
+<TryIt notebook="notebooks/phase-1/1-8-math-by-hand.ipynb" minutes={15} title="The four math ideas, with numbers">
+
+You will check each calculation above in NumPy and run the luck test yourself. You will also run gradient descent for 2,000 steps, recovering a slope of about 3 and an intercept of about 4 from noisy data.
+
+</TryIt>
+
+## Common mistakes
+
+- **Setting the learning rate too high.** *Symptom:* the loss bounces around or grows to infinity. *Fix:* lower it by a factor of 10 and try again.
+- **Ignoring the base rate.** *Symptom:* treating every positive alert for a rare event as probably real. *Fix:* ask how common the event is, and work through 100,000 imaginary cases as above.
+- **Shipping on a small win.** *Symptom:* the "better" model is no better in production. *Fix:* test on enough data, and check whether the gap could be chance before deciding.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: 'Bayesian reasoning for diagnostic test interpretation', problem: 'A positive result on a screening test for a rare condition is often misread as strong evidence the patient has the condition.', solution: 'Applying Bayes\' theorem with the condition\'s true prevalence as the prior gives the actual post-test probability, not just the test\'s advertised accuracy.', risk: 'Ignoring the low prior for a rare condition leads clinicians and patients to badly overestimate the chance of true disease after one positive result.'},
+  ]}
+  telecom={[
+    {title: 'Hypothesis testing for a new pricing plan', problem: 'A new pricing plan shows a lower churn rate in a pilot region than the standard plan.', solution: 'A significance test compares churn rates between plan and control, confirming the difference is unlikely to be due to regional variation alone.', risk: 'A pilot run in a single, non-representative region can produce a significant-looking result that does not replicate nationally.'},
+  ]}
+/>
+
+## Compare at a glance
 
 <ComparisonTable
   columns={['Linear Algebra', 'Probability', 'Statistics', 'Optimization']}
@@ -137,60 +165,56 @@ every parameter in a multi-layer network efficiently.
   caption="These four areas are not competing techniques to choose between, they are different jobs in the same pipeline, and a chapter's real math content usually needs all four at once."
 />
 
-## Reference Architecture
+## Check your understanding
 
-<ArchitectureDiagram
-  title="Where each math area does its work in a training loop"
-  mermaid={`
-flowchart LR
-  A[Feature Vectors and Matrices] --> B[Model Computes Predictions]
-  B --> C[Probability-Based Loss Function]
-  C --> D[Gradient Descent: Optimization]
-  D --> E[Updated Parameters]
-  E --> B
-  D --> F[Statistical Evaluation of the Result]
-`}
-  components={[
-    {name: 'Feature Vectors and Matrices', responsibility: 'Linear algebra representation: every example is a vector, every dataset is a matrix (chapter 1.7).'},
-    {name: 'Model Computes Predictions', responsibility: 'Matrix multiplication between the data and the current parameters produces a prediction for every example at once.'},
-    {name: 'Probability-Based Loss Function', responsibility: 'Scores how wrong the current predictions are, usually under an explicit or implicit probability assumption about the errors.'},
-    {name: 'Gradient Descent', responsibility: 'Computes the direction that most reduces the loss and takes a step of size set by the learning rate.'},
-    {name: 'Updated Parameters', responsibility: 'Feed back into the next round of predictions; this loop repeats until the loss stops meaningfully improving.'},
-    {name: 'Statistical Evaluation', responsibility: 'After training, hypothesis testing decides whether the resulting model is genuinely better than its predecessor, not a separate step inside the training loop itself.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Covariance-matrix eigen-decomposition for portfolio risk', problem: 'A portfolio\'s total risk depends on how its assets move together, not just each asset\'s individual volatility.', solution: 'Eigen-decomposing the asset covariance matrix identifies the dominant, correlated risk factors driving the portfolio, the basis of modern portfolio optimization.', risk: 'Correlations estimated from a calm historical period can shift sharply during a market crisis, understating true tail risk.'},
-    {title: 'Bayesian updating of credit default probability', problem: 'A borrower\'s default risk at origination is a single prior estimate that becomes stale as new repayment behavior arrives.', solution: 'Bayes\' theorem formally updates the default probability as each new payment or missed payment is observed.', risk: 'A prior built on a historical population that does not match a new applicant segment biases every subsequent update.'},
-    {title: 'Hypothesis testing before a fraud model rollout', problem: 'A new fraud model shows a lower false-positive rate than the current one on a test sample, which could be real or could be noise.', solution: 'A significance test on the difference, with a confidence interval on the effect size, determines whether the improvement is large enough and certain enough to justify replacing a production model.', risk: 'Rolling out on an underpowered sample can lock in a change that looked significant by chance.'},
-    {title: 'Gradient descent tuning for a loan-pricing model', problem: 'Retraining a loan-pricing model on a new data window produced a loss curve that oscillated instead of converging.', solution: 'Lowering the learning rate stabilizes the descent, at the cost of more training iterations to reach the same loss.', risk: 'An untuned learning rate that appears to converge can still have settled into a poor local optimum rather than a genuinely low-loss solution.'},
-  ]}
-  healthcare={[
-    {title: 'PCA on gene-expression data', problem: 'A gene-expression dataset can have far more features (genes measured) than samples (patients), making direct modeling unreliable.', solution: 'The eigenvectors of the expression covariance matrix reveal a small number of dominant expression patterns, reducing dimensionality before modeling.', risk: 'The top principal components maximize variance, not necessarily the specific signal a clinical model actually needs to predict.'},
-    {title: 'Bayesian reasoning for diagnostic test interpretation', problem: 'A positive result on a screening test for a rare condition is often misread as strong evidence the patient has the condition.', solution: 'Applying Bayes\' theorem with the condition\'s true prevalence as the prior gives the actual post-test probability, not just the test\'s advertised accuracy.', risk: 'Ignoring the low prior for a rare condition leads clinicians and patients to badly overestimate the chance of true disease after one positive result.'},
-    {title: 'Hypothesis testing in a clinical trial', problem: 'A new treatment shows a better outcome than the control group, and the trial must establish whether that gap reflects a real treatment effect.', solution: 'A pre-registered hypothesis test and confidence interval on the effect size determine statistical and clinical significance before any claim is made.', risk: 'A statistically significant result with a tiny effect size can be clinically meaningless despite clearing the significance threshold.'},
-    {title: 'Constrained optimization for radiotherapy dose planning', problem: 'A radiotherapy plan must maximize dose to a tumor while keeping surrounding healthy tissue below a safety limit.', solution: 'The plan is computed as a constrained optimization problem, searching for the dose distribution that best satisfies both objectives at once.', risk: 'A solver can converge to a locally optimal dose distribution that satisfies the constraints on paper but is clinically suboptimal.'},
-  ]}
-  telecom={[
-    {title: 'Matrix factorization for network routing', problem: 'A large network\'s routing and capacity-planning decisions depend on relationships between thousands of interconnected nodes.', solution: 'Representing the network as a matrix and factorizing it exposes structure, such as clusters of heavily interdependent nodes, that guides capacity decisions.', risk: 'A factorization computed on a stale network topology snapshot can recommend routing that no longer matches current infrastructure.'},
-    {title: 'Markov-chain modeling of customer state transitions', problem: 'Predicting churn requires modeling how a customer moves between engagement states over time, not just a single snapshot.', solution: 'A Markov chain models the probability of transitioning between states like active, at-risk, and churned, using only the current state.', risk: 'The Markov assumption, that the next state depends only on the current one, breaks down for customers whose churn risk depends on a longer history.'},
-    {title: 'Hypothesis testing for a new pricing plan', problem: 'A new pricing plan shows a lower churn rate in a pilot region than the standard plan.', solution: 'A significance test compares churn rates between plan and control, confirming the difference is unlikely to be due to regional variation alone.', risk: 'A pilot run in a single, non-representative region can produce a significant-looking result that does not replicate nationally.'},
-    {title: 'Optimization for cell tower capacity allocation', problem: 'Allocating limited capacity upgrades across a large number of cell towers to maximize coverage improvement is a large constrained optimization problem.', solution: 'A gradient-based or heuristic optimizer searches the allocation space for a high-quality, though not necessarily perfectly optimal, capacity plan.', risk: 'A heuristic solver can settle into a plan that is a local optimum, leaving a materially better allocation undiscovered.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
+<Quiz
+  chapter="1.8"
   questions={[
-    {question: 'What does the dot product of two vectors measure, and why does cosine similarity divide it by the vectors\' lengths?', answer: 'The dot product is large when two vectors point in similar directions and near zero when they are roughly unrelated, but its value also grows with each vector\'s magnitude. Cosine similarity divides by both vectors\' lengths so it measures direction alone, which is why it is used to compare embeddings regardless of how long a document or how large a magnitude is.'},
-    {question: 'In the classic rare-disease diagnostic test example, why can a test with 99% sensitivity and 99% specificity still produce mostly false positives?', answer: 'When the condition is rare, the prior probability of having it is very low, so even a small false-positive rate applied to the much larger healthy population produces more false positives than true positives from the small sick population. Bayes\' theorem, which weights the test\'s accuracy by the prior, gives the correct post-test probability; ignoring the prior badly overstates it.'},
-    {question: 'What is the difference between a p-value and a confidence interval, and what does a small p-value fail to guarantee?', answer: 'A p-value is the probability of seeing a difference at least this extreme if there were truly no effect; a confidence interval gives a range of plausible values for the actual effect size. A small p-value shows evidence against "no difference," but it does not guarantee the effect is large or practically meaningful, since a tiny, unimportant effect can still be statistically significant with enough data.'},
-    {question: 'In one step of gradient descent, what does the gradient tell you, and what happens if the learning rate is set too high?', answer: 'The gradient points in the direction of steepest increase in the loss, so gradient descent steps in the opposite direction to reduce it. If the learning rate is too high, each step overshoots and the loss can oscillate or diverge instead of decreasing; too low a learning rate converges reliably but slowly.'},
-    {question: 'Why does it matter whether a loss surface is convex or non-convex?', answer: 'A convex loss surface has exactly one minimum, so gradient descent is guaranteed to reach it regardless of where it starts. A non-convex surface, like a deep neural network\'s loss landscape, can have many local minima and saddle points, so the starting point, regularization, and optimizer choice all affect which solution training ends up at.'},
+    {q: 'What is the dot product of [1, 2, 3] and [4, 0, 1]?', options: ['5', '7', '8', '15'], answer: 1, why: '1×4 + 2×0 + 3×1 = 4 + 0 + 3 = 7.'},
+    {q: 'A rare condition affects 1 in 1,000 people, and a test is 99% accurate both ways. Roughly what share of positive results are real cases?', options: ['About 99%', 'About 50%', 'About 9%', 'About 1%'], answer: 2, why: 'Of 100,000 people: 99 true positives versus 999 false positives, so about 9% of positives are real. Rare conditions make false alarms dominate.'},
+    {q: 'During training, the loss jumps around and then grows very large. What is the most likely cause?', options: ['The learning rate is too high', 'There is too much training data', 'The model is underfitting', 'The test set is too small'], answer: 0, why: 'Steps that are too big overshoot the minimum and can diverge. Lowering the learning rate is the usual first fix.'},
+    {q: 'In gradient descent, which way do you move the weights?', options: ['In the direction of the gradient', 'Opposite to the gradient', 'At random', 'Towards zero, always'], answer: 1, why: 'The gradient points towards increasing loss, so you step the opposite way to reduce it.'},
+    {q: 'Two variables are strongly correlated. What can you conclude?', options: ['One causes the other', 'They are linearly related in this data', 'Both are caused by a third factor', 'The result is statistically significant'], answer: 1, why: 'Correlation measures a linear relationship. It could come from causation, a shared cause or coincidence: you cannot tell from correlation alone.'},
   ]}
 />
+
+## Key takeaways
+
+- A linear prediction is a dot product: weights times features, added up.
+- Learning is gradient descent: small steps downhill on the loss.
+- Rare events and small wins both need statistical care before you trust them.
+
+**Next:** [1.9 Ethics & Responsible AI](./1-9-ethics-responsible-ai.mdx) applies these tools to bias and fairness.
+
+<details>
+<summary><strong>Go deeper:</strong> the formal definitions</summary>
+
+**Linear algebra.** A vector $x \in \mathbb{R}^d$ is an ordered list of $d$ real numbers. The dot product and cosine similarity are:
+
+$$
+x \cdot y = \sum_{i=1}^{d} x_i y_i
+\qquad
+\cos(x, y) = \frac{x \cdot y}{\lVert x \rVert \, \lVert y \rVert}
+$$
+
+The dot product is large and positive when two vectors point the same way, near zero when they are unrelated, and negative when they point in opposite directions. Cosine similarity divides out each vector's length, so it measures direction alone. That is why it is the standard similarity for text and recommendation embeddings, whatever a document's length. Multiplying a data matrix $X$ by a weight vector $w$ computes every example's weighted sum at once, $\hat y = Xw$, which is how linear regression, logistic regression and a single neural network layer compute their outputs. **Eigenvectors** of a square matrix are the directions it only stretches, and **eigenvalues** say by how much. Principal Component Analysis uses the eigenvectors of a dataset's covariance matrix to find its directions of greatest variance. The norms $\lVert w \rVert_1 = \sum_i |w_i|$ and $\lVert w \rVert_2 = \sqrt{\sum_i w_i^2}$ measure a vector's size; they are what L1 and L2 regularization penalize (chapter 1.4).
+
+**Probability.** Bayes' theorem:
+
+$$
+P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}
+$$
+
+$P(A)$ is the **prior**: how likely $A$ was before the evidence. A random variable's expectation $\mathbb{E}[X] = \sum_x x \, P(X = x)$ is its long-run average, and its variance $\operatorname{Var}(X) = \mathbb{E}\big[(X - \mathbb{E}[X])^2\big]$ measures spread. This is the same variance as in the bias-variance trade-off. The Gaussian (normal) distribution appears constantly for two reasons. Sums of many small independent effects tend towards it (the Central Limit Theorem). And mean squared error is the natural loss when a model's errors are Gaussian. Naive Bayes classifiers (chapter 1.5) apply Bayes' theorem directly, assuming features are independent given the class.
+
+**Statistics.** A **p-value** is the probability of a difference at least as large as the one observed, *if there were no real difference*. A small p-value (conventionally below 0.05) is evidence against "no difference", not proof of a particular effect size. A **confidence interval** gives a range of plausible values for the true effect and is often more useful: a "significant" result can still be tiny in practice, and a wide interval warns that an estimate is unreliable. **Correlation**, scaled to $[-1, 1]$, measures a linear relationship, not causation. When two classifiers are scored on the *same* test cases, their errors are related, so the simple shuffle in the notebook is only a rough guide. The standard paired test for this case is **McNemar's test**, which looks only at the cases where the two models disagree (McNemar, *Psychometrika*, 1947). Dietterich recommended it for comparing classifiers ("Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms", *Neural Computation*, 1998).
+
+**Optimization.** Gradient descent updates the parameters $\theta$ with:
+
+$$
+\theta \leftarrow \theta - \eta \, \nabla L(\theta)
+$$
+
+$\nabla L(\theta)$ is the gradient of the loss, the direction of steepest increase, and $\eta$ is the learning rate. Too large an $\eta$ makes the loss oscillate or diverge; too small converges slowly. **Stochastic gradient descent** (SGD) estimates the gradient from a small random batch instead of the whole dataset. Each step is noisier but far cheaper, and the noise can help escape shallow local minima. A **convex** loss, such as linear regression's squared error, has a single minimum that gradient descent will find. A deep network's loss is non-convex, with many local minima and saddle points, so where training starts and how it is regularized change where it ends. **Backpropagation** is not a separate learning method: it is the chain rule from calculus, applied efficiently to compute $\nabla L(\theta)$ for every weight in a many-layer network.
+
+</details>

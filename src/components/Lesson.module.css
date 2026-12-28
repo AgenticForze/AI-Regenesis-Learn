@@ -1,0 +1,107 @@
+.header {
+  margin: 0.5rem 0 1.75rem;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: #1c1e2c;
+  border: 1px solid var(--regai-hairline);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #b9bbc8;
+  margin-bottom: 0.75rem;
+}
+
+.pill {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #5bb8b1 22%, transparent);
+  color: #a6e3dd;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.objTitle {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+  color: #f1f1f5;
+}
+
+.objectives {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.objectives li {
+  margin: 0.2rem 0;
+}
+
+.tryit {
+  margin: 1.5rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #f0b45a 45%, transparent);
+  background: color-mix(in srgb, #f0b45a 7%, #1c1e2c);
+}
+
+.tryHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tryKicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #e9c98f;
+}
+
+.tryTitle {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #f1f1f5;
+}
+
+.tryLinks {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.colab,
+.gh {
+  display: inline-block;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+.colab {
+  background: #f0b45a;
+  color: #161826 !important;
+}
+
+.gh {
+  border: 1px solid var(--regai-hairline);
+  color: var(--regai-ink) !important;
+}
+
+.tryBody {
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.tryBody > :last-child {
+  margin-bottom: 0;
+}

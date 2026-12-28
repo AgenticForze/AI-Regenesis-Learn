@@ -7,64 +7,50 @@ chapter: "1.5"
 lms_presentation: "1.5-Classical-ML-Algorithms-Slides.pptx"
 prerequisites: ["1.3", "1.4"]
 tags: []
+lms_summary: "How the main classical algorithms think — linear and logistic regression, decision trees, ensembles, k-nearest neighbors, SVM and Naive Bayes — and how to pick one for a real problem."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={16}
+  handsOn={10}
+  prereqs={[{label: '1.4 Core ML Concepts', to: '/docs/ai-ml-foundations/1-4-core-ml-concepts'}]}
+  objectives={[
+    'Explain in one sentence how each classical algorithm makes a prediction',
+    'Say which ones can explain their decisions, and why that matters',
+    'Pick a sensible first algorithm for a tabular problem',
+    'Compare algorithms fairly on the same data',
+  ]}
+/>
 
-Before deep learning, and still very much in production today, a handful of classical algorithm
-families cover most tabular machine learning problems: linear models, decision trees, ensembles of
-trees, k-nearest neighbors, support vector machines, and Naive Bayes. None of them is universally
-"best." Each makes a different structural assumption about how inputs map to outputs, called an
-inductive bias, and that assumption is what determines whether it fits a given problem well, how
-interpretable it is, and where it sits on chapter 1.4's bias-variance spectrum. Choosing among them
-is a practical decision driven by data size, feature types, interpretability requirements, and how
-much non-linearity the true relationship actually has.
+## In one minute
 
-## High-Level Explanation
+- Each algorithm makes a different **assumption about the shape** of the pattern: a straight line, a flowchart of questions, a vote of many trees, or "find similar cases".
+- Simple models (**logistic regression**, a **shallow tree**) are fast and easy to explain. **Ensembles** (random forest, gradient boosting) are usually most accurate on large, messy tables.
+- Always start with a simple **baseline** and make the complex model prove it is better.
 
-Every algorithm family answers the same question differently: given a feature vector (chapter
-1.4), what shape of function connects it to the output, and how flexible is that shape allowed to
-be? That answer is the algorithm's inductive bias.
+## Why it matters
 
-**Linear and logistic regression** assume the relationship is a straight line (regression) or a
-straight decision boundary (logistic regression, for classification): the output is a weighted sum
-of the input features. This is a strong, restrictive assumption, which is exactly what makes these
-models fast, stable, and easy to explain: every prediction can be traced to a specific weighted
-contribution from each feature.
+Most business data still lives in tables: customers, transactions, claims, network events. On tables, these classical algorithms often beat deep learning, and they are cheaper to run and easier to defend to a regulator. Knowing how each one thinks helps you choose quickly and explain your choice.
 
-**Decision trees** make almost the opposite assumption: they repeatedly ask a yes/no question about
-one feature at a time (is income above $50,000?) and split the data accordingly, building a
-flowchart of splits that ends in a prediction. This lets a tree represent non-linear relationships
-and mixed feature types without any manual transformation, but a tree grown deep enough to fit its
-training data closely is exactly the high-variance, overfitting case from chapter 1.4: a small
-change in the training data can produce a very different tree.
+## The idea in plain words
 
-**Ensembles** combine many individual models, usually trees, to get a stronger predictor than any
-one of them alone. Bagging (bootstrap aggregating) trains many trees independently on randomly
-resampled subsets of the data and averages their predictions, which cancels out each tree's
-individual variance; Random Forest is bagging plus one more trick, randomizing which features each
-split is even allowed to consider. Boosting instead builds trees one at a time, each new tree
-specifically trained to correct the errors the ensemble so far is still making, which drives down
-bias rather than variance.
+Every algorithm answers the same question: *what shape connects the inputs to the answer?* That built-in assumption is called its **inductive bias**.
 
-**k-Nearest Neighbors (kNN)** makes no assumption about a functional shape at all: to predict a new
-point, it finds the k most similar points already seen and predicts based on their labels. It has
-no real training phase (all the work happens at prediction time), which makes it simple to reason
-about but slow to query and, as covered in the Deep-Dive, unreliable once the number of features
-grows large.
-
-**Support vector machines (SVM) and Naive Bayes** round out the classical landscape. SVMs find the
-decision boundary that maximizes the margin, the distance to the nearest points of each class, and
-can be extended to non-linear boundaries via the kernel trick. Naive Bayes applies Bayes' theorem
-under a simplifying assumption that features are independent given the class, which is rarely
-literally true but is often good enough, especially on high-dimensional, sparse data.
+- **Linear and logistic regression** add up the inputs, each multiplied by a weight. Linear regression predicts a number; logistic regression predicts a probability for a yes/no answer. You can read exactly how much each input pushed the result, which is why lenders and hospitals like them.
+- **Decision trees** ask a series of yes/no questions, such as "is income above $50,000?", and follow the branches to an answer. They handle mixed data and curved patterns easily. A deep tree, though, memorizes its training data: the overfitting from chapter 1.4.
+- **Ensembles** combine many trees. A **random forest** trains hundreds of trees on random slices of the data and averages their votes, which cancels out each tree's quirks. **Gradient boosting** builds trees one after another, each fixing the mistakes of the ones before. These usually top the accuracy charts on tables.
+- **k-nearest neighbors (k-NN)** keeps every example and, for a new case, looks up the k most similar past cases and copies their answer. It is simple and intuitive, but slow on large data, and it struggles when there are many features.
+- **Support vector machines (SVM)** find the boundary that leaves the widest gap between classes. **Naive Bayes** applies probability rules while assuming the inputs are independent. That assumption is rarely true, but Naive Bayes works surprisingly well on text, such as spam filtering.
 
 <figure>
   <img
@@ -74,7 +60,120 @@ literally true but is often good enough, especially on high-dimensional, sparse 
   <figcaption>Same data, four different assumptions about the boundary's shape. That shape is the inductive bias.</figcaption>
 </figure>
 
-## Deep-Dive Explanation
+### Which one should you start with?
+
+Step through the questions an experienced practitioner asks.
+
+<FlowDiagram
+  title="Picking a first algorithm for a labeled table"
+  width={760}
+  height={420}
+  nodes={[
+    {id: 'start', label: 'Labeled table', sub: 'cases × features', x: 110, y: 60, w: 190, kind: 'data'},
+    {id: 'q1', label: 'Must you explain', sub: 'every single decision?', x: 360, y: 60, w: 190, kind: 'decision'},
+    {id: 'lin', label: 'Logistic regression', sub: 'or a shallow tree', x: 615, y: 60, w: 190, kind: 'output'},
+    {id: 'q2', label: 'Large, messy table?', sub: 'many rows, mixed features', x: 360, y: 175, w: 190, kind: 'decision'},
+    {id: 'ens', label: 'Gradient boosting', sub: 'or random forest', x: 615, y: 175, w: 190, kind: 'output'},
+    {id: 'q3', label: 'Is similarity the point?', sub: '"find cases like this one"', x: 360, y: 290, w: 190, kind: 'decision'},
+    {id: 'knn', label: 'k-nearest neighbors', sub: 'scale the features first', x: 615, y: 290, w: 190, kind: 'output'},
+    {id: 'base', label: 'Logistic baseline', sub: 'then try an ensemble', x: 360, y: 385, w: 190, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'start', to: 'q1'},
+    {from: 'q1', to: 'lin', label: 'yes'},
+    {from: 'q1', to: 'q2', label: 'no'},
+    {from: 'q2', to: 'ens', label: 'yes'},
+    {from: 'q2', to: 'q3', label: 'no'},
+    {from: 'q3', to: 'knn', label: 'yes'},
+    {from: 'q3', to: 'base', label: 'no'},
+  ]}
+  steps={[
+    {title: 'Start from a labeled table', text: 'You have past cases in rows, measurements in columns, and a known outcome for each row. That is the setting where classical algorithms shine.', nodes: ['start']},
+    {title: 'Do you have to explain each decision?', text: 'In lending, insurance and much of healthcare, you may have to tell a person exactly why they were declined. If so, start with logistic regression or a shallow tree: you can read their reasoning directly.', nodes: ['start', 'q1', 'lin'], edges: ['start>q1', 'q1>lin']},
+    {title: 'Is the table large and messy?', text: 'With tens of thousands of rows, mixed feature types and tangled interactions, ensembles of trees are usually the most accurate choice. Gradient boosting is the common default in industry.', nodes: ['q1', 'q2', 'ens'], edges: ['q1>q2', 'q2>ens']},
+    {title: 'Is "find similar cases" the point?', text: 'Sometimes the goal is to retrieve look-alikes, such as past fraud cases resembling a new alert. k-NN does exactly that. Scale the features first, or the one with the biggest units will dominate.', nodes: ['q2', 'q3', 'knn'], edges: ['q2>q3', 'q3>knn']},
+    {title: 'Otherwise: start simple', text: 'Train a logistic regression baseline first. It takes seconds and gives you a number every fancier model must beat.', nodes: ['q3', 'base'], edges: ['q3>base']},
+    {title: 'Then make the models compete', text: 'Whatever you pick, compare it against the baseline on the same data, using cross-validation. In the notebook, the simple model actually wins.', nodes: ['lin', 'ens', 'knn', 'base']},
+  ]}
+/>
+
+For short text with few examples, such as sorting emails or tickets, also try **Naive Bayes**: it is fast and needs little data.
+
+## Worked example: five algorithms, one problem
+
+A hospital wants to flag biopsies likely to be malignant. The dataset has 569 tumor biopsies, each with 30 measurements of the cells. The notebook trains five algorithms and scores each one with 5-fold cross-validation: train on four-fifths, test on the last fifth, rotate, and average.
+
+| Algorithm | Accuracy (average ± spread) | Can explain each decision? |
+| --- | --- | --- |
+| Logistic regression | **98.1% ± 0.7%** | Yes: one weight per measurement |
+| k-nearest neighbors (k = 5) | 96.5% ± 1.0% | Partly: shows the similar cases |
+| Random forest | 96.3% ± 2.2% | Not directly |
+| Gradient boosting | 96.3% ± 2.1% | Not directly |
+| Decision tree (depth 4) | 91.6% ± 1.9% | Yes: readable rules |
+
+**What to take from it.** On this clean, well-measured table, the simplest model is the most accurate *and* the easiest to explain. Ensembles usually pull ahead on bigger, messier data, and there is no way to know in advance. That is why you always run the comparison.
+
+**Reading the model.** Logistic regression's biggest weights point to measurements like *worst texture* and *worst radius*. A clinician can check whether those make medical sense, which builds trust.
+
+<TryIt notebook="notebooks/phase-1/1-5-compare-algorithms.ipynb" minutes={10} title="Five classic algorithms on one problem">
+
+You will reproduce the table above, then print the five strongest signals the logistic regression model relies on. Expect every model to land between about 91% and 98%.
+
+</TryIt>
+
+## Common mistakes
+
+- **Skipping the baseline.** *Symptom:* weeks spent tuning a complex model that turns out no better than logistic regression. *Fix:* train the simple model first and keep its score as the bar.
+- **Forgetting to scale for distance-based models.** *Symptom:* k-NN or SVM performs badly. *Fix:* standardize the features. Trees do not need this, because each split looks at one feature at a time.
+- **Growing trees without limits.** *Symptom:* 100% training accuracy and disappointing validation scores. *Fix:* cap the depth, or use an ensemble, which averages away the variance.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Logistic regression for explainable credit approval', problem: 'A credit decision must be explainable to regulators and applicants in terms of which factors drove it.', solution: 'Logistic regression\'s explicit per-feature weights let every decision be traced to specific, quantified contributions.', risk: 'The linear assumption can understate risk for a segment where the real relationship is genuinely non-linear, such as an interaction between income and existing debt.'},
+  ]}
+  telecom={[
+    {title: 'Random Forest for churn prediction', problem: 'Call detail record features are numerous and noisy, and a single tree overfits their idiosyncrasies.', solution: 'Bagging across many trees averages out each tree\'s sensitivity to noisy features, producing a more stable churn score.', risk: 'The averaged ensemble is harder to debug than a single tree: explaining why one specific customer was flagged requires aggregating across every tree in the forest.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Linear / Logistic Regression', 'Decision Trees', 'k-Nearest Neighbors', 'Ensembles (Bagging / Boosting)']}
+  rows={[
+    {aspect: 'Bias-variance profile', values: ['High bias, low variance', 'Low bias, high variance (unconstrained)', 'Tunable via k: small k high variance, large k high bias', 'Bagging lowers variance; boosting lowers bias'], decisive: true},
+    {aspect: 'Decision boundary shape', values: ['A straight line or plane', 'Axis-aligned rectangular regions', 'Irregular, follows local neighborhoods', 'Many overlaid axis-aligned regions; finely stepped, near-arbitrary shape'], },
+    {aspect: 'Interpretability', values: ['High: each feature has an explicit weight', 'High for a shallow tree; readable as rules', 'Low: no explicit model to inspect', 'Low: hundreds of trees combined'], },
+    {aspect: 'Training cost', values: ['Low', 'Low to moderate', 'Near zero at training time, expensive at query time', 'Higher: many trees, sequential for boosting'], },
+  ]}
+  caption="The decisive difference is where each family sits on the bias-variance spectrum from chapter 1.4, because that determines how it fails, not just how it succeeds."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="1.5"
+  questions={[
+    {q: 'A lender must tell every declined applicant the main reasons for the decision. Which algorithm is the best starting point?', options: ['Gradient boosting', 'k-nearest neighbors', 'Logistic regression', 'A deep neural network'], answer: 2, why: 'Logistic regression gives one readable weight per input, so each decision can be explained. Ensembles need extra tools to explain individual decisions.'},
+    {q: 'How does a random forest reduce overfitting compared with a single deep tree?', options: ['It uses fewer features overall', 'It averages many trees trained on random slices of the data', 'It removes the training set', 'It only makes linear boundaries'], answer: 1, why: 'Each tree overfits in its own way; averaging hundreds of them cancels much of that variance out.'},
+    {q: 'k-NN performs badly, and one feature is in dollars (0–100,000) while the others range from 0 to 1. What is the most likely fix?', options: ['Use more neighbors', 'Scale the features', 'Grow a deeper tree', 'Remove the labels'], answer: 1, why: 'k-NN measures distance, so the dollar feature dominates everything. Standardizing puts all features on a comparable scale.'},
+    {q: 'In the worked example, which model scored best?', options: ['Gradient boosting', 'Random forest', 'Logistic regression', 'Decision tree'], answer: 2, why: 'On this clean table, logistic regression scored 98.1%. It is a reminder that complex models must prove themselves against a simple baseline.'},
+    {q: 'What is the difference between bagging and boosting?', options: ['Bagging trains trees independently and averages them; boosting trains them in sequence, each fixing earlier mistakes', 'Bagging uses one tree; boosting uses none', 'Boosting only works on images', 'There is no difference'], answer: 0, why: 'Bagging (as in random forest) mainly cuts variance. Boosting builds trees one after another to cut bias.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Each algorithm assumes a different shape for the pattern.
+- Explainability needs favor logistic regression and shallow trees; raw accuracy on big, messy tables favors ensembles.
+- Start with a baseline, compare fairly, and let the data decide.
+
+**Next:** [1.6 Evaluation Metrics](./1-6-evaluation-metrics.mdx) explains why "accuracy" is often the wrong number to compare.
+
+<details>
+<summary><strong>Go deeper:</strong> how each algorithm works, formally</summary>
 
 **Linear and logistic regression, formally.** Linear regression predicts ŷ = w·x + b, a weighted
 sum of the features plus a bias term, fit by minimizing the sum of squared residuals between ŷ and
@@ -149,76 +248,4 @@ useful for ranking or thresholding decisions even when the underlying probabilit
 which is why the algorithm remains a common, cheap baseline for high-dimensional, sparse data like
 text.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Linear / Logistic Regression', 'Decision Trees', 'k-Nearest Neighbors', 'Ensembles (Bagging / Boosting)']}
-  rows={[
-    {aspect: 'Bias-variance profile', values: ['High bias, low variance', 'Low bias, high variance (unconstrained)', 'Tunable via k: small k high variance, large k high bias', 'Bagging lowers variance; boosting lowers bias'], decisive: true},
-    {aspect: 'Decision boundary shape', values: ['A straight line or plane', 'Axis-aligned rectangular regions', 'Irregular, follows local neighborhoods', 'Many overlaid axis-aligned regions; finely stepped, near-arbitrary shape'], },
-    {aspect: 'Interpretability', values: ['High: each feature has an explicit weight', 'High for a shallow tree; readable as rules', 'Low: no explicit model to inspect', 'Low: hundreds of trees combined'], },
-    {aspect: 'Training cost', values: ['Low', 'Low to moderate', 'Near zero at training time, expensive at query time', 'Higher: many trees, sequential for boosting'], },
-  ]}
-  caption="The decisive difference is where each family sits on the bias-variance spectrum from chapter 1.4, because that determines how it fails, not just how it succeeds."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A model-selection pipeline: choosing an algorithm family with cross-validation"
-  mermaid={`
-flowchart LR
-  A[Train / Val / Test Split] --> B[Linear Baseline]
-  A --> C[Decision Tree]
-  A --> D[k-NN]
-  A --> E[Ensemble<br/>Random Forest / Boosting]
-  B --> F[Cross-Validated Comparison]
-  C --> F
-  D --> F
-  E --> F
-  F --> G[Selected Model]
-  G --> H[Test Evaluation<br/>touched once]
-`}
-  components={[
-    {name: 'Linear Baseline', responsibility: 'A fast, interpretable first candidate; often the model to beat, not the model to ship.'},
-    {name: 'Decision Tree / k-NN / Ensemble', responsibility: 'Alternative candidates with different inductive biases, trained on the same split.'},
-    {name: 'Cross-Validated Comparison', responsibility: 'Scores every candidate using k-fold cross-validation (chapter 1.4), not a single split, before any is chosen.'},
-    {name: 'Selected Model', responsibility: 'The candidate with the best validation profile, chosen with interpretability and latency requirements weighed alongside raw accuracy.'},
-    {name: 'Test Evaluation', responsibility: 'Reports the selected model\'s final, honest performance exactly once.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Logistic regression for explainable credit approval', problem: 'A credit decision must be explainable to regulators and applicants in terms of which factors drove it.', solution: 'Logistic regression\'s explicit per-feature weights let every decision be traced to specific, quantified contributions.', risk: 'The linear assumption can understate risk for a segment where the real relationship is genuinely non-linear, such as an interaction between income and existing debt.'},
-    {title: 'Gradient boosting for fraud detection', problem: 'Fraud patterns involve complex interactions between transaction features that a linear model cannot represent.', solution: 'A gradient-boosted ensemble captures non-linear interactions across dozens of transaction features to flag likely fraud.', risk: 'The ensemble is a black box: producing a specific, defensible reason code for why one transaction was declined is far harder than with a linear model.'},
-    {title: 'k-NN for AML investigation triage', problem: 'An investigator wants to find past confirmed suspicious-activity cases that resemble a new alert, to speed up triage.', solution: 'k-NN retrieves the most similar historical cases by distance in feature space for an investigator to review directly.', risk: 'As more transaction features are added over time, the curse of dimensionality can make "nearest" cases no more similar than random ones, quietly degrading investigator trust in the tool.'},
-    {title: 'Decision tree for auditable underwriting rules', problem: 'An underwriting policy needs to be read and audited as an explicit rule set, not just a scored output.', solution: 'A shallow decision tree renders directly as a small set of if/then rules an auditor can step through.', risk: 'An unconstrained tree is unstable: a modest refresh of the training data can produce a materially different rule set, undermining the audit trail\'s consistency over time.'},
-  ]}
-  healthcare={[
-    {title: 'Logistic regression for a clinical risk score', problem: 'A mortality risk score used at the bedside needs clinicians to see which factors drove a specific patient\'s score.', solution: 'Logistic regression\'s weighted contributions let a clinician trace the score back to specific vitals and history.', risk: 'The additive linear assumption misses genuine interaction effects between comorbidities that a clinician would recognize as jointly, not independently, risky.'},
-    {title: 'Gradient boosting for diagnosis prediction from EHR data', problem: 'Structured electronic health record data has many weak, interacting signals that a linear model underfits.', solution: 'A gradient-boosted ensemble typically achieves the strongest raw predictive accuracy on this kind of tabular clinical data.', risk: 'Clinicians who cannot see why the model reached a conclusion often decline to act on it, so the model\'s accuracy advantage fails to translate into better care if adoption stalls.'},
-    {title: 'k-NN for finding clinically similar patients', problem: 'A clinician wants to see how similar past patients were actually treated and how they responded.', solution: 'k-NN retrieves the most similar patients by distance across a curated feature set for side-by-side comparison.', risk: 'High-dimensional EHR feature vectors are exactly the setting where the curse of dimensionality bites hardest, so "similar" patients may not be clinically similar at all.'},
-    {title: 'Naive Bayes for symptom-based triage', problem: 'An early triage tool needs to classify a patient from a checklist of many sparse, mostly-absent symptoms quickly and cheaply.', solution: 'Naive Bayes is inexpensive to train and query on exactly this kind of high-dimensional, sparse, binary feature data.', risk: 'The conditional-independence assumption is clearly violated by symptom clusters that co-occur for a shared underlying cause, which can miscalibrate the triage tool\'s probability estimates.'},
-  ]}
-  telecom={[
-    {title: 'Decision tree for frontline churn-flagging rules', problem: 'Retention agents need a simple, explainable rule set for which accounts to prioritize, not an opaque score.', solution: 'A shallow decision tree renders as a short set of rules frontline staff can apply directly.', risk: 'A single tree\'s instability means the rule set can shift noticeably between training refreshes, confusing staff who memorized the previous version.'},
-    {title: 'Random Forest for churn prediction', problem: 'Call detail record features are numerous and noisy, and a single tree overfits their idiosyncrasies.', solution: 'Bagging across many trees averages out each tree\'s sensitivity to noisy features, producing a more stable churn score.', risk: 'The averaged ensemble is harder to debug than a single tree: explaining why one specific customer was flagged requires aggregating across every tree in the forest.'},
-    {title: 'SVM for network fault classification', problem: 'Detecting a developing fault from a moderate-sized, high-dimensional sensor feature set needs a boundary sensitive to a small margin between normal and faulty readings.', solution: 'An SVM finds the maximum-margin boundary between normal and faulty sensor patterns, extendable to non-linear boundaries via a kernel.', risk: 'SVM outputs are not well-calibrated probabilities by default, so a downstream system that treats the raw score as a probability of fault will misjudge its confidence.'},
-    {title: 'Naive Bayes for SMS spam and robocall text classification', problem: 'Filtering spam text messages requires classifying short, high-dimensional bag-of-words content cheaply at very high volume.', solution: 'Naive Bayes scores each message from word-presence features fast enough to run inline on live traffic.', risk: 'The independence assumption is specifically exploitable: spammers can adapt keyword spacing and substitutions to defeat it once the filter\'s behavior becomes predictable.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why does a single, unconstrained decision tree tend to have low bias but high variance, and how does bagging address that?', answer: 'An unconstrained tree can split all the way down to individual training points, so it can represent almost any relationship (low bias) but is highly sensitive to which specific points it saw (high variance). Bagging trains many such trees on different bootstrap samples and averages their predictions, and because their individual errors are only partially correlated, averaging cancels out much of that variance.'},
-    {question: 'Why does gradient boosting reduce bias rather than variance?', answer: 'Each new tree in a boosted ensemble is trained specifically to correct the residual errors the ensemble so far is still making, rather than being trained independently like in bagging. That sequential error-correction lets the ensemble represent relationships no single shallow tree could capture, which is what reducing bias means.'},
-    {question: 'Why does k-NN performance degrade as the number of features grows, even when k is chosen well?', answer: 'In high-dimensional space, the distance between a query point and its nearest neighbor and the distance to a typical randomly chosen point converge, so the closest points stop being meaningfully more similar than arbitrary ones. This is the curse of dimensionality, and no choice of k fixes it, because the problem is with the distance metric itself becoming uninformative.'},
-    {question: 'A regulator requires that a credit decision be explainable in terms of which specific factors drove it. Which algorithm family is the safest default, and why?', answer: 'Linear or logistic regression, because each prediction decomposes into an explicit, quantified contribution from each feature\'s weight. Tree ensembles and k-NN can be more accurate but are far harder to reduce to a specific, defensible per-decision explanation.'},
-    {question: 'Naive Bayes assumes features are conditionally independent given the class, which is almost always false in practice. Why does the algorithm still work well?', answer: 'The algorithm only needs to rank or threshold classes correctly, not produce perfectly calibrated probabilities. Even when the independence assumption distorts the exact probability values, the relative ranking across classes is often still correct, which is enough for classification decisions.'},
-  ]}
-/>
+</details>

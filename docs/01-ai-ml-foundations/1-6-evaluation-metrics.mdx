@@ -7,128 +7,178 @@ chapter: "1.6"
 lms_presentation: "1.6-Evaluation-Metrics-Slides.pptx"
 prerequisites: ["1.3", "1.4"]
 tags: []
+lms_summary: "How to measure whether a model is any good: the confusion matrix, why accuracy misleads on rare events, precision versus recall, F1, ROC-AUC, and RMSE and MAE for numbers."
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  level="Beginner"
+  minutes={16}
+  handsOn={10}
+  prereqs={[{label: '1.4 Core ML Concepts', to: '/docs/ai-ml-foundations/1-4-core-ml-concepts'}]}
+  objectives={[
+    'Build a confusion matrix and compute accuracy, precision and recall by hand',
+    'Explain why 98% accuracy can describe a useless model',
+    'Choose between precision and recall for a real business problem',
+    'Explain what a decision threshold does, and what ROC-AUC measures',
+  ]}
+/>
 
-A model's performance is not one number, it is several, and picking the wrong one hides real
-failures. Accuracy is the most intuitive metric and the easiest to get badly wrong, because it
-falls apart on the imbalanced data that shows up constantly in fraud, disease screening, and
-churn. Precision and recall separate two different kinds of mistakes, false alarms and missed
-cases, and F1 balances them into one number when both matter about equally. ROC-AUC summarizes
-how well a model ranks positives above negatives across every possible decision threshold. RMSE
-plays a similar role for regression, where the target is a number rather than a class. Choosing a
-metric is choosing what kind of error the business actually cares about most.
+## In one minute
 
-## High-Level Explanation
+- Every yes/no prediction is a **true positive, false positive, false negative or true negative**. Those four counts are the **confusion matrix**.
+- **Precision**: of the cases you flagged, how many were right? **Recall**: of the real cases, how many did you catch?
+- On rare events, **accuracy misleads**. A model that never flags fraud can still be 98% accurate.
 
-Every classifier's predictions on a labeled test set can be sorted into a confusion matrix: cases
-the model correctly flagged as positive (true positives), cases it correctly flagged as negative
-(true negatives), cases it wrongly flagged as positive (false positives, false alarms), and cases
-it wrongly flagged as negative (false negatives, misses). Every classification metric in this
-chapter is built from just those four counts.
+## Why it matters
 
-**Accuracy**, the fraction of predictions that were correct overall, is the most natural metric to
-reach for, and the most dangerous on skewed data. If 99% of transactions are legitimate, a model
-that predicts "legitimate" for everything scores 99% accuracy while catching zero fraud. Accuracy
-treats every correct prediction as equally valuable, which is exactly wrong when one class is rare
-and the cost of missing it is high.
+The metric you report decides which model gets deployed. Pick the wrong one and you ship a fraud model that misses most fraud, or a medical alert that floods nurses with false alarms. Choosing the metric is a business decision as much as a technical one, and you need to be able to explain it.
 
-**Precision and recall** split the failure modes apart. Precision asks: of everything the model
-flagged as positive, how much actually was? Recall asks: of everything that actually was positive,
-how much did the model catch? A model can push either one toward 1.0 trivially: flag nothing to
-get perfect precision (on the cases it does flag), or flag everything to get perfect recall. Real
-systems trade one against the other, and which one to prioritize is a business decision, not a
-modeling one: missing a fraudulent transaction and blocking a legitimate one are not equally
-costly.
+## The idea in plain words
 
-**F1** is the harmonic mean of precision and recall, a single number that stays low unless both
-are reasonably high. It is the standard default when neither false positives nor false negatives
-are clearly more expensive.
+### Four kinds of outcome
 
-**ROC-AUC** takes a step back from any single decision threshold. Instead of asking "is this
-particular flag right or wrong," it asks how well the model's raw scores rank actual positives
-above actual negatives across every threshold at once, summarized as a single area-under-curve
-number between 0.5 (no better than random) and 1.0 (perfect ranking).
+Take a model that flags card transactions as fraud. For each transaction, the model either flags it or not, and the transaction either was fraud or was not. That gives four outcomes:
 
-**RMSE** answers the equivalent question for regression, where the target is a continuous number
-like a price or a demand forecast rather than a class. It measures the typical size of the gap
-between predicted and actual values, in the same units as the target, with large errors penalized
-more heavily than small ones.
+| | Actually fraud | Actually fine |
+| --- | --- | --- |
+| **Flagged** | True positive (TP): caught it | False positive (FP): false alarm |
+| **Not flagged** | False negative (FN): missed it | True negative (TN): correctly left alone |
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/1-6-confusion-matrix.svg').default}
-    alt="A two-by-two confusion matrix with predicted class on one axis and actual class on the other, labeling the four cells true positive, false positive, false negative, and true negative, with precision defined as a ratio across the predicted-positive row and recall defined as a ratio across the actual-positive column."
-  />
-  <figcaption>Every classification metric in this chapter is a different ratio computed from these four counts.</figcaption>
-</figure>
+Every metric below is built from these four counts. Step through how a single transaction ends up in one of them.
 
-## Deep-Dive Explanation
+<FlowDiagram
+  title="From a fraud score to precision and recall"
+  width={800}
+  height={450}
+  nodes={[
+    {id: 'tx', label: 'Transaction', sub: '1,000 in total', x: 90, y: 60, w: 150, kind: 'data'},
+    {id: 'model', label: 'Fraud model', sub: 'outputs a score, 0 to 1', x: 280, y: 60, w: 170, kind: 'model'},
+    {id: 'thr', label: 'Score ≥ threshold?', sub: 'you choose the cut-off', x: 490, y: 60, w: 180, kind: 'decision'},
+    {id: 'flag', label: 'Flagged', sub: '30 transactions', x: 205, y: 175, w: 150, kind: 'process'},
+    {id: 'pass', label: 'Not flagged', sub: '970 transactions', x: 605, y: 175, w: 150, kind: 'process'},
+    {id: 'fp', label: 'False positive', sub: '15 · false alarm', x: 115, y: 290, w: 150, kind: 'risk'},
+    {id: 'tp', label: 'True positive', sub: '15 · caught', x: 290, y: 290, w: 150, kind: 'output'},
+    {id: 'fn', label: 'False negative', sub: '5 · missed fraud', x: 520, y: 290, w: 150, kind: 'risk'},
+    {id: 'tn', label: 'True negative', sub: '965 · left alone', x: 695, y: 290, w: 150, kind: 'output'},
+    {id: 'prec', label: 'Precision 50%', sub: '15 of 30 flags', x: 205, y: 400, w: 160, kind: 'output'},
+    {id: 'rec', label: 'Recall 75%', sub: '15 of 20 frauds', x: 405, y: 400, w: 160, kind: 'output'},
+    {id: 'acc', label: 'Accuracy 98%', sub: 'looks great, says little', x: 650, y: 400, w: 190, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'tx', to: 'model'},
+    {from: 'model', to: 'thr', label: 'score'},
+    {from: 'thr', to: 'flag', label: 'yes'},
+    {from: 'thr', to: 'pass', label: 'no'},
+    {from: 'flag', to: 'fp', label: 'was fine'},
+    {from: 'flag', to: 'tp', label: 'was fraud'},
+    {from: 'pass', to: 'fn', label: 'was fraud'},
+    {from: 'pass', to: 'tn', label: 'was fine'},
+    {from: 'fp', to: 'prec'},
+    {from: 'tp', to: 'prec'},
+    {from: 'tp', to: 'rec'},
+    {from: 'fn', to: 'rec'},
+    {from: 'tn', to: 'acc'},
+  ]}
+  steps={[
+    {title: 'The model scores each transaction', text: 'For each of 1,000 transactions, the model outputs a score between 0 and 1: its estimate of how likely the transaction is fraud. 20 of the 1,000 really are fraud.', nodes: ['tx', 'model'], edges: ['tx>model']},
+    {title: 'A threshold turns scores into decisions', text: 'You choose a cut-off, for example 0.5. Scores above it are flagged; the rest pass. The model does not choose the threshold: the business does.', nodes: ['model', 'thr', 'flag', 'pass'], edges: ['model>thr', 'thr>flag', 'thr>pass']},
+    {title: 'Flagged: hits and false alarms', text: 'Of the 30 flagged transactions, 15 really were fraud (true positives). The other 15 were genuine customers, now annoyed by a blocked card (false positives).', nodes: ['flag', 'tp', 'fp'], edges: ['flag>tp', 'flag>fp']},
+    {title: 'Not flagged: misses and correct passes', text: 'Of the 970 that passed, 5 were fraud the model missed (false negatives). The other 965 were correctly left alone (true negatives).', nodes: ['pass', 'fn', 'tn'], edges: ['pass>fn', 'pass>tn']},
+    {title: 'Precision: how trustworthy is a flag?', text: 'Precision looks only at the flagged column: 15 true positives out of 30 flags is 50%. Half of the alerts an analyst investigates are real.', nodes: ['tp', 'fp', 'prec'], edges: ['tp>prec', 'fp>prec']},
+    {title: 'Recall: how much fraud did we catch?', text: 'Recall looks only at the real fraud: 15 caught out of 20 is 75%. A quarter of the fraud still got through.', nodes: ['tp', 'fn', 'rec'], edges: ['tp>rec', 'fn>rec']},
+    {title: 'Accuracy: the misleading one', text: 'Accuracy counts every correct answer: (15 + 965) ÷ 1,000 = 98%. But a model that never flags anything also scores 98%, because 98% of transactions are fine. On rare events, accuracy hides what matters.', nodes: ['tn', 'tp', 'acc'], edges: ['tn>acc']},
+  ]}
+/>
 
-**The confusion matrix, formally.** For a binary classifier with a fixed decision threshold, let TP,
-FP, FN, and TN be the counts of true positives, false positives, false negatives, and true
-negatives on the evaluation set. Every metric below is a ratio of these four counts, or of ratios
-computed across a sweep of thresholds.
+### Precision or recall?
 
-**Accuracy, precision, recall, and specificity.** Accuracy = (TP + TN) / (TP + TN + FP + FN).
-Precision = TP / (TP + FP): of the positive predictions, the fraction that were correct. Recall,
-also called sensitivity or the true positive rate, = TP / (TP + FN): of the actual positives, the
-fraction the model found. Specificity, the true negative rate, = TN / (TN + FP): of the actual
-negatives, the fraction correctly rejected. Precision and recall are computed over different
-denominators (predicted-positive count versus actual-positive count), which is exactly why a model
-can score high on one and low on the other.
+You usually can't maximize both. Which one to favor depends on which mistake costs more:
 
-**F1 and the F-measure family.** F1 = 2 · (Precision · Recall) / (Precision + Recall), the harmonic
-mean rather than the arithmetic mean, which matters: the harmonic mean is pulled down sharply by
-whichever of the two is smaller, so a model cannot compensate for very low recall with very high
-precision and still score a high F1. This formulation, generalized to weight precision and recall
-unequally (the Fβ family), was formalized by van Rijsbergen in the information retrieval literature
-([*Information Retrieval*](https://openlib.org/home/krichel/courses/lis618/readings/rijsbergen79_infor_retriev.pdf),
-2nd edition, Butterworths, 1979). For multi-class problems, precision, recall, and F1 are computed
-per class and then averaged, either as a macro-average (unweighted mean across classes, which
-treats rare and common classes equally) or a weighted average (weighted by how often each class
-appears, which matches the class distribution of the data).
+- **Favor recall** when missing a case is expensive or dangerous: fraud, cancer screening, network outages. You accept more false alarms.
+- **Favor precision** when false alarms are expensive: alerts that interrupt nurses, offers that cost money, accounts you might freeze. You accept missing some cases.
 
-**ROC curves and AUC, formally.** A classifier that outputs a score or probability, not just a
-hard label, produces a different confusion matrix at every possible decision threshold. The ROC
-(receiver operating characteristic) curve plots the true positive rate against the false positive
-rate (FPR = FP / (FP + TN)) as the threshold sweeps from one extreme to the other. The area under
-that curve (AUC) has a clean probabilistic interpretation: it equals the probability that a
-randomly chosen actual positive receives a higher score than a randomly chosen actual negative
-(Hanley and McNeil,
-[*The Meaning and Use of the Area Under a Receiver Operating Characteristic (ROC) Curve*](https://pubs.rsna.org/doi/10.1148/radiology.143.1.7063747),
-*Radiology*, 1982). An AUC of 0.5 means the model ranks positives and negatives no better than a
-coin flip; 1.0 means every actual positive outranks every actual negative. AUC's main limitation is
-that it can look reassuringly high on strongly imbalanced data even when the model is nearly
-useless at the operating threshold anyone would actually deploy, because the metric averages
-performance across thresholds few practitioners would ever use. The precision-recall curve, which
-plots precision against recall across the same threshold sweep, is the standard alternative when
-the positive class is rare, because unlike the ROC curve it is sensitive to how well the model
-does specifically on the minority class (Davis and Goadrich,
-[*The Relationship Between Precision-Recall and ROC Curves*](https://dl.acm.org/doi/10.1145/1143844.1143874),
-*ICML*, 2006).
+**F1** combines both into one number, the *harmonic* mean of the two. It is pulled down hard by whichever is lower, so a model cannot hide terrible recall behind great precision.
 
-**RMSE, MAE, and R², formally.** For a regression model with predictions ŷᵢ and true values yᵢ
-over n examples, the root mean squared error is RMSE = √((1/n) · Σ(yᵢ − ŷᵢ)²): squaring each
-residual before averaging means large errors contribute disproportionately more than small ones,
-so RMSE is sensitive to outliers. The mean absolute error, MAE = (1/n) · Σ|yᵢ − ŷᵢ|, weighs every
-error in proportion to its size and is more robust to a few large misses, which is why RMSE and MAE
-can disagree about which of two models is better: a model with many small errors and one huge
-outlier can have a lower MAE but higher RMSE than a model with consistent, moderate errors. R²
-(the coefficient of determination) reframes error as 1 − (sum of squared residuals) / (total sum
-of squared deviations from the mean), interpretable as the fraction of the target's variance the
-model explains; an R² of 0 means the model does no better than always predicting the mean, and a
-negative R² means it does worse than that trivial baseline.
+### The threshold is a dial
 
-## Comparison & Related Concepts
+Lowering the threshold flags more cases. Recall goes up and precision goes down. Raising it does the opposite. The model stays the same; only the trade-off changes.
+
+**ROC-AUC** measures the model *before* you pick a threshold. It is the chance that a randomly chosen fraud gets a higher score than a randomly chosen genuine transaction. 0.5 is a coin flip; 1.0 is perfect ranking. For very rare events, also look at the **precision-recall curve**, which focuses on the rare class.
+
+### Metrics for numbers
+
+When the model predicts a number, such as next month's network load or a claim's cost, you measure the size of the errors:
+
+- **MAE** (mean absolute error): the average size of a miss.
+- **RMSE** (root mean squared error): like MAE, but big misses count much more, because each error is squared first.
+
+Four predictions miss by 2, −1, 3 and −10. MAE = (2 + 1 + 3 + 10) ÷ 4 = **4**. RMSE = √((4 + 1 + 9 + 100) ÷ 4) = √28.5 ≈ **5.3**. The single big miss pulls RMSE up. Use RMSE when big errors are especially costly.
+
+## Worked example: 1,000 transactions, 20 frauds
+
+Using the counts from the diagram (TP = 15, FP = 15, FN = 5, TN = 965):
+
+$$
+\text{Precision} = \frac{TP}{TP + FP} = \frac{15}{15 + 15} = 50\%
+$$
+
+$$
+\text{Recall} = \frac{TP}{TP + FN} = \frac{15}{15 + 5} = 75\%
+$$
+
+$$
+\text{Accuracy} = \frac{TP + TN}{\text{all}} = \frac{15 + 965}{1{,}000} = 98\%
+$$
+
+$$
+F_1 = \frac{2 \times 0.50 \times 0.75}{0.50 + 0.75} = 0.60
+$$
+
+**Now the "lazy" model.** A model that never flags anything has TP = 0, FP = 0, FN = 20, TN = 980. Its accuracy is 980 ÷ 1,000 = **98%**, the same as our model, and its recall is **0%**. Accuracy cannot tell these two models apart. Precision and recall can.
+
+**Moving the threshold.** In the notebook, a fraud model is tested on 10,000 transactions containing 248 frauds:
+
+| Threshold | Flagged | Precision | Recall | Accuracy |
+| --- | --- | --- | --- | --- |
+| 0.50 | 66 | 84.8% | 22.6% | 98.0% |
+| 0.20 | 194 | 58.8% | 46.0% | 97.9% |
+| 0.05 | 900 | 18.7% | 67.7% | 91.9% |
+
+Accuracy barely moves until the threshold is very low, while precision and recall swing widely. The right row depends on what a missed fraud costs compared with a false alarm.
+
+<TryIt notebook="notebooks/phase-1/1-6-thresholds-and-metrics.ipynb" minutes={10} title="Precision, recall and the decision threshold">
+
+You will compute the worked example in code, then train a fraud model and sweep its threshold to reproduce the table above, plus a precision-recall curve. The model's ROC-AUC comes out at about **0.84**.
+
+</TryIt>
+
+## Common mistakes
+
+- **Reporting accuracy on imbalanced data.** *Symptom:* "98% accurate" on a problem where 98% of cases are negative. *Fix:* report precision, recall and the base rate together.
+- **Leaving the threshold at 0.5 by default.** *Symptom:* a fraud model that catches only a fifth of fraud. *Fix:* choose the threshold from the business cost of each mistake, using validation data.
+- **Comparing models on different test sets.** *Symptom:* a "better" model that was simply tested on easier data. *Fix:* compare every model on exactly the same held-out set, or the same cross-validation folds.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Recall-first fraud detection', problem: 'A missed fraudulent transaction is far costlier than a false alarm that a human quickly clears.', solution: 'The model is tuned and thresholded to prioritize recall, accepting a lower precision to catch more true fraud.', risk: 'Recall pushed too far without a precision floor buries investigators in false alarms, and the alert queue itself becomes the bottleneck.'},
+  ]}
+  healthcare={[
+    {title: 'Precision-tuned sepsis alerting', problem: 'A hospital\'s sepsis early-warning system triggered so many false alarms that clinicians began ignoring it, a well-documented failure mode called alert fatigue.', solution: 'The alert threshold is retuned to raise precision, reducing alert volume to a level clinicians will still act on.', risk: 'Raising precision by raising the threshold necessarily lowers recall, so some genuine early sepsis cases will now go unflagged.'},
+  ]}
+/>
+
+## Compare at a glance
 
 <ComparisonTable
   columns={['Accuracy', 'Precision / Recall', 'F1', 'ROC-AUC']}
@@ -141,61 +191,70 @@ negative R² means it does worse than that trivial baseline.
   caption="No single metric is sufficient on its own; the decisive question is which failure mode a metric hides, not which one is 'best.'"
 />
 
-## Reference Architecture
+## Check your understanding
 
-<ArchitectureDiagram
-  title="From predictions to a deployment decision"
-  mermaid={`
-flowchart LR
-  A[Model Scores on Test Set] --> B[Confusion Matrix at Threshold]
-  B --> C[Precision / Recall / F1]
-  A --> D[Threshold Sweep]
-  D --> E[ROC / PR Curve and AUC]
-  C --> F[Business Cost Weighing]
-  E --> F
-  F --> G[Chosen Operating Threshold]
-`}
-  components={[
-    {name: 'Confusion Matrix at Threshold', responsibility: 'Counts TP, FP, FN, TN at the specific cutoff a deployed system would use.'},
-    {name: 'Threshold Sweep', responsibility: 'Recomputes the confusion matrix across every possible cutoff to trace the ROC or PR curve.'},
-    {name: 'ROC / PR Curve and AUC', responsibility: 'Summarizes ranking quality independent of any one threshold, for comparing candidate models.'},
-    {name: 'Business Cost Weighing', responsibility: 'Attaches real costs to false positives and false negatives; not a modeling step.'},
-    {name: 'Chosen Operating Threshold', responsibility: 'The single cutoff the deployed system actually uses, set after cost weighing, not before.'},
-    {name: 'Regression models (not pictured)', responsibility: 'Follow the same comparison discipline without a threshold: candidates are compared directly on RMSE, MAE, and R² on the same held-out split.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Recall-first fraud detection', problem: 'A missed fraudulent transaction is far costlier than a false alarm that a human quickly clears.', solution: 'The model is tuned and thresholded to prioritize recall, accepting a lower precision to catch more true fraud.', risk: 'Recall pushed too far without a precision floor buries investigators in false alarms, and the alert queue itself becomes the bottleneck.'},
-    {title: 'AUC-based credit model comparison', problem: 'Several candidate credit-risk models need to be ranked before any deployment threshold has been decided.', solution: 'ROC-AUC compares how well each model ranks defaulters above non-defaulters, independent of a specific cutoff.', risk: 'A high AUC does not guarantee the model\'s output probabilities are well-calibrated, which matters when those probabilities feed directly into capital or pricing calculations.'},
-    {title: 'Accuracy pitfall in default prediction', problem: 'A default-prediction model reports 98% accuracy, and a naive reviewer treats that as strong performance.', solution: 'A confusion matrix breakdown reveals what the accuracy number hides: how many of the rare actual defaults were caught.', risk: 'With defaults at 2% of loans, a model that predicts "no default" for everyone matches that 98% accuracy while catching zero risk.'},
-    {title: 'RMSE for loss-severity prediction', problem: 'A model estimates expected loss severity on defaulted loans, where a few very large losses matter disproportionately to capital reserves.', solution: 'RMSE is used specifically because its outlier sensitivity aligns with the business concern: large misses are the ones that threaten reserve adequacy.', risk: 'Optimizing purely for RMSE can make a model chase the rare large-loss cases at the expense of accuracy on the typical, smaller-loss majority.'},
-  ]}
-  healthcare={[
-    {title: 'Recall-first disease screening', problem: 'A missed positive case in an early screening test delays treatment, while a false positive only triggers a follow-up test.', solution: 'The screening threshold is set to prioritize recall, treating the follow-up test as a low-cost safety net.', risk: 'Recall pushed too aggressively drives a high false-positive rate that overwhelms downstream diagnostic capacity and raises patient anxiety.'},
-    {title: 'PR curve for rare-condition diagnosis', problem: 'A diagnostic model targets a condition present in well under 1% of the screened population, where ROC-AUC can look deceptively strong.', solution: 'A precision-recall curve is used instead of the ROC curve to evaluate the model specifically on how well it performs on the rare positive class.', risk: 'Teams that report only ROC-AUC on rare-condition models can understate how many false positives the deployed threshold actually produces.'},
-    {title: 'Precision-tuned sepsis alerting', problem: 'A hospital\'s sepsis early-warning system triggered so many false alarms that clinicians began ignoring it, a well-documented failure mode called alert fatigue.', solution: 'The alert threshold is retuned to raise precision, reducing alert volume to a level clinicians will still act on.', risk: 'Raising precision by raising the threshold necessarily lowers recall, so some genuine early sepsis cases will now go unflagged.'},
-    {title: 'RMSE and MAE together for length-of-stay forecasting', problem: 'A model forecasting hospital length of stay needs to support both capacity planning, sensitive to rare extreme stays, and everyday staffing, sensitive to typical-case error.', solution: 'RMSE and MAE are reported together, since capacity planning cares about the outlier-sensitive metric and staffing cares about the typical-case metric.', risk: 'Reporting only RMSE can make everyday forecast quality look worse than it is, since RMSE is dominated by a small number of unusually long stays.'},
-  ]}
-  telecom={[
-    {title: 'Precision-tuned churn campaign targeting', problem: 'A retention team has a limited budget for discount offers and needs to spend it on customers actually likely to churn.', solution: 'The churn model is thresholded for higher precision, so a larger fraction of contacted customers are genuinely at risk.', risk: 'A precision-first threshold leaves many true churners uncontacted, understating the campaign\'s achievable impact on overall churn.'},
-    {title: 'PR-AUC for rare network anomaly detection', problem: 'True network faults are a tiny fraction of all traffic, and ROC-AUC on this kind of severe imbalance can look strong even for a weak detector.', solution: 'PR-AUC is reported alongside ROC-AUC specifically because it does not get inflated by the large, easy-to-classify majority of normal traffic.', risk: 'Teams that compare detectors on ROC-AUC alone can ship a detector that looks strong in evaluation but misses most real faults in production.'},
-    {title: 'F1-balanced spam and robocall filtering', problem: 'Blocking a legitimate call and missing a spam call are both costly to the carrier and the customer, in roughly comparable ways.', solution: 'F1 is used as the primary tuning metric because it penalizes a model that leans too far toward either precision or recall.', risk: 'Treating the two error costs as equal by default can be wrong for specific customer segments where one error type is clearly worse.'},
-    {title: 'RMSE for network demand forecasting', problem: 'Capacity planning for network infrastructure needs a forecast that is not badly wrong during rare demand spikes, such as major public events.', solution: 'RMSE is the primary forecast-accuracy metric because it penalizes the large spike-related errors that would otherwise cause under-provisioning.', risk: 'A model tuned purely to minimize RMSE can systematically over-provision for the common, low-variance case to guard against rare spikes.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
+<Quiz
+  chapter="1.6"
   questions={[
-    {question: 'A dataset is 99% negative and 1% positive. Why can a model with 99% accuracy still be useless, and what would you check instead?', answer: 'A model that predicts the negative class for every example matches the 99% base rate without ever identifying a true positive. Accuracy alone cannot reveal this; checking the confusion matrix, and specifically recall on the positive class, would show that the model catches zero actual positives.'},
-    {question: 'What is the fundamental tradeoff between precision and recall, and what does F1 do about it?', answer: 'Precision and recall are computed over different denominators, predicted positives versus actual positives, and a model can trivially maximize one at the expense of the other by flagging almost nothing or almost everything. F1, the harmonic mean of the two, stays low unless both are reasonably high, so it cannot be gamed by pushing just one of them up.'},
-    {question: 'What does an AUC of 0.5 versus 0.9 actually mean, in terms of the model\'s predictions?', answer: 'AUC is the probability that a randomly chosen actual positive receives a higher score than a randomly chosen actual negative. An AUC of 0.5 means the model\'s scores rank positives and negatives no better than chance; an AUC of 0.9 means a randomly chosen positive outranks a randomly chosen negative 90% of the time.'},
-    {question: 'Two regression models are compared, and one has lower MAE while the other has lower RMSE. What does that disagreement tell you about their error patterns?', answer: 'Because RMSE squares each residual before averaging, it penalizes large errors far more heavily than MAE does. A model with mostly small errors and one very large outlier can have a lower MAE but a higher RMSE than a model with consistently moderate errors, so the disagreement points to a difference in how the errors are distributed, not just their average size.'},
-    {question: 'A hospital is choosing an evaluation metric for a rare-disease screening test. Walk through the reasoning for which metric to prioritize.', answer: 'Because the disease is rare, accuracy is uninformative for the same reason as any imbalanced problem. Missing a true case is typically far more costly than a false alarm that triggers a routine follow-up, which argues for prioritizing recall. Because the positive class is rare, a precision-recall curve, not a ROC curve, should be used to compare candidate models, since ROC-AUC can look strong even when precision at the realistic operating threshold is poor.'},
+    {q: 'A model flags 40 transactions; 10 of them are fraud. What is its precision?', options: ['10%', '25%', '40%', '75%'], answer: 1, why: 'Precision = true positives ÷ all flagged = 10 ÷ 40 = 25%.'},
+    {q: 'There were 50 frauds in total and the model caught 10. What is its recall?', options: ['10%', '20%', '25%', '50%'], answer: 1, why: 'Recall = true positives ÷ all real frauds = 10 ÷ 50 = 20%.'},
+    {q: 'In a cancer screening program, which metric should usually come first?', options: ['Precision', 'Recall', 'Accuracy', 'RMSE'], answer: 1, why: 'Missing a cancer is far worse than a false alarm that leads to a follow-up test, so you favor catching every real case.'},
+    {q: 'Only 1% of claims are fraudulent. A model labels every claim "not fraud". What is its accuracy?', options: ['1%', '50%', '99%', 'It cannot be computed'], answer: 2, why: 'It is right on the 99% of genuine claims and wrong on the 1% of fraud. High accuracy, zero recall: useless.'},
+    {q: 'What happens when you lower a classifier\'s decision threshold?', options: ['Precision and recall both rise', 'Recall usually rises and precision usually falls', 'The model is retrained', 'ROC-AUC changes'], answer: 1, why: 'More cases get flagged, so more real cases are caught, but more false alarms come with them. ROC-AUC does not depend on the threshold.'},
   ]}
 />
+
+## Key takeaways
+
+- Start every evaluation from the confusion matrix.
+- Precision asks "can I trust a flag?"; recall asks "how much did I catch?".
+- Pick the threshold from the cost of each mistake, not by default.
+
+**Next:** [1.7 Data Foundations](./1-7-data-foundations.mdx) covers the data problems that quietly ruin even well-evaluated models.
+
+<details>
+<summary><strong>Go deeper:</strong> formulas, the F-measure family, ROC and PR curves, and regression metrics</summary>
+
+**The confusion matrix.** For a binary classifier with a fixed threshold, let $TP$, $FP$, $FN$ and $TN$ be the four counts on the evaluation set. Every metric below is a ratio of these counts, or is computed across a sweep of thresholds.
+
+**Accuracy, precision, recall and specificity.**
+
+$$
+\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}
+\qquad
+\text{Precision} = \frac{TP}{TP + FP}
+$$
+
+$$
+\text{Recall} = \frac{TP}{TP + FN}
+\qquad
+\text{Specificity} = \frac{TN}{TN + FP}
+$$
+
+Recall is also called sensitivity or the true positive rate. Precision and recall have different denominators: predicted positives versus actual positives. That is exactly why a model can score high on one and low on the other.
+
+**F1 and the F-measure family.**
+
+$$
+F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+\qquad
+F_\beta = \frac{(1 + \beta^2) \cdot \text{Precision} \cdot \text{Recall}}{\beta^2 \cdot \text{Precision} + \text{Recall}}
+$$
+
+The harmonic mean is pulled down sharply by the smaller of the two values. $F_\beta$ weights recall $\beta$ times as much as precision; $F_2$ is common in screening. Van Rijsbergen formalized this family in information retrieval ([*Information Retrieval*](https://openlib.org/home/krichel/courses/lis618/readings/rijsbergen79_infor_retriev.pdf), 2nd edition, Butterworths, 1979). For more than two classes, compute each metric per class and average. A *macro* average treats every class equally; a *weighted* average weights each class by how often it occurs.
+
+**ROC curves and AUC.** A classifier that outputs a score gives a different confusion matrix at every threshold. The ROC curve plots the true positive rate against the false positive rate, $FPR = FP / (FP + TN)$, as the threshold sweeps from one extreme to the other. The area under it equals the probability that a randomly chosen positive scores higher than a randomly chosen negative (Hanley and McNeil, [*The Meaning and Use of the Area Under a Receiver Operating Characteristic (ROC) Curve*](https://pubs.rsna.org/doi/10.1148/radiology.143.1.7063747), *Radiology*, 1982). AUC can look reassuringly high on very imbalanced data even when the model is weak at any threshold anyone would deploy, because it averages over thresholds nobody uses. The precision-recall curve is the standard alternative when positives are rare, because it focuses on the minority class (Davis and Goadrich, [*The Relationship Between Precision-Recall and ROC Curves*](https://dl.acm.org/doi/10.1145/1143844.1143874), *ICML*, 2006).
+
+**RMSE, MAE and R².** For predictions $\hat y_i$ and true values $y_i$ over $n$ examples:
+
+$$
+\text{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat y_i)^2}
+\qquad
+\text{MAE} = \frac{1}{n}\sum_{i=1}^{n} |y_i - \hat y_i|
+\qquad
+R^2 = 1 - \frac{\sum_i (y_i - \hat y_i)^2}{\sum_i (y_i - \bar y)^2}
+$$
+
+Squaring makes RMSE sensitive to outliers; MAE weights every error by its size. The two can disagree about which model is better: a model with many small errors and one huge miss can have the lower MAE but the higher RMSE. $R^2$ is the share of the target's variance the model explains. $R^2 = 0$ means no better than always predicting the mean; a negative $R^2$ means worse than that.
+
+</details>

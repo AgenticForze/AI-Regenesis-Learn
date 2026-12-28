@@ -85,7 +85,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-1-what-is-ai",
-    "summary": "Artificial intelligence is the field of building systems that do things we've historically assumed require human intelligence: recognizing a face, holding a conversation, deciding a next move. The odd thing about the label is that it keeps moving. Optical character recognition, chess engines, and spam filters were all once called \"AI,\" and almost nobody calls them that today, because once a task is reliably automated it quietly gets reclassified as \"just software\" (sometimes called the *AI effect*). That's also why AI has a reputation for overpromising: twice in its history, funding and interest collapsed (two \"AI winters\") after the field's ambitions outran what the era's compute and data could support. The systems people mean when they say \"AI\" in 2026 are still **narrow**: extremely capable at specific tasks, not generally intelligent the way a human is. Think of AI's history less as one continuous invention and more like a relay race, where each runner hands off the baton once the previous approach hits its ceiling.",
+    "summary": "What AI is, why its definition keeps moving, how six eras and two AI winters got us to today, and why every system you can use today is still narrow AI.",
     "published": true,
     "presentationUrl": "../slides/1.1-What-Is-AI-Slides.pptx"
    },
@@ -95,7 +95,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-2-taxonomy-of-ai",
-    "summary": "The five terms from 1.1's timeline (rule-based AI, machine learning, deep learning, generative AI, agentic AI; folding 1.1's separate rule-based and expert-systems eras into one rule-based layer, and its statistical-ML era into machine learning) aren't five competing technologies. They're five layers, each a narrower specialization of the one below it: rule-based systems run any human-authored logic, machine learning narrows that to logic learned from data, deep learning narrows further to logic learned without hand-built features, generative AI narrows further still to systems that produce new content rather than a label, and agentic AI narrows the most by choosing its own sequence of actions. It's similar to medical specialization: a general practitioner can treat a wide range of conditions; a subspecialist treats a narrower set, but goes deeper on each one. A real production system today usually stacks several of these layers together rather than picking just one.",
+    "summary": "The five kinds of AI — rule-based, machine learning, deep learning, generative and agentic — what makes each one different, and how real systems stack them together.",
     "published": true,
     "presentationUrl": "../slides/1.2-Taxonomy-of-AI-Slides.pptx"
    },
@@ -105,7 +105,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-3-ml-foundations",
-    "summary": "Chapter 1.2 named \"machine learning\" as one layer in the AI taxonomy: logic learned from data via a loss function and an optimizer. This chapter opens that layer up. What a model learns from, and how it's told whether it's doing well, splits into three paradigms: supervised learning (learn from labeled examples), unsupervised learning (find structure with no labels at all), and reinforcement learning (learn from a reward signal earned by acting in an environment). Most production ML systems combine more than one of these, often in the same pipeline.",
+    "summary": "The three ways a machine learns — from labeled examples, from unlabeled data, and from rewards — what feedback each one gets, and when to use which.",
     "published": true,
     "presentationUrl": "../slides/1.3-ML-Foundations-Slides.pptx"
    },
@@ -115,7 +115,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-4-core-ml-concepts",
-    "summary": "A model isn't graded on how well it fits the data it trained on. It's graded on how well it performs on data it has never seen, and those two numbers can be wildly different. This chapter covers the vocabulary for managing that gap: features (the inputs a model actually sees), train/validation/test splits (how you get an honest read on unseen-data performance before it matters), and the bias-variance tradeoff (the mathematical reason a model can fail in two opposite directions, underfitting or overfitting, and why fixing one risk tends to worsen the other).",
+    "summary": "Why a model is graded on data it has never seen, how to split data into training, validation and test sets, and how to spot and fix overfitting and underfitting.",
     "published": true,
     "presentationUrl": "../slides/1.4-Core-ML-Concepts-Slides.pptx"
    },
@@ -125,7 +125,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-5-classical-ml-algorithms",
-    "summary": "Before deep learning, and still very much in production today, a handful of classical algorithm families cover most tabular machine learning problems: linear models, decision trees, ensembles of trees, k-nearest neighbors, support vector machines, and Naive Bayes. None of them is universally \"best.\" Each makes a different structural assumption about how inputs map to outputs, called an inductive bias, and that assumption is what determines whether it fits a given problem well, how interpretable it is, and where it sits on chapter 1.4's bias-variance spectrum. Choosing among them is a practical decision driven by data size, feature types, interpretability requirements, and how much non-linearity the true relationship actually has.",
+    "summary": "How the main classical algorithms think — linear and logistic regression, decision trees, ensembles, k-nearest neighbors, SVM and Naive Bayes — and how to pick one for a real problem.",
     "published": true,
     "presentationUrl": "../slides/1.5-Classical-ML-Algorithms-Slides.pptx"
    },
@@ -135,7 +135,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-6-evaluation-metrics",
-    "summary": "A model's performance is not one number, it is several, and picking the wrong one hides real failures. Accuracy is the most intuitive metric and the easiest to get badly wrong, because it falls apart on the imbalanced data that shows up constantly in fraud, disease screening, and churn. Precision and recall separate two different kinds of mistakes, false alarms and missed cases, and F1 balances them into one number when both matter about equally. ROC-AUC summarizes how well a model ranks positives above negatives across every possible decision threshold. RMSE plays a similar role for regression, where the target is a number rather than a class. Choosing a metric is choosing what kind of error the business actually cares about most.",
+    "summary": "How to measure whether a model is any good: the confusion matrix, why accuracy misleads on rare events, precision versus recall, F1, ROC-AUC, and RMSE and MAE for numbers.",
     "published": true,
     "presentationUrl": "../slides/1.6-Evaluation-Metrics-Slides.pptx"
    },
@@ -145,7 +145,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-7-data-foundations",
-    "summary": "Most real-world machine learning problems are data problems, not algorithm problems. Before any model in chapter 1.5 can be trained, raw data has to survive a pipeline: cleaning, encoding, scaling, and validation, each stage capable of silently corrupting what the model eventually learns. Feature engineering turns raw fields into model-ready inputs. Data quality issues, missing values, duplicates, and mismatches between how a feature is computed for training versus serving, degrade a model without ever throwing an error, which is exactly what makes them dangerous.",
+    "summary": "Why most ML problems are data problems: how a data pipeline works, how to clean data and build features, the four dimensions of data quality, and how to avoid training-serving skew.",
     "published": true,
     "presentationUrl": "../slides/1.7-Data-Foundations-Slides.pptx"
    },
@@ -155,7 +155,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-8-math-refresher",
-    "summary": "Four areas of math do essentially all the work behind every chapter so far and every chapter still to come. Linear algebra is the language a model's inputs and parameters are written in. Probability is how a model expresses and reasons about uncertainty. Statistics is how a practitioner decides whether a result is real or noise. Optimization is the mechanism, almost always gradient descent, by which a model actually learns. None of this requires proving theorems; it requires knowing what each tool is for well enough to recognize when a result is suspicious.",
+    "summary": "The four kinds of math behind machine learning — linear algebra, probability, statistics and optimization — each explained with a small worked example you can check by hand.",
     "published": true,
     "presentationUrl": "../slides/1.8-Math-Refresher-Slides.pptx"
    },
@@ -165,7 +165,7 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/ai-ml-foundations/1-9-ethics-responsible-ai",
-    "summary": "A model trained on data that reflects historical or societal bias reproduces that bias, and can amplify it through feedback loops that neither an accuracy metric nor a training log will surface. Fairness is not one property a model either has or lacks: there are several mathematically reasonable definitions of \"fair,\" and when groups have different base rates, some of the most natural ones are provably impossible to satisfy at the same time. Explainability closes the loop by giving stakeholders, developers, auditors, and the people a decision affects, a way to see why a model produced a specific output, which is necessary for debugging, trust, and increasingly, for regulatory compliance.",
+    "summary": "Where bias enters an ML system, the main ways to define fairness and why they conflict, how explanations work, and how to audit a model before and after it ships.",
     "published": true,
     "presentationUrl": "../slides/1.9-Ethics-Responsible-AI-Slides.pptx"
    }
