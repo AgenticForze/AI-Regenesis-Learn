@@ -4,93 +4,166 @@ sidebar_label: "11.6 Shared Memory & State Management"
 sidebar_position: 6
 phase: 11
 chapter: "11.6"
-lms_presentation: "11.6-Shared-Memory-and-State-Management-Across-Agents-Slides.pptx"
 prerequisites: ["10.3", "11.2", "11.3", "11.4", "11.5"]
 tags: ["agents", "multi-agent-systems", "orchestration", "shared-state", "memory-scope", "concurrency-control", "optimistic-concurrency", "pessimistic-concurrency", "lost-update", "eventual-consistency", "langgraph-reducers", "blackboard", "working-memory"]
+lms_summary: "When agents share state: the lost-update problem, pessimistic locks, optimistic version checks, merge functions and reducers, when stale reads are fine, and how working memory, shared state and long-term memory differ."
+lms_interactive: "phase-11-multi-agent-systems.html#29"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#29"
+  level="Advanced"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "11.5 Coordination", to: "/docs/multi-agent-systems/11-5-coordination-consensus-and-conflict-resolution-among-agents"}, {label: "8.5 Memory systems", to: "/docs/agents-foundations/8-5-memory-systems-for-agents-compared"}]}
+  objectives={[
+    "Explain the lost-update problem",
+    "Compare locks, optimistic checks and reducers",
+    "Decide when stale reads are acceptable",
+    "Separate working memory, shared state and long-term memory",
+  ]}
+/>
 
-This chapter has been owed since Chapter 11.2. That chapter's own blackboard section named the
-exact problem it was setting aside, in its own closing words, not this chapter's paraphrase of
-them: "what a blackboard topology defers rather than solves is what happens when two agents write
-conflicting updates to the same piece of shared state at close to the same time, a consistency
-problem this chapter's own communication-complexity framing has nothing to say about, and Chapter
-11.6, Shared Memory & State Management, is where that problem gets the full treatment it needs
-rather than a placeholder paragraph here." Chapter 11.5 then built half of that promised fix, a
-lock and a lease, and was equally precise about which half it had actually delivered: "a lease is
-the coordination-layer half of that answer, the mechanism that decides which of the two writers
-actually gets to write, not the full state-consistency treatment Chapter 11.6 gives the rest of the
-problem." Two chapters, two explicit IOUs, both naming this chapter by number. This is where both
-get paid.
+## In one minute
 
-The everyday version of the problem is familiar from any shared spreadsheet: two people open the
-same cell, both type a change based on what they see on screen, and whoever saves second wins,
-silently, with no dialog box warning either one that the other's edit ever existed. A word
-processor with real-time collaborative editing solves this with genuinely sophisticated machinery,
-operational transforms or conflict-free replicated data types, reconciling both edits into one
-coherent document. Most of the shared state a multi-agent system actually uses, a key-value store,
-a shared document, a row in a database, has none of that built in by default; the lost-update
-failure is not a rare edge case waiting for unlucky timing, it is the default outcome of two writers
-touching the same value with no coordination at all. This chapter is about what shared state
-actually is, distinct from Chapter 11.3's own message, how to keep reads and writes from silently
-corrupting each other under concurrent access, and how to decide what belongs in an agent's own
-private working memory versus the shared state every agent can reach.
+- When two agents **read, think and write** the same value, one update is silently lost. This is the **default**, not an edge case.
+- Fixes: a **lock** (wait your turn), an **optimistic check** (write only if unchanged, else retry) or a **reducer** (send changes; one function merges them).
+- Stale reads are fine for dashboards, not for balances or capacity.
 
-## High-Level Explanation
+## Why it matters
 
-Chapter 11.3 already drew a boundary this chapter needs restated precisely rather than assumed: a
-message is "sent" from one agent to another, has an envelope naming a sender and a recipient, and,
-once received and acted on, is done, its own useful life over. Shared state is the structural
-opposite on every one of those three points. It is not sent to anyone; it sits somewhere, a
-blackboard in Chapter 11.2's own sense, a key-value store, a row in a database, waiting to be read.
-It is not addressed to a particular recipient; any agent with access can read it, at any time it
-chooses, not only once when it first arrives. And it is not consumed by being read; the same value
-can be read by five different agents, or by the same agent five different times, without any one of
-those reads using it up. A message is a phone call; shared state is a whiteboard on the wall. Both
-are real, verified communication mechanisms this course has now covered in full, and a real
-multi-agent system typically uses both at once, messages to hand off a discrete piece of work,
-shared state to hold whatever several agents need to see without anyone routing it to them
-individually.
+Agents that share a ledger, a case file or a capacity counter will overwrite each other without warning. In finance and healthcare a lost update is a wrong balance, a double-booked slot or a missing note: silent, and found only in reconciliation.
 
-Chapter 10.3 already built the vocabulary this chapter's own mechanism section needs, one level
-below where this chapter uses it: a graph's shared state object is "a data structure, usually with a
-declared schema, that every node in the graph can read from and, typically, write updates back
-into," and Chapter 11.2 already generalized that same vocabulary one level up, from the nodes inside
-a single agent's own graph to whole agents in a multi-agent system, in the compressed form this
-chapter reuses directly: "a node is a step that runs code, an edge (some conditional) is an allowed
-transition, a cycle is an edge back to an already-visited node, and checkpointing persists the
-shared state after each node so a run can pause and resume." Chapter 10.3's own treatment covered
-exactly one writer at a time, one agent's own graph, one node running at any given moment, so its
-own shared state object never had to answer the question this chapter exists to answer: what
-happens when the writer is not one node but several independent agents, and more than one of them
-reaches for the same key at close to the same time.
+## The idea in plain words
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-6-message-vs-shared-state-lost-update.svg').default} alt="Four panels: a message sent once and consumed versus shared state read by any agent at any time; a timeline where two agents both read a stale value and Agent B's write silently erases Agent A's, with no error; and the same scenario fixed two ways, a pessimistic lease delaying Agent B's read until after Agent A's write, and optimistic concurrency rejecting Agent B's stale write and retrying it correctly." />
-  <figcaption>A message is addressed and consumed once; shared state is read by anyone, anytime. The default outcome of two concurrent writes is a silent lost update; a lease prevents the stale read, optimistic retry catches the stale write.</figcaption>
-</figure>
+### Shared state vs messages
 
-Two genuinely separate problems sit inside that one question, and, in keeping with this course's own
-habit of refusing to blend adjacent ideas (Chapter 11.1's three conditions, Chapter 11.5's
-coordination/consensus/conflict-resolution split), this chapter keeps them apart rather than
-covering both under one blurred heading of "state management." The first is **concurrency
-control**: given that two writes might collide, what rule decides which one actually lands,
-correctly, without silently discarding the other. The second is **memory scope**: given that not
-everything an agent knows needs to be visible to every other agent, and not everything worth keeping
-needs to survive past the current task, what belongs in an agent's own private, short-lived working
-memory, and what belongs in the shared, longer-lived store other agents can reach. The rest of this
-chapter's Deep-Dive answers both, in that order, and closes with the honest limit both answers share:
-a working, correctly-synchronized store is not the same claim as a store whose readers always see
-the newest write, and a real system has to decide, deliberately, how much staleness it can actually
-tolerate.
+A **message** is sent once to a recipient (11.3). **Shared state** sits in one place that many agents read and write. Messages can arrive twice; shared state can be overwritten.
 
-## Deep-Dive Explanation
+### Three ways to prevent lost updates
+
+| Approach | How | Trade-off |
+| --- | --- | --- |
+| **Pessimistic lock** | Take a lock before reading and writing | Agents wait; simple and safe |
+| **Optimistic check** | Write only if the version hasn’t changed; else retry | No waiting; retries under contention |
+| **Reducer / merge** | Agents send changes; a function combines them | No conflicts for mergeable data (counts, lists) |
+
+LangGraph’s state uses per-key **reducers** (for example, appending messages) for exactly this reason.
+
+### Read consistency
+
+A **stale snapshot** is fine when decisions don’t depend on the latest value (reports). For balances, limits and capacity, read the latest value under the same lock or version check.
+
+### Memory scopes
+
+**Working memory** (one agent’s context), **shared state** (the team’s current task), **long-term memory** (kept across tasks, 8.5). Decide which data belongs in which.
+
+Step through two agents updating one counter.
+
+<FlowDiagram
+  title="Two agents, one counter"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Agent A', sub: 'reads 10', x: 100, y: 60, w: 130, kind: 'model'},
+    {id: 'b', label: 'Agent B', sub: 'reads 10', x: 100, y: 210, w: 130, kind: 'model'},
+    {id: 's', label: 'Shared value', sub: '10', x: 330, y: 130, w: 140, kind: 'data'},
+    {id: 'lost', label: 'Both write 11', sub: 'one update lost', x: 540, y: 60, w: 170, kind: 'risk'},
+    {id: 'fix', label: 'Lock, version check or reducer', sub: 'result 12', x: 560, y: 210, w: 230, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'a', to: 's'}, {from: 'b', to: 's'}, {from: 's', to: 'lost', label: 'naive'}, {from: 's', to: 'fix', label: 'safe'},
+  ]}
+  steps={[
+    {title: 'Both read', text: 'Agents A and B read the same value, 10.', nodes: ['a', 'b', 's'], edges: ['a>s', 'b>s']},
+    {title: 'Both write', text: 'Each writes its own result, 11; one update disappears silently.', nodes: ['lost'], edges: ['s>lost']},
+    {title: 'Coordinate the write', text: 'A lock, an optimistic version check or a reducer makes the result 12.', nodes: ['fix'], edges: ['s>fix']},
+  ]}
+/>
+
+## Worked example: eight agents, one capacity counter
+
+Eight agents each add 1 to a shared counter 50 times (400 updates) with a short pause between reading and writing.
+
+| Approach | Final value | Notes |
+| --- | --- | --- |
+| Naive read-think-write | **50** in our run | 350 updates lost |
+| Lock | 400 | Agents wait for each other |
+| Optimistic version check | 400 | Faster here; about 1,400 retries |
+| Reducer (append changes, then sum) | 400 | No conflicts at all |
+
+Thread timing varies, so your naive result will differ, but it will almost never be 400.
+
+<TryIt notebook="notebooks/phase-11/11-6-lost-updates.ipynb" minutes={12} title="Lost updates, and three ways to prevent them">
+
+You will lose updates with concurrent agents and fix them with a lock, a version check and a reducer. Then decide which of your shared fields need which.
+
+</TryIt>
+
+## Common mistakes
+
+- **Read-think-write on shared values.** *Symptom:* silent lost updates. *Fix:* lock, version-check or use a reducer.
+- **Optimistic checks under heavy contention.** *Symptom:* endless retries. *Fix:* switch to a lock or a reducer.
+- **Stale reads for balances.** *Symptom:* decisions on outdated numbers. *Fix:* read the latest value under the same control as the write.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A double-booked credit limit", problem: "Two lending agents each approved a draw against the same remaining limit at the same moment, exceeding it.", solution: "Limit checks and draws now happen in one transaction with a version check; the losing agent re-reads and re-decides.", risk: "Lost updates on limits are direct credit-risk breaches."},
+  ]}
+  healthcare={[
+    {title: "Appending notes without overwriting", problem: "Agents updating a shared care-plan summary overwrote each other’s notes.", solution: "Notes became append-only entries merged by a reducer; the summary is regenerated from all entries.", risk: "A silently overwritten clinical note can remove important information."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['No concurrency control', 'Pessimistic (lock/lease)', 'Optimistic (version + CAS)', 'Reducer / merge function']}
+  rows={[
+    {aspect: 'What triggers the mechanism', values: ['Nothing; every write proceeds unconditionally', 'A write is attempted: the lease must be acquired first, before any read or compute happens', 'A write is attempted: a version read earlier is checked against the current version at commit time', 'A write is attempted: the key has a declared combining rule instead of a plain override'], decisive: true},
+    {aspect: 'What happens on a genuine conflict', values: ['The second write silently overwrites the first; the lost-update failure this chapter\'s Hands-On produces directly', 'Impossible by construction: the second writer cannot even read until the first has released the lease', 'The second writer\'s commit is refused (not applied); it must re-read the current value and retry', "Both updates are combined by the reducer's own rule; there is no 'losing' writer for a well-defined merge"], decisive: true},
+    {aspect: 'Cost paid when conflicts are rare', values: ['Lowest, until the first collision, which is uncaught and uncorrected', "Real and unavoidable: every writer waits to acquire the lease, whether or not a conflict was ever going to happen", 'Near zero: no writer blocks, and the compare-and-swap almost always succeeds on the first attempt', 'Near zero: the reducer runs once per write regardless of contention'] },
+    {aspect: 'Cost paid when conflicts are frequent', values: ['Same low cost, but correctness fails often, not only occasionally', "Bounded and predictable: writers queue, but each one still completes in one pass", 'Can be expensive: this chapter\'s own Hands-On measured 10 total retries across 5 contending agents on one shared key', "Low and stable: a reducer\'s own cost does not scale with how many writers contend for the key"] },
+    {aspect: 'Read-consistency guarantee it provides', values: ['None; a reader can see a value that already lost information with no signal that anything is wrong', "Strong for the protected key: no reader inside the lease window sees a partially-written value", "Strong at commit time (the version check), but a reader between two writes can still see a stale snapshot, Ch. 11.6's own eventual-consistency distinction", 'Depends entirely on the reducer\'s own ordering guarantee; LangGraph\'s own docs note a parallel superstep\'s update order is not guaranteed unless a separate ordering field is added'] },
+    {aspect: 'Real, verified example', values: ['The default behavior this chapter\'s Hands-On Scenario 1 demonstrates going wrong on purpose', "Ch. 11.5's own lock/lease, reused here per shared key rather than per coordination decision", "GeeksforGeeks's own pessimistic/optimistic DBMS distinction, applied to a multi-agent shared record", "LangGraph's own per-key reducer functions and its built-in add_messages reducer"] },
+  ]}
+  caption="None of the four is a universal default; a well-designed shared state schema assigns one of these per key, based on how often that specific key is actually contended and whether its own conflicts are genuinely mergeable or genuinely exclusive."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.6"
+  questions={[
+    {q: "What is a lost update?", options: ["A slow write", "One agent’s write silently overwriting another’s", "A deleted file", "A cache miss"], answer: 1, why: "Read, think, write."},
+    {q: "How does an optimistic check work?", options: ["Always wait", "Write only if the version hasn’t changed; else retry", "Never write", "Write twice"], answer: 1, why: "No waiting, but retries."},
+    {q: "What does a reducer do?", options: ["Deletes state", "Merges changes sent by agents", "Locks the store", "Reduces cost"], answer: 1, why: "No conflicts for mergeable data."},
+    {q: "In the notebook, how many naive updates survived out of 400?", options: ["400", "About 50", "0", "800"], answer: 1, why: "Most were lost."},
+    {q: "When is a stale read fine?", options: ["For balances", "For a reporting dashboard", "For limits", "Never"], answer: 1, why: "When decisions don’t depend on the latest value."},
+  ]}
+/>
+
+## Key takeaways
+
+- Lost updates are the default.
+- Lock, version-check or reduce.
+- Fresh reads for money and capacity.
+
+**Next:** [11.7 Multi-Agent Frameworks Compared](./11-7-multi-agent-orchestration-frameworks-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> shared state, concurrency control, reducers, lost updates, read consistency and memory scope</summary>
 
 ### What Shared State Actually Is, Made Precise Against a Message
 
@@ -369,434 +442,4 @@ per-field decision, private working memory for an agent's own in-progress reason
 whatever a role's own output contract says other agents need to see now, and long-term memory for
 whatever should still be findable after this run is over.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['No concurrency control', 'Pessimistic (lock/lease)', 'Optimistic (version + CAS)', 'Reducer / merge function']}
-  rows={[
-    {aspect: 'What triggers the mechanism', values: ['Nothing; every write proceeds unconditionally', 'A write is attempted: the lease must be acquired first, before any read or compute happens', 'A write is attempted: a version read earlier is checked against the current version at commit time', 'A write is attempted: the key has a declared combining rule instead of a plain override'], decisive: true},
-    {aspect: 'What happens on a genuine conflict', values: ['The second write silently overwrites the first; the lost-update failure this chapter\'s Hands-On produces directly', 'Impossible by construction: the second writer cannot even read until the first has released the lease', 'The second writer\'s commit is refused (not applied); it must re-read the current value and retry', "Both updates are combined by the reducer's own rule; there is no 'losing' writer for a well-defined merge"], decisive: true},
-    {aspect: 'Cost paid when conflicts are rare', values: ['Lowest, until the first collision, which is uncaught and uncorrected', "Real and unavoidable: every writer waits to acquire the lease, whether or not a conflict was ever going to happen", 'Near zero: no writer blocks, and the compare-and-swap almost always succeeds on the first attempt', 'Near zero: the reducer runs once per write regardless of contention'] },
-    {aspect: 'Cost paid when conflicts are frequent', values: ['Same low cost, but correctness fails often, not only occasionally', "Bounded and predictable: writers queue, but each one still completes in one pass", 'Can be expensive: this chapter\'s own Hands-On measured 10 total retries across 5 contending agents on one shared key', "Low and stable: a reducer\'s own cost does not scale with how many writers contend for the key"] },
-    {aspect: 'Read-consistency guarantee it provides', values: ['None; a reader can see a value that already lost information with no signal that anything is wrong', "Strong for the protected key: no reader inside the lease window sees a partially-written value", "Strong at commit time (the version check), but a reader between two writes can still see a stale snapshot, Ch. 11.6's own eventual-consistency distinction", 'Depends entirely on the reducer\'s own ordering guarantee; LangGraph\'s own docs note a parallel superstep\'s update order is not guaranteed unless a separate ordering field is added'] },
-    {aspect: 'Real, verified example', values: ['The default behavior this chapter\'s Hands-On Scenario 1 demonstrates going wrong on purpose', "Ch. 11.5's own lock/lease, reused here per shared key rather than per coordination decision", "GeeksforGeeks's own pessimistic/optimistic DBMS distinction, applied to a multi-agent shared record", "LangGraph's own per-key reducer functions and its built-in add_messages reducer"] },
-  ]}
-  caption="None of the four is a universal default; a well-designed shared state schema assigns one of these per key, based on how often that specific key is actually contended and whether its own conflicts are genuinely mergeable or genuinely exclusive."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="From a write attempt to a committed value: unprotected, pessimistic, optimistic, and reducer paths compared"
-  mermaid={`
-flowchart TD
-  WRITE[Agent needs to update a piece of shared state]
-  CHECK{Is a concurrency-control mechanism declared for this key?}
-  NONE[No protection: write proceeds unconditionally]
-  LOST[Lost-update risk: a concurrent writer's change may be silently overwritten]
-  MECH{Which mechanism is declared for this key?}
-  LEASE[Pessimistic: acquire the lease first, Ch. 11.5]
-  WAIT[A second writer blocks until the lease is released]
-  CAS[Optimistic: attempt a compare-and-swap against the version just read]
-  CASCHECK{Did the version still match at commit time?}
-  RETRY[Reject the write; re-read the current value and retry]
-  REDUCE[Reducer: combine both updates by a declared rule, LangGraph-style]
-  COMMIT[Committed: shared state now reflects this write]
-
-  WRITE --> CHECK
-  CHECK -- no mechanism declared --> NONE --> LOST
-  CHECK -- mechanism declared --> MECH
-  MECH -- lease --> LEASE --> COMMIT
-  LEASE -- resource already held --> WAIT --> LEASE
-  MECH -- optimistic CAS --> CAS --> CASCHECK
-  CASCHECK -- version unchanged --> COMMIT
-  CASCHECK -- version moved --> RETRY --> CAS
-  MECH -- reducer defined --> REDUCE --> COMMIT
-`}
-  components={[
-    {name: 'No mechanism declared', responsibility: "The default this chapter's own Hands-On Scenario 1 exercises: every write lands unconditionally, so a concurrent writer's own update is at risk of being silently discarded."},
-    {name: 'Pessimistic lease path', responsibility: "Ch. 11.5's own lock/lease: a second writer never reads a value it is about to invalidate, because it cannot read at all until the first writer releases the lease."},
-    {name: 'Optimistic CAS path', responsibility: "Reads freely, commits only if the version read is still current; a failed compare-and-swap is a rejection, not a silent overwrite, and the caller must re-read and retry."},
-    {name: 'Reducer path', responsibility: "For a key whose concurrent updates are genuinely combinable rather than mutually exclusive, LangGraph's own per-key reducer function merges both writes deterministically instead of choosing one over the other."},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="Memory scope: private working memory, shared state, and long-term memory, gated by each role's own output contract"
-  mermaid={`
-flowchart TD
-  AGENTA[Sub-agent A: own private working memory, Ch. 8.6 clean context]
-  AGENTB[Sub-agent B: own private working memory, Ch. 8.6 clean context]
-  CONTRACT{Role's own output-format contract, Ch. 11.4: what may be written back?}
-  GATE[Concurrency-control gate: lease, CAS, or reducer, per key]
-  SHARED[Shared state: blackboard / key-value store, Ch. 11.2, readable by any agent with access, any time]
-  READBACK[Any agent reads the current, committed shared state before its own next step]
-  LONGTERM[Long-term memory: durable store, outlives this run, Ch. 8.5]
-
-  AGENTA --> CONTRACT
-  AGENTB --> CONTRACT
-  CONTRACT -- only the contract's declared fields cross over --> GATE
-  GATE --> SHARED
-  SHARED --> READBACK
-  READBACK --> AGENTA
-  READBACK --> AGENTB
-  SHARED -- promoted after the run --> LONGTERM
-  LONGTERM -- retrieved back in on a later run --> READBACK
-`}
-  components={[
-    {name: 'Sub-agent A / B private working memory', responsibility: "Each agent's own in-progress reasoning, never directly visible to the other agent; Ch. 8.6's own sub-agent-isolation pattern, applied here to what stays OUT of shared state, not only what stays out of a sibling's context."},
-    {name: "Role's own output-format contract", responsibility: "Ch. 11.4's fourth role component, doing double duty: it is both a shape constraint on a hand-off and the concrete decision about which fields actually leave private working memory and enter shared state at all."},
-    {name: 'Concurrency-control gate', responsibility: "This chapter's own Deep-Dive, applied per key: a lease, an optimistic compare-and-swap, or a reducer, chosen by how often that specific key is actually contended."},
-    {name: 'Shared state', responsibility: "Readable by any agent with access, at any time, possibly many times, Ch. 11.6's own distinction from a Ch. 11.3 message; not bounded by any single agent's own context-window budget the way private working memory is."},
-    {name: 'Long-term memory', responsibility: "Where shared state that should outlive this one run gets promoted, Ch. 8.5's own MemGPT- and Generative-Agents-style architectures, now fed by several agents' combined output rather than one agent's own trajectory."},
-  ]}
-/>
-
-## Hands-On: The Lost Update, and Two Real Fixes, Measured
-
-The code below builds a minimal shared store with exactly the three levers this chapter's Deep-Dive
-named, an unprotected write, a lease, and version-checked compare-and-swap, then runs the identical
-underlying scenario, two agents decrementing a shared inventory count from their own stale reads,
-three ways: unprotected (the lost update happens for real), pessimistic (a real `threading.Lock`
-used as a lease, run on real threads), and optimistic (a scripted, round-based interleaving that
-forces genuine contention deterministically rather than leaving it to chance thread scheduling, so
-the same retry counts print on every run). A fourth run pushes five agents against the same
-optimistic mechanism specifically to make "how many retries under contention" a real, measured
-number rather than an assertion. Nothing here is a placeholder; every function is complete, and the
-driver at the bottom actually calls all of it and prints real, captured output.
-
-```python
-import threading
-import time
-
-
-class SharedInventory:
-    """Shared state, in this chapter's own sense: a single value that persists
-    between reads, is not addressed to any one agent, and can be read by any
-    agent with access at any time, possibly many times, distinct from a
-    message (Ch. 11.3), which is transient, addressed, and consumed once.
-    The internal lock below represents the store's own atomic read/write
-    primitive, the same guarantee a real database's own storage engine
-    provides; it is not, by itself, the application-level coordination this
-    chapter's Deep-Dive covers, only the floor that coordination is built on."""
-
-    def __init__(self, initial_value):
-        self._value = initial_value
-        self._version = 0
-        self._internal_lock = threading.Lock()
-
-    def read(self):
-        with self._internal_lock:
-            return self._value, self._version
-
-    def unprotected_write(self, new_value):
-        """No check of any kind: whichever write lands last wins,
-        unconditionally, regardless of what the writer actually read."""
-        with self._internal_lock:
-            self._value = new_value
-            self._version += 1
-
-    def compare_and_swap(self, expected_version, new_value):
-        """Optimistic concurrency: the write commits only if the version
-        this writer read earlier still matches the store's current version.
-        If some other write has landed in between, the swap is refused and
-        the caller must re-read and retry rather than blindly overwrite."""
-        with self._internal_lock:
-            if self._version != expected_version:
-                return False
-            self._value = new_value
-            self._version += 1
-            return True
-
-
-class Lease:
-    """Pessimistic concurrency, Ch. 11.5's own lock/lease: acquired BEFORE
-    any write is attempted, not after a conflict is discovered. A second
-    agent requesting the lease while it is held blocks until it is released,
-    rather than proceeding and risking a conflicting write."""
-
-    def __init__(self):
-        self._lock = threading.Lock()
-
-    def acquire(self):
-        self._lock.acquire()
-
-    def release(self):
-        self._lock.release()
-```
-
-**Scenario 1: no concurrency control at all**, the lost-update failure Chapter 11.2 deferred,
-produced here for real via a fixed, reproducible interleaving rather than left to chance:
-
-```python
-def demo_unprotected_lost_update():
-    store = SharedInventory(100)
-    correct_final = 100 - 30 - 20  # two real, independent decrements: 50 units sold
-
-    a_value, _ = store.read()             # Agent A reads 100
-    b_value, _ = store.read()             # Agent B reads 100, the same stale value
-    a_new_value = a_value - 30            # Agent A computes its update from ITS OWN stale read
-    b_new_value = b_value - 20            # Agent B computes its update from ITS OWN stale read
-    store.unprotected_write(a_new_value)  # Agent A writes 70
-    store.unprotected_write(b_new_value)  # Agent B writes 80, silently clobbering Agent A's write
-
-    final_value, _ = store.read()
-    return {"final_value": final_value, "correct_final": correct_final}
-```
-
-**Scenario 2: pessimistic concurrency**, a lease acquired before either write is attempted, run on
-real `threading.Thread` objects so the correctness does not depend on any scripted ordering:
-
-```python
-def demo_pessimistic_lease():
-    store = SharedInventory(100)
-    lease = Lease()
-    correct_final = 100 - 30 - 20
-    order_log = []
-
-    def agent(name, decrement, delay_before_start):
-        time.sleep(delay_before_start)
-        lease.acquire()
-        order_log.append(f"{name} acquired the lease")
-        value, _ = store.read()               # safe: no other agent can be mid-write right now
-        time.sleep(0.02)                       # stands in for the agent's own real work
-        store.unprotected_write(value - decrement)
-        order_log.append(f"{name} released the lease (wrote {value - decrement})")
-        lease.release()
-
-    thread_a = threading.Thread(target=agent, args=("Agent A", 30, 0.0))
-    thread_b = threading.Thread(target=agent, args=("Agent B", 20, 0.005))
-    thread_a.start()
-    thread_b.start()
-    thread_a.join()
-    thread_b.join()
-
-    final_value, _ = store.read()
-    return {"final_value": final_value, "correct_final": correct_final, "order_log": order_log}
-```
-
-**Scenario 3: optimistic concurrency**, no lease at all. Every still-active agent reads the store's
-current version before any of them attempts to write in a given round, which is exactly what
-guarantees genuine contention deterministically: at most one compare-and-swap can succeed per round,
-since a successful commit immediately invalidates every other agent's now-stale version number,
-forcing the rest to retry next round:
-
-```python
-class OptimisticAgent:
-    def __init__(self, name, decrement):
-        self.name = name
-        self.decrement = decrement
-        self.attempts = 0
-        self.done = False
-        self._pending_value = None
-        self._pending_version = None
-
-    def do_read(self, store):
-        self.attempts += 1
-        self._pending_value, self._pending_version = store.read()
-
-    def do_commit(self, store, log):
-        new_value = self._pending_value - self.decrement
-        success = store.compare_and_swap(self._pending_version, new_value)
-        if success:
-            self.done = True
-            log.append(
-                f"  {self.name}: attempt {self.attempts} SUCCEEDED "
-                f"(read v{self._pending_version}={self._pending_value}, wrote {new_value})"
-            )
-        else:
-            log.append(
-                f"  {self.name}: attempt {self.attempts} FAILED "
-                f"(read v{self._pending_version}, but the store had already moved on) -- retrying"
-            )
-        return success
-
-
-def demo_optimistic_concurrency(initial_value, decrements):
-    store = SharedInventory(initial_value)
-    correct_final = initial_value - sum(decrements)
-    log = []
-    agents = [OptimisticAgent(f"Agent {chr(ord('A') + i)}", d) for i, d in enumerate(decrements)]
-
-    round_number = 0
-    total_retries = 0
-    while any(not a.done for a in agents):
-        round_number += 1
-        active = [a for a in agents if not a.done]
-        log.append(f"round {round_number}: {len(active)} agent(s) still contending")
-        for a in active:
-            a.do_read(store)
-        for a in active:
-            if not a.do_commit(store, log):
-                total_retries += 1
-
-    final_value, final_version = store.read()
-    return {
-        "final_value": final_value,
-        "correct_final": correct_final,
-        "rounds": round_number,
-        "total_retries": total_retries,
-        "final_version": final_version,
-        "attempts_per_agent": {a.name: a.attempts for a in agents},
-        "log": log,
-    }
-```
-
-**The driver that actually runs all three scenarios**, including a second, five-agent optimistic
-run specifically to measure retries under heavier contention, and prints real, captured results:
-
-```python
-if __name__ == "__main__":
-    print("SCENARIO 1: no concurrency control -- the lost-update failure mode")
-    r1 = demo_unprotected_lost_update()
-    print(f"final value (no protection)  : {r1['final_value']}")
-    print(f"correct value (both applied) : {r1['correct_final']}")
-    print(f"lost update occurred?        : {r1['final_value'] != r1['correct_final']}")
-
-    print("\nSCENARIO 2: pessimistic concurrency -- Ch. 11.5's own lock/lease")
-    r2 = demo_pessimistic_lease()
-    for line in r2["order_log"]:
-        print(f"  {line}")
-    print(f"final value (with lease)     : {r2['final_value']}")
-    print(f"matches correct value?       : {r2['final_value'] == r2['correct_final']}")
-
-    print("\nSCENARIO 3a: optimistic concurrency -- same two agents, no lease")
-    r3a = demo_optimistic_concurrency(100, (30, 20))
-    for line in r3a["log"]:
-        print(line)
-    print(f"final value (optimistic CAS) : {r3a['final_value']}")
-    print(f"matches correct value?       : {r3a['final_value'] == r3a['correct_final']}")
-    print(f"total retries needed         : {r3a['total_retries']}")
-
-    print("\nSCENARIO 3b: optimistic concurrency under heavier contention -- 5 agents")
-    r3b = demo_optimistic_concurrency(500, (50, 40, 30, 20, 10))
-    for line in r3b["log"]:
-        print(line)
-    print(f"final value (optimistic CAS) : {r3b['final_value']}")
-    print(f"matches correct value?       : {r3b['final_value'] == r3b['correct_final']}")
-    print(f"total retries needed         : {r3b['total_retries']}")
-
-    print("\nSUMMARY")
-    print(f"{'mechanism':<38}{'final value':>14}{'correct?':>12}{'retries':>10}")
-    print(f"{'no protection (lost update)':<38}{r1['final_value']:>14}"
-          f"{str(r1['final_value'] == r1['correct_final']):>12}{'n/a':>10}")
-    print(f"{'pessimistic lease (Ch. 11.5)':<38}{r2['final_value']:>14}"
-          f"{str(r2['final_value'] == r2['correct_final']):>12}{'n/a':>10}")
-    print(f"{'optimistic CAS, 2 agents':<38}{r3a['final_value']:>14}"
-          f"{str(r3a['final_value'] == r3a['correct_final']):>12}{r3a['total_retries']:>10}")
-    print(f"{'optimistic CAS, 5 agents':<38}{r3b['final_value']:>14}"
-          f"{str(r3b['final_value'] == r3b['correct_final']):>12}{r3b['total_retries']:>10}")
-```
-
-Running this exactly as written, `python3 11-6-handson.py`, confirmed by actually executing the
-code, not projected from what it should produce, produced:
-
-```text
-========================================================================================
-SCENARIO 1: no concurrency control -- the lost-update failure mode
-(Ch. 11.2's own deferred blackboard question, produced here for real)
-========================================================================================
-Agent A reads 100, computes 100-30=70; Agent B reads the SAME stale 100, computes 100-20=80
-final value (no protection)  : 80
-correct value (both applied) : 50
-lost update occurred?        : True  (Agent A's -30 was silently overwritten; the store believes it has 30 more units than it actually does)
-
-========================================================================================
-SCENARIO 2: pessimistic concurrency -- Ch. 11.5's own lock/lease,
-acquired BEFORE either write is attempted
-========================================================================================
-  Agent A acquired the lease
-  Agent A released the lease (wrote 70)
-  Agent B acquired the lease
-  Agent B released the lease (wrote 50)
-final value (with lease)     : 50
-correct value                : 50
-matches correct value?       : True
-
-========================================================================================
-SCENARIO 3a: optimistic concurrency -- same two agents, no lease at all
-========================================================================================
-round 1: 2 agent(s) still contending
-  Agent A: attempt 1 SUCCEEDED (read v0=100, wrote 70)
-  Agent B: attempt 1 FAILED (read v0, but the store had already moved on) -- retrying
-round 2: 1 agent(s) still contending
-  Agent B: attempt 2 SUCCEEDED (read v1=70, wrote 50)
-final value (optimistic CAS) : 50
-correct value                : 50
-matches correct value?       : True
-rounds needed                : 2
-total retries needed         : 1
-
-========================================================================================
-SCENARIO 3b: optimistic concurrency under heavier contention -- 5 agents,
-all decrementing the identical shared inventory record
-========================================================================================
-round 1: 5 agent(s) still contending
-  Agent A: attempt 1 SUCCEEDED (read v0=500, wrote 450)
-  Agent B: attempt 1 FAILED (read v0, but the store had already moved on) -- retrying
-  Agent C: attempt 1 FAILED (read v0, but the store had already moved on) -- retrying
-  Agent D: attempt 1 FAILED (read v0, but the store had already moved on) -- retrying
-  Agent E: attempt 1 FAILED (read v0, but the store had already moved on) -- retrying
-round 2: 4 agent(s) still contending
-  Agent B: attempt 2 SUCCEEDED (read v1=450, wrote 410)
-  Agent C: attempt 2 FAILED (read v1, but the store had already moved on) -- retrying
-  Agent D: attempt 2 FAILED (read v1, but the store had already moved on) -- retrying
-  Agent E: attempt 2 FAILED (read v1, but the store had already moved on) -- retrying
-round 3: 3 agent(s) still contending
-  Agent C: attempt 3 SUCCEEDED (read v2=410, wrote 380)
-  Agent D: attempt 3 FAILED (read v2, but the store had already moved on) -- retrying
-  Agent E: attempt 3 FAILED (read v2, but the store had already moved on) -- retrying
-round 4: 2 agent(s) still contending
-  Agent D: attempt 4 SUCCEEDED (read v3=380, wrote 360)
-  Agent E: attempt 4 FAILED (read v3, but the store had already moved on) -- retrying
-round 5: 1 agent(s) still contending
-  Agent E: attempt 5 SUCCEEDED (read v4=360, wrote 350)
-final value (optimistic CAS) : 350
-correct value                : 350
-matches correct value?       : True
-rounds needed                : 5
-total retries needed         : 10
-
-========================================================================================
-SUMMARY
-========================================================================================
-mechanism                                final value    correct?   retries
-no protection (lost update)                       80       False       n/a
-pessimistic lease (Ch. 11.5)                      50        True       n/a
-optimistic CAS, 2 agents                          50        True         1
-optimistic CAS, 5 agents                         350        True        10
-```
-
-Every number here lands exactly where the Deep-Dive argued it should. Scenario 1's unprotected run
-loses Agent A's own -30 update every single time, not occasionally, because the interleaving is
-scripted rather than left to chance: the final value, 80, is 30 higher than the correct 50, the
-exact size of the silently discarded update, and no error, no warning, nothing at all signals that
-anything went wrong, which is precisely why this chapter's Deep-Dive called the lost update the
-default outcome rather than a rare edge case. Scenario 2's lease-protected run, run on real threads
-with a genuine `threading.Lock` rather than a scripted trace, reaches the correct 50 regardless of
-which thread the OS happens to schedule first, because the lease's whole job is making sure Agent
-B's own read never happens until Agent A's write already has, exactly Chapter 11.5's own
-coordination-layer fix. Scenario 3a's optimistic run reaches the identical correct 50 by the
-opposite route: Agent A's compare-and-swap succeeds on the first attempt, Agent B's own first
-attempt is rejected because the version it read is already stale, and Agent B's single retry, reading
-the now-current 70 rather than the original 100, is what produces the correct final answer, one
-retry total for two contending agents. Scenario 3b scales the same mechanism to five agents
-contending for one shared key and shows the retry cost growing exactly as the Deep-Dive's honest
-tradeoff argued it should under heavier contention: 10 total retries, one agent needing as many as 5
-attempts before its own compare-and-swap finally lands, real, measured evidence for the claim that
-optimistic concurrency's cost is not fixed, it scales with how many writers are actually competing
-for the same key at once, unlike the lease's own bounded, one-pass-per-writer cost in Scenario 2.
-
-The honest limitation, consistent with every prior chapter's own Hands-On section, is that Scenario
-1's and Scenario 3's own interleavings are deliberately scripted rather than produced by real,
-independently-scheduled threads racing each other, specifically so the lost update and the retry
-counts above are reproducible on every run rather than dependent on how a given machine happens to
-schedule threads on a given execution. Scenario 2 is the one exception, run on genuine
-`threading.Thread` objects, precisely because a lease's own correctness claim, that the final value
-is right *regardless* of scheduling, is the one claim in this Hands-On section that actually needs
-real, non-deterministic concurrency to demonstrate honestly rather than undermine. What this script
-does not, and cannot, demonstrate is this chapter's own separate read-consistency point: every read
-call above is synchronous and immediate, so nothing here shows a reader observing a stale snapshot
-the way a genuinely distributed, eventually-consistent store would; that distinction is a claim about
-distributed replicas and propagation delay, a different axis from the single-process lost-update
-problem this Hands-On section is built to make concrete and measurable.
+</details>

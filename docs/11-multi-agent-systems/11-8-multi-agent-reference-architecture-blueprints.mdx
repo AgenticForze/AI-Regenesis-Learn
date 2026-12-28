@@ -4,73 +4,155 @@ sidebar_label: "11.8 Reference Architecture Blueprints"
 sidebar_position: 8
 phase: 11
 chapter: "11.8"
-lms_presentation: "11.8-Multi-Agent-Reference-Architecture-Blueprints-Slides.pptx"
 prerequisites: ["11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7"]
 tags: ["agents", "multi-agent-systems", "orchestration", "reference-architecture", "capstone", "synthesis", "blueprints", "hierarchical", "mesh-debate", "shared-state", "reducers", "voting", "judge-arbiter", "langgraph", "crewai", "microsoft-agent-framework"]
+lms_summary: "Three multi-agent blueprints that combine this phase’s choices: a hierarchical regulatory-filing compiler with a synchronous join, an adverse-media adjudicator using debate and a judge, and a case-capacity ledger handling shared-state contention."
+lms_interactive: "phase-11-multi-agent-systems.html#39"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#39"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "11.1 to 11.7", to: "/docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism"}, {label: "10.10 Reference agents", to: "/docs/agentic-architectures/10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents"}]}
+  objectives={[
+    "Describe a hierarchical blueprint with a synchronous join",
+    "Describe a debate-and-judge blueprint",
+    "Describe a shared-state blueprint",
+    "Explain why the same seven chapters give three different designs",
+  ]}
+/>
 
-Seven chapters have handed a builder seven separate tools, each tested and named in isolation:
-a reason to split a task at all (11.1), five shapes the split can take (11.2), two independent
-choices about what a message actually carries and when it arrives (11.3), the four-part anatomy
-of a role's own system prompt (11.4), three genuinely different problems that "multi-agent
-disagreement" blurs together (11.5), two mechanisms and a third option for what happens when two
-writers reach for the same value at once (11.6), and an honest accounting of what four real,
-named frameworks actually ship of all of the above, and what they don't (11.7). A toolbox, however
-well organized, is not the same thing as a finished build; a carpenter who can name every joint
-and every clamp still has to actually decide, for one real cabinet, which joint goes where. This
-chapter is that decision, made three separate times, for three requirements chosen specifically
-because they stress this phase's own vocabulary in three different places: a document-processing
-pipeline where the right answer is almost entirely 11.1 through 11.4 and 11.5 has nothing to add,
-a cross-checking adjudication system where 11.5's own "no framework ships a vote" finding becomes
-the whole design problem, and a shared-ledger system where 11.6's per-key reducer-or-lock decision
-is the entire design problem. Nothing below introduces a new concept. Everything below is this
-phase's own seven chapters, applied.
+## In one minute
 
-## High-Level Explanation
+- **Filing compiler**: an orchestrator fans out sections to specialists and **waits for all** before assembling; a missing section blocks filing.
+- **Adverse-media adjudicator**: three diverse reviewers, a **judge** for splits, an analyst for uncertain ones.
+- **Case-capacity ledger**: agents assign cases against shared capacity with **optimistic writes** and retries.
 
-It is worth being explicit about what this chapter is not doing, because a capstone chapter
-that quietly reopened Chapter 11.2's own topology catalog, or proposed an eighth coordination
-mechanism Chapter 11.5 never named, would not actually be testing whether this phase's vocabulary
-is sufficient; it would be smuggling in new material and calling the result a synthesis. Every
-design decision that follows is drawn from a closed list: one of Chapter 11.2's five topology
-shapes (hierarchical, sequential, mesh, debate/voting, blackboard), one point on each of Chapter
-11.3's two independent axes (structured or natural-language payload, synchronous or asynchronous
-timing), Chapter 11.4's four-part role anatomy (scope, tools, model tier, output format) plus its
-explicit-boundary technique, one or more of Chapter 11.5's three mechanisms (coordination,
-consensus, conflict resolution) where the requirement actually needs one, one of Chapter 11.6's
-three concurrency options (lease, compare-and-swap, reducer) where the requirement actually has
-contested shared state, and, informed by Chapter 11.7's own fresh verification of all four real
-frameworks, a decisive answer about which framework fits best and which gap a developer would
-have to fill by hand. Three requirements follow, chosen so that each one leans hardest on a
-different chapter's own machinery rather than all three leaning on the same one.
+## Why it matters
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-8-three-blueprints-three-answers.svg').default} alt="Three panels, one per blueprint. Panel one: a hierarchical fan-out from one orchestrator to three parallel workers converging into one formatter, with no coordination or shared-state machinery needed, on CrewAI. Panel two: three peer analyst nodes in a mesh exchange over a fixed two-round budget, feeding a Disposition Arbiter that either adopts a reconciled disposition or escalates to a human, on Microsoft Agent Framework. Panel three: four worker nodes linked only to one shared ledger, with two different concurrency mechanisms, optimistic CAS and a reducer, protecting two different keys, on LangGraph." />
-  <figcaption>The same seven chapters' vocabulary, applied to three requirements that stress it in three different places -- and land on three different frameworks.</figcaption>
-</figure>
+Each blueprint answers a different dominant problem: completeness, disagreement or contention. Starting from the closest blueprint puts the right coordination, communication and state controls in place for that problem.
 
-The first requirement is a **quarterly regulatory filing compiler**: a fixed set of report
-sections, each needing a different kind of work, assembled into one schema-valid document with
-no genuine disagreement anywhere in the process. The second is an **adverse-media match
-adjudicator**: three analysts, each scoped to a different slice of evidence about one flagged
-screening hit, who can and do reach different conclusions about the same case, and something has
-to reconcile that. The third is a **case-capacity ledger**: several intake workers drawing down a
-shared review-hour budget and appending to a shared findings log at the same time, with no
-disagreement to reconcile at all, only two literal writers reaching for the same value. Read
-across the three, the dominant mechanism moves from Chapter 11.1's decomposition-and-parallelism
-machinery (blueprint one), to Chapter 11.5's coordination-and-consensus machinery (blueprint two),
-to Chapter 11.6's concurrency-control machinery (blueprint three), and Chapter 11.7's own
-capability fingerprint answers "which framework" a genuinely different way each time, exactly the
-synthesis this chapter exists to demonstrate rather than assert.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Three dominant problems, three designs
+
+| | Filing compiler | Adverse-media adjudicator | Case-capacity ledger |
+| --- | --- | --- | --- |
+| Dominant problem | Completeness | Disagreement | Contention |
+| Topology (11.2) | Hierarchical | Debate + judge | Blackboard / shared state |
+| Messages (11.3) | Structured, synchronous join | Structured votes + notes | Versioned writes |
+| Roles (11.4) | One per section | Diverse reviewers, a judge | Identical assigners |
+| Consensus (11.5) | Not needed | Vote → judge → analyst | Not needed |
+| Shared state (11.6) | Orchestrator-owned | Per-case lease | Optimistic version check |
+
+### What they share
+
+Clear roles, envelopes with correlation IDs, logs of every decision, and a person at the point of highest consequence.
+
+Step through the three.
+
+<FlowDiagram
+  title="Three multi-agent blueprints"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'f', label: 'Filing compiler', sub: 'fan out, wait for all', x: 150, y: 50, w: 210, kind: 'model'},
+    {id: 'a', label: 'Adjudicator', sub: 'vote, judge, escalate', x: 150, y: 130, w: 210, kind: 'risk'},
+    {id: 'l', label: 'Capacity ledger', sub: 'versioned writes', x: 150, y: 210, w: 200, kind: 'data'},
+    {id: 'c', label: 'Shared controls', sub: 'roles, envelopes, logs, people', x: 560, y: 130, w: 260, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'f', to: 'c', dashed: true}, {from: 'a', to: 'c', dashed: true}, {from: 'l', to: 'c', dashed: true},
+  ]}
+  steps={[
+    {title: 'Completeness', text: 'The filing waits for every section; a missing one blocks it rather than filing incomplete.', nodes: ['f']},
+    {title: 'Disagreement', text: 'Diverse reviewers vote; a judge settles confident splits; analysts take the rest.', nodes: ['a']},
+    {title: 'Contention', text: 'Agents assign cases against shared capacity using version checks and retries.', nodes: ['l']},
+    {title: 'Shared controls', text: 'Roles, envelopes, logs and a person where consequences are highest.', nodes: ['c'], edges: ['f>c', 'a>c', 'l>c']},
+  ]}
+/>
+
+## Worked example: three blueprints run
+
+**Filing compiler.** Three runs: two assembled all four sections; one was **blocked, missing liquidity**, instead of filing incomplete.
+
+**Adverse-media adjudicator** on 200 articles: 82 unanimous no-match, 40 unanimous match, 30 settled by the judge, **48 escalated** to an analyst.
+
+**Capacity ledger.** Six agents each assigned one case from a capacity of 20; two needed a second attempt after a competing write. Final capacity 14, no lost updates.
+
+<TryIt notebook="notebooks/phase-11/11-8-three-blueprints.ipynb" minutes={15} title="Three multi-agent blueprints">
+
+You will run a filing compiler, an adjudicator and a capacity ledger. Then add a retry for missing sections.
+
+</TryIt>
+
+## Common mistakes
+
+- **Assembling with missing parts.** *Symptom:* incomplete filings or reports. *Fix:* use a synchronous join that blocks on gaps.
+- **Debate without escalation.** *Symptom:* uncertain splits decided by one model. *Fix:* send low-confidence splits to people.
+- **Shared capacity without version checks.** *Symptom:* over-assignment. *Fix:* use optimistic writes or a lock.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A quarterly regulatory filing compiler", problem: "A bank’s quarterly filing required eight sections from different teams’ data.", solution: "An orchestrator fans out sections to specialist agents, validates each, and blocks assembly until all pass; the filing owner signs off.", risk: "An incomplete filing submitted on time is worse than a flagged delay."},
+  ]}
+  healthcare={[
+    {title: "Clinic capacity across agents", problem: "Several scheduling agents booked into the same limited specialist slots and overbooked clinics.", solution: "Slots became a shared ledger with versioned writes; a losing agent re-reads and offers another slot.", risk: "Overbooking causes cancellations and delayed care."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Blueprint 1: Quarterly Filing Compiler', 'Blueprint 2: Adverse-Media Match Adjudicator', 'Blueprint 3: Case-Capacity Ledger']}
+  rows={[
+    {aspect: 'Dominant topology (Ch. 11.2)', values: ['Hierarchical fan-out (star) into one synchronous sequential join, MetaGPT-style combination of two answers to two separable questions', "Mesh exchange over a fixed 2-round budget, implemented via a shared blackboard rather than point-to-point links, collapsing to a star for the judge/vote reconciliation step", 'Blackboard: N independent workers, each linked only to the shared ledger, zero worker-to-worker edges'], decisive: true},
+    {aspect: 'Communication shape (Ch. 11.3)', values: ['Structured payload throughout; asynchronous fan-out, synchronous join (a real data dependency)', "Mixed by design: natural-language findings each round (preserves nuance), a structured vote in the final round; asynchronous within a round, synchronous at each round boundary", 'Structured claim records throughout; fully asynchronous, no data dependency between any two workers'] },
+    {aspect: 'Role sketch highlights (Ch. 11.4)', values: ['4 roles, each with a disjoint scope and an explicit boundary; persona plays no real role in any of the four prompts', "3 analyst roles scoped to disjoint evidence types (identity, media, business context) plus a thin Arbiter role scoped to reconciliation procedure, not re-review", '4 near-identical worker roles differing only by inbound channel; the interesting design decision lives in shared state, not in any one role'] },
+    {aspect: 'Coordination / consensus / conflict resolution (Ch. 11.5)', values: ['None needed: no shared contested resource, no redundant attempts at the same question', 'All three used: debate-and-revise (2 rounds) -> judge/arbiter with an agreement-ratio escalation threshold -> flag-for-human as the agree-to-disagree terminal state', 'None in the disagreement-reconciliation sense; coordination appears only as the compare-and-swap version check itself'], decisive: true},
+    {aspect: 'Shared-state mechanism (Ch. 11.6)', values: ['None: every shared field has exactly one writer by design', 'Minimal: case-file fields are disjoint per analyst, no lease/CAS/reducer needed for them', 'The core design decision: capacity counter -> optimistic CAS; findings log -> reducer, two mechanisms for two genuinely different conflict shapes on one shared object'], decisive: true},
+    {aspect: 'Best-fit framework (Ch. 11.7)', values: ['CrewAI: the only one of the four with an explicit role/goal/backstory schema, matched to 4 clean specialist roles', 'Microsoft Agent Framework Group Chat: its own documented "Iterative Refinement" turn-taking is the closest functional match for fixed-round debate, even though its own docs label the shape a star, not a literal mesh', 'LangGraph: the only one of the four with a documented, built-in per-key reducer, verified at length in Ch. 11.6 and Ch. 11.7'] },
+    {aspect: 'What a developer still has to hand-build', values: ["Schema validation on CrewAI's own task-to-task hand-off, which is natural-language by default per Ch. 11.7's own fresh check", "The entire judge/arbiter and agreement-ratio layer: no framework ships Ch. 11.5's own voting or quorum primitive, this chapter's single most confident, most-repeated finding", "The capacity counter's own compare-and-swap and insufficient-capacity logic: LangGraph's reducer covers the findings log natively but was never designed to enforce a mutually-exclusive constraint like remaining capacity"], decisive: true},
+  ]}
+  caption="The same seven chapters, applied to three genuinely different requirements, land on three genuinely different answers on every one of this phase's own five design dimensions; no single recipe, and no single framework, is doing all the work in more than one of the three."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.8"
+  questions={[
+    {q: "Which blueprint’s dominant problem is completeness?", options: ["Adjudicator", "Filing compiler", "Capacity ledger", "None"], answer: 1, why: "Wait for every section."},
+    {q: "What does a synchronous join do?", options: ["Ignores missing parts", "Waits for all parts and blocks on gaps", "Runs parts in sequence", "Votes"], answer: 1, why: "Completeness first."},
+    {q: "How does the adjudicator handle uncertain splits?", options: ["Random choice", "Escalate to an analyst", "Majority only", "Ignore them"], answer: 1, why: "People decide genuine uncertainty."},
+    {q: "In the notebook, how many articles were escalated?", options: ["82", "40", "30", "48"], answer: 3, why: "Out of 200."},
+    {q: "What prevents over-assignment in the ledger?", options: ["More agents", "Version checks and retries", "Prose messages", "A judge"], answer: 1, why: "Optimistic concurrency."},
+  ]}
+/>
+
+## Key takeaways
+
+- Pick the blueprint by the dominant problem.
+- Completeness, disagreement, contention.
+- People at the highest-consequence point.
+
+**Next:** Phase 12, [Agentic Frameworks and Protocols Deep Dive](../12-agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each blueprint’s choices traced chapter by chapter</summary>
 
 ### Why Three Blueprints, and Why These Three
 
@@ -454,493 +536,4 @@ designs rather than one closing paragraph: the right multi-agent architecture is
 phase's own vocabulary, applied honestly to what a specific requirement actually needs, produces,
 not the one a team reaches for by habit or by whichever framework's marketing they read first.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Blueprint 1: Quarterly Filing Compiler', 'Blueprint 2: Adverse-Media Match Adjudicator', 'Blueprint 3: Case-Capacity Ledger']}
-  rows={[
-    {aspect: 'Dominant topology (Ch. 11.2)', values: ['Hierarchical fan-out (star) into one synchronous sequential join, MetaGPT-style combination of two answers to two separable questions', "Mesh exchange over a fixed 2-round budget, implemented via a shared blackboard rather than point-to-point links, collapsing to a star for the judge/vote reconciliation step", 'Blackboard: N independent workers, each linked only to the shared ledger, zero worker-to-worker edges'], decisive: true},
-    {aspect: 'Communication shape (Ch. 11.3)', values: ['Structured payload throughout; asynchronous fan-out, synchronous join (a real data dependency)', "Mixed by design: natural-language findings each round (preserves nuance), a structured vote in the final round; asynchronous within a round, synchronous at each round boundary", 'Structured claim records throughout; fully asynchronous, no data dependency between any two workers'] },
-    {aspect: 'Role sketch highlights (Ch. 11.4)', values: ['4 roles, each with a disjoint scope and an explicit boundary; persona plays no real role in any of the four prompts', "3 analyst roles scoped to disjoint evidence types (identity, media, business context) plus a thin Arbiter role scoped to reconciliation procedure, not re-review", '4 near-identical worker roles differing only by inbound channel; the interesting design decision lives in shared state, not in any one role'] },
-    {aspect: 'Coordination / consensus / conflict resolution (Ch. 11.5)', values: ['None needed: no shared contested resource, no redundant attempts at the same question', 'All three used: debate-and-revise (2 rounds) -> judge/arbiter with an agreement-ratio escalation threshold -> flag-for-human as the agree-to-disagree terminal state', 'None in the disagreement-reconciliation sense; coordination appears only as the compare-and-swap version check itself'], decisive: true},
-    {aspect: 'Shared-state mechanism (Ch. 11.6)', values: ['None: every shared field has exactly one writer by design', 'Minimal: case-file fields are disjoint per analyst, no lease/CAS/reducer needed for them', 'The core design decision: capacity counter -> optimistic CAS; findings log -> reducer, two mechanisms for two genuinely different conflict shapes on one shared object'], decisive: true},
-    {aspect: 'Best-fit framework (Ch. 11.7)', values: ['CrewAI: the only one of the four with an explicit role/goal/backstory schema, matched to 4 clean specialist roles', 'Microsoft Agent Framework Group Chat: its own documented "Iterative Refinement" turn-taking is the closest functional match for fixed-round debate, even though its own docs label the shape a star, not a literal mesh', 'LangGraph: the only one of the four with a documented, built-in per-key reducer, verified at length in Ch. 11.6 and Ch. 11.7'] },
-    {aspect: 'What a developer still has to hand-build', values: ["Schema validation on CrewAI's own task-to-task hand-off, which is natural-language by default per Ch. 11.7's own fresh check", "The entire judge/arbiter and agreement-ratio layer: no framework ships Ch. 11.5's own voting or quorum primitive, this chapter's single most confident, most-repeated finding", "The capacity counter's own compare-and-swap and insufficient-capacity logic: LangGraph's reducer covers the findings log natively but was never designed to enforce a mutually-exclusive constraint like remaining capacity"], decisive: true},
-  ]}
-  caption="The same seven chapters, applied to three genuinely different requirements, land on three genuinely different answers on every one of this phase's own five design dimensions; no single recipe, and no single framework, is doing all the work in more than one of the three."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Blueprint 1: hierarchical fan-out into a synchronous join, no coordination or shared-state machinery needed"
-  mermaid={`
-flowchart TD
-  INTAKE[Incoming filing request]
-  LEAD[Report-Orchestrator: decomposes into 3 independent workstreams]
-  EXTRACT[Financial-Data Extractor: structured figures, own scope, no drafting]
-  DRAFT[Narrative-Drafter: natural-language prose sections, own scope, no figures]
-  DISC[Disclaimer-Checker: structured disclaimer records, own scope only]
-  JOIN{All three workstreams returned their structured results?}
-  FORMAT[Compliance-Formatter: combines all three into one document]
-  GUARD{Does the combined document pass the filing schema check?}
-  REJECT[Reject: flag the specific missing or malformed field back to its owning workstream]
-  DONE[Filed: schema-valid document ready for submission]
-
-  INTAKE --> LEAD
-  LEAD --> EXTRACT
-  LEAD --> DRAFT
-  LEAD --> DISC
-  EXTRACT --> JOIN
-  DRAFT --> JOIN
-  DISC --> JOIN
-  JOIN -- yes --> FORMAT
-  FORMAT --> GUARD
-  GUARD -- no --> REJECT
-  GUARD -- yes --> DONE
-`}
-  components={[
-    {name: 'Report-Orchestrator', responsibility: "Ch. 11.4's own categorically different orchestrator prompt: decides how many roles this filing needs and each one's scope, then dispatches asynchronously (Ch. 11.3), never blocking on one workstream before starting the next."},
-    {name: 'Financial-Data Extractor / Narrative-Drafter / Disclaimer-Checker', responsibility: "Three disjoint-scope workers (Ch. 11.4); each writes to its own field of the eventual document, so no lease, CAS, or reducer is needed anywhere in this blueprint (Ch. 11.6)."},
-    {name: 'All three workstreams returned?', responsibility: "The one synchronous data dependency in this blueprint (Ch. 11.3): the Compliance-Formatter's own input is, by definition, the combination of all three prior outputs."},
-    {name: 'Compliance-Formatter', responsibility: 'A synthesis role, not a fourth execution role; validates the combined document against a filing schema, Ch. 8.4/10.7-style structural validation applied at the document level.'},
-    {name: 'Filing schema check', responsibility: 'Rejects and routes a specific malformed field back to its owning workstream rather than failing the whole document silently; no consensus or coordination mechanism appears anywhere in this diagram because none is needed (Ch. 11.5).'},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="Blueprint 2: mesh debate over a fixed round budget, collapsing to a judge/arbiter with an escalation fallback"
-  mermaid={`
-flowchart TD
-  ALERT[Flagged screening hit enters the shared case file]
-  IDENT[Identity-Match Agent: round 1 natural-language finding]
-  MEDIA[Adverse-Media Agent: round 1 natural-language finding]
-  CTX[Context-Research Agent: round 1 natural-language finding]
-  R1CHECK{Do all three round-1 findings already agree?}
-  R2[Round 2: each agent reads the other two round-1 findings, then revises]
-  IDENT2[Identity-Match Agent: round 2 structured vote]
-  MEDIA2[Adverse-Media Agent: round 2 structured vote]
-  CTX2[Context-Research Agent: round 2 structured vote]
-  UNANI{Unanimous after round 2?}
-  ACCEPT[Accept the shared disposition directly]
-  ARBITER[Disposition Arbiter: computes the agreement ratio across the 3 votes]
-  THRESH{Agreement ratio above the escalation threshold?}
-  ADOPT[Adopt the arbiter's reconciled disposition]
-  FLAG[Flag for human compliance-officer review: agree to disagree, not forced]
-
-  ALERT --> IDENT
-  ALERT --> MEDIA
-  ALERT --> CTX
-  IDENT --> R1CHECK
-  MEDIA --> R1CHECK
-  CTX --> R1CHECK
-  R1CHECK -- yes --> ACCEPT
-  R1CHECK -- no --> R2
-  R2 --> IDENT2
-  R2 --> MEDIA2
-  R2 --> CTX2
-  IDENT2 --> UNANI
-  MEDIA2 --> UNANI
-  CTX2 --> UNANI
-  UNANI -- yes --> ACCEPT
-  UNANI -- no --> ARBITER
-  ARBITER --> THRESH
-  THRESH -- yes --> ADOPT
-  THRESH -- no --> FLAG
-`}
-  components={[
-    {name: 'Identity-Match / Adverse-Media / Context-Research Agent', responsibility: "Three disjoint-scope analysts (Ch. 11.4) exchanging natural-language findings over a shared case file (a blackboard, Ch. 11.2, not point-to-point mesh links) for a fixed 2-round budget (Ch. 11.5)."},
-    {name: 'Round 2 revision', responsibility: "Each agent's own revised finding, conditioned on the other two's round-1 positions, Ch. 10.3's own cycle applied across agents; the round budget is fixed in advance rather than run until agreement happens to occur (Ch. 11.5)."},
-    {name: 'Unanimous check', responsibility: "Ch. 11.5's own cheapest case: nothing to reconcile when all three agree, so the Arbiter is never even invoked."},
-    {name: 'Disposition Arbiter', responsibility: "A thin reconciliation role (Ch. 11.4), not a fourth competing analysis; applies an agreement-ratio escalation rule generalized from Jung, Brahman & Choi's own cascade (Ch. 11.5, Ch. 10.6), not a claim to superior judgment."},
-    {name: 'Flag for human review', responsibility: "Ch. 11.5's own 'agree to disagree' terminal state: a decision is still produced so the system keeps operating, but honestly marked unresolved rather than forced toward false confidence."},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="Blueprint 3: a blackboard ledger with two keys, two concurrency mechanisms, chosen per key"
-  mermaid={`
-flowchart TD
-  CHANNELA[Worker: Email-Intake]
-  CHANNELB[Worker: Portal-Intake]
-  CHANNELC[Worker: Escalation-Intake]
-  CHANNELD[Worker: Batch-Import]
-  LEDGER[Shared ledger: two keys, capacity counter and findings log]
-  CASCHECK{Capacity key: does the version just read still match, and is cost affordable?}
-  COMMIT[Commit: capacity decremented, new version written]
-  RETRY[Stale version: re-read the current capacity and retry]
-  DENY[Denied: insufficient capacity, terminal, never retried]
-  REDUCE[Reducer: append the committed claim to the shared findings log]
-  DONE[Case claimed: the worker proceeds in its own private working memory]
-
-  CHANNELA --> LEDGER
-  CHANNELB --> LEDGER
-  CHANNELC --> LEDGER
-  CHANNELD --> LEDGER
-  LEDGER --> CASCHECK
-  CASCHECK -- version moved --> RETRY --> LEDGER
-  CASCHECK -- insufficient capacity --> DENY
-  CASCHECK -- version matches, cost affordable --> COMMIT
-  COMMIT --> REDUCE --> DONE
-`}
-  components={[
-    {name: 'Worker: Email / Portal / Escalation / Batch-Import', responsibility: "4 near-identical roles (Ch. 11.4) linked only to the shared ledger (Ch. 11.2's own blackboard, O(N) links), never to each other directly."},
-    {name: 'Capacity key: CAS check', responsibility: "Optimistic concurrency (Ch. 11.6): a stale version means retry against the new current value; insufficient capacity is a separate, terminal denial, since capacity here only ever decreases."},
-    {name: 'Findings-log key: reducer', responsibility: "LangGraph's own per-key reducer mechanism (Ch. 11.6, Ch. 11.7), built and run rather than only quoted: every committed claim's append is safe by construction, since list-append needs no knowledge of any other writer's own update."},
-    {name: 'Denied: insufficient capacity', responsibility: "The one outcome a reducer alone could never produce: enforcing a mutually-exclusive constraint (never go below zero) requires inspecting the counter's own current value at commit time, exactly the boundary Ch. 11.6 drew between a mergeable key and an exclusive one."},
-  ]}
-/>
-
-## Hands-On: The Case-Capacity Ledger, Two Keys, Two Mechanisms, Measured Together
-
-This chapter's Hands-On section builds and runs blueprint three, not blueprints one or two,
-and it is worth stating the choice rather than leaving it implicit. Blueprint one needs none of
-this phase's harder machinery, so there is nothing here worth a runnable simulation; Chapter 11.5's
-own Hands-On section already built and measured the exact judge/arbiter-with-fallback pattern
-blueprint two's Disposition Arbiter reuses, so re-running the identical mechanism on a differently-
-labeled dataset would demonstrate nothing new. Blueprint three, by contrast, lets this chapter build
-something neither Chapter 11.6 nor Chapter 11.7 actually ran: Chapter 11.6's own Hands-On section
-built and measured a lease and a compare-and-swap, both protecting a single counter key, and Chapter
-11.6's own Deep-Dive only quoted LangGraph's documentation to describe a reducer, it never built one
-and ran it. The script below builds both a compare-and-swap-protected counter and a hand-written
-reducer inside one shared object and measures them together, on the same claims, in the same run,
-making blueprint three's own central design point, that one shared state object can and should
-assign a genuinely different mechanism to each of its own keys, into a number rather than an
-assertion. Every "worker" below is a deterministic, rule-based stand-in for an LLM agent, the same
-convention Chapters 11.1 through 11.7 used in their own Hands-On sections; nothing here makes a
-network call, and both parts below are scripted, round-based interleavings rather than
-real-threaded ones, the same reproducibility choice Chapter 11.6's own Scenario 1 and Scenario 3
-made, specifically so every number below prints identically on every run.
-
-**Part 1: the shared ledger itself**, two keys, two mechanisms declared once, per key, exactly as
-this chapter's own Deep-Dive argued a well-designed shared state schema should:
-
-```python
-import threading
-
-
-class SharedLedger:
-    """Shared state, in Ch. 11.6's own sense: not addressed to any one
-    agent, readable and writable by any worker with access, at any time.
-    Two keys, two different concurrency mechanisms, chosen per-key exactly
-    as Ch. 11.6's own Deep-Dive argued a well-designed shared state schema
-    should: `capacity` gets optimistic CAS, `findings_log` gets a reducer."""
-
-    def __init__(self, initial_capacity):
-        self._capacity = initial_capacity
-        self._capacity_version = 0
-        self._findings_log = []
-        self._cap_lock = threading.Lock()   # the store's own atomic primitive
-        self._log_lock = threading.Lock()   # the reducer's own atomicity primitive
-
-    # ---- capacity: optimistic concurrency control (Ch. 11.6) ----
-    def read_capacity(self):
-        with self._cap_lock:
-            return self._capacity, self._capacity_version
-
-    def cas_claim(self, expected_version, cost):
-        """Commits only if (a) the version read earlier still matches --
-        no other write has landed since -- AND (b) enough capacity remains.
-        These are two independently real reasons a claim can fail, and this
-        function is careful not to conflate them: a stale version means
-        RETRY against the new current value; insufficient capacity means
-        the claim is genuinely, permanently denied, since capacity here only
-        ever decreases and no amount of retrying recovers hours nobody
-        released."""
-        with self._cap_lock:
-            if self._capacity_version != expected_version:
-                return "stale_version"
-            if self._capacity < cost:
-                return "insufficient_capacity"
-            self._capacity -= cost
-            self._capacity_version += 1
-            return "committed"
-
-    def unprotected_decrement(self, new_value):
-        """Ch. 11.6's own unprotected default: whichever write lands last
-        wins, unconditionally, regardless of what the writer actually read."""
-        with self._cap_lock:
-            self._capacity = new_value
-            self._capacity_version += 1
-
-    # ---- findings_log: reducer (Ch. 11.6 / Ch. 11.7's LangGraph citation) ----
-    def reducer_append(self, record):
-        """A hand-built reducer: the combining rule is list-append, which is
-        commutative and needs no knowledge of any other writer's own update,
-        exactly why LangGraph's own documentation can declare a reducer once
-        per key rather than have every writer coordinate with every other
-        writer. Every concurrent append lands; there is no 'losing' writer."""
-        with self._log_lock:
-            self._findings_log.append(record)
-
-    def unprotected_append(self, new_log):
-        """No reducer: the caller read the log, built its OWN new list from
-        that stale read, and overwrites the whole key -- Ch. 11.6's own
-        unprotected-write default, applied to a list instead of a counter."""
-        with self._log_lock:
-            self._findings_log = new_log
-
-    def snapshot(self):
-        with self._cap_lock, self._log_lock:
-            return self._capacity, list(self._findings_log)
-```
-
-**Part 2: the lost-update baseline, on both keys at once, no protection at all**, scripted rather
-than threaded so the interleaving, and therefore the loss, is reproducible on every run:
-
-```python
-def demo_unprotected_baseline():
-    """Two workers, Worker-A and Worker-B, each read the identical stale
-    state before either one writes anything back -- Ch. 11.6's own default
-    outcome, not a rare edge case."""
-    ledger = SharedLedger(100)
-
-    cap_a, _ = ledger.read_capacity()      # Worker-A reads 100
-    cap_b, _ = ledger.read_capacity()      # Worker-B reads the SAME stale 100
-    log_a = []                             # both read the SAME empty log
-    log_b = []
-
-    a_new_cap = cap_a - 15
-    a_new_log = log_a + [{"case_id": "C-101", "worker": "Worker-A", "cost": 15}]
-    b_new_cap = cap_b - 20
-    b_new_log = log_b + [{"case_id": "C-102", "worker": "Worker-B", "cost": 20}]
-
-    ledger.unprotected_decrement(a_new_cap)   # capacity -> 85
-    ledger.unprotected_append(a_new_log)      # log -> [C-101]
-    ledger.unprotected_decrement(b_new_cap)   # capacity -> 80, A's -15 silently lost
-    ledger.unprotected_append(b_new_log)      # log -> [C-102], A's entry silently lost too
-
-    final_cap, final_log = ledger.snapshot()
-    return {
-        "final_capacity": final_cap,
-        "correct_capacity": 100 - 15 - 20,
-        "final_log": final_log,
-        "correct_log_len": 2,
-    }
-```
-
-**Part 3: capacity protected by optimistic CAS, findings_log protected by a reducer**, four
-Intake-Triage-Workers, two claims each, round-based so at most one compare-and-swap can succeed per
-round, exactly Chapter 11.6's own Scenario 3 construction:
-
-```python
-class PendingClaim:
-    def __init__(self, worker, case_id, cost):
-        self.worker = worker
-        self.case_id = case_id
-        self.cost = cost
-        self.attempts = 0
-
-
-def demo_protected_claims(initial_capacity, workers_spec):
-    """Every round, every still-pending claim reads the store's current
-    version BEFORE any of that round's commits are attempted, so at most one
-    compare-and-swap can succeed per round: a successful commit immediately
-    invalidates every other pending claim's now-stale version, forcing the
-    rest to retry next round. A claim denied for insufficient capacity is
-    terminal, not retried: capacity here only ever decreases."""
-    ledger = SharedLedger(initial_capacity)
-    pending = [
-        PendingClaim(worker, case_id, cost)
-        for worker, claims in workers_spec
-        for (case_id, cost) in claims
-    ]
-    committed, denied = [], []
-    round_log = []
-    total_retries = 0
-    round_number = 0
-
-    while pending:
-        round_number += 1
-        round_log.append(f"round {round_number}: {len(pending)} claim(s) still pending")
-        reads = []
-        for claim in pending:
-            cap, ver = ledger.read_capacity()
-            reads.append((claim, cap, ver))
-
-        next_pending = []
-        for claim, cap_at_read, ver_at_read in reads:
-            claim.attempts += 1
-            outcome = ledger.cas_claim(ver_at_read, claim.cost)
-            if outcome == "committed":
-                ledger.reducer_append(
-                    {"case_id": claim.case_id, "worker": claim.worker, "cost": claim.cost}
-                )
-                committed.append(claim)
-                round_log.append(
-                    f"  {claim.worker} / {claim.case_id} (cost {claim.cost}): "
-                    f"COMMITTED on attempt {claim.attempts} "
-                    f"(read v{ver_at_read}={cap_at_read})"
-                )
-            elif outcome == "stale_version":
-                total_retries += 1
-                next_pending.append(claim)
-                round_log.append(
-                    f"  {claim.worker} / {claim.case_id} (cost {claim.cost}): "
-                    f"STALE VERSION (read v{ver_at_read}, store had moved on) -- retrying"
-                )
-            else:  # insufficient_capacity
-                denied.append(claim)
-                round_log.append(
-                    f"  {claim.worker} / {claim.case_id} (cost {claim.cost}): "
-                    f"DENIED, insufficient capacity (only {cap_at_read} remained)"
-                )
-        pending = next_pending
-
-    final_capacity, final_log = ledger.snapshot()
-    return {
-        "final_capacity": final_capacity,
-        "rounds": round_number,
-        "total_retries": total_retries,
-        "committed": committed,
-        "denied": denied,
-        "final_log": final_log,
-        "round_log": round_log,
-    }
-```
-
-**Part 4: the driver that actually runs both parts and prints real, measured results.**
-
-```python
-if __name__ == "__main__":
-    print("PART 1: no concurrency control on EITHER key -- the lost-update default")
-    r1 = demo_unprotected_baseline()
-    print(f"final capacity (no protection)  : {r1['final_capacity']}")
-    print(f"correct capacity (both applied) : {r1['correct_capacity']}")
-    print(f"lost update on capacity?        : {r1['final_capacity'] != r1['correct_capacity']}")
-    print(f"final findings_log              : {r1['final_log']}")
-    print(f"correct findings_log length     : {r1['correct_log_len']}")
-    print(f"lost update on findings_log?    : {len(r1['final_log']) != r1['correct_log_len']}")
-
-    print("\nPART 2: capacity protected by optimistic CAS, findings_log protected by a reducer")
-    workers_spec = [
-        ("Worker-A", [("C-101", 15), ("C-105", 10)]),
-        ("Worker-B", [("C-102", 20), ("C-106", 15)]),
-        ("Worker-C", [("C-103", 10), ("C-107", 10)]),
-        ("Worker-D", [("C-104", 25), ("C-108", 5)]),
-    ]
-    r2 = demo_protected_claims(100, workers_spec)
-    for line in r2["round_log"]:
-        print(line)
-
-    print(f"\nrounds needed                : {r2['rounds']}")
-    print(f"total CAS retries (stale ver) : {r2['total_retries']}")
-    print(f"claims committed              : {len(r2['committed'])} of "
-          f"{len(r2['committed']) + len(r2['denied'])}")
-    print(f"claims denied (no capacity)   : {len(r2['denied'])} "
-          f"({[ (c.worker, c.case_id, c.cost) for c in r2['denied'] ]})")
-    committed_cost = sum(c.cost for c in r2["committed"])
-    print(f"total cost committed          : {committed_cost}")
-    print(f"final capacity                : {r2['final_capacity']} "
-          f"(check: 100 - {committed_cost} = {100 - committed_cost})")
-    print(f"final findings_log length     : {len(r2['final_log'])} "
-          f"(matches claims committed: {len(r2['final_log']) == len(r2['committed'])})")
-    committed_ids = {(c.worker, c.case_id) for c in r2["committed"]}
-    log_ids = {(e["worker"], e["case_id"]) for e in r2["final_log"]}
-    print(f"every committed claim has exactly one log entry, none lost, none duplicated: "
-          f"{committed_ids == log_ids}")
-```
-
-Running this exactly as written, `python3 11-8-handson.py`, confirmed by actually executing the
-code, not projected from what it should produce, and re-run a second time to confirm the output is
-identical byte-for-byte on every run, produced:
-
-```text
-PART 1: no concurrency control on EITHER key -- the lost-update default
-final capacity (no protection)  : 80
-correct capacity (both applied) : 65
-lost update on capacity?        : True
-final findings_log              : [{'case_id': 'C-102', 'worker': 'Worker-B', 'cost': 20}]
-correct findings_log length     : 2
-lost update on findings_log?    : True
-
-PART 2: capacity protected by optimistic CAS, findings_log protected by a reducer
-round 1: 8 claim(s) still pending
-  Worker-A / C-101 (cost 15): COMMITTED on attempt 1 (read v0=100)
-  Worker-A / C-105 (cost 10): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-B / C-102 (cost 20): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-B / C-106 (cost 15): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-C / C-103 (cost 10): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-C / C-107 (cost 10): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-D / C-104 (cost 25): STALE VERSION (read v0, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v0, store had moved on) -- retrying
-round 2: 7 claim(s) still pending
-  Worker-A / C-105 (cost 10): COMMITTED on attempt 2 (read v1=85)
-  Worker-B / C-102 (cost 20): STALE VERSION (read v1, store had moved on) -- retrying
-  Worker-B / C-106 (cost 15): STALE VERSION (read v1, store had moved on) -- retrying
-  Worker-C / C-103 (cost 10): STALE VERSION (read v1, store had moved on) -- retrying
-  Worker-C / C-107 (cost 10): STALE VERSION (read v1, store had moved on) -- retrying
-  Worker-D / C-104 (cost 25): STALE VERSION (read v1, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v1, store had moved on) -- retrying
-round 3: 6 claim(s) still pending
-  Worker-B / C-102 (cost 20): COMMITTED on attempt 3 (read v2=75)
-  Worker-B / C-106 (cost 15): STALE VERSION (read v2, store had moved on) -- retrying
-  Worker-C / C-103 (cost 10): STALE VERSION (read v2, store had moved on) -- retrying
-  Worker-C / C-107 (cost 10): STALE VERSION (read v2, store had moved on) -- retrying
-  Worker-D / C-104 (cost 25): STALE VERSION (read v2, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v2, store had moved on) -- retrying
-round 4: 5 claim(s) still pending
-  Worker-B / C-106 (cost 15): COMMITTED on attempt 4 (read v3=55)
-  Worker-C / C-103 (cost 10): STALE VERSION (read v3, store had moved on) -- retrying
-  Worker-C / C-107 (cost 10): STALE VERSION (read v3, store had moved on) -- retrying
-  Worker-D / C-104 (cost 25): STALE VERSION (read v3, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v3, store had moved on) -- retrying
-round 5: 4 claim(s) still pending
-  Worker-C / C-103 (cost 10): COMMITTED on attempt 5 (read v4=40)
-  Worker-C / C-107 (cost 10): STALE VERSION (read v4, store had moved on) -- retrying
-  Worker-D / C-104 (cost 25): STALE VERSION (read v4, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v4, store had moved on) -- retrying
-round 6: 3 claim(s) still pending
-  Worker-C / C-107 (cost 10): COMMITTED on attempt 6 (read v5=30)
-  Worker-D / C-104 (cost 25): STALE VERSION (read v5, store had moved on) -- retrying
-  Worker-D / C-108 (cost 5): STALE VERSION (read v5, store had moved on) -- retrying
-round 7: 2 claim(s) still pending
-  Worker-D / C-104 (cost 25): DENIED, insufficient capacity (only 20 remained)
-  Worker-D / C-108 (cost 5): COMMITTED on attempt 7 (read v6=20)
-
-rounds needed                : 7
-total CAS retries (stale ver) : 27
-claims committed              : 7 of 8
-claims denied (no capacity)   : 1 ([('Worker-D', 'C-104', 25)])
-total cost committed          : 85
-final capacity                : 15 (check: 100 - 85 = 15)
-final findings_log length     : 7 (matches claims committed: True)
-every committed claim has exactly one log entry, none lost, none duplicated: True
-```
-
-Every number here lands exactly where the Deep-Dive argued it should. Part 1's unprotected baseline
-loses Worker-A's own capacity decrement and Worker-A's own log entry in the identical script run,
-not two unrelated bugs but the same root cause applied to two different keys: both workers read the
-same stale snapshot, both computed a reasonable update from it, and whichever write landed second,
-Worker-B's, silently discarded Worker-A's own contribution to both the counter and the log, exactly
-Chapter 11.6's own claim that the lost update is "the default, guaranteed outcome of any shared
-value with no concurrency control at all," restated here across two keys rather than one. Part 2's
-protected run needed seven rounds and twenty-seven total stale-version retries to settle eight
-competing claims against a capacity of 100, a real, measured cost that grows with contention exactly
-as Chapter 11.6's own Scenario 3b already showed, and it resolved every claim correctly: seven
-committed for a combined cost of 85, one, Worker-D's first claim, correctly and permanently denied
-once only 20 hours remained for its own cost of 25, and the final capacity, 15, checks out exactly
-against 100 minus 85. The findings log is the number this script adds that neither Chapter 11.6 nor
-Chapter 11.7 actually ran: its own length, 7, matches the number of committed claims exactly, and
-every single committed claim has exactly one corresponding log entry, none lost, none duplicated,
-confirmed directly rather than assumed, `committed_ids == log_ids` prints `True`. That correctness
-holds despite the reducer never once needing to know what the compare-and-swap loop on the other key
-was doing at the same moment, precisely the point of assigning two different mechanisms to two
-different keys rather than reaching for one blanket policy: the counter's own mutual-exclusion
-requirement and the log's own mergeability are handled by two independent, non-interfering
-mechanisms operating on the same shared object at the same time.
-
-The honest limitation, consistent with every prior chapter's own Hands-On section, is the same one
-Chapter 11.6 named for its own Scenario 1 and Scenario 3: both parts above are scripted, round-based
-interleavings rather than genuinely concurrent, independently-scheduled threads, specifically so the
-lost update in Part 1 and the exact retry count in Part 2 are reproducible on every run rather than
-dependent on how a given machine happens to schedule anything, confirmed directly by running the
-script twice and diffing the two outputs byte-for-byte. What this script does not, and cannot,
-demonstrate is whether four total claim attempts, or forty, is a realistic contention level for a
-real compliance intake operation's own shared capacity counter; that is exactly the honest,
-per-system judgment call Chapter 11.6's own Deep-Dive argued a real design has to make deliberately,
-optimistic concurrency's own retry cost scales with how many writers genuinely contend for one key
-at once, and a system whose real contention runs far heavier than this blueprint's own four workers
-might reasonably choose a lease for the capacity key instead, the same honest, contention-dependent
-tradeoff this whole phase has refused to resolve with one universal default from Chapter 11.6
-onward.
+</details>

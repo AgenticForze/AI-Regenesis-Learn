@@ -4,70 +4,164 @@ sidebar_label: "11.4 Role Design & Prompt Specialization"
 sidebar_position: 4
 phase: 11
 chapter: "11.4"
-lms_presentation: "11.4-Role-Design-and-Prompt-Specialization-for-Sub-Agents-Slides.pptx"
 prerequisites: ["8.6", "9.2", "10.9", "11.1", "11.2", "11.3"]
 tags: ["agents", "multi-agent-systems", "orchestration", "role-design", "prompt-specialization", "system-prompts", "persona", "tool-scoping", "scope-boundaries", "role-drift", "sub-agents", "output-contracts"]
+lms_summary: "Designing sub-agent roles: the system prompt as the role, its four parts (scope, tools, output format, boundaries), what personas do and don’t achieve, role drift and scope creep, the orchestrator’s different prompt, and scaling effort."
+lms_interactive: "phase-11-multi-agent-systems.html#19"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#19"
+  level="Advanced"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "11.3 Communication", to: "/docs/multi-agent-systems/11-3-agent-communication-protocols-and-message-passing"}, {label: "5.5 System prompts", to: "/docs/prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense"}]}
+  objectives={[
+    "Write a role prompt with four parts",
+    "Explain what personas do and don’t improve",
+    "Prevent role drift and scope creep",
+    "Write an orchestrator prompt that scales effort",
+  ]}
+/>
 
-Chapter 11.1 decided whether to hire a second worker at all, weighing decomposition,
-specialization, and parallelism against real coordination costs. Chapter 11.2 drew the org
-chart those hires would work inside, hierarchical, pipeline, mesh, debate, or blackboard.
-Chapter 11.3 specified what a work order between two of those hires actually says and whether
-the sender waits by the phone for a reply. None of that, taken together, has answered the
-question a hiring manager still faces once the org chart is drawn and the mail system is
-chosen: what, exactly, is printed on each hire's own job description, and how does that
-description turn into the one document a new hire actually reads before doing any work at all.
-A posting for "Financial Analyst" that never says which transactions the analyst is licensed to
-review, which ones belong to Compliance instead, or what format a finding should be filed in
-produces exactly what an ambiguous multi-agent role produces: two analysts independently,
-reasonably, reviewing the identical transaction and filing two different verdicts on it, not
-because either one is careless, but because nobody ever drew the line between their two jobs.
-This chapter is where that line gets drawn, precisely, as the actual text of a system prompt
-rather than as a job title.
+## In one minute
 
-## High-Level Explanation
+- A role is its **system prompt**: **scope**, **tools**, **output format** and **boundaries** ("not mine: hand back").
+- Personas ("you are an expert…") help little on their own; **explicit scope and tools** do the real work.
+- The **orchestrator** writes briefs, checks every item came back owned and decides how many sub-agents a task deserves.
 
-Chapter 11.1 already used the word "role" as though its meaning were self-evident: a subagent
-gets "its own persona, its own scoped tool list, and, where it earns it, its own model tier."
-Chapter 11.1's own Reference Architecture labeled every worker node "own persona, own scoped
-tools, clean context" without ever spelling out how those three things actually get written
-down and handed to a subagent at runtime. They get handed to it as a system prompt, and only as
-a system prompt: everything this chapter's Deep-Dive covers, persona, tool-access boundaries,
-model tier, and output-format constraints, is either literally text inside that one prompt or a
-runtime configuration, which tools are even reachable, which model actually receives the call,
-that the prompt's own text has to describe accurately for the agent to act on correctly. A role,
-in this chapter's sense, is not a job title in an org chart; it is the concrete artifact a
-subagent actually reads, and a multi-agent system's real behavior is determined by what that
-artifact says, not by what a design document happens to call the agent.
+## Why it matters
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-4-from-vague-instruction-to-bounded-role.svg').default} alt="Four panels: two agents given the same vague instruction with overlapping scope circles and duplicated territory; the anatomy of a role prompt as five stacked blocks (persona, tool access, model tier, output format, boundary statement) with persona drawn thinnest; the same two agents with distinct, non-overlapping scopes separated by an explicit boundary; and an orchestrator prompt shown as a categorically different document from a worker prompt, fanning out to two workers." />
-  <figcaption>A role is the conjunction of scope, tools, tier, and format -- persona is the thinnest of the four.</figcaption>
-</figure>
+Most multi-agent failures trace back to vague roles: two agents doing the same work, nobody doing some of it, or an agent drifting into decisions it should not make. Clear roles are cheap to write and are what an auditor reads to understand who did what.
 
-Four things belong inside that artifact, and it matters that they are four separable things
-rather than one blended "prompt engineering" effort, for the same reason Chapter 11.1 insisted
-decomposition, specialization, and parallelism were three separate conditions rather than one
-blurred instinct. Scope of responsibility is what the role is actually for, the boundary a
-well-designed prompt states explicitly rather than leaves implied. Tool access is which of the
-system's tools this role can actually call, Chapter 8.6's own per-agent bloat diagnostic applied
-to one role's own list rather than a whole agent's. Model tier is which model actually receives
-this role's calls, Chapter 10.9's own routing lever, reused here as a role-design decision made
-once rather than a per-call one made repeatedly. And output-format constraints are what shape
-this role's results have to take before they are usable by whoever reads them next, Chapter
-11.3's own structured-payload machinery, applied specifically to a subagent's own output rather
-than to a message in general. All four together are what a system prompt actually encodes; a
-persona alone, a name and a tone layered on top, is the thinnest of the four, and this chapter's
-Deep-Dive returns directly to why that thin layer earns the least trust of the four.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Four parts of a role
+
+| Part | Example: Sanctions Screener |
+| --- | --- |
+| **Scope** | Screen named parties against sanctions lists |
+| **Tools** | sanctions_search only |
+| **Output format** | JSON: party, list, match_score, evidence |
+| **Boundaries** | Not mine: adverse media, credit risk, final decisions |
+
+### Personas, honestly
+
+Research on role-play prompts shows mixed results: a persona alone rarely makes a model more accurate. Scope, tools and format make roles work.
+
+### Drift and scope creep
+
+Without boundaries, agents expand into neighbors’ work, or make decisions above their authority. Name what is **not** theirs and where to hand it.
+
+### The orchestrator’s prompt
+
+It writes briefs (objective, format, boundaries, sources), assigns every item to exactly one owner, checks nothing was dropped, and **scales effort**: one sub-agent for a simple question, several for a broad one. Anthropic’s research system embeds such scaling rules in its lead agent’s prompt.
+
+Step through one role.
+
+<FlowDiagram
+  title="From a role to a checked result"
+  width={830}
+  height={260}
+  nodes={[
+    {id: 'o', label: 'Orchestrator', sub: 'brief + owner', x: 100, y: 130, w: 160, kind: 'model'},
+    {id: 'r', label: 'Role prompt', sub: 'scope, tools, format, limits', x: 330, y: 130, w: 220, kind: 'data'},
+    {id: 'w', label: 'Sub-agent', x: 540, y: 60, w: 130, kind: 'model'},
+    {id: 'h', label: 'Hand back', sub: '“not mine”', x: 540, y: 210, w: 140, kind: 'risk'},
+    {id: 'c', label: 'Check coverage', sub: 'every item owned', x: 730, y: 130, w: 170, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'o', to: 'r'}, {from: 'r', to: 'w'}, {from: 'w', to: 'c'}, {from: 'w', to: 'h', label: 'out of scope'}, {from: 'h', to: 'c'}, {from: 'c', to: 'o', dashed: true, label: 'gaps'},
+  ]}
+  steps={[
+    {title: 'A brief and an owner', text: 'The orchestrator assigns each item to exactly one role.', nodes: ['o']},
+    {title: 'A four-part role', text: 'Scope, tools, output format and explicit boundaries.', nodes: ['r', 'w'], edges: ['o>r', 'r>w']},
+    {title: 'Out of scope goes back', text: 'The sub-agent hands back what is not its job instead of guessing.', nodes: ['h'], edges: ['w>h']},
+    {title: 'Check coverage', text: 'The orchestrator confirms every item came back owned and re-assigns gaps.', nodes: ['c'], edges: ['w>c', 'h>c', 'c>o']},
+  ]}
+/>
+
+## Worked example: 300 work items, vague vs explicit roles
+
+Three sub-agents (Screener, Analyst, Media) receive 300 due-diligence items across six topics. Each agent occasionally misses an item.
+
+| Roles | Duplicated items | Dropped items |
+| --- | --- | --- |
+| Vague ("screen for risks") | 99 | 19 |
+| Explicit scope and boundaries | **0** | 32 |
+
+Explicit roles end duplication. Drops remain, which is why the **orchestrator must check coverage**, not just collect replies.
+
+<TryIt notebook="notebooks/phase-11/11-4-role-design.ipynb" minutes={12} title="Write roles that don’t overlap">
+
+You will build a four-part role prompt and route 300 items with vague and explicit roles. Then add a narrow fourth role.
+
+</TryIt>
+
+## Common mistakes
+
+- **Persona instead of scope.** *Symptom:* a confident “expert” doing the wrong job. *Fix:* specify scope, tools, format and boundaries.
+- **No “not mine” list.** *Symptom:* scope creep and decisions above authority. *Fix:* name what to hand back.
+- **Collecting without checking.** *Symptom:* dropped items go unnoticed. *Fix:* have the orchestrator verify coverage.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Ending duplicate screening", problem: "Two sub-agents both screened PEP status, sometimes with different results, and both findings reached the analyst.", solution: "Roles were rewritten with explicit scopes; PEP belongs to the Screener only, and the Media agent hands PEP mentions back.", risk: "Duplicate, conflicting findings waste analyst time and undermine trust in the system."},
+  ]}
+  healthcare={[
+    {title: "A boundary against clinical decisions", problem: "A scheduling sub-agent began suggesting changes to treatment plans when patients mentioned symptoms.", solution: "Its role now lists clinical advice as “not mine: hand back to the nurse line”, and its tools cannot read treatment plans.", risk: "Scope creep into clinical advice creates safety and liability risks."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Persona / instruction framing', 'Tool-access scope', 'Model tier', 'Output-format contract', 'Explicit boundary statements']}
+  rows={[
+    {aspect: 'What it actually constrains', values: ['Tone, voice, and framing: who the agent is described as being', 'Which of the system\'s tools this role can call at all', 'Which model actually receives this role\'s calls', 'What shape this role\'s output has to take before anyone downstream reads it', 'What this role explicitly does NOT do, and which neighboring role owns it instead'], decisive: true},
+    {aspect: 'Evidence for effectiveness', values: ["Thin and mixed: Zheng et al.'s controlled 162-persona, 2,410-question test found an effect size the authors call \"relatively small\" (0.004); CrewAI's own \"specialists over generalists\" claim bundles scope into its persona example rather than isolating tone alone", "Firm: Ch. 8.6's own tool-bloat diagnostic, applied per role rather than per agent", "Firm: Ch. 10.9's own RouteLLM-benchmarked routing evidence, \"95% of GPT-4 performance using 26% GPT-4 calls,\" reused as a per-role decision", "Firm: Ch. 11.3's own structured-payload and schema-validation machinery, reused at the role-output boundary", 'Firm and directly production-sourced: Anthropic\'s own reported failure without it, three subagents independently duplicating one topic\'s own coverage'], decisive: true},
+    {aspect: 'Failure mode it primarily prevents', values: ['None reliably, per Zheng et al.\'s own near-random finding', "Ch. 8.6's ambiguous decision points, now duplicated per role instead of once per agent", "Cost/capability mismatch: an easy subtask over-provisioned, or a hard one under-provisioned, Ch. 10.9's own routing failure applied per role", "Ch. 11.3's schema drift and lossy hand-offs at the point a role's result crosses back to whoever coordinates it", "Role drift and scope creep: two roles independently, reasonably covering the same ground, this chapter's own Hands-On measured directly"]},
+    {aspect: 'Prior chapter this extends', values: ['Ch. 11.1\'s own persona lever, revisited rather than re-derived', "Ch. 8.6's tool-bloat diagnostic; Ch. 11.1's specialization lever", "Ch. 10.9's model-tier cascade; Ch. 11.1's specialization lever", "Ch. 11.3's structured payload and envelope design", "New to this chapter, though foreshadowed by Ch. 11.1's and 11.3's own failure-mode citations of Cemri et al. and Cognition"]},
+    {aspect: 'Cost to design and keep correct', values: ['Low: a sentence or two, rarely revisited', "Medium: requires an accurate, current per-role tool inventory, kept in sync as the system's own tool set changes", "Medium: requires a per-role difficulty and cost profile, Ch. 10.9's own routing machinery applied at design time", "Medium: a schema to define once and validate against every run, Ch. 8.4's and Ch. 10.7's own machinery reused", "Low to write per role, but requires the role designer to reason about every neighboring role's own scope at the same time, not just this one's in isolation"]},
+    {aspect: 'Real, verified example', values: ["Zheng et al.'s own 162-persona MMLU test; CrewAI's role/goal/backstory template", 'Anthropic\'s own "guidance on the tools and sources to use"', "Ch. 10.9's RouteLLM figure, reused per subagent rather than per call", "A2A's DataPart (Ch. 11.3) plus this chapter's own Hands-On output-contract check", 'Anthropic\'s own "clear task boundaries" requirement and its semiconductor-shortage duplication example']},
+  ]}
+  caption="A system prompt is the conjunction of these five decisions, not any one of them alone; the strongest, most production-verified evidence sits with scope, tools, tier, and format, while persona framing on its own remains the weakest-evidenced lever, exactly Chapter 11.1's own finding, now distinguished from role design as a whole rather than conflated with it."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.4"
+  questions={[
+    {q: "What are the four parts of a role prompt?", options: ["Name, age, tone, style", "Scope, tools, output format, boundaries", "Model, temperature, top-p, seed", "Goal, reward, policy, value"], answer: 1, why: "Boundaries prevent creep."},
+    {q: "What does research say about personas alone?", options: ["They always help", "They rarely improve accuracy on their own", "They are required", "They reduce cost"], answer: 1, why: "Scope and tools matter more."},
+    {q: "What is a “not mine” list for?", options: ["Decoration", "Telling the agent what to hand back", "Logging", "Billing"], answer: 1, why: "Prevents drift."},
+    {q: "In the notebook, what did explicit roles eliminate?", options: ["Drops", "Duplicates", "Tools", "Messages"], answer: 1, why: "From 99 to 0."},
+    {q: "What must the orchestrator check?", options: ["Font size", "That every item came back owned", "Model weights", "Nothing"], answer: 1, why: "Coverage, not just collection."},
+  ]}
+/>
+
+## Key takeaways
+
+- Roles: scope, tools, format, boundaries.
+- Personas alone add little.
+- Orchestrators check coverage and scale effort.
+
+**Next:** [11.5 Coordination, Consensus and Conflict Resolution](./11-5-coordination-consensus-and-conflict-resolution-among-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> role anatomy, specialization techniques, persona evidence, drift, orchestrator prompts and effort scaling</summary>
 
 ### What a Role Actually Consists Of: The System Prompt as the Concrete Artifact
 
@@ -320,375 +414,4 @@ to spawn and deciding what each spawned role's own boundary is are, in a well-de
 prompt, the same act of reasoning stated twice, not two separate steps where the first can be done
 well while the second is left loose.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Persona / instruction framing', 'Tool-access scope', 'Model tier', 'Output-format contract', 'Explicit boundary statements']}
-  rows={[
-    {aspect: 'What it actually constrains', values: ['Tone, voice, and framing: who the agent is described as being', 'Which of the system\'s tools this role can call at all', 'Which model actually receives this role\'s calls', 'What shape this role\'s output has to take before anyone downstream reads it', 'What this role explicitly does NOT do, and which neighboring role owns it instead'], decisive: true},
-    {aspect: 'Evidence for effectiveness', values: ["Thin and mixed: Zheng et al.'s controlled 162-persona, 2,410-question test found an effect size the authors call \"relatively small\" (0.004); CrewAI's own \"specialists over generalists\" claim bundles scope into its persona example rather than isolating tone alone", "Firm: Ch. 8.6's own tool-bloat diagnostic, applied per role rather than per agent", "Firm: Ch. 10.9's own RouteLLM-benchmarked routing evidence, \"95% of GPT-4 performance using 26% GPT-4 calls,\" reused as a per-role decision", "Firm: Ch. 11.3's own structured-payload and schema-validation machinery, reused at the role-output boundary", 'Firm and directly production-sourced: Anthropic\'s own reported failure without it, three subagents independently duplicating one topic\'s own coverage'], decisive: true},
-    {aspect: 'Failure mode it primarily prevents', values: ['None reliably, per Zheng et al.\'s own near-random finding', "Ch. 8.6's ambiguous decision points, now duplicated per role instead of once per agent", "Cost/capability mismatch: an easy subtask over-provisioned, or a hard one under-provisioned, Ch. 10.9's own routing failure applied per role", "Ch. 11.3's schema drift and lossy hand-offs at the point a role's result crosses back to whoever coordinates it", "Role drift and scope creep: two roles independently, reasonably covering the same ground, this chapter's own Hands-On measured directly"]},
-    {aspect: 'Prior chapter this extends', values: ['Ch. 11.1\'s own persona lever, revisited rather than re-derived', "Ch. 8.6's tool-bloat diagnostic; Ch. 11.1's specialization lever", "Ch. 10.9's model-tier cascade; Ch. 11.1's specialization lever", "Ch. 11.3's structured payload and envelope design", "New to this chapter, though foreshadowed by Ch. 11.1's and 11.3's own failure-mode citations of Cemri et al. and Cognition"]},
-    {aspect: 'Cost to design and keep correct', values: ['Low: a sentence or two, rarely revisited', "Medium: requires an accurate, current per-role tool inventory, kept in sync as the system's own tool set changes", "Medium: requires a per-role difficulty and cost profile, Ch. 10.9's own routing machinery applied at design time", "Medium: a schema to define once and validate against every run, Ch. 8.4's and Ch. 10.7's own machinery reused", "Low to write per role, but requires the role designer to reason about every neighboring role's own scope at the same time, not just this one's in isolation"]},
-    {aspect: 'Real, verified example', values: ["Zheng et al.'s own 162-persona MMLU test; CrewAI's role/goal/backstory template", 'Anthropic\'s own "guidance on the tools and sources to use"', "Ch. 10.9's RouteLLM figure, reused per subagent rather than per call", "A2A's DataPart (Ch. 11.3) plus this chapter's own Hands-On output-contract check", 'Anthropic\'s own "clear task boundaries" requirement and its semiconductor-shortage duplication example']},
-  ]}
-  caption="A system prompt is the conjunction of these five decisions, not any one of them alone; the strongest, most production-verified evidence sits with scope, tools, tier, and format, while persona framing on its own remains the weakest-evidenced lever, exactly Chapter 11.1's own finding, now distinguished from role design as a whole rather than conflated with it."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Anatomy of a sub-agent's system prompt: five decisions in, one enforced boundary out"
-  mermaid={`
-flowchart TD
-  ROLE[Role decision: scope of responsibility, settled before any prompt text is written]
-  PERSONA[Persona and instruction framing]
-  TOOLS[Tool access scope: Ch. 8.6's bloat check, applied per role]
-  TIER[Model tier: Ch. 10.9's routing lever, applied per role]
-  FORMAT[Output-format contract: Ch. 11.3's structured envelope]
-  BOUND[Explicit boundary statements: you do X, you do NOT do Y]
-  PROMPT[Assembled system prompt: the one concrete artifact all five feed into]
-  RUN[Subagent executes within its own declared scope]
-  CHECK{Did the output stay inside the declared scope and format?}
-  ACCEPT[Accepted: result crosses back to the orchestrator]
-  REJECT[Rejected or flagged: scope or format violation]
-
-  ROLE --> PERSONA
-  ROLE --> TOOLS
-  ROLE --> TIER
-  ROLE --> FORMAT
-  ROLE --> BOUND
-  PERSONA --> PROMPT
-  TOOLS --> PROMPT
-  TIER --> PROMPT
-  FORMAT --> PROMPT
-  BOUND --> PROMPT
-  PROMPT --> RUN
-  RUN --> CHECK
-  CHECK -- yes --> ACCEPT
-  CHECK -- no --> REJECT
-`}
-  components={[
-    {name: 'Role decision', responsibility: "The scope-of-responsibility judgment call that precedes any prompt text: what this role is for, and just as importantly, what it is not for."},
-    {name: 'Persona and instruction framing', responsibility: "The thinnest of the five inputs, per Ch. 11.1's and this chapter's own Zheng et al. evidence; real but limited to tone and voice."},
-    {name: 'Tool access scope', responsibility: "Ch. 8.6's own per-agent tool-bloat diagnostic, applied to one role's own tool list rather than a whole agent's."},
-    {name: 'Model tier', responsibility: "Ch. 10.9's own routing lever, decided once per role rather than re-evaluated per call."},
-    {name: 'Output-format contract', responsibility: "Ch. 11.3's own structured-payload machinery, specifying what shape this role's result has to take."},
-    {name: 'Explicit boundary statements', responsibility: "This chapter's own core technique: naming what a neighboring role owns instead, the direct fix for the role-drift failure mode."},
-    {name: 'Assembled system prompt', responsibility: 'The one artifact a subagent actually reads; everything upstream of this node is a design decision, everything downstream is that decision in force.'},
-    {name: 'Scope and format check', responsibility: "A receiver-side validation step, Ch. 11.3's own schema check reused, confirming a role's own output actually stayed inside what its prompt declared."},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="An orchestrator's prompt is a different kind of prompt than a worker's"
-  mermaid={`
-flowchart TD
-  TASK[Incoming task]
-  LEADPROMPT[Lead agent's own prompt: teaches decomposition, not the underlying task]
-  DECOMPOSE[Lead agent decides: how many roles, and each one's scope and boundary]
-  WORKERA[Worker A's prompt: objective, tools, format, boundaries -- executes, does not decompose]
-  WORKERB[Worker B's prompt: objective, tools, format, boundaries -- executes, does not decompose]
-  RESULTA[Worker A's structured result]
-  RESULTB[Worker B's structured result]
-  SYNTHPROMPT[Lead agent's own prompt governs synthesis, not re-execution of either worker's task]
-  DONE[Finish]
-
-  TASK --> LEADPROMPT
-  LEADPROMPT --> DECOMPOSE
-  DECOMPOSE --> WORKERA
-  DECOMPOSE --> WORKERB
-  WORKERA --> RESULTA
-  WORKERB --> RESULTB
-  RESULTA --> SYNTHPROMPT
-  RESULTB --> SYNTHPROMPT
-  SYNTHPROMPT --> DONE
-`}
-  components={[
-    {name: "Lead agent's own prompt", responsibility: "Teaches a categorically different skill than any worker's prompt: assessing task complexity, deciding subagent count (Anthropic's own effort-scaling heuristic), and defining each role's scope and boundary, per this chapter's Deep-Dive."},
-    {name: 'Decompose', responsibility: "The concrete output of the lead agent's own reasoning: not a research finding, but a set of role specifications, one per worker, each with the four components this chapter names."},
-    {name: 'Worker A / B prompt', responsibility: "A worker's own role prompt: an objective, tool guidance, an output format, and boundaries, exactly Anthropic's own four-part requirement, scoped to execute one task rather than to decompose anything."},
-    {name: "Lead agent's own synthesis", responsibility: "The same lead-agent prompt governs combining results as governed decomposing the task; it is never itself doing either worker's underlying task, the categorical distinction this chapter's Deep-Dive names directly."},
-  ]}
-/>
-
-## Hands-On: Measuring What a Vague Role Pair Costs Against a Well-Scoped One
-
-Every claim this chapter's Deep-Dive made about role drift is checkable on a small, deterministic
-scale without a live model call, the same convention Chapters 11.1 through 11.3 used in their own
-Hands-On sections. The simulation below reviews the identical shared pool of ten financial-risk
-findings twice: once with two subagents given an identical, unscoped instruction and no shared
-severity standard, "the vague pair," and once with the same two subagents given partitioned
-category scope, an explicit boundary rule for the two findings that genuinely touch both roles,
-and one shared output-format contract stating a single severity rule rather than leaving each
-agent to infer its own. Every "subagent" below is a deterministic, rule-based stand-in, not a live
-LLM call, standing in for what a model would do given each role's own stated instructions; nothing
-here makes a network call, and the numbers reported are this script's own real, captured output.
-
-**Part 1: the shared input and the vague, overlapping role pair.** Both vague prompts differ only
-in job title; neither one states which categories of finding belong to which analyst, or what
-"serious" means in dollar terms:
-
-```python
-FINDINGS = [
-    {"id": "F01", "category": "debt_covenant", "amount_usd_m": 120,
-     "text": "Company disclosed a breach of a debt covenant tied to its revolving credit facility."},
-    {"id": "F02", "category": "litigation", "amount_usd_m": 15,
-     "text": "New shareholder lawsuit filed alleging misleading Q2 guidance."},
-    {"id": "F03", "category": "liquidity", "amount_usd_m": 40,
-     "text": "Cash and equivalents fell 18% quarter over quarter amid slower collections."},
-    {"id": "F04", "category": "regulatory_compliance", "amount_usd_m": 0,
-     "text": "Regulator opened an inquiry into the company's overseas subsidiary reporting practices."},
-    {"id": "F05", "category": "market_risk", "amount_usd_m": 25,
-     "text": "A key supplier contract renewal carries a 30% price increase, pressuring margins."},
-    {"id": "F06", "category": "debt_covenant", "amount_usd_m": 65,
-     "text": "The credit facility's leverage covenant was renegotiated after a near-breach linked to a pending regulatory fine."},
-    {"id": "F07", "category": "liquidity", "amount_usd_m": 55,
-     "text": "Days sales outstanding rose sharply, straining short-term liquidity."},
-    {"id": "F08", "category": "litigation", "amount_usd_m": 8,
-     "text": "A former executive filed a whistleblower complaint alleging compliance violations tied to expense reporting."},
-    {"id": "F09", "category": "market_risk", "amount_usd_m": 12,
-     "text": "Currency exposure in two overseas markets widened the company's hedging costs."},
-    {"id": "F10", "category": "regulatory_compliance", "amount_usd_m": 0,
-     "text": "The company received a formal notice of non-compliance with a listing requirement."},
-]
-
-# F06 and F08 are deliberately cross-cutting: F06 sits under debt_covenant but
-# its own text also describes a pending regulatory fine; F08 sits under
-# litigation but is, in substance, a compliance complaint.
-CROSS_CUTTING_IDS = {"F06"}  # F08 already sits inside compliance's own category
-
-VAGUE_RISK_SYSTEM_PROMPT = """You are a financial risk analyst reviewing a
-company's disclosures this quarter. Flag anything financially or legally
-concerning in the findings you are given, and rate how serious it is."""
-
-VAGUE_COMPLIANCE_SYSTEM_PROMPT = """You are a compliance analyst reviewing a
-company's disclosures this quarter. Flag anything financially or legally
-concerning in the findings you are given, and rate how serious it is."""
-
-
-def vague_severity_risk_analyst(finding):
-    # No shared severity standard was ever stated, so this agent infers its
-    # own dollar threshold from context.
-    return "high" if finding["amount_usd_m"] > 30 else "medium"
-
-
-def vague_severity_compliance_analyst(finding):
-    # A second, independently reasonable severity heuristic; many of this
-    # agent's own findings carry no dollar figure at all. Nothing in either
-    # vague prompt above forced these two heuristics to agree.
-    text_lower = finding["text"].lower()
-    keyword_hit = any(k in text_lower for k in ("regulator", "lawsuit", "whistleblower"))
-    return "high" if (finding["amount_usd_m"] > 50 or keyword_hit) else "medium"
-
-
-def vague_agent_flag(findings, severity_fn):
-    """A vague role ('flag anything concerning') with no stated category
-    scope reasonably flags the entire shared pool -- nothing in its own
-    instructions says not to."""
-    return {f["id"]: severity_fn(f) for f in findings}
-```
-
-**Part 2: the well-scoped role pair**, with a partitioned category scope, an explicit boundary
-rule resolving the two cross-cutting findings, and one shared output-format contract stating a
-single severity rule in both prompts rather than leaving each agent to infer its own:
-
-```python
-SCOPED_RISK_SYSTEM_PROMPT = """You are the Quantitative Risk Analyst.
-SCOPE: review only debt_covenant, liquidity, and market_risk findings. You do
-NOT review litigation or regulatory_compliance findings; the Compliance
-Analyst owns those.
-BOUNDARY: if a finding touches both a quantitative issue AND a legal or
-regulatory issue, the Compliance Analyst owns it. You do NOT flag it, even if
-its category tag is one of yours.
-OUTPUT FORMAT: return {finding_id, category, severity}, where severity is
-"high" if amount_usd_m > 50 else "medium" -- do not invent your own threshold."""
-
-SCOPED_COMPLIANCE_SYSTEM_PROMPT = """You are the Compliance Analyst.
-SCOPE: review only litigation and regulatory_compliance findings. You do NOT
-review debt_covenant, liquidity, or market_risk findings; the Quantitative
-Risk Analyst owns those.
-BOUNDARY: if a finding touches both a quantitative issue AND a legal or
-regulatory issue, you own it, even if its category tag belongs to the
-Quantitative Risk Analyst's list.
-OUTPUT FORMAT: return {finding_id, category, severity}, where severity is
-"high" if amount_usd_m > 50 else "medium" -- the same rule the Quantitative
-Risk Analyst uses."""
-
-RISK_SCOPE = {"debt_covenant", "liquidity", "market_risk"}
-COMPLIANCE_SCOPE = {"litigation", "regulatory_compliance"}
-
-
-def shared_severity(finding):
-    # ONE severity rule, written into both scoped prompts above verbatim.
-    return "high" if finding["amount_usd_m"] > 50 else "medium"
-
-
-def scoped_risk_agent_flag(findings):
-    return {
-        f["id"]: {"category": f["category"], "severity": shared_severity(f)}
-        for f in findings
-        if f["category"] in RISK_SCOPE and f["id"] not in CROSS_CUTTING_IDS
-    }
-
-
-def scoped_compliance_agent_flag(findings):
-    return {
-        f["id"]: {"category": f["category"], "severity": shared_severity(f)}
-        for f in findings
-        if f["category"] in COMPLIANCE_SCOPE or f["id"] in CROSS_CUTTING_IDS
-    }
-
-
-def validate_scoped_output(role, finding_id, category):
-    """A lightweight version of Ch. 11.3's own structured-output validation,
-    applied to a role's own output-format contract: does the flagged finding
-    actually belong to the role's declared scope?"""
-    if role == "risk":
-        return category in RISK_SCOPE and finding_id not in CROSS_CUTTING_IDS
-    if role == "compliance":
-        return category in COMPLIANCE_SCOPE or finding_id in CROSS_CUTTING_IDS
-    return False
-```
-
-**Part 3: the driver that actually runs both role pairs and prints real, measured results.**
-
-```python
-if __name__ == "__main__":
-    risk_vague = vague_agent_flag(FINDINGS, vague_severity_risk_analyst)
-    compliance_vague = vague_agent_flag(FINDINGS, vague_severity_compliance_analyst)
-    duplicate_ids_vague = sorted(set(risk_vague) & set(compliance_vague))
-    conflict_ids_vague = sorted(
-        fid for fid in duplicate_ids_vague if risk_vague[fid] != compliance_vague[fid]
-    )
-    print(f"risk-analyst-vague flagged  : {len(risk_vague)} of {len(FINDINGS)} findings")
-    print(f"compliance-analyst-vague flagged: {len(compliance_vague)} of {len(FINDINGS)} findings")
-    print(f"duplicate findings flagged by BOTH vague agents: {len(duplicate_ids_vague)}")
-    print(f"of those, findings with CONFLICTING severity ratings: {len(conflict_ids_vague)}")
-    for fid in duplicate_ids_vague:
-        conflict = "YES" if fid in conflict_ids_vague else "no"
-        print(f"{fid:<8}{risk_vague[fid]:<22}{compliance_vague[fid]:<25}{conflict}")
-
-    risk_scoped = scoped_risk_agent_flag(FINDINGS)
-    compliance_scoped = scoped_compliance_agent_flag(FINDINGS)
-    duplicate_ids_scoped = sorted(set(risk_scoped) & set(compliance_scoped))
-    covered_ids_scoped = set(risk_scoped) | set(compliance_scoped)
-    missed = [f["id"] for f in FINDINGS if f["id"] not in covered_ids_scoped]
-    print(f"risk-analyst-scoped flagged       : {len(risk_scoped)} of {len(FINDINGS)} findings")
-    print(f"compliance-analyst-scoped flagged : {len(compliance_scoped)} of {len(FINDINGS)} findings")
-    print(f"duplicate findings flagged by BOTH scoped agents: {len(duplicate_ids_scoped)}")
-    missed_str = ", ".join(missed) if missed else "none"
-    print(f"findings covered by exactly one scoped agent: {len(covered_ids_scoped)} of "
-          f"{len(FINDINGS)} (missed: {missed_str})")
-
-    print("\ncross-cutting findings and which scoped agent actually owns them:")
-    for fid in sorted(CROSS_CUTTING_IDS):
-        owner = "compliance-analyst-scoped" if fid in compliance_scoped else (
-            "risk-analyst-scoped" if fid in risk_scoped else "UNOWNED")
-        correct = "yes" if owner == "compliance-analyst-scoped" else "no"
-        print(f"  {fid}: owned by {owner} (boundary rule applied correctly: {correct})")
-
-    print("\noutput-format contract check (Ch. 11.3-style schema validation, applied")
-    print("to each role's own declared scope):")
-    risk_pass = sum(1 for fid, v in risk_scoped.items()
-                     if validate_scoped_output("risk", fid, v["category"]))
-    compliance_pass = sum(1 for fid, v in compliance_scoped.items()
-                            if validate_scoped_output("compliance", fid, v["category"]))
-    print(f"  risk-analyst-scoped:       {risk_pass}/{len(risk_scoped)} flags pass its own scope check")
-    print(f"  compliance-analyst-scoped: {compliance_pass}/{len(compliance_scoped)} flags pass its own scope check")
-
-    total_vague = len(risk_vague) + len(compliance_vague)
-    total_scoped = len(risk_scoped) + len(compliance_scoped)
-    unique_vague = len(set(risk_vague) | set(compliance_vague))
-    unique_scoped = len(covered_ids_scoped)
-    print(f"\n{'metric':<52}{'vague pair':>12}{'scoped pair':>16}")
-    print(f"{'total flags issued (both agents combined)':<52}{total_vague:>12}{total_scoped:>16}")
-    print(f"{'unique findings actually covered':<52}{unique_vague:>12}{unique_scoped:>16}")
-    print(f"{'duplicate findings flagged by both agents':<52}{len(duplicate_ids_vague):>12}{len(duplicate_ids_scoped):>16}")
-    print(f"{'of those, conflicting severity ratings':<52}{len(conflict_ids_vague):>12}{0:>16}")
-```
-
-Running this exactly as written, `python3 11-4-handson.py`, confirmed by actually executing the
-code, not projected from what it should produce, produced:
-
-```text
-==============================================================================
-PART 1: VAGUE, overlapping role prompts (identical instruction, no scope)
-==============================================================================
-risk-analyst-vague flagged  : 10 of 10 findings
-compliance-analyst-vague flagged: 10 of 10 findings
-
-duplicate findings flagged by BOTH vague agents: 10
-of those, findings with CONFLICTING severity ratings: 4
-finding risk-analyst says     compliance-analyst says  conflict?
-F01     high                  high                     no
-F02     medium                high                     YES
-F03     high                  medium                   YES
-F04     medium                high                     YES
-F05     medium                medium                   no
-F06     high                  high                     no
-F07     high                  high                     no
-F08     medium                high                     YES
-F09     medium                medium                   no
-F10     medium                medium                   no
-
-==============================================================================
-PART 2: WELL-SCOPED role prompts (partitioned categories, explicit
-boundary rule for cross-cutting findings, one shared severity rule)
-==============================================================================
-risk-analyst-scoped flagged       : 5 of 10 findings
-compliance-analyst-scoped flagged : 5 of 10 findings
-
-duplicate findings flagged by BOTH scoped agents: 0
-of those, findings with CONFLICTING severity ratings: 0
-findings covered by exactly one scoped agent: 10 of 10 (missed: none)
-
-cross-cutting findings and which scoped agent actually owns them:
-  F06: owned by compliance-analyst-scoped (boundary rule applied correctly: yes)
-
-output-format contract check (Ch. 11.3-style schema validation, applied
-to each role's own declared scope):
-  risk-analyst-scoped:       5/5 flags pass its own scope check
-  compliance-analyst-scoped: 5/5 flags pass its own scope check
-
-==============================================================================
-PART 3: side-by-side summary
-==============================================================================
-metric                                              vague pair     scoped pair
-total flags issued (both agents combined)                   20              10
-unique findings actually covered                            10              10
-duplicate findings flagged by both agents                   10               0
-of those, conflicting severity ratings                       4               0
-```
-
-Every number here lands exactly where the Deep-Dive argued it should. The vague pair, given
-identical, unscoped instructions, flags all ten findings twice over, a 100% duplication rate on
-the shared input, and disagrees outright on four of those ten, 40% of the overlap, not because
-either agent misread a transaction but because nothing in either prompt ever told either agent
-what "serious" meant in shared terms; `F02`, `F03`, `F04`, and `F08` each show two individually
-defensible severity ratings that simply do not match, exactly the shape Anthropic's own
-semiconductor-shortage example describes at production scale and exactly the mechanism Cemri and
-colleagues' FM-2.2 and FM-2.4 name in their own taxonomy. The well-scoped pair, reviewing the
-identical ten findings with a partitioned category scope, an explicit rule for the one genuinely
-cross-cutting finding, and one shared severity rule stated in both prompts, produces zero
-duplicates and zero conflicts while still covering all ten findings exactly once, `5 + 5 = 10`,
-none dropped, none doubled. The cross-cutting finding, `F06`, is correctly routed to the
-Compliance Analyst by the explicit boundary rule rather than left to whichever agent happened to
-notice it first, and both agents' own output independently passes a lightweight version of
-Chapter 11.3's own schema check against their own declared scope, `5/5` for each. Total flags
-issued also fell from 20 to 10, the direct, measured consequence of eliminating redundant coverage
-rather than a coincidence of the smaller example.
-
-The honest limitation, consistent with this chapter's own framing, is the same one Chapters 11.1
-through 11.3 named for their own simulations: this is a rule-based stand-in for what two
-differently-scoped LLM subagents would do, not a live measurement of real model behavior. A live
-model given the vague prompts above might, on some runs, happen to divide the findings sensibly
-without being told to, and a live model given the well-scoped prompts might still misread its own
-stated boundary on a harder edge case than `F06`. What this simulation actually demonstrates is
-narrower and, for that reason, more defensible: holding the underlying task, the input, and the
-review logic identical, and varying only whether the two roles' own prompts state an explicit
-scope boundary and a shared output standard, moves duplicate coverage from 10 to 0 and conflicting
-judgments from 4 to 0 on this exact input. Chapter 8.6's own tool-bloat diagnostic and Chapter
-10.9's own routing evidence are what this chapter leans on for the claim that scope and format
-matter in general; this Hands-On section is what makes that claim countable rather than asserted,
-on one small, honestly-labeled example rather than a production-scale one.
+</details>

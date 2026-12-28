@@ -4,83 +4,162 @@ sidebar_label: "11.1 Why Multi-Agent? Decomposition, Specialization, Parallelism
 sidebar_position: 1
 phase: 11
 chapter: "11.1"
-lms_presentation: "11.1-Why-Multi-Agent-Decomposition-Specialization-Parallelism-Slides.pptx"
 prerequisites: ["8.1", "8.6", "8.10", "9.2", "10.1", "10.9"]
 tags: ["agents", "multi-agent-systems", "orchestration", "decomposition", "specialization", "parallelism", "coordination-overhead", "fan-out", "orchestrator-worker", "wooldridge-jennings"]
+lms_summary: "When to split one agent into several: the three justifications (decomposition, specialization, parallelism), what splitting costs (coordination, token multiplication, drift), and a decision procedure to check before building."
+lms_interactive: "phase-11-multi-agent-systems.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#4"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "8.10 Single-agent blueprint", to: "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint"}, {label: "10.1 Four patterns", to: "/docs/agentic-architectures/10-1-the-four-core-agentic-design-patterns"}]}
+  objectives={[
+    "Name the three reasons to use several agents",
+    "Explain what splitting costs",
+    "Run the decision procedure before building",
+    "Recognize a split along the wrong seam",
+  ]}
+/>
 
-A homeowner renovating a kitchen alone can do every job in sequence, demo, framing, wiring,
-plumbing, drywall, paint, and never once has to explain to anyone else what the plan is. Hiring
-a crew, an electrician, a plumber, and a framer working at once, finishes faster, and each one
-knows their own trade better than a generalist ever could. It also means someone now has to be
-the general contractor: scheduling who works when, making sure the electrician's rough-in and
-the plumber's rough-in don't collide inside the same wall, and re-explaining the plan to anyone
-who wasn't in the room for the original conversation. Splitting one agent into several is the
-same trade, made concrete: Chapter 8.10 built a single agent's complete six-layer blueprint and
-closed by naming the cost of adding a second one, "every additional agent in a multi-agent
-system carries its own full instance of this chapter's six-layer stack." This chapter names the
-three specific conditions under which paying that cost is actually worth it, decomposition,
-specialization, and parallelism, and is just as precise about what each one still costs even
-when it is worth it.
+## In one minute
 
-## High-Level Explanation
+- Split only for real reasons: the task **decomposes** into separable parts, parts need **specialized** tools or instructions, or **parallel** work saves time that matters.
+- Splitting costs **coordination**, **many more tokens** (each agent has its own context) and **drift** between agents.
+- Check the three conditions first; if the parts are tightly coupled, keep one agent.
 
-Chapter 8.10 drew its own boundary directly: a single agent's blueprint does not require, or
-even anticipate, more than one agent, and OpenAI's own production guidance backs that boundary
-rather than merely tolerating it, "our general recommendation is to maximize a single agent's
-capabilities first," because additional agents "can provide intuitive separation of concepts,
-but can introduce additional complexity and overhead, so often a single agent with tools is
-sufficient." Chapter 10.1 then surveyed Andrew Ng's Multi-Agent Collaboration pattern at a
-breadth-first level, a complex task broken "into subtasks to be executed by different roles,"
-and deferred the full treatment to this phase. This chapter is where that deferral gets paid
-off: not by assuming multi-agent is the more sophisticated, and therefore better, choice, but by
-naming exactly what has to be true about a task before splitting it across agents earns back
-more than it spends.
+## Why it matters
 
-None of what follows requires new tooling to express, either: Chapter 9.2 already noted that
-LangGraph "buys the same graph structure for a single agent, a multi-agent system, or a
-hierarchical one" without switching frameworks, evidence that multi-agent is an architectural choice made on
-the same orchestration substrate a single agent already runs on, not a different technology stack
-layered on top of it. What changes when the choice tips toward multiple agents is not the
-plumbing; it is whether this chapter's three conditions are actually met.
+Multi-agent systems are fashionable, and many teams build them where one well-designed agent would be cheaper, faster to approve and easier to debug. Knowing when a split pays, and what it costs, prevents expensive architectures that fail in new ways.
 
-Three genuinely different things can justify adding a second agent, and it matters that they are
-three separate arguments rather than one blurred instinct that "this task feels complex enough."
-Decomposition asks whether a task actually has separable parts, different skills, different
-knowledge, different tools, that one agent's single system prompt and single tool list are
-straining to hold at once. Specialization asks whether those separable parts benefit from being
-configured differently, a different persona, a different scoped-down tool list, possibly a
-different model tier entirely, rather than each part being handled by one generalist
-configuration stretched across all of them. Parallelism asks whether those parts are independent
-enough to run at the same time rather than one after another, trading Chapter 10.9's own
-fan-out lever, more cost, for less wall-clock time. A task can satisfy one of these three without
-satisfying the other two, a task can decompose cleanly into role-specific subtasks that still
-have to run in a fixed order, for instance, which is exactly why this chapter treats them as
-three separate conditions to check rather than one bundled decision.
+## The idea in plain words
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-1-from-one-agent-to-three-conditions.svg').default} alt="Four panels: a single crowded agent holding three tasks at once; the same tasks decomposed into three narrow agents under an orchestrator; the same three agents specialized by persona, tool scope, and model tier; and a sequential timeline compared to a parallel one trading tokens for wall-clock time. A bottom banner lists what splitting buys against what it costs." />
-  <figcaption>Three separate, independently-checkable reasons to split an agent — decomposition, specialization, and parallelism — each checked against its own real cost.</figcaption>
-</figure>
+### Three justifications
 
-None of this is free, and the second half of this chapter's Deep-Dive is exactly as rigorous
-about the cost side as the first half is about the justification side: coordination overhead
-that has to be built and kept correct, tokens paid multiple times over for context that one
-agent would only have paid for once, real fidelity loss whenever a sub-agent's full working
-detail gets compressed into a summary before crossing back to whoever coordinates it, and the
-specific failure mode of decomposing along a seam that was never actually separable in the first
-place. A task that clears all three conditions and is still not worth its own coordination cost
-is not a contradiction; it is this chapter's own point, stated as plainly as Chapter 8.10 stated
-its single-agent-first default.
+| Reason | What it means | Example |
+| --- | --- | --- |
+| **Decomposition** | The task is really several separable tasks | Sanctions, financials and media checks |
+| **Specialization** | Parts need different tools, instructions or models | A screener with list-search tools; an analyst with spreadsheets |
+| **Parallelism** | Independent parts can run at once | Three checks in 45 s instead of 80 s |
 
-## Deep-Dive Explanation
+### What splitting costs
+
+- **Coordination**: someone (an orchestrator) must brief, schedule and combine.
+- **Token multiplication**: every agent carries its own full context; Anthropic reported its multi-agent research system used about 15 times the tokens of a chat.
+- **Drift**: agents with partial context make incompatible assumptions.
+- **The wrong seam**: splitting tightly coupled work creates constant hand-offs.
+
+### Decision procedure
+
+Split when the parts are genuinely separable **and** at least one other reason holds **and** the value covers the extra tokens. Otherwise keep one agent.
+
+Step through the decision.
+
+<FlowDiagram
+  title="One agent or several?"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Task', x: 80, y: 130, w: 100, kind: 'data'},
+    {id: 'd', label: 'Separable parts?', x: 250, y: 130, w: 160, kind: 'decision'},
+    {id: 's', label: 'Specialization or parallelism?', x: 470, y: 60, w: 230, kind: 'decision'},
+    {id: 'v', label: 'Worth the tokens?', x: 470, y: 210, w: 170, kind: 'decision'},
+    {id: 'one', label: 'Keep one agent', x: 250, y: 230, w: 150, kind: 'output'},
+    {id: 'multi', label: 'Orchestrator + specialists', x: 720, y: 130, w: 170, kind: 'model'},
+  ]}
+  edges={[
+    {from: 't', to: 'd'}, {from: 'd', to: 'one', label: 'no'}, {from: 'd', to: 's', label: 'yes'}, {from: 's', to: 'v', label: 'yes'}, {from: 'v', to: 'multi', label: 'yes'}, {from: 'v', to: 'one', dashed: true, label: 'no'},
+  ]}
+  steps={[
+    {title: 'Is it really several tasks?', text: 'Tightly coupled work split across agents needs constant hand-offs.', nodes: ['t', 'd', 'one'], edges: ['t>d', 'd>one']},
+    {title: 'A second reason', text: 'Different tools or instructions, or time saved by running parts at once.', nodes: ['s'], edges: ['d>s']},
+    {title: 'Worth the cost?', text: 'Each agent brings its own context: many more tokens and more coordination.', nodes: ['v'], edges: ['s>v']},
+    {title: 'Then split', text: 'An orchestrator briefs specialists and combines their results.', nodes: ['multi'], edges: ['v>multi', 'v>one']},
+  ]}
+/>
+
+## Worked example: a counterparty review, one agent vs four
+
+Three independent parts (sanctions, financials, adverse media) with 12 tools between them. With all tools in one context the stand-in agent gets confused more often (illustrative rates).
+
+| Design | Wall clock | Tokens | All three parts right |
+| --- | --- | --- | --- |
+| One generalist agent | 80 s | 35,100 | 51.2% |
+| Orchestrator + 3 specialists | **45 s** | 41,000 | **79.8%** |
+
+Faster and more accurate, at more tokens. The decision procedure says **split** for this review, **keep one agent** for writing a client email, and **keep one agent** for a tightly coupled code refactor.
+
+<TryIt notebook="notebooks/phase-11/11-1-one-agent-or-several.ipynb" minutes={15} title="One agent or several?">
+
+You will compare one agent with an orchestrator and three specialists, then run the decision procedure on three tasks. Then make the parts depend on each other.
+
+</TryIt>
+
+## Common mistakes
+
+- **Splitting coupled work.** *Symptom:* agents constantly wait for and contradict each other. *Fix:* split only along genuinely separable seams.
+- **Ignoring token multiplication.** *Symptom:* costs several times the single-agent estimate. *Fix:* price every agent’s context before building.
+- **Thin briefs to sub-agents.** *Symptom:* specialists drift and duplicate work. *Fix:* give each a clear objective, format and boundaries (11.4).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Parallel checks for counterparty onboarding", problem: "A single onboarding agent ran sanctions, financial and media checks one after another, with 12 tools in one prompt, and often confused them.", solution: "An orchestrator now briefs three specialists in parallel and combines their findings into one file for the analyst.", risk: "The orchestrator’s synthesis is a new single point of failure; its output needs review."},
+  ]}
+  healthcare={[
+    {title: "Keeping a coupled task in one agent", problem: "A team planned separate agents for medication list, allergies and dosing in discharge summaries.", solution: "Analysis showed the three are tightly coupled (dosing depends on both), so one agent with a structured checklist was kept.", risk: "Splitting coupled clinical reasoning risks agents acting on each other’s incomplete views."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Single agent (Ch. 8.10 blueprint)', 'Decomposition alone', 'Decomposition + specialization', 'Decomposition + specialization + parallelism']}
+  rows={[
+    {aspect: 'What changes versus the column to its left', values: ['—', "One task split into separable subtasks, each its own agent instance with a clean context (Ch. 8.6)", "Each subagent also gets its own persona, scoped tools, and (where it earns it) model tier (Ch. 10.9's routing)", 'Independent subagents run concurrently instead of one after another (Ch. 10.9\'s fan-out lever)'], decisive: true},
+    {aspect: 'Token/cost overhead versus a single agent', values: ['1x baseline', 'More than 1x: each subagent independently pays for shared context a single continuing agent would read once (Ch. 8.6, Ch. 10.9 caching)', 'Per-call cost can fall where a cheaper model handles a narrower role, but total calls, and total overhead, still exceed one agent', "Same total token cost as the column to its left; Anthropic's own production figures put multi-agent systems at roughly 15x a single chat's tokens"], decisive: true},
+    {aspect: 'Wall-clock time versus a single agent', values: ['Sum of every step, sequential', 'Unchanged unless subtasks also run concurrently', 'Unchanged from decomposition alone', "Shorter: bounded by the slowest concurrent subagent plus synthesis; Anthropic reports up to 90% less time on complex queries"] },
+    {aspect: 'What justifies adding it', values: ["A task one agent's prompt and tool list can hold without strain (Ch. 8.6's altitude and bloat diagnostics)", "Genuinely separable subtasks a single system prompt and tool list are straining to cover at once", "Different subtasks measurably need different scope, tools, or model capability, not just different framing", 'Subtasks are truly independent (breadth-first, few cross-dependencies) and the task\'s value clears the added cost'], decisive: true},
+    {aspect: 'Real risk if applied to the wrong task', values: ['Under-building: a task that actually needed more structure gets none', "Coordination cost and drift with no compensating benefit, if the 'subtasks' actually needed shared context all along", "Leaning on persona alone buys little on its own (Zheng et al. found no reliable gain from framing alone); the real gains are in scope and model-tier matching", "Conflicting, uncoordinated decisions when parallel subagents can't see each other's in-progress choices (Cognition's own stated failure mode); Cemri et al.'s own finding that benchmark gains from MAS are 'often minimal'"] },
+  ]}
+  caption="Each column adds exactly one of this chapter's three conditions on top of the last; nothing in this table is free, and a task that stalls at any column should stay there rather than advancing to satisfy an intuition the evidence doesn't back."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.1"
+  questions={[
+    {q: "Which three reasons justify several agents?", options: ["Fashion, cost, speed", "Decomposition, specialization, parallelism", "Bigger models, more tools, more prompts", "Security, privacy, logging"], answer: 1, why: "All three should be checked."},
+    {q: "What is token multiplication?", options: ["Cheaper tokens", "Each agent carrying its own full context", "Compression", "Caching"], answer: 1, why: "Costs rise with each agent."},
+    {q: "When should you keep one agent?", options: ["When parts are separable", "When the work is tightly coupled", "When speed matters", "Never"], answer: 1, why: "Coupled work splits badly."},
+    {q: "In the notebook, what was the multi-agent wall clock?", options: ["80 s", "45 s", "15 s", "120 s"], answer: 1, why: "Parts ran in parallel."},
+    {q: "What does Anthropic report for its multi-agent research system?", options: ["Fewer tokens", "About 15 times the tokens of a chat", "No orchestrator", "No parallelism"], answer: 1, why: "Value must cover the cost."},
+  ]}
+/>
+
+## Key takeaways
+
+- Split for decomposition plus specialization or parallelism.
+- Expect many more tokens and new failure modes.
+- Keep coupled work in one agent.
+
+**Next:** [11.2 Multi-Agent Topologies](./11-2-multi-agent-topologies-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each justification, the classical grounding, the costs and the decision procedure in detail</summary>
 
 ### Decomposition: When a Task Is Genuinely More Than One Task
 
@@ -360,252 +439,4 @@ improvement nobody urgently needs is a task this chapter's own arithmetic still 
 a single agent, exactly the discipline Chapter 8.10 opened by recommending and this chapter has
 spent its own Deep-Dive giving three specific, checkable conditions for overriding.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Single agent (Ch. 8.10 blueprint)', 'Decomposition alone', 'Decomposition + specialization', 'Decomposition + specialization + parallelism']}
-  rows={[
-    {aspect: 'What changes versus the column to its left', values: ['—', "One task split into separable subtasks, each its own agent instance with a clean context (Ch. 8.6)", "Each subagent also gets its own persona, scoped tools, and (where it earns it) model tier (Ch. 10.9's routing)", 'Independent subagents run concurrently instead of one after another (Ch. 10.9\'s fan-out lever)'], decisive: true},
-    {aspect: 'Token/cost overhead versus a single agent', values: ['1x baseline', 'More than 1x: each subagent independently pays for shared context a single continuing agent would read once (Ch. 8.6, Ch. 10.9 caching)', 'Per-call cost can fall where a cheaper model handles a narrower role, but total calls, and total overhead, still exceed one agent', "Same total token cost as the column to its left; Anthropic's own production figures put multi-agent systems at roughly 15x a single chat's tokens"], decisive: true},
-    {aspect: 'Wall-clock time versus a single agent', values: ['Sum of every step, sequential', 'Unchanged unless subtasks also run concurrently', 'Unchanged from decomposition alone', "Shorter: bounded by the slowest concurrent subagent plus synthesis; Anthropic reports up to 90% less time on complex queries"] },
-    {aspect: 'What justifies adding it', values: ["A task one agent's prompt and tool list can hold without strain (Ch. 8.6's altitude and bloat diagnostics)", "Genuinely separable subtasks a single system prompt and tool list are straining to cover at once", "Different subtasks measurably need different scope, tools, or model capability, not just different framing", 'Subtasks are truly independent (breadth-first, few cross-dependencies) and the task\'s value clears the added cost'], decisive: true},
-    {aspect: 'Real risk if applied to the wrong task', values: ['Under-building: a task that actually needed more structure gets none', "Coordination cost and drift with no compensating benefit, if the 'subtasks' actually needed shared context all along", "Leaning on persona alone buys little on its own (Zheng et al. found no reliable gain from framing alone); the real gains are in scope and model-tier matching", "Conflicting, uncoordinated decisions when parallel subagents can't see each other's in-progress choices (Cognition's own stated failure mode); Cemri et al.'s own finding that benchmark gains from MAS are 'often minimal'"] },
-  ]}
-  caption="Each column adds exactly one of this chapter's three conditions on top of the last; nothing in this table is free, and a task that stalls at any column should stay there rather than advancing to satisfy an intuition the evidence doesn't back."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Checking this chapter's three conditions before an orchestrator ever spawns a subagent"
-  mermaid={`
-flowchart TD
-  TASK[Incoming task]
-  CHECK{Genuinely separable subtasks? Altitude and tool-bloat check}
-  SINGLE[Single agent: six-layer blueprint handles it alone]
-  LEAD[Lead agent: decomposes the task, assigns each subtask a role]
-  SUBA[Subagent A: own persona, own scoped tools, clean context]
-  SUBB[Subagent B: own persona, own scoped tools, clean context]
-  SUBC[Subagent C: own persona, own scoped tools, clean context]
-  SUMA[Summary A: compressed, not the full working trace]
-  SUMB[Summary B: compressed, not the full working trace]
-  SUMC[Summary C: compressed, not the full working trace]
-  SYNTH[Lead agent: synthesizes summaries into one result]
-  GUARD[Guardrail: checks the synthesized result against policy]
-  DONE[Finish: respond to the user]
-
-  TASK --> CHECK
-  CHECK -- no --> SINGLE --> DONE
-  CHECK -- yes --> LEAD
-  LEAD --> SUBA
-  LEAD --> SUBB
-  LEAD --> SUBC
-  SUBA --> SUMA --> SYNTH
-  SUBB --> SUMB --> SYNTH
-  SUBC --> SUMC --> SYNTH
-  SYNTH --> GUARD --> DONE
-`}
-  components={[
-    {name: 'Genuinely separable subtasks?', responsibility: "This chapter's decomposition condition, checked with Ch. 8.6's own altitude and tool-bloat diagnostics before anything is spawned."},
-    {name: 'Single agent', responsibility: "The default when the check fails: Ch. 8.10's own blueprint, still the right choice for a task that does not clear this chapter's first condition."},
-    {name: 'Lead agent', responsibility: 'Owns the decomposition itself, plus assigning each subtask its own role; this is the coordination overhead named in the Deep-Dive, not free to build or keep correct.'},
-    {name: 'Subagent A / B / C', responsibility: "Each a full instance of Ch. 8.10's blueprint, configured per this chapter's specialization condition: its own persona, its own scoped tool list, and, where it earns it, its own model tier."},
-    {name: 'Summary A / B / C', responsibility: "What actually crosses back to the lead agent: a compressed summary of each subagent's work, not its full trace, exactly the fidelity-loss cost this chapter's Deep-Dive names."},
-    {name: 'Lead agent (synthesis)', responsibility: 'Combines the summaries into one result; only worth doing at all if the subagents ran independently enough (this chapter\'s parallelism condition) to make the wait for the slowest one shorter than running them in sequence.'},
-    {name: 'Guardrail', responsibility: "Checks the synthesized result against policy before Finish, the same input/output guardrail layer Ch. 8.10 built, now guarding a result assembled from several agents' work rather than one."},
-  ]}
-/>
-
-Two things are worth reading directly out of this diagram's shape. First, the decomposition
-check sits before any subagent exists at all, not after, exactly this chapter's own argument that
-decomposition is the first condition to fail, not a formality confirmed once a multi-agent build
-is already underway. Second, every subagent's own output passes through a summary node before
-reaching synthesis; nothing in this diagram lets a subagent's full working trace cross back to
-the lead agent directly, which is a deliberate choice, not an oversight, matching Chapter 8.6's
-own sub-agent-isolation pattern and the fidelity-loss cost this chapter's Deep-Dive names as real.
-
-## Hands-On: Measuring the Parallelism Trade-Off, Not Assuming It
-
-Every claim this chapter's Deep-Dive made about parallelism, more tokens for less wall-clock
-time, is checkable on a small scale without a live model call. The simulation below runs the same
-three-subtask task two ways, once as a single generalist agent handling all three subtasks in one
-continuing conversation, once as three specialized sub-agents handling them concurrently, and
-measures both wall-clock time and total token cost for each. Every "model call" is a deterministic
-stub, a fixed latency via `time.sleep()` and a fixed token count, standing in for what would
-otherwise require a live LLM call, exactly the same approach every other Hands-On section in this
-course has used for the same reason; nothing here makes a network call or depends on any specific
-model's actual behavior.
-
-**Step 1: the single generalist agent, one continuing conversation.** One system prompt tries to
-cover all three roles at once. It loads a shared background brief once and, because it is one
-continuing session, only has to re-read that same prefix afterward at Chapter 10.9's own cited
-prompt-cache-read discount, roughly a tenth of the fresh-token price, rather than paying full
-price for it again on every step:
-
-```python
-import time
-import statistics
-import concurrent.futures
-
-SUBTASKS = ["research", "draft", "fact_check"]
-
-SHARED_CONTEXT_TOKENS = 1500      # the background brief every subtask needs
-CACHE_READ_MULTIPLIER = 0.10      # Ch. 10.9's own cited Anthropic prompt-cache read discount, reused here
-
-GENERALIST_SYSTEM_PROMPT_TOKENS = 520   # one prompt trying to cover 3 roles at once
-GENERALIST_LATENCY_S = {"research": 0.30, "draft": 0.25, "fact_check": 0.20}
-GENERALIST_OUTPUT_TOKENS = {"research": 900, "draft": 850, "fact_check": 500}
-
-def generalist_call(subtask, is_first_call):
-    time.sleep(GENERALIST_LATENCY_S[subtask])
-    shared_context_cost = (
-        SHARED_CONTEXT_TOKENS if is_first_call
-        else SHARED_CONTEXT_TOKENS * CACHE_READ_MULTIPLIER
-    )
-    input_tokens = GENERALIST_SYSTEM_PROMPT_TOKENS + shared_context_cost
-    output_tokens = GENERALIST_OUTPUT_TOKENS[subtask]
-    return {"subtask": subtask, "input_tokens": input_tokens, "output_tokens": output_tokens}
-
-def run_single_generalist_agent():
-    start = time.perf_counter()
-    calls = [generalist_call(s, is_first_call=(i == 0)) for i, s in enumerate(SUBTASKS)]
-    wall_clock_s = time.perf_counter() - start
-    total_tokens = sum(c["input_tokens"] + c["output_tokens"] for c in calls)
-    return {"mode": "single_generalist_sequential", "wall_clock_s": wall_clock_s,
-            "total_tokens": total_tokens, "calls": calls}
-```
-
-**Step 2: three specialized sub-agents, run concurrently.** Each gets a clean context window,
-Chapter 8.6's sub-agent-isolation pattern, which means each one has never seen the shared
-background brief before and has to pay full price for it, no cache to read from. Each also gets
-its own shorter, role-specific system prompt and a short orchestrator brief rather than the whole
-task history. `fact_check` runs on a cheaper, faster model tuned for a narrow, tool-heavy job,
-Chapter 10.9's own model-tier routing applied per subagent:
-
-```python
-SPECIALIST_SYSTEM_PROMPT_TOKENS = {"research": 180, "draft": 160, "fact_check": 110}
-SPECIALIST_LATENCY_S = {"research": 0.30, "draft": 0.25, "fact_check": 0.10}
-SPECIALIST_OUTPUT_TOKENS = {"research": 900, "draft": 850, "fact_check": 350}
-ORCHESTRATOR_BRIEF_TOKENS = 120     # short, subtask-specific instruction, not the full history
-SUMMARY_TOKENS_PER_RESULT = 150     # each sub-agent's own output, compressed before returning
-SYNTHESIS_LATENCY_S = 0.12
-SYNTHESIS_OUTPUT_TOKENS = 400
-
-def specialist_call(subtask):
-    time.sleep(SPECIALIST_LATENCY_S[subtask])
-    # Clean context window (Ch. 8.6): no cache to read from, full price for the shared brief.
-    # This duplication, paid once per sub-agent, is the concrete mechanism behind the token
-    # multiplier this chapter's Deep-Dive named.
-    input_tokens = (
-        SPECIALIST_SYSTEM_PROMPT_TOKENS[subtask] + SHARED_CONTEXT_TOKENS + ORCHESTRATOR_BRIEF_TOKENS
-    )
-    output_tokens = SPECIALIST_OUTPUT_TOKENS[subtask]
-    return {"subtask": subtask, "input_tokens": input_tokens, "output_tokens": output_tokens}
-
-def run_parallel_specialists():
-    start = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(SUBTASKS)) as pool:
-        futures = [pool.submit(specialist_call, s) for s in SUBTASKS]
-        calls = [f.result() for f in futures]
-
-    time.sleep(SYNTHESIS_LATENCY_S)  # the lead agent's own synthesis pass, after every subagent returns
-    synthesis_input_tokens = ORCHESTRATOR_BRIEF_TOKENS + SUMMARY_TOKENS_PER_RESULT * len(calls)
-    wall_clock_s = time.perf_counter() - start
-
-    subagent_tokens = sum(c["input_tokens"] + c["output_tokens"] for c in calls)
-    total_tokens = subagent_tokens + synthesis_input_tokens + SYNTHESIS_OUTPUT_TOKENS
-
-    # What crosses back to the lead agent is a fixed-size summary, not each sub-agent's full
-    # output, the fidelity trade-off named in the Deep-Dive.
-    full_output_tokens = sum(c["output_tokens"] for c in calls)
-    fidelity_ratio = (SUMMARY_TOKENS_PER_RESULT * len(calls)) / full_output_tokens
-
-    return {"mode": "parallel_specialists", "wall_clock_s": wall_clock_s,
-            "total_tokens": total_tokens, "calls": calls,
-            "full_output_tokens": full_output_tokens,
-            "summary_tokens_returned": SUMMARY_TOKENS_PER_RESULT * len(calls),
-            "fidelity_ratio": fidelity_ratio}
-```
-
-**Step 3: run both modes several times and compare.**
-
-```python
-N_TRIALS = 8
-
-single_trials = [run_single_generalist_agent() for _ in range(N_TRIALS)]
-parallel_trials = [run_parallel_specialists() for _ in range(N_TRIALS)]
-
-single_wall = [t["wall_clock_s"] for t in single_trials]
-single_tokens = [t["total_tokens"] for t in single_trials]
-parallel_wall = [t["wall_clock_s"] for t in parallel_trials]
-parallel_tokens = [t["total_tokens"] for t in parallel_trials]
-
-print(f"{'':32}{'wall-clock (s)':>18}{'total tokens':>18}")
-print(f"{'single generalist, sequential':32}{statistics.mean(single_wall):>18.3f}"
-      f"{statistics.mean(single_tokens):>18.0f}")
-print(f"{'3 specialists, parallel':32}{statistics.mean(parallel_wall):>18.3f}"
-      f"{statistics.mean(parallel_tokens):>18.0f}")
-
-wall_speedup = statistics.mean(single_wall) / statistics.mean(parallel_wall)
-token_multiplier = statistics.mean(parallel_tokens) / statistics.mean(single_tokens)
-print(f"wall-clock speedup from parallel fan-out : {wall_speedup:.2f}x faster")
-print(f"total-token cost multiplier              : {token_multiplier:.2f}x more tokens")
-
-last = parallel_trials[-1]
-print(f"combined sub-agent output tokens (full)  : {last['full_output_tokens']}")
-print(f"combined summary tokens actually returned: {last['summary_tokens_returned']}")
-print(f"fidelity ratio (summary / full output)   : {last['fidelity_ratio']:.2f}")
-for c in last["calls"]:
-    print(f"  {c['subtask']:12} input={c['input_tokens']:4} output={c['output_tokens']:4}")
-```
-
-Running this exactly as written, `python3 11-1-handson.py`, Steps 1 through 3 concatenated into
-one file, confirmed by actually executing the code, not projected from what it should do,
-produces:
-
-```text
-                                    wall-clock (s)      total tokens
-single generalist, sequential                0.751              5610
-3 specialists, parallel                      0.422              8380
-wall-clock speedup from parallel fan-out : 1.78x faster
-total-token cost multiplier              : 1.49x more tokens
-combined sub-agent output tokens (full)  : 2100
-combined summary tokens actually returned: 450
-fidelity ratio (summary / full output)   : 0.21
-
-Per-subtask detail from the same trial:
-  research     input=1800 output= 900
-  draft        input=1780 output= 850
-  fact_check   input=1730 output= 350
-```
-
-Every number in this trace lands exactly where this chapter's Deep-Dive argued it should. The
-parallel run finishes 1.78x faster, bounded by its slowest concurrent call (`research` at 0.30s)
-plus a short synthesis pass, rather than by the sum of all three subtasks' latencies the way the
-sequential run is; that 1.78x is Chapter 10.9's fan-out lever, measured directly rather than
-asserted. The same parallel run costs 1.49x more tokens, not because either mode does anything
-wasteful, but because three sub-agents in clean context windows each independently pay full price
-for the shared background brief that the single continuing agent only pays for once and re-reads
-cheaply afterward, precisely the duplication this chapter's cost section named as the concrete
-mechanism behind Anthropic's own considerably larger, real production figure, "about 15× more
-tokens than chats." This toy simulation's own 1.49x is intentionally smaller than that
-production number, not a claim to have reproduced it; the constants above are illustrative,
-chosen to demonstrate the same direction of trade-off at a scale small enough to read by hand, not
-to match any specific real system's measured ratio. And the fidelity ratio, 0.21, makes the
-information-loss cost concrete rather than abstract: only about a fifth of what the three
-sub-agents actually generated, 2,100 tokens of real working output, survives into the fixed-size
-summaries the lead agent actually sees, 450 tokens, before synthesis ever runs. That is not a bug
-in this simulation's summary step; it is the same structural cost Chapter 8.6's sub-agent
-isolation pattern accepts on purpose to keep a lead agent's own context clean, made visible here
-as a number rather than left as an unstated assumption.
-
-The honest limitation, consistent with this chapter's own decision procedure, is that this
-simulation assumes the decomposition and specialization conditions are already satisfied; it
-measures what parallelism costs and buys once a task has already cleared this chapter's first two
-conditions, not whether a specific real task actually does. A task whose three "subtasks"
-secretly needed each other's context, the wrong-seam failure this chapter's Deep-Dive named,
-would show the same 1.49x token cost and the same fidelity loss in this exact simulation, without
-the corresponding wall-clock benefit ever paying for either, because a lead agent that has to
-resolve conflicting or incomplete summaries loses the time this architecture was built to save.
-Confirming a task actually clears the decomposition condition is Chapter 8.6's own diagnostic,
-not something a wall-clock and token-count simulation can check on a task's behalf.
+</details>

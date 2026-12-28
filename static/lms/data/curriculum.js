@@ -1092,9 +1092,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism",
-    "summary": "A homeowner renovating a kitchen alone can do every job in sequence, demo, framing, wiring, plumbing, drywall, paint, and never once has to explain to anyone else what the plan is. Hiring a crew, an electrician, a plumber, and a framer working at once, finishes faster, and each one knows their own trade better than a generalist ever could. It also means someone now has to be the general contractor: scheduling who works when, making sure the electrician's rough-in and the plumber's rough-in don't collide inside the same wall, and re-explaining the plan to anyone who wasn't in the room for the original conversation. Splitting one agent into several is the same trade, made concrete: Chapter 8.10 built a single agent's complete six-layer blueprint and closed by naming the cost of adding a second one, \"every additional agent in a multi-agent system carries its own full instance of this chapter's six-layer stack.\" This chapter names the three specific conditions under which paying that cost is actually worth it, decomposition, specialization, and parallelism, and is just as precise about what each one still costs even when it is worth it.",
+    "summary": "When to split one agent into several: the three justifications (decomposition, specialization, parallelism), what splitting costs (coordination, token multiplication, drift), and a decision procedure to check before building.",
     "published": true,
-    "presentationUrl": "../slides/11.1-Why-Multi-Agent-Decomposition-Specialization-Parallelism-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#4"
    },
    {
     "id": "11.2",
@@ -1102,9 +1102,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-2-multi-agent-topologies-compared",
-    "summary": "Chapter 11.1 built one specific shape for a multi-agent system, a lead agent handing work out to several specialists and combining what comes back, and treated it as the answer. It is only one answer. A company can organize the same work as an org chart with one manager and several direct reports, as an assembly line where each station only ever talks to the station before and after it, as a group chat where everyone can message everyone directly, as a panel of independent reviewers who each vote and majority rules, or as a shared whiteboard that people walk up to, read, and write on without ever talking to each other directly. All five are real ways of getting several workers to finish one job, and none of them is generically \"better,\" each trades away a specific weakness of the others for a specific weakness of its own. This chapter names five such shapes for multi-agent LLM systems precisely, in the same graph vocabulary Chapter 10.3 already built for a single agent's own control flow, and is rigorous about the one dimension that is actually checkable by counting rather than by intuition: how many communication links each shape needs, and how fast that number grows as more agents join.",
+    "summary": "Five ways to wire agents together (hierarchical, pipeline, mesh, debate and voting, blackboard), how their communication links grow, how each fails, and how they combine.",
     "published": true,
-    "presentationUrl": "../slides/11.2-Multi-Agent-Topologies-Compared-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#9"
    },
    {
     "id": "11.3",
@@ -1112,9 +1112,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-3-agent-communication-protocols-and-message-passing",
-    "summary": "Chapter 11.2 drew the org chart: who reports to whom, who is on the group chat, who never talks to anyone but the person next to them on the assembly line. This chapter is what actually gets said once that org chart is drawn, and how. Two coworkers wired together the same way, say, one hands work to the other, can still communicate completely differently: one pair exchanges a filled-out form with named fields the other side's software can parse on sight, the other pair exchanges a paragraph of prose that captures nuance a form field never could but that the reader has to interpret; one pair talks on the phone and neither hangs up until the question is answered, the other pair leaves a voicemail and gets back to their own work until a callback arrives. Both choices, payload format and timing, are independent of the wiring Chapter 11.2 already named, and both are exactly where a well-wired multi-agent system still quietly breaks: a message whose shape drifted out from under the receiver's expectations, a sender blocked forever waiting for a reply that will never come, an instruction two equally reasonable agents read two different ways. This chapter names both choices precisely, connects each one directly to the topology math Chapter 11.2 already built and the parallelism Chapter 11.1 already measured, and is concrete about what goes wrong when either choice is made carelessly.",
+    "summary": "What agents actually send each other: structured versus natural-language payloads, synchronous versus asynchronous timing, message envelopes (correlation IDs, deadlines, idempotency keys), MCP and A2A one level deeper, and common failures.",
     "published": true,
-    "presentationUrl": "../slides/11.3-Agent-Communication-Protocols-and-Message-Passing-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#14"
    },
    {
     "id": "11.4",
@@ -1122,9 +1122,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-4-role-design-and-prompt-specialization-for-sub-agents",
-    "summary": "Chapter 11.1 decided whether to hire a second worker at all, weighing decomposition, specialization, and parallelism against real coordination costs. Chapter 11.2 drew the org chart those hires would work inside, hierarchical, pipeline, mesh, debate, or blackboard. Chapter 11.3 specified what a work order between two of those hires actually says and whether the sender waits by the phone for a reply. None of that, taken together, has answered the question a hiring manager still faces once the org chart is drawn and the mail system is chosen: what, exactly, is printed on each hire's own job description, and how does that description turn into the one document a new hire actually reads before doing any work at all. A posting for \"Financial Analyst\" that never says which transactions the analyst is licensed to review, which ones belong to Compliance instead, or what format a finding should be filed in produces exactly what an ambiguous multi-agent role produces: two analysts independently, reasonably, reviewing the identical transaction and filing two different verdicts on it, not because either one is careless, but because nobody ever drew the line between their two jobs. This chapter is where that line gets drawn, precisely, as the actual text of a system prompt rather than as a job title.",
+    "summary": "Designing sub-agent roles: the system prompt as the role, its four parts (scope, tools, output format, boundaries), what personas do and don’t achieve, role drift and scope creep, the orchestrator’s different prompt, and scaling effort.",
     "published": true,
-    "presentationUrl": "../slides/11.4-Role-Design-and-Prompt-Specialization-for-Sub-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#19"
    },
    {
     "id": "11.5",
@@ -1132,9 +1132,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-5-coordination-consensus-and-conflict-resolution-among-agents",
-    "summary": "Two fact-checkers on the same newsroom desk get handed the identical wire story an hour before print. One flags a disputed casualty figure as needing a correction; the other reads the same sentence and signs off. Neither is careless, they are applying two individually reasonable editorial judgments to language that was always going to support more than one reading. A single editor working alone never runs into this problem, not because she reads more carefully, but because there is only ever one of her; disagreement becomes possible the moment a second reviewer enters the room. Chapter 11.2 already named one shape a multi-agent system takes specifically to manage this, debate and voting, several agents attempting the same whole question redundantly rather than splitting it, and Chapter 11.4 already named one way disagreement gets prevented before it ever starts, an explicit scope boundary stating which agent owns which piece of ground. Neither chapter answered the mechanical question this one does: once two or more agents are actually staring at conflicting outputs, or reaching for the same shared resource at the same moment, what specific mechanism turns that into one decision, and what happens when the mechanism itself does not produce a clean answer. This chapter separates three genuinely different problems that \"multi-agent disagreement\" blurs together, coordination, which prevents a collision before it happens, consensus, which reconciles genuinely different outputs after they exist, and conflict resolution, which is what a system does when consensus itself fails to converge, and is honest throughout about a point its own Hands-On section measures directly: agreement among several agents is not the same thing as correctness, and a system that treats one as the other can converge confidently on the wrong answer.",
+    "summary": "Keeping several agents from colliding and resolving their disagreements: locks, leases and turn-taking; voting, quorums and weights; debate and judges; why agreement is not correctness; and escalation rules for splits.",
     "published": true,
-    "presentationUrl": "../slides/11.5-Coordination-Consensus-and-Conflict-Resolution-Among-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#24"
    },
    {
     "id": "11.6",
@@ -1142,9 +1142,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-6-shared-memory-and-state-management-across-agents",
-    "summary": "This chapter has been owed since Chapter 11.2. That chapter's own blackboard section named the exact problem it was setting aside, in its own closing words, not this chapter's paraphrase of them: \"what a blackboard topology defers rather than solves is what happens when two agents write conflicting updates to the same piece of shared state at close to the same time, a consistency problem this chapter's own communication-complexity framing has nothing to say about, and Chapter 11.6, Shared Memory & State Management, is where that problem gets the full treatment it needs rather than a placeholder paragraph here.\" Chapter 11.5 then built half of that promised fix, a lock and a lease, and was equally precise about which half it had actually delivered: \"a lease is the coordination-layer half of that answer, the mechanism that decides which of the two writers actually gets to write, not the full state-consistency treatment Chapter 11.6 gives the rest of the problem.\" Two chapters, two explicit IOUs, both naming this chapter by number. This is where both get paid.",
+    "summary": "When agents share state: the lost-update problem, pessimistic locks, optimistic version checks, merge functions and reducers, when stale reads are fine, and how working memory, shared state and long-term memory differ.",
     "published": true,
-    "presentationUrl": "../slides/11.6-Shared-Memory-and-State-Management-Across-Agents-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#29"
    },
    {
     "id": "11.7",
@@ -1152,9 +1152,9 @@ export const PHASES = [
     "tags": [],
     "hours": 3,
     "url": "../docs/multi-agent-systems/11-7-multi-agent-orchestration-frameworks-compared",
-    "summary": "Four consulting firms can each promise to run the same kind of project, and each one still answers five practical questions about how a project team actually works in a genuinely different way: how the team is organized, how team members actually talk to each other, what is written on each person's job description, how a disagreement between two team members gets settled, and how two people are stopped from overwriting each other's work on the same document. Chapter 9.2 already introduced this course's own four consulting firms, LangGraph, CrewAI, Microsoft Agent Framework, and OpenAI's Agents SDK, and named who backs each one, what license it ships under, and its own one-sentence orchestration model. It deliberately stopped there, naming Phase 12 as where implementation depth belongs. This chapter is not Phase 12 either. It is the missing middle layer between 9.2's landscape survey and a working build: for each of the five design dimensions Chapters 11.1 through 11.6 spent this whole phase building, topology, communication, role design, coordination and consensus, and shared state, what does each of these four real frameworks actually, verifiably provide, and, just as importantly, what does each one honestly not provide at all, leaving a developer to build it by hand.",
+    "summary": "How LangGraph, CrewAI, Microsoft Agent Framework and the OpenAI Agents SDK handle the five multi-agent dimensions from this phase: topology, communication, roles, consensus and shared state. What each ships and the gaps they share.",
     "published": true,
-    "presentationUrl": "../slides/11.7-Multi-Agent-Orchestration-Frameworks-Compared-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#34"
    },
    {
     "id": "11.8",
@@ -1162,9 +1162,9 @@ export const PHASES = [
     "tags": [],
     "hours": 4,
     "url": "../docs/multi-agent-systems/11-8-multi-agent-reference-architecture-blueprints",
-    "summary": "Seven chapters have handed a builder seven separate tools, each tested and named in isolation: a reason to split a task at all (11.1), five shapes the split can take (11.2), two independent choices about what a message actually carries and when it arrives (11.3), the four-part anatomy of a role's own system prompt (11.4), three genuinely different problems that \"multi-agent disagreement\" blurs together (11.5), two mechanisms and a third option for what happens when two writers reach for the same value at once (11.6), and an honest accounting of what four real, named frameworks actually ship of all of the above, and what they don't (11.7). A toolbox, however well organized, is not the same thing as a finished build; a carpenter who can name every joint and every clamp still has to actually decide, for one real cabinet, which joint goes where. This chapter is that decision, made three separate times, for three requirements chosen specifically because they stress this phase's own vocabulary in three different places: a document-processing pipeline where the right answer is almost entirely 11.1 through 11.4 and 11.5 has nothing to add, a cross-checking adjudication system where 11.5's own \"no framework ships a vote\" finding becomes the whole design problem, and a shared-ledger system where 11.6's per-key reducer-or-lock decision is the entire design problem. Nothing below introduces a new concept. Everything below is this phase's own seven chapters, applied.",
+    "summary": "Three multi-agent blueprints that combine this phase’s choices: a hierarchical regulatory-filing compiler with a synchronous join, an adverse-media adjudicator using debate and a judge, and a case-capacity ledger handling shared-state contention.",
     "published": true,
-    "presentationUrl": "../slides/11.8-Multi-Agent-Reference-Architecture-Blueprints-Slides.pptx"
+    "interactiveUrl": "../decks/phase-11-multi-agent-systems.html#39"
    }
   ]
  },

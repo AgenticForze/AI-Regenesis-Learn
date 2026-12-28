@@ -4,84 +4,161 @@ sidebar_label: "11.3 Agent Communication Protocols & Message Passing"
 sidebar_position: 3
 phase: 11
 chapter: "11.3"
-lms_presentation: "11.3-Agent-Communication-Protocols-and-Message-Passing-Slides.pptx"
 prerequisites: ["8.4", "9.4", "10.6", "10.7", "11.1", "11.2"]
 tags: ["agents", "multi-agent-systems", "orchestration", "communication-protocols", "message-passing", "structured-output", "synchronous", "asynchronous", "mcp", "a2a", "schema-drift", "idempotency", "message-envelope"]
+lms_summary: "What agents actually send each other: structured versus natural-language payloads, synchronous versus asynchronous timing, message envelopes (correlation IDs, deadlines, idempotency keys), MCP and A2A one level deeper, and common failures."
+lms_interactive: "phase-11-multi-agent-systems.html#14"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#14"
+  level="Advanced"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "11.2 Topologies", to: "/docs/multi-agent-systems/11-2-multi-agent-topologies-compared"}, {label: "9.4 MCP and A2A", to: "/docs/agentic-frameworks-landscape/9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page"}]}
+  objectives={[
+    "Choose structured or natural-language payloads",
+    "Choose synchronous or asynchronous timing",
+    "Design a message envelope",
+    "Avoid common message-design failures",
+  ]}
+/>
 
-Chapter 11.2 drew the org chart: who reports to whom, who is on the group chat, who never talks to
-anyone but the person next to them on the assembly line. This chapter is what actually gets said
-once that org chart is drawn, and how. Two coworkers wired together the same way, say, one hands
-work to the other, can still communicate completely differently: one pair exchanges a filled-out
-form with named fields the other side's software can parse on sight, the other pair exchanges a
-paragraph of prose that captures nuance a form field never could but that the reader has to
-interpret; one pair talks on the phone and neither hangs up until the question is answered, the
-other pair leaves a voicemail and gets back to their own work until a callback arrives. Both
-choices, payload format and timing, are independent of the wiring Chapter 11.2 already named, and
-both are exactly where a well-wired multi-agent system still quietly breaks: a message whose shape
-drifted out from under the receiver's expectations, a sender blocked forever waiting for a reply
-that will never come, an instruction two equally reasonable agents read two different ways. This
-chapter names both choices precisely, connects each one directly to the topology math Chapter 11.2
-already built and the parallelism Chapter 11.1 already measured, and is concrete about what goes
-wrong when either choice is made carelessly.
+## In one minute
 
-## High-Level Explanation
+- Two independent choices: **payload** (a structured form or prose) and **timing** (wait for the reply, or carry on and collect it later).
+- Structured payloads are reliably machine-readable; prose carries nuance. Many systems use a schema with a free-text notes field.
+- Every message needs an **envelope**: who, to whom, a correlation ID, a deadline and an idempotency key.
 
-Chapter 11.2 was explicit about the one question it was answering and the one it was not: a
-topology is "who talks to whom and how many links that requires," a graph's shape and size, and
-nothing in that chapter's own communication-complexity math depended on what actually flows over
-any one of those links or how a message's timing is arranged around it. A star graph's N-1 spokes
-are N-1 spokes whether every message on them is a rigidly typed object or a paragraph of free text,
-and whether the orchestrator waits for each spoke's reply before contacting the next one or fires
-all of them at once. This chapter is where that deferred half gets its own treatment: given a
-topology's wiring, what does one actual message between two agents need to contain, is it sent in a
-way that blocks the sender until a reply arrives or in a way that lets the sender move on, and what
-happens when either of those choices is made sloppily.
+## Why it matters
 
-Two genuinely independent design axes make up this chapter's whole vocabulary, and it matters that
-they are independent rather than one blended choice. The first is **payload format**: a message's
-content can be a structured, schema-validated object, reusing Chapter 8.4's own tool-calling and
-structured-output machinery one level up, from the agent-to-tool boundary to the agent-to-agent
-one, or it can be a free-form natural-language string, flexible enough to carry nuance and
-reasoning context a rigid schema was never designed to hold. The second is **timing**: a message
-can be sent synchronously, the sender blocks until a response arrives, the same shape as an
-ordinary function call, or asynchronously, the sender dispatches the message and continues its own
-work, with the response arriving later through a queue, a callback, or a poll. Chapter 9.4 already
-surveyed two real protocols built on exactly this kind of machinery, MCP for the agent-to-tool
-boundary and A2A for the agent-to-agent one, at survey depth, correctly deferring their
-implementation detail to Phase 12; this chapter sits one level between that survey and Phase 12's
-own deep dive, building the architectural vocabulary, structured versus natural language,
-synchronous versus asynchronous, envelope design, that a real protocol like A2A turns out to be one
-concrete, verifiable instance of, not a competing description of the same thing.
+Many multi-agent failures are not reasoning errors but message errors: a field misread from prose, a reply matched to the wrong request, a duplicate delivery that triggers an action twice. These are cheap to prevent and expensive to debug in production.
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-3-two-independent-axes-payload-timing.svg').default} alt="A two-by-two grid crossing payload format (structured vs. natural language) against timing (synchronous vs. asynchronous), each quadrant showing a real example and its dominant failure mode." />
-  <figcaption>Payload format and timing are two independent design axes, not one bundled choice. A2A, verified directly against its own specification, instantiates all four combinations rather than committing to a single point in this space.</figcaption>
-</figure>
+## The idea in plain words
 
-Both axes connect directly to work this course has already done, not abstractly but by name. Payload
-format is exactly the mechanism sitting underneath Chapter 11.1's own "lossy hand-off" finding: a
-subagent's compressed summary crossing back to its orchestrator is lossy or faithful precisely to
-the degree its message format preserves or discards the subagent's own working detail, a structured
-object with named fields for exactly what the orchestrator needs versus a paragraph that might
-capture more nuance or might simply be vaguer, and Chapter 11.1's own Hands-On measured this loss
-directly as a number, a fidelity ratio of 0.21 between what a subagent actually produced and what
-survived into its returned summary. Timing is exactly the mechanism sitting underneath Chapter
-11.2's own topology math: a sequential pipeline is synchronous because each stage's input is by
-definition the prior stage's output, a genuine data dependency, not merely a graph shape, while
-Chapter 11.1's own hierarchical Reference Architecture is asynchronous by construction, because the
-entire content of its parallelism condition is that the orchestrator does not block on any one
-subagent before contacting the next. The rest of this chapter's Deep-Dive works out both
-connections precisely, in that order.
+### Payload: form or prose?
 
-## Deep-Dive Explanation
+| | Structured (schema) | Natural language |
+| --- | --- | --- |
+| Machine-readable | Reliably | Must be interpreted |
+| Nuance | Limited | High |
+| Validation | Automatic | Hard |
+| Common choice | Decisions, IDs, amounts | Explanations, context |
+
+### Timing: wait or carry on?
+
+**Synchronous**: the sender waits for the reply; simple, but slow when many replies are needed. **Asynchronous**: send now, collect replies later; faster, but needs correlation IDs, deadlines and handling of late or missing replies.
+
+### The envelope
+
+`id`, `correlation_id` (which task it belongs to), `sender`, `recipient`, `sent_at`, `deadline`, `idempotency_key` (so a duplicate is ignored), `schema_version`, then the body.
+
+### MCP and A2A
+
+A2A tasks are asynchronous by design (status updates, artifacts); MCP tool calls are request-response. Reuse them rather than inventing a protocol.
+
+Step through one hand-off.
+
+<FlowDiagram
+  title="One hand-off between agents"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 's', label: 'Screening agent', x: 100, y: 130, w: 160, kind: 'model'},
+    {id: 'e', label: 'Envelope', sub: 'IDs, deadline, key', x: 300, y: 130, w: 170, kind: 'data'},
+    {id: 'q', label: 'Queue', sub: 'may deliver twice', x: 500, y: 130, w: 160, kind: 'process'},
+    {id: 'dd', label: 'Dedupe', sub: 'idempotency key', x: 680, y: 60, w: 160, kind: 'decision'},
+    {id: 'd', label: 'Decision agent', sub: 'reads schema', x: 680, y: 210, w: 170, kind: 'model'},
+  ]}
+  edges={[
+    {from: 's', to: 'e'}, {from: 'e', to: 'q'}, {from: 'q', to: 'dd'}, {from: 'dd', to: 'd', label: 'first time'},
+  ]}
+  steps={[
+    {title: 'A structured result', text: 'The screener sends fields (party, list, score) plus a notes field.', nodes: ['s']},
+    {title: 'Wrapped in an envelope', text: 'Correlation ID, deadline and idempotency key travel with it.', nodes: ['e'], edges: ['s>e']},
+    {title: 'Delivered, sometimes twice', text: 'Queues can redeliver; asynchronous replies arrive out of order.', nodes: ['q'], edges: ['e>q']},
+    {title: 'Deduplicated and read', text: 'The receiver drops repeats by key and reads the schema directly.', nodes: ['dd', 'd'], edges: ['q>dd', 'dd>d']},
+  ]}
+/>
+
+## Worked example: payloads, timing and a duplicate
+
+**Payloads.** Over 1,000 hand-offs (illustrative rates), the reader misread **55** prose payloads and **3** schema payloads.
+
+**Timing.** Five sub-tasks taking 2, 9, 4, 3 and 6 seconds: **24 s** one after another, **9 s** asynchronously.
+
+**Duplicates.** The queue delivered a "flag" message twice; the receiver dropped the second by its idempotency key `case-7781:flag`, so the case was flagged once.
+
+<TryIt notebook="notebooks/phase-11/11-3-messages-and-envelopes.ipynb" minutes={12} title="Payloads, timing and envelopes">
+
+You will compare payload styles, timing styles and drop a duplicate delivery with an envelope. Then add a schema version.
+
+</TryIt>
+
+## Common mistakes
+
+- **Prose for decisions.** *Symptom:* amounts and IDs misread between agents. *Fix:* use a schema for anything a program acts on.
+- **Asynchronous without correlation IDs.** *Symptom:* replies matched to the wrong request. *Fix:* carry a correlation ID on every message.
+- **No idempotency key.** *Symptom:* a redelivered message acts twice. *Fix:* dedupe by key before acting.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A duplicated freeze instruction", problem: "A queue redelivered a card-freeze message after a timeout, and the account was frozen and unfrozen out of order.", solution: "Messages now carry idempotency keys and sequence numbers; the receiver ignores duplicates and out-of-order updates.", risk: "Duplicate or reordered actions on accounts cause customer harm and complaints."},
+  ]}
+  healthcare={[
+    {title: "Structured lab results between agents", problem: "A results agent passed lab values to a triage agent as prose, which occasionally misread units.", solution: "Results now pass as a schema with value, unit and reference range, plus a notes field.", risk: "Unit errors in clinical values can change triage decisions."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Structured + Synchronous', 'Structured + Asynchronous', 'Natural-language + Synchronous', 'Natural-language + Asynchronous']}
+  rows={[
+    {aspect: 'Machine-parseability / validation', values: ['Highest: a schema check runs before any downstream logic does (Ch. 8.4, Ch. 10.7)', 'Highest: same schema check, run whenever a queued message is eventually pulled', 'None by construction: a receiver\'s own model call is the only "parser," and it can silently misread a valid string', 'None by construction: the same silent-misread risk, with no synchronous caller left waiting to notice a problem sooner'], decisive: true},
+    {aspect: 'Fidelity / what survives a hand-off', values: ['High for whatever the schema anticipated; anything outside the schema\'s fields is dropped, not preserved', 'Same as structured/synchronous; queuing changes timing, not what the payload can express', 'Can preserve nuance a schema never anticipated, at the cost of Ch. 11.1\'s own measured fidelity loss once compressed into a summary (0.21 in that chapter\'s own Hands-On)', 'Same nuance/ambiguity tradeoff as natural-language/synchronous; asynchrony does not change what the string itself can or cannot express'] },
+    {aspect: 'Blocking behavior / latency profile', values: ['Sender blocked until a reply arrives; simplest to reason about, most exposed to the "blocked forever" failure mode above', 'Sender continues immediately; exposed instead to lost/duplicate delivery and the idempotency problem above', 'Sender blocked until a reply arrives, exactly the same exposure as structured/synchronous, independent of payload format', 'Sender continues immediately, same exposure as structured/asynchronous, independent of payload format'], decisive: true},
+    {aspect: 'Matches which Ch. 11.2 topology most naturally', values: ['A validated hand-off inside a fixed pipeline stage, or a strict request/response call into a blackboard', "A hierarchical orchestrator's fan-out to parallel workers (Ch. 11.1's own Reference Architecture), where each dispatched task is a structured, schema-checked request", 'A synchronous, turn-by-turn exchange like ChatDev\'s own instructor/assistant dialogue inside one pipeline phase (Ch. 11.2)', 'A mesh or debate-style exchange where agents post natural-language positions without a single node blocking on any one reply'] },
+    {aspect: 'Real, verified example', values: ["A2A's DataPart within a message/send call", "A2A's DataPart streamed or polled via message/stream or tasks/get", "A2A's TextPart within a message/send call; ChatDev's own instructor/assistant turns (Ch. 11.2)", "A2A's TextPart delivered via push notification or streaming"] },
+    {aspect: 'Primary failure mode from this chapter\'s Deep-Dive', values: ['Schema drift: a receiver rejects a sender\'s newer, differently-shaped message outright', 'Schema drift, plus lost/duplicate delivery: at-least-once queues can redeliver the same structured message', 'Semantic ambiguity: a syntactically valid instruction read two different ways, uncaught by any structural check', 'Semantic ambiguity, plus a sender never notified its message was misread, since nothing is blocking to surface the mismatch'] },
+  ]}
+  caption="Payload format and timing are independent choices, not one bundled decision; A2A, verified directly against its own specification, instantiates all four combinations rather than committing to a single point in this space, and each combination inherits a genuinely different primary failure mode from this chapter's own Deep-Dive."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.3"
+  questions={[
+    {q: "What are the two independent message choices?", options: ["Model and prompt", "Payload format and timing", "Cost and speed", "Sender and recipient"], answer: 1, why: "Both are separate from topology."},
+    {q: "When is a structured payload best?", options: ["For nuance", "For anything a program acts on", "Never", "Only for humans"], answer: 1, why: "Validated and machine-readable."},
+    {q: "What does an idempotency key prevent?", options: ["Slow replies", "Acting twice on a duplicate delivery", "Large messages", "Encryption"], answer: 1, why: "Dedupe before acting."},
+    {q: "In the notebook, how long did the asynchronous version take?", options: ["24 s", "9 s", "2 s", "30 s"], answer: 1, why: "The longest sub-task."},
+    {q: "What does a correlation ID do?", options: ["Encrypts", "Links a reply to its request or task", "Sets a deadline", "Chooses a model"], answer: 1, why: "Essential for async."},
+  ]}
+/>
+
+## Key takeaways
+
+- Schema for actions; notes for nuance.
+- Async needs correlation IDs and deadlines.
+- Idempotency keys stop double actions.
+
+**Next:** [11.4 Role Design for Sub-Agents](./11-4-role-design-and-prompt-specialization-for-sub-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> payload trade-offs, timing, envelope design, MCP and A2A, and four failure modes</summary>
 
 ### Structured vs. Natural-Language Message Payloads
 
@@ -345,417 +422,4 @@ sub-section, both failure modes are exactly what that sub-section flagged as nat
 real cost, not a hypothetical one, a documented, empirically observed pattern in real multi-agent
 traces rather than this chapter's own speculation.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Structured + Synchronous', 'Structured + Asynchronous', 'Natural-language + Synchronous', 'Natural-language + Asynchronous']}
-  rows={[
-    {aspect: 'Machine-parseability / validation', values: ['Highest: a schema check runs before any downstream logic does (Ch. 8.4, Ch. 10.7)', 'Highest: same schema check, run whenever a queued message is eventually pulled', 'None by construction: a receiver\'s own model call is the only "parser," and it can silently misread a valid string', 'None by construction: the same silent-misread risk, with no synchronous caller left waiting to notice a problem sooner'], decisive: true},
-    {aspect: 'Fidelity / what survives a hand-off', values: ['High for whatever the schema anticipated; anything outside the schema\'s fields is dropped, not preserved', 'Same as structured/synchronous; queuing changes timing, not what the payload can express', 'Can preserve nuance a schema never anticipated, at the cost of Ch. 11.1\'s own measured fidelity loss once compressed into a summary (0.21 in that chapter\'s own Hands-On)', 'Same nuance/ambiguity tradeoff as natural-language/synchronous; asynchrony does not change what the string itself can or cannot express'] },
-    {aspect: 'Blocking behavior / latency profile', values: ['Sender blocked until a reply arrives; simplest to reason about, most exposed to the "blocked forever" failure mode above', 'Sender continues immediately; exposed instead to lost/duplicate delivery and the idempotency problem above', 'Sender blocked until a reply arrives, exactly the same exposure as structured/synchronous, independent of payload format', 'Sender continues immediately, same exposure as structured/asynchronous, independent of payload format'], decisive: true},
-    {aspect: 'Matches which Ch. 11.2 topology most naturally', values: ['A validated hand-off inside a fixed pipeline stage, or a strict request/response call into a blackboard', "A hierarchical orchestrator's fan-out to parallel workers (Ch. 11.1's own Reference Architecture), where each dispatched task is a structured, schema-checked request", 'A synchronous, turn-by-turn exchange like ChatDev\'s own instructor/assistant dialogue inside one pipeline phase (Ch. 11.2)', 'A mesh or debate-style exchange where agents post natural-language positions without a single node blocking on any one reply'] },
-    {aspect: 'Real, verified example', values: ["A2A's DataPart within a message/send call", "A2A's DataPart streamed or polled via message/stream or tasks/get", "A2A's TextPart within a message/send call; ChatDev's own instructor/assistant turns (Ch. 11.2)", "A2A's TextPart delivered via push notification or streaming"] },
-    {aspect: 'Primary failure mode from this chapter\'s Deep-Dive', values: ['Schema drift: a receiver rejects a sender\'s newer, differently-shaped message outright', 'Schema drift, plus lost/duplicate delivery: at-least-once queues can redeliver the same structured message', 'Semantic ambiguity: a syntactically valid instruction read two different ways, uncaught by any structural check', 'Semantic ambiguity, plus a sender never notified its message was misread, since nothing is blocking to surface the mismatch'] },
-  ]}
-  caption="Payload format and timing are independent choices, not one bundled decision; A2A, verified directly against its own specification, instantiates all four combinations rather than committing to a single point in this space, and each combination inherits a genuinely different primary failure mode from this chapter's own Deep-Dive."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Structured, asynchronous message envelopes through a hierarchical fan-out, with schema validation and idempotent dedup at the boundary"
-  mermaid={`
-flowchart TD
-  LEAD[Lead agent: builds one structured task.request envelope per subagent]
-  DISPATCH[Async dispatch: envelopes queued; the lead agent does not block on any one subagent]
-  SUBA[Subagent A: receives its own envelope]
-  SUBB[Subagent B: receives its own envelope]
-  SUBC[Subagent C: receives its own envelope]
-  VALID{Receiver-side schema check: envelope well-formed?}
-  REJECT[Reject: drifted or malformed envelope, error returned to sender]
-  WORK[Subagent does its own work, builds a task.result envelope]
-  DEDUP{Idempotent check: has this message_id been seen before?}
-  DROP[Drop: duplicate delivery, no side effect applied]
-  SYNTH[Lead agent: synthesizes accepted, de-duplicated results]
-
-  LEAD --> DISPATCH
-  DISPATCH --> SUBA
-  DISPATCH --> SUBB
-  DISPATCH --> SUBC
-  SUBA --> VALID
-  SUBB --> VALID
-  SUBC --> VALID
-  VALID -- no --> REJECT
-  VALID -- yes --> WORK
-  WORK --> DEDUP
-  DEDUP -- seen already --> DROP
-  DEDUP -- new --> SYNTH
-`}
-  components={[
-    {name: 'Lead agent (dispatch)', responsibility: 'Builds one structured envelope per subagent (Ch. 8.4-style schema, this chapter\'s own envelope fields) and dispatches to all of them without blocking, the literal mechanism behind Ch. 11.1\'s parallelism condition and this chapter\'s Hands-On Part 2 speedup.'},
-    {name: 'Subagent A / B / C', responsibility: 'Each receives its own envelope over the same async dispatch this chapter\'s Deep-Dive names as Ch. 11.1\'s hierarchical fan-out pattern; nothing here differs from Ch. 11.1\'s own Reference Architecture except that the hand-off is now drawn as an explicit message rather than an implicit call.'},
-    {name: 'Receiver-side schema check', responsibility: 'Rejects a schema-drifted or malformed envelope at the boundary rather than letting it silently corrupt downstream state, this chapter\'s own strict-validation answer to the schema-drift failure mode.'},
-    {name: 'Idempotent check', responsibility: 'Dedups on the envelope\'s own message_id, catching an at-least-once queue\'s duplicate redelivery before any side effect runs twice, this chapter\'s own Hands-On Part 4 in diagram form.'},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="A synchronous pipeline exchange with a deadline field and a circuit-breaker fail-safe"
-  mermaid={`
-flowchart TD
-  STAGE1[Stage 1 agent: sends a request envelope with a deadline field]
-  BLOCK[Stage 1 blocks, waiting for stage 2's reply]
-  STAGE2[Stage 2 agent: receives the request, does its own work]
-  DEADLINE{Did a reply arrive before the envelope's own deadline?}
-  BREAKER{Circuit breaker: has stage 2 missed its deadline repeatedly?}
-  TIMEOUT[Timeout fires: stage 1 stops blocking, escalates rather than waiting forever]
-  OPEN[Circuit opens: further requests to stage 2 fail fast without even trying]
-  CONTINUE[Stage 1 proceeds with stage 2's reply]
-
-  STAGE1 --> BLOCK --> STAGE2
-  STAGE2 --> DEADLINE
-  DEADLINE -- yes --> CONTINUE
-  DEADLINE -- no --> BREAKER
-  BREAKER -- not yet at threshold --> TIMEOUT
-  BREAKER -- threshold crossed --> OPEN
-`}
-  components={[
-    {name: 'Stage 1 agent', responsibility: 'A synchronous sender in Ch. 11.2\'s own pipeline sense: it blocks on stage 2\'s reply because stage 2\'s output is its own next input, a real data dependency rather than an arbitrary design choice.'},
-    {name: "Envelope's deadline field", responsibility: 'This chapter\'s own envelope metadata, giving the blocked sender a concrete bound instead of an unbounded wait, the direct fix for the "blocking forever" failure mode named in the Deep-Dive.'},
-    {name: 'Circuit breaker', responsibility: "Ch. 10.7's own closed/open/half-open pattern, reused here for an unresponsive peer agent rather than a flaky tool endpoint: repeated missed deadlines open the circuit, so stage 1 fails fast instead of blocking on every subsequent request."},
-  ]}
-/>
-
-## Hands-On: Message Envelopes, Sync vs. Async Dispatch, and Two Ways Messages Go Wrong
-
-The code below is organized into the same four pieces this chapter's Deep-Dive built: constructing
-a real message envelope, measuring synchronous against asynchronous dispatch on the identical set
-of messages, catching a schema-drifted structured message while an ambiguous natural-language one
-silently passes through, and demonstrating at-least-once delivery producing a duplicate message an
-idempotent consumer catches. Every "network hop" or "model call" below is a deterministic
-`time.sleep()` stub, the same convention Chapter 11.1's and Chapter 11.2's own Hands-On sections
-used, so every number reported is this script's own real, captured output, not a projection of what
-it should produce.
-
-**Part 1: the message envelope.** A structured wrapper carrying this chapter's own five metadata
-fields around a payload, independent of whether that payload is itself structured or natural
-language:
-
-```python
-import time
-import uuid
-
-VALID_TYPES = {"task.request", "task.result", "task.error"}
-
-
-def make_envelope(sender, recipient, msg_type, conversation_id, payload, in_reply_to=None):
-    """A structured message: metadata the receiver can act on mechanically
-    (who, which conversation, what kind of message, when) wrapped around a
-    payload, independent of whether that payload itself is structured or
-    natural language."""
-    return {
-        "message_id": str(uuid.uuid4()),
-        "conversation_id": conversation_id,
-        "sender": sender,
-        "recipient": recipient,
-        "type": msg_type,
-        "timestamp": time.time(),
-        "in_reply_to": in_reply_to,
-        "payload": payload,
-    }
-```
-
-**Part 2: synchronous (blocking) vs. asynchronous (non-blocking) dispatch**, sending the same
-three-message set to three subagents both ways:
-
-```python
-import statistics
-import concurrent.futures
-
-HOP_LATENCY_S = 0.05  # same stub-latency convention Ch. 11.1 and 11.2 used
-SUBAGENT_NAMES = ["research", "draft", "fact_check"]
-
-
-def synchronous_dispatch(names, conversation_id):
-    """Ch. 11.2's sequential/pipeline shape: send one message, BLOCK until
-    its response arrives, then send the next."""
-    start = time.perf_counter()
-    exchanges = []
-    for name in names:
-        req = make_envelope("orchestrator", name, "task.request", conversation_id,
-                             {"instruction": f"handle the {name} subtask"})
-        time.sleep(HOP_LATENCY_S)   # request in flight
-        time.sleep(HOP_LATENCY_S)   # orchestrator blocked, waiting for the reply
-        resp = make_envelope(name, "orchestrator", "task.result", conversation_id,
-                              {"status": "ok"}, in_reply_to=req["message_id"])
-        exchanges.append((req, resp))
-    return time.perf_counter() - start, exchanges
-
-
-def asynchronous_dispatch(names, conversation_id):
-    """Ch. 11.1's own Reference Architecture: dispatch every message without
-    blocking on any one subagent before sending the next; wait once, for all
-    of them together."""
-    start = time.perf_counter()
-
-    def round_trip(name):
-        req = make_envelope("orchestrator", name, "task.request", conversation_id,
-                             {"instruction": f"handle the {name} subtask"})
-        time.sleep(HOP_LATENCY_S)
-        time.sleep(HOP_LATENCY_S)
-        resp = make_envelope(name, "orchestrator", "task.result", conversation_id,
-                              {"status": "ok"}, in_reply_to=req["message_id"])
-        return req, resp
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(names)) as pool:
-        futures = [pool.submit(round_trip, n) for n in names]
-        exchanges = [f.result() for f in futures]
-    return time.perf_counter() - start, exchanges
-```
-
-**Part 3: structured-schema validation vs. an unvalidated natural-language payload.** A drifted
-structured message (a sender's newer version renamed `payload` to `data`) is checked against the
-same five required envelope fields; a syntactically valid but ambiguous natural-language instruction
-is checked too, and passes, because nothing about its wording is structurally wrong:
-
-```python
-REQUIRED_FIELDS = {
-    "message_id": str, "conversation_id": str, "sender": str,
-    "recipient": str, "type": str, "timestamp": (int, float), "payload": dict,
-}
-
-
-def validate_envelope(msg):
-    """A receiver-side schema check, the same structural-validation move
-    Ch. 8.4's and Ch. 10.7's own machinery already established for
-    agent-to-tool calls, applied here to an agent-to-agent message."""
-    errors = []
-    for field, expected_type in REQUIRED_FIELDS.items():
-        if field not in msg:
-            errors.append(f"missing required field '{field}'")
-            continue
-        if not isinstance(msg[field], expected_type):
-            errors.append(
-                f"field '{field}' has wrong type: expected {expected_type}, "
-                f"got {type(msg[field]).__name__}"
-            )
-    if "type" in msg and isinstance(msg["type"], str) and msg["type"] not in VALID_TYPES:
-        errors.append(f"unrecognized message type '{msg['type']}' -- schema drift")
-    return errors
-
-
-# The same transaction log both receivers below read the identical ambiguous
-# instruction against: "flag anything unusual in the transaction log."
-TRANSACTION_LOG = [
-    {"id": "TXN-01", "amount": 1200}, {"id": "TXN-02", "amount": 1500},
-    {"id": "TXN-03", "amount": 75},   {"id": "TXN-04", "amount": 120},
-    {"id": "TXN-05", "amount": 10},   {"id": "TXN-06", "amount": 25},
-    {"id": "TXN-07", "amount": 5},    {"id": "TXN-08", "amount": 40},
-]
-
-
-def flag_unusual(transaction_log, threshold):
-    """Both receivers run the identical mechanical logic -- flag any
-    transaction whose amount exceeds a threshold. The ambiguity is not in
-    the logic; it is in what dollar amount 'unusual' was ever supposed to
-    mean, and the message never said."""
-    return [t for t in transaction_log if t["amount"] > threshold]
-```
-
-**Part 4: at-least-once delivery, a duplicate message, and an idempotent consumer:**
-
-```python
-def simulate_at_least_once_delivery(true_messages, redeliver_indices):
-    """Stands in for a message queue's at-least-once guarantee: an ack gets
-    lost, so the broker redelivers the identical message_id a second time."""
-    delivered = []
-    for i, msg in enumerate(true_messages):
-        delivered.append(msg)
-        if i in redeliver_indices:
-            delivered.append(msg)
-    return delivered
-
-
-def idempotent_consume(delivered_messages):
-    seen_ids = set()
-    processed, duplicates_dropped = [], 0
-    for msg in delivered_messages:
-        if msg["message_id"] in seen_ids:
-            duplicates_dropped += 1
-            continue
-        seen_ids.add(msg["message_id"])
-        processed.append(msg)
-    return processed, duplicates_dropped
-
-
-def naive_consume(delivered_messages):
-    """No dedup at all -- a refund-approval message actually issuing the
-    refund twice."""
-    return [f"applied {m['payload']['action']} for {m['payload']['account']}"
-            for m in delivered_messages]
-```
-
-**Part 5: the driver that actually runs Parts 1-4 and prints the trace below.**
-
-```python
-if __name__ == "__main__":
-    print("PART 1: a structured message envelope")
-    sample = make_envelope("orchestrator", "research-agent", "task.request",
-                            "conv-1", {"instruction": "find Q3 revenue figures"})
-    for k, v in sample.items():
-        print(f"  {k:16}: {v}")
-
-    print("\nPART 2: synchronous (blocking) vs asynchronous (non-blocking) dispatch")
-    trials = 5
-    sync_times, async_times = [], []
-    for t in range(trials):
-        elapsed, _ = synchronous_dispatch(SUBAGENT_NAMES, f"conv-sync-{t}")
-        sync_times.append(elapsed)
-        elapsed, _ = asynchronous_dispatch(SUBAGENT_NAMES, f"conv-async-{t}")
-        async_times.append(elapsed)
-    print(f"synchronous, blocking (Ch. 11.2 pipeline-style):        "
-          f"{statistics.mean(sync_times):.3f}s mean")
-    print(f"asynchronous, non-blocking (Ch. 11.1 hierarchical fan-out): "
-          f"{statistics.mean(async_times):.3f}s mean")
-    print(f"speedup from async dispatch: "
-          f"{statistics.mean(sync_times) / statistics.mean(async_times):.2f}x faster")
-
-    print("\nPART 3: structured-schema validation vs. unvalidated natural language")
-    good_msg = make_envelope("orchestrator", "research-agent", "task.request",
-                              "conv-3", {"instruction": "find Q3 revenue figures"})
-    print("--- Structured message, schema-valid ---")
-    errs = validate_envelope(good_msg)
-    print(f"validation errors: {'none -- message accepted' if not errs else errs}")
-
-    drifted_msg = dict(good_msg)
-    drifted_msg["data"] = drifted_msg.pop("payload")  # sender's v2 renamed payload -> data
-    print("\n--- Structured message, schema-DRIFTED (sender's v2 renamed 'payload' to 'data') ---")
-    errs = validate_envelope(drifted_msg)
-    print(f"validation errors: {errs}")
-    print("outcome: REJECTED at the receiver's boundary -- the drift is caught before it")
-    print("silently corrupts whatever the orchestrator does next.")
-
-    ambiguous_msg = make_envelope("orchestrator", "audit-agent", "task.request", "conv-3",
-                                   {"instruction": "flag anything unusual in the transaction log"})
-    print("\n--- Unvalidated natural-language payload, syntactically fine, semantically ambiguous ---")
-    errs = validate_envelope(ambiguous_msg)
-    print(f"envelope validation errors: {errs}  (passes -- every field is present and well-typed)")
-
-    flagged_a = flag_unusual(TRANSACTION_LOG, threshold=1000)
-    flagged_b = flag_unusual(TRANSACTION_LOG, threshold=50)
-    print(f"receiver A's reading of 'unusual'  -> threshold \$1000, {len(flagged_a)} txns flagged")
-    print(f"receiver B's reading of 'unusual'  -> threshold \$50, {len(flagged_b)} txns flagged")
-    print("outcome: both readings are schema-valid messages AND schema-valid outputs; the")
-    print("disagreement is purely semantic, exactly the failure class no structural validator catches.")
-
-    print("\nPART 4: at-least-once delivery and idempotent consumption")
-    refund_msg = make_envelope("approval-agent", "payment-agent", "task.request",
-                                "conv-refund-1", {"action": "issue_refund", "account": "AC-1029"})
-    delivered = simulate_at_least_once_delivery([refund_msg], redeliver_indices={0})
-    print(f"messages actually sent by the sender : 1")
-    print(f"messages the receiver's queue delivered: {len(delivered)}  "
-          f"(at-least-once redelivered the same message_id twice)")
-
-    naive_effects = naive_consume(delivered)
-    print(f"\nnaive consumer (no dedup)   -> {len(naive_effects)} side effects applied:")
-    for e in naive_effects:
-        print(f"    {e}")
-
-    processed, dropped = idempotent_consume(delivered)
-    print(f"\nidempotent consumer (dedup by message_id) -> {len(processed)} side effect(s) applied, "
-          f"{dropped} duplicate delivery dropped")
-```
-
-Running this exactly as written, `python3 11-3-handson.py`, confirmed by actually executing the
-code, not projected from what it should produce, produced:
-
-```text
-==============================================================================
-PART 1: a structured message envelope
-==============================================================================
-  message_id      : 923cb831-9273-47fe-a0f9-df642e992de9
-  conversation_id : conv-1
-  sender          : orchestrator
-  recipient       : research-agent
-  type            : task.request
-  timestamp       : 1789017435.786236
-  in_reply_to     : None
-  payload         : {'instruction': 'find Q3 revenue figures'}
-
-==============================================================================
-PART 2: synchronous (blocking) vs asynchronous (non-blocking) dispatch
-(N=3 subagents, hop-latency stub=0.05s, 5 trials each)
-==============================================================================
-mode                                     mean wall-clock (s)
-synchronous, blocking (Ch. 11.2 pipeline-style)                 0.301
-asynchronous, non-blocking (Ch. 11.1 hierarchical fan-out)                 0.102
-speedup from async dispatch: 2.95x faster
-
-==============================================================================
-PART 3: structured-schema validation vs. unvalidated natural language
-==============================================================================
---- Structured message, schema-valid ---
-validation errors: none -- message accepted
-
---- Structured message, schema-DRIFTED (sender's v2 renamed 'payload' to 'data') ---
-validation errors: ["missing required field 'payload'"]
-outcome: REJECTED at the receiver's boundary -- the drift is caught before it
-silently corrupts whatever the orchestrator does next.
-
---- Unvalidated natural-language payload, syntactically fine, semantically ambiguous ---
-envelope validation errors: []  (passes -- every field is present and well-typed)
-receiver A's reading of 'unusual'  -> threshold \$1000, 2 txns flagged
-receiver B's reading of 'unusual'  -> threshold \$50, 4 txns flagged
-outcome: both readings are schema-valid messages AND schema-valid outputs; the
-disagreement is purely semantic, exactly the failure class no structural validator catches.
-
-==============================================================================
-PART 4: at-least-once delivery, duplicate messages, and idempotent consumption
-==============================================================================
-messages actually sent by the sender : 1
-messages the receiver's queue delivered: 2  (at-least-once redelivered message_id 5658aa91... twice)
-
-naive consumer (no dedup)   -> 2 side effects applied:
-    applied issue_refund for AC-1029
-    applied issue_refund for AC-1029
-
-idempotent consumer (dedup by message_id) -> 1 side effect(s) applied, 1 duplicate delivery dropped
-```
-
-Every number here lands exactly where the Deep-Dive argued it should. Part 2's 2.95x speedup, on
-the identical three-message set both ways, is this chapter's own direct measurement of the
-synchronous-versus-asynchronous connection to Chapter 11.2's and Chapter 11.1's topologies: the
-synchronous run pays two hops per subagent, sequentially, three subagents in a row, 6 total hops'
-worth of blocking wait, while the asynchronous run pays the same two hops per subagent but all three
-subagents' hops overlap, so the total wall-clock cost is roughly one subagent's own two hops rather
-than three subagents' worth, the same shape Chapter 11.1's own Hands-On measured as a 1.78x speedup
-on a differently-configured three-subtask workload; the two numbers are not meant to match exactly,
-both are honest measurements of the same underlying mechanism, non-blocking dispatch bounded by the
-slowest concurrent call rather than by the sum of every call, at two different, independently
-chosen sets of stub latencies. Part 3 shows the two payload-format failure modes named in the
-Deep-Dive exactly as described: the schema-drifted structured message is rejected the instant its
-missing `payload` field fails the same five-field check Part 1's own well-formed message passes, no
-different in kind from Chapter 8.4's or Chapter 10.7's own tool-call validation, while the
-ambiguous natural-language instruction passes that identical structural check cleanly, `[]`, zero
-errors, and only diverges once two independently reasonable receivers each apply their own judgment
-to what "unusual" was supposed to mean, one flagging two transactions at a \$1,000 threshold, the
-other flagging four at a \$50 threshold, precisely Cemri and colleagues' FM-2.2 pattern, neither
-receiver pausing to ask the sender which threshold was intended, made concrete as a number rather
-than an abstract risk. Part 4 shows the idempotency fix earning its keep directly: an at-least-once
-queue redelivering the identical `message_id` causes a naive consumer to apply the same refund
-twice, two identical side effects for one real approval, while a consumer that tracks which message
-IDs it has already processed drops the duplicate outright, one side effect applied, one duplicate
-delivery correctly discarded.
-
-The honest limitation, consistent with this chapter's own framing, is the same one Chapter 11.1's
-and Chapter 11.2's own Hands-On sections named for their own simulations: every number above is a
-stub-latency measurement and a structural-validation check, not a measurement of whether a given
-real message actually said the right thing. A synchronous exchange that never actually needed to
-block, or a natural-language instruction that happened to be read the same way by both receivers,
-would show exactly the same numbers this trace reports, because none of it depends on whether the
-communicating agents reached a *correct* outcome, only on how long a given timing choice took and
-whether a given payload's *shape* passed a mechanical check. Whether a specific real message was
-worth sending synchronously, and whether a specific real natural-language instruction was
-unambiguous enough not to need a schema at all, are judgment calls this chapter's own Deep-Dive, and
-the documented failure modes cited throughout it, are what this chapter can actually offer in their
-place.
+</details>

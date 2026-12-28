@@ -4,78 +4,166 @@ sidebar_label: "11.2 Multi-Agent Topologies, Compared"
 sidebar_position: 2
 phase: 11
 chapter: "11.2"
-lms_presentation: "11.2-Multi-Agent-Topologies-Compared-Slides.pptx"
 prerequisites: ["8.10", "9.2", "10.1", "10.3", "10.9", "11.1"]
 tags: ["agents", "multi-agent-systems", "orchestration", "topologies", "communication-complexity", "hierarchical", "pipeline", "peer-to-peer", "debate", "blackboard", "chatdev", "metagpt"]
+lms_summary: "Five ways to wire agents together (hierarchical, pipeline, mesh, debate and voting, blackboard), how their communication links grow, how each fails, and how they combine."
+lms_interactive: "phase-11-multi-agent-systems.html#9"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR / Intuition
+<LessonHeader
+  slides="/decks/phase-11-multi-agent-systems.html#9"
+  level="Advanced"
+  minutes={15}
+  handsOn={12}
+  prereqs={[{label: "11.1 Why multi-agent", to: "/docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism"}, {label: "10.3 Graph orchestration", to: "/docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration"}]}
+  objectives={[
+    "Describe five multi-agent topologies",
+    "Compare how their links grow with more agents",
+    "Name each topology’s failure mode",
+    "Combine topologies in one system",
+  ]}
+/>
 
-Chapter 11.1 built one specific shape for a multi-agent system, a lead agent handing work out to
-several specialists and combining what comes back, and treated it as the answer. It is only one
-answer. A company can organize the same work as an org chart with one manager and several direct
-reports, as an assembly line where each station only ever talks to the station before and after
-it, as a group chat where everyone can message everyone directly, as a panel of independent
-reviewers who each vote and majority rules, or as a shared whiteboard that people walk up to,
-read, and write on without ever talking to each other directly. All five are real ways of getting
-several workers to finish one job, and none of them is generically "better," each trades away a
-specific weakness of the others for a specific weakness of its own. This chapter names five such
-shapes for multi-agent LLM systems precisely, in the same graph vocabulary Chapter 10.3 already
-built for a single agent's own control flow, and is rigorous about the one dimension that is
-actually checkable by counting rather than by intuition: how many communication links each shape
-needs, and how fast that number grows as more agents join.
+## In one minute
 
-## High-Level Explanation
+- **Hierarchical** (a lead and workers), **pipeline** (stages in order), **mesh** (everyone talks to everyone), **debate and voting** (several attempt the same task), **blackboard** (a shared workspace).
+- Links grow **linearly** for hierarchy, pipeline and blackboard, and **quadratically** for mesh and peer debate.
+- Each has a characteristic failure: a single lead, a broken stage, divergence, shared blind spots, or a contended store.
 
-Chapter 11.1's own Reference Architecture was a lead agent that checks whether a task decomposes,
-spawns specialized subagents when it does, waits for all of them, and synthesizes their summaries
-into one result, exactly Anthropic's own cited "orchestrator-worker pattern." That shape earned
-its place as 11.1's worked example because it is the shape this course had already used to
-justify multi-agent systems in the first place, not because it is the only shape a multi-agent
-system can take. This chapter's job is to step back from that one worked example and treat it as
-a single point in a wider design space: a catalog of the other shapes that show up in real,
-named systems, what coordination problem each one is actually good at, and what it is bad at, so
-that "should I use multiple agents" (11.1's question) and "which wiring should those agents use"
-(this chapter's question) stay two separate decisions rather than one bundled by default into
-11.1's own worked example.
+## Why it matters
 
-Chapter 10.3 already gave this course the exact vocabulary this chapter needs, one level below
-where this chapter uses it: "a node is a step that runs code, an edge (some conditional) is an
-allowed transition, a cycle is an edge back to an already-visited node, and checkpointing
-persists the shared state after each node so a run can pause and resume." That vocabulary
-described control flow inside a single agent, LangGraph's `StateGraph`, a Step Functions state
-machine. Nothing about the vocabulary itself is specific to what a node contains; a node can just
-as well be a whole agent, complete with its own six-layer blueprint from Chapter 8.10, and an
-edge can just as well be a message one agent sends another rather than a transition inside one
-agent's own loop. A multi-agent topology, in this chapter's sense, is exactly 10.3's graph
-vocabulary applied one level up, from the wiring inside one agent to the wiring between several
-whole agents, and every one of this chapter's five families is a different, nameable shape that
-graph can take.
+The topology decides how many messages fly, where a failure stops everything, and whether extra agents add independent judgment or just repeat one view. Choosing deliberately avoids systems that are expensive to run and impossible to debug.
 
-<figure>
-  <img src={require('@site/static/img/illustrations/11-2-five-topologies-one-agent-count.svg').default} alt="Five panels, each showing the same four agents wired differently: hierarchical (a hub with three spokes), sequential (a chain of four), peer-to-peer mesh (a complete graph), debate/voting (the same complete graph run over labeled rounds to a vote), and blackboard (all four agents connected only to a central shared-state store)." />
-  <figcaption>Five topologies, one fixed agent count (N=4) -- each with its own link-count formula and dominant failure mode.</figcaption>
-</figure>
+## The idea in plain words
 
-Five shapes recur often enough across real, named systems to be worth learning by name.
-**Hierarchical (hub-and-spoke)** is 11.1's own worked example, a lead agent and its workers, a
-star graph. **Sequential (pipeline)** is a fixed chain, each agent's output is the next agent's
-only input, a path graph. **Peer-to-peer (mesh)** drops the center entirely and lets every agent
-message every other agent directly, a complete graph. **Debate, voting, and ensemble** methods
-run the same task redundantly across several agents and reconcile the results afterward, a
-communication shape that looks like mesh but is solving a different problem, reliability rather
-than decomposition. **Blackboard (shared workspace)** replaces direct agent-to-agent messages
-with a shared, passive store every agent reads and writes, previewed here and given its own full
-chapter, 11.6. The rest of this chapter takes each in turn, on the same three axes:
-communication complexity, failure characteristics, and which of Chapter 11.1's three
-justifications, decomposition, specialization, parallelism, each one actually supports.
+### Five topologies
 
-## Deep-Dive Explanation
+| Topology | Shape | Links for N agents | Typical failure |
+| --- | --- | --- | --- |
+| **Hierarchical** | Star: lead + workers | N − 1 | The lead’s synthesis |
+| **Pipeline** | Chain of stages | N − 1 | A broken stage halts everything after it |
+| **Mesh** | Everyone to everyone | N(N − 1)/2 | No guarantee agents converge |
+| **Debate / voting** | Several attempt the same task | Up to N(N − 1)/2 per round | Shared blind spots |
+| **Blackboard** | Shared workspace | N | Conflicting writes (11.6) |
+
+### Different jobs
+
+Hierarchy, pipeline and blackboard **divide** work. Debate and voting **repeat** it to get independent judgments, which only helps when the agents genuinely differ.
+
+### Combining them
+
+Real systems nest: a hierarchy whose workers are pipelines, or a lead that sends one hard question to a debate panel.
+
+Step through the shapes.
+
+<FlowDiagram
+  title="Five ways to wire agents"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'h', label: 'Hierarchical', sub: 'lead + workers', x: 110, y: 50, w: 170, kind: 'model'},
+    {id: 'p', label: 'Pipeline', sub: 'stage by stage', x: 110, y: 210, w: 160, kind: 'process'},
+    {id: 'm', label: 'Mesh', sub: 'all to all', x: 400, y: 50, w: 140, kind: 'data'},
+    {id: 'd', label: 'Debate / vote', sub: 'same task, many', x: 400, y: 210, w: 170, kind: 'risk'},
+    {id: 'b', label: 'Blackboard', sub: 'shared workspace', x: 680, y: 130, w: 170, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'h', to: 'm', dashed: true}, {from: 'p', to: 'd', dashed: true}, {from: 'm', to: 'b', dashed: true}, {from: 'd', to: 'b', dashed: true},
+  ]}
+  steps={[
+    {title: 'Divide with a lead or stages', text: 'Hierarchies and pipelines grow linearly; a lead or a broken stage can stop everything.', nodes: ['h', 'p']},
+    {title: 'Mesh grows fast', text: 'Every pair can talk: links grow quadratically and agents may diverge.', nodes: ['m']},
+    {title: 'Debate repeats the task', text: 'Several agents answer the same question; helps only if their errors are independent.', nodes: ['d']},
+    {title: 'Blackboard shares state', text: 'Agents read and write a shared workspace; concurrent writes need care (11.6).', nodes: ['b']},
+  ]}
+/>
+
+## Worked example: links, pipelines and votes
+
+**Links.** With 10 agents: hierarchy 9, pipeline 9, blackboard 10, mesh **45**. With 20 agents, mesh needs **190**.
+
+**Pipelines compound errors.** Stages that are each 95% reliable give 90.0% end to end with 2 stages, 80.8% with 4 and 66.1% with 8.
+
+**Voting needs independence.** Five agents, each 70% right:
+
+| Voters | Majority right |
+| --- | --- |
+| One agent | 70.0% |
+| Five, independent errors | **83.9%** |
+| Five, 80% shared view (same model and prompt) | 71.1% |
+
+<TryIt notebook="notebooks/phase-11/11-2-topologies.ipynb" minutes={12} title="Five topologies, counted and tested">
+
+You will count links as agents grow, watch pipeline errors compound and compare voting with independent and shared errors. Then diversify the voters.
+
+</TryIt>
+
+## Common mistakes
+
+- **Mesh by default.** *Symptom:* message volume explodes and agents diverge. *Fix:* prefer a hierarchy unless peers truly need to talk.
+- **Voting with identical agents.** *Symptom:* confident agreement, no extra accuracy. *Fix:* vary models, prompts or evidence.
+- **Long pipelines without checks.** *Symptom:* early errors silently poison later stages. *Fix:* validate between stages.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A pipeline for regulatory reporting", problem: "A reporting system passed data through extract, map, validate and draft stages with no checks in between.", solution: "Each stage now validates its input; a failed check stops the pipeline and alerts the owner instead of drafting from bad data.", risk: "Errors early in a reporting pipeline produce confident but wrong filings."},
+  ]}
+  healthcare={[
+    {title: "A diverse panel for coding review", problem: "A three-agent voting panel for clinical coding used one model and one prompt, and agreed even when wrong.", solution: "Panel members now use different prompts and evidence views; disagreements go to a coder.", risk: "Unanimous agreement from identical agents looks like confidence but adds no independent check."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Hierarchical (orchestrator-worker)', 'Sequential (pipeline)', 'Peer-to-peer (mesh)', 'Debate / voting (ensemble)', 'Blackboard (shared workspace)']}
+  rows={[
+    {aspect: 'Graph shape (Ch. 10.3 vocabulary)', values: ['Star: one hub, N-1 spokes', 'Path: a fixed chain, N-1 links', 'Complete graph: every pair linked directly', 'Complete graph per round (peer variant) or star into one aggregator (judge/vote variant)', 'Star through a passive, non-reasoning hub'], decisive: true},
+    {aspect: 'Total link count, and scaling with N', values: ['N-1, linear', 'N-1, linear', 'N(N-1)/2, quadratic', "O(N) per aggregation round (judge variant) or O(N²) per round (peer variant), repeated over R rounds", 'N, linear'], decisive: true},
+    {aspect: 'Link count worked for N=4 (this chapter\'s Hands-On)', values: ['3', '3', '6', '6 (peer variant, per round)', '4']},
+    {aspect: 'Failure characteristic', values: ['Single point of failure: the lead agent\'s own synthesis step; also a single relay point whose own message load can hit O(N²) even though the graph has O(N) links', 'No single hub to fail, but any broken link halts every stage downstream of it; a stage-three failure means stage four never runs', 'No single point of failure, but no structural guarantee that independently-acting agents converge on compatible decisions', 'No single point of failure for a peer round; a judge/vote variant re-introduces one aggregator as a bottleneck', 'The shared store is a single point of failure for storage/availability, but not for decision-making, since no agent depends on it computing anything'], decisive: true},
+    {aspect: 'Decomposition support (Ch. 11.1)', values: ['Strong: the lead agent\'s explicit job', 'Strong: fixed, role-based stages', 'Task-dependent: a substrate, not a planning step; usable for cleanly separable subtasks and for entangled ones alike', 'None: the same whole task is attempted redundantly, not split', 'Strong when paired with role-based agents, as in MetaGPT; the topology itself is a communication layer, not a planner'] },
+    {aspect: 'Specialization support (Ch. 11.1)', values: ['Strong: persona, tool scope, model tier per worker', 'Strong: distinct roles per stage, and per side of each stage\'s own instructor/assistant exchange', 'Strong: each peer independently configurable', 'Weak unless agents genuinely differ (model, prompt); identical copies mainly redistribute compute, not viewpoint', 'Strong: role-specific subscriptions filter the shared pool per agent'] },
+    {aspect: 'Parallelism support (Ch. 11.1)', values: ['Strong: 11.1\'s own measured fan-out speedup', 'None by construction: each stage\'s input is the prior stage\'s output', 'Strong: nothing forces sequencing', 'Strong: independent attempts run concurrently by design', 'Strong: reads and writes are not forced into a single serialized relay'] },
+    {aspect: 'Real, verified named example(s)', values: ["Anthropic's Claude research system (Ch. 11.1); expressible in LangGraph, CrewAI, and Microsoft Agent Framework (Ch. 9.2)", 'ChatDev (arXiv:2307.07924): design, coding, testing as a waterfall chat chain', 'AgentNet (arXiv:2504.00587): DAG-based routing, no central controller; the least production-mature of the five', "Du et al.'s multiagent debate (arXiv:2305.14325), audited skeptically by a 2025 review (arXiv:2502.08788); self-consistency (arXiv:2203.11171) is the zero-communication baseline it is measured against", 'MetaGPT (arXiv:2308.00352): a shared message pool with role-based subscriptions, combined with a sequential SOP pipeline'] },
+  ]}
+  caption="All five answer the same underlying question, how should several whole agents be wired together, with a genuinely different answer on communication complexity, failure mode, and which of Chapter 11.1's three justifications each shape actually earns; debate/voting is the one family that is not really about decomposition at all."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="11.2"
+  questions={[
+    {q: "Which topology’s links grow quadratically?", options: ["Hierarchical", "Pipeline", "Mesh", "Blackboard"], answer: 2, why: "N(N − 1)/2."},
+    {q: "What is the pipeline’s typical failure?", options: ["Too many links", "A broken stage halts everything after it", "Shared blind spots", "No shared state"], answer: 1, why: "Errors propagate downstream."},
+    {q: "When does voting help?", options: ["Always", "When agents’ errors are independent", "With identical agents", "Never"], answer: 1, why: "Shared errors are repeated, not cancelled."},
+    {q: "In the notebook, 5 independent 70% voters reached about…", options: ["70%", "84%", "99%", "50%"], answer: 1, why: "83.9% by majority."},
+    {q: "Which topologies divide work rather than repeat it?", options: ["Debate and voting", "Hierarchy, pipeline and blackboard", "Only mesh", "None"], answer: 1, why: "Debate repeats the task."},
+  ]}
+/>
+
+## Key takeaways
+
+- Five shapes, five failure modes.
+- Mesh links grow quadratically.
+- Voting needs independent agents.
+
+**Next:** [11.3 Agent Communication and Message Passing](./11-3-agent-communication-protocols-and-message-passing.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> communication complexity and each topology with named examples</summary>
 
 ### Communication Complexity: The One Axis That Is Actually Checkable
 
@@ -419,307 +507,4 @@ overhead 11.1 named as a real cost of the hierarchical shape, distributed across
 lead agents instead of concentrated in one, at the price of now having several coordination
 processes to keep correct instead of one.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Hierarchical (orchestrator-worker)', 'Sequential (pipeline)', 'Peer-to-peer (mesh)', 'Debate / voting (ensemble)', 'Blackboard (shared workspace)']}
-  rows={[
-    {aspect: 'Graph shape (Ch. 10.3 vocabulary)', values: ['Star: one hub, N-1 spokes', 'Path: a fixed chain, N-1 links', 'Complete graph: every pair linked directly', 'Complete graph per round (peer variant) or star into one aggregator (judge/vote variant)', 'Star through a passive, non-reasoning hub'], decisive: true},
-    {aspect: 'Total link count, and scaling with N', values: ['N-1, linear', 'N-1, linear', 'N(N-1)/2, quadratic', "O(N) per aggregation round (judge variant) or O(N²) per round (peer variant), repeated over R rounds", 'N, linear'], decisive: true},
-    {aspect: 'Link count worked for N=4 (this chapter\'s Hands-On)', values: ['3', '3', '6', '6 (peer variant, per round)', '4']},
-    {aspect: 'Failure characteristic', values: ['Single point of failure: the lead agent\'s own synthesis step; also a single relay point whose own message load can hit O(N²) even though the graph has O(N) links', 'No single hub to fail, but any broken link halts every stage downstream of it; a stage-three failure means stage four never runs', 'No single point of failure, but no structural guarantee that independently-acting agents converge on compatible decisions', 'No single point of failure for a peer round; a judge/vote variant re-introduces one aggregator as a bottleneck', 'The shared store is a single point of failure for storage/availability, but not for decision-making, since no agent depends on it computing anything'], decisive: true},
-    {aspect: 'Decomposition support (Ch. 11.1)', values: ['Strong: the lead agent\'s explicit job', 'Strong: fixed, role-based stages', 'Task-dependent: a substrate, not a planning step; usable for cleanly separable subtasks and for entangled ones alike', 'None: the same whole task is attempted redundantly, not split', 'Strong when paired with role-based agents, as in MetaGPT; the topology itself is a communication layer, not a planner'] },
-    {aspect: 'Specialization support (Ch. 11.1)', values: ['Strong: persona, tool scope, model tier per worker', 'Strong: distinct roles per stage, and per side of each stage\'s own instructor/assistant exchange', 'Strong: each peer independently configurable', 'Weak unless agents genuinely differ (model, prompt); identical copies mainly redistribute compute, not viewpoint', 'Strong: role-specific subscriptions filter the shared pool per agent'] },
-    {aspect: 'Parallelism support (Ch. 11.1)', values: ['Strong: 11.1\'s own measured fan-out speedup', 'None by construction: each stage\'s input is the prior stage\'s output', 'Strong: nothing forces sequencing', 'Strong: independent attempts run concurrently by design', 'Strong: reads and writes are not forced into a single serialized relay'] },
-    {aspect: 'Real, verified named example(s)', values: ["Anthropic's Claude research system (Ch. 11.1); expressible in LangGraph, CrewAI, and Microsoft Agent Framework (Ch. 9.2)", 'ChatDev (arXiv:2307.07924): design, coding, testing as a waterfall chat chain', 'AgentNet (arXiv:2504.00587): DAG-based routing, no central controller; the least production-mature of the five', "Du et al.'s multiagent debate (arXiv:2305.14325), audited skeptically by a 2025 review (arXiv:2502.08788); self-consistency (arXiv:2203.11171) is the zero-communication baseline it is measured against", 'MetaGPT (arXiv:2308.00352): a shared message pool with role-based subscriptions, combined with a sequential SOP pipeline'] },
-  ]}
-  caption="All five answer the same underlying question, how should several whole agents be wired together, with a genuinely different answer on communication complexity, failure mode, and which of Chapter 11.1's three justifications each shape actually earns; debate/voting is the one family that is not really about decomposition at all."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A regulated review pipeline: sequential stages sharing state through a blackboard, escalating into a nested hierarchical sub-team on high risk"
-  mermaid={`
-flowchart TD
-  INTAKE[Intake: a new document enters the pipeline]
-  DRAFT[Draft-Review agent: reads the brief, writes its markup to shared state]
-  BOARD[Shared state: every stage reads and writes here, never talks to another stage directly]
-  LEGAL[Legal-Review agent: reads Draft's markup from shared state, writes its own]
-  COMPLIANCE[Compliance-Review agent: reads Legal's markup from shared state, writes final markup]
-  RISK{Guard: did any stage flag high risk on the shared state?}
-  LEAD[Escalation lead agent: spawns a small hierarchical sub-team for this one case]
-  SUBA[Sub-specialist A: deep-dives the first flagged clause]
-  SUBB[Sub-specialist B: deep-dives the second flagged clause]
-  SYNTH[Escalation lead: synthesizes both sub-specialists' findings]
-  DONE[Done: reviewed document, decision and audit trail recorded]
-
-  INTAKE --> DRAFT --> BOARD
-  BOARD --> LEGAL --> BOARD
-  BOARD --> COMPLIANCE --> BOARD
-  BOARD --> RISK
-  RISK -- no flags --> DONE
-  RISK -- high risk flagged --> LEAD
-  LEAD --> SUBA --> SYNTH
-  LEAD --> SUBB --> SYNTH
-  SYNTH --> DONE
-`}
-  components={[
-    {name: 'Draft-Review / Legal-Review / Compliance-Review', responsibility: 'Three role-specialized agents that act in a fixed, pipeline order (Ch. 11.1 decomposition and specialization, plus this chapter\'s sequential topology enforcing the order); none of the three links to another stage directly.'},
-    {name: 'Shared state', responsibility: 'A blackboard, in this chapter\'s sense: every stage reads and writes here rather than messaging the next stage directly, the same O(N) agent-to-store link count named in the Deep-Dive, previewed fully in Ch. 11.6.'},
-    {name: 'Guard: high risk flagged?', responsibility: 'A conditional edge, Ch. 10.3\'s own vocabulary, inspecting the shared state after all three review stages have written to it.'},
-    {name: 'Escalation lead agent', responsibility: 'A second, nested instance of this chapter\'s hierarchical topology, spawned only on the high-risk path: this node is itself a small orchestrator-worker system, not a single agent call, the "hierarchy of hierarchies" this chapter\'s Deep-Dive names.'},
-    {name: 'Sub-specialist A / B', responsibility: 'Parallel workers under the escalation lead, run only when the guard routes here; their own coordination load is bounded to the escalation lead\'s own two direct reports, not the whole pipeline\'s agent count.'},
-  ]}
-/>
-
-<ArchitectureDiagram
-  title="Debate-and-vote reconciliation for one contested judgment"
-  mermaid={`
-flowchart TD
-  QUESTION[Question: one contested judgment, attempted redundantly rather than split]
-  A1[Agent 1: independent first attempt]
-  A2[Agent 2: independent first attempt]
-  A3[Agent 3: independent first attempt]
-  EXCHANGE[Exchange: every agent reads every other agent's first-round attempt]
-  A1R[Agent 1: revises after seeing Agent 2 and Agent 3]
-  A2R[Agent 2: revises after seeing Agent 1 and Agent 3]
-  A3R[Agent 3: revises after seeing Agent 1 and Agent 2]
-  VOTE{Aggregator: majority vote or judge model over the revised answers}
-  DONE[Done: reconciled answer, or a flag for human review if no majority]
-
-  QUESTION --> A1
-  QUESTION --> A2
-  QUESTION --> A3
-  A1 --> EXCHANGE
-  A2 --> EXCHANGE
-  A3 --> EXCHANGE
-  EXCHANGE --> A1R --> VOTE
-  EXCHANGE --> A2R --> VOTE
-  EXCHANGE --> A3R --> VOTE
-  VOTE -- majority agrees --> DONE
-  VOTE -- no majority --> DONE
-`}
-  components={[
-    {name: 'Agent 1 / 2 / 3, independent first attempt', responsibility: 'Three agents attempting the same, whole, undivided question (no decomposition), the self-consistency-style baseline this chapter\'s Deep-Dive names as the zero-communication case debate is measured against.'},
-    {name: 'Exchange', responsibility: "Stands in for the full all-to-all read every agent does of every other agent's first-round answer; in link-count terms this single node represents N(N-1)/2 real edges, mesh-shaped, drawn here as one node purely to keep the diagram legible."},
-    {name: 'Agent 1R / 2R / 3R, revision', responsibility: "Each agent's second attempt, now conditioned on what the others said first, Ch. 10.3's own cycle applied across agents rather than within one agent's own loop."},
-    {name: 'Aggregator (vote)', responsibility: 'Collapses the peer, mesh-shaped exchange back down to a star: N revised answers into one reconciling node, the judge/vote variant of this topology named in the Deep-Dive.'},
-  ]}
-/>
-
-## Hands-On: Measuring Communication Complexity Across Topologies
-
-Every link-count claim this chapter's Deep-Dive made is checkable with basic combinatorics, and
-the code below checks it directly rather than asking the reader to trust the formulas. It has
-three parts: computing exact link counts for all five topologies across a range of system sizes
-N, hand-verifying the N=4 example cited throughout this chapter, and then simulating, with
-deterministic `time.sleep()` stubs standing in for a fixed per-hop latency exactly as Chapter
-11.1's own Hands-On section did, how long it takes one agent's update to reach every other agent
-under each topology, and how many total messages the whole system needs when every agent, not
-just one, has its own update to share. Nothing here makes a network call or depends on any
-specific model's behavior; every number below is real output from code that was actually
-executed, not projected from what it should produce.
-
-**Part 1: exact link-count formulas.**
-
-```python
-def links_hierarchical(n):
-    """Star / hub-and-spoke: 1 orchestrator + (n-1) workers -> n-1 spoke links."""
-    return n - 1
-
-def links_pipeline(n):
-    """Fixed chain: n agents, each linked only to its neighbor -> n-1 links."""
-    return n - 1
-
-def links_mesh(n):
-    """Full mesh: every pair of n agents has a direct link -> C(n,2)."""
-    return n * (n - 1) // 2
-
-def links_debate_round(n):
-    """Debate/voting: same all-to-all graph shape as mesh, per round."""
-    return n * (n - 1) // 2
-
-def links_blackboard(n):
-    """Blackboard: n agents, each with exactly one link to the shared store."""
-    return n
-```
-
-**Part 2: hand-verifying N=4, the value cited throughout this chapter.**
-
-```python
-assert links_hierarchical(4) == 3
-assert links_pipeline(4) == 3
-assert links_mesh(4) == 6
-assert links_debate_round(4) == 6
-assert links_blackboard(4) == 4
-```
-
-**Part 3: propagation latency for one agent's update reaching every other agent**, under four
-topologies (debate's peer variant behaves like mesh here, so it is not simulated separately),
-and the total system-wide message count when *every* agent, not just one, needs its own update
-to reach everyone else, which is where mesh's and hierarchical's quadratic cost actually shows
-up rather than staying an abstract exponent:
-
-```python
-import time
-import statistics
-import concurrent.futures
-
-HOP_LATENCY_S = 0.05
-
-def propagate_hierarchical(n):
-    start = time.perf_counter()
-    time.sleep(HOP_LATENCY_S)  # originator worker -> orchestrator
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(n - 2, 1)) as pool:
-        futures = [pool.submit(time.sleep, HOP_LATENCY_S) for _ in range(n - 2)]
-        for f in futures:
-            f.result()
-    return time.perf_counter() - start, 1 + (n - 2)
-
-def propagate_mesh(n):
-    start = time.perf_counter()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=n - 1) as pool:
-        futures = [pool.submit(time.sleep, HOP_LATENCY_S) for _ in range(n - 1)]
-        for f in futures:
-            f.result()
-    return time.perf_counter() - start, n - 1
-
-def propagate_pipeline(n):
-    start = time.perf_counter()
-    for _ in range(n - 1):
-        time.sleep(HOP_LATENCY_S)  # relays sequentially, hop by hop, worst case
-    return time.perf_counter() - start, n - 1
-
-def propagate_blackboard(n):
-    start = time.perf_counter()
-    time.sleep(HOP_LATENCY_S)  # the one write; reads are local lookups, not sends
-    return time.perf_counter() - start, n
-
-def total_broadcast_messages_mesh(n):
-    return n * (n - 1)  # every agent sends directly to every other agent once
-
-def total_broadcast_messages_hierarchical(n):
-    workers = n - 1
-    return workers + workers * (workers - 1)  # up, then the orchestrator relays each down
-
-def total_broadcast_messages_blackboard(n):
-    return n  # n writes; reads are pulled locally, not sent by anyone
-```
-
-**Part 4: the driver that actually runs Parts 1-3 and prints the trace below.** This is the part a
-reader pasting only the functions above would be missing:
-
-```python
-if __name__ == "__main__":
-    print("=" * 78)
-    print("PART 1: total link count by topology, for a range of system sizes N")
-    print("=" * 78)
-    print(f"{'N':>4} {'hierarchical':>15} {'pipeline':>15} {'mesh (p2p)':>15} "
-          f"{'debate/round':>15} {'blackboard':>15}")
-    for n in [2, 3, 4, 5, 8, 16, 32]:
-        print(f"{n:>4} {links_hierarchical(n):>15} {links_pipeline(n):>15} "
-              f"{links_mesh(n):>15} {links_debate_round(n):>15} {links_blackboard(n):>15}")
-    print(f"\nN=4 check -> hierarchical={links_hierarchical(4)}, pipeline={links_pipeline(4)}, "
-          f"mesh={links_mesh(4)}, debate/round={links_debate_round(4)}, "
-          f"blackboard={links_blackboard(4)} (all assertions passed)")
-
-    print("\n" + "=" * 78)
-    print("PART 2: propagating ONE agent's update to the other 5 agents")
-    print("(N=6 total agents, 5 trials each, hop latency stub=0.05s)")
-    print("=" * 78)
-    print(f"{'topology':<20} {'mean time (s)':>15} {'messages sent':>15}")
-    trials = 5
-    n_agents = 6
-    for name, fn in [("hierarchical", propagate_hierarchical), ("mesh (p2p)", propagate_mesh),
-                      ("pipeline", propagate_pipeline), ("blackboard", propagate_blackboard)]:
-        times = []
-        messages = None
-        for _ in range(trials):
-            elapsed, messages = fn(n_agents)
-            times.append(elapsed)
-        print(f"{name:<20} {statistics.mean(times):>15.3f} {messages:>15}")
-
-    print("\n" + "=" * 78)
-    print("PART 3: total system-wide messages if EVERY agent broadcasts once")
-    print("(this is where mesh's and hierarchical's O(N^2) cost actually bites)")
-    print("=" * 78)
-    print(f"{'N':>4} {'mesh, all-broadcast':>21} {'hierarchical, all-broadcast':>29} "
-          f"{'blackboard, all-broadcast':>27}")
-    for n in [4, 8, 16, 32]:
-        print(f"{n:>4} {total_broadcast_messages_mesh(n):>21} "
-              f"{total_broadcast_messages_hierarchical(n):>29} "
-              f"{total_broadcast_messages_blackboard(n):>27}")
-```
-
-Running this exactly as written, `python3 11-2-handson.py`, confirmed by actually executing the
-code, produced:
-
-```text
-==============================================================================
-PART 1: total link count by topology, for a range of system sizes N
-==============================================================================
-  N    hierarchical        pipeline      mesh (p2p)    debate/round      blackboard
-  2               1               1               1               1               2
-  3               2               2               3               3               3
-  4               3               3               6               6               4
-  5               4               4              10              10               5
-  8               7               7              28              28               8
- 16              15              15             120             120              16
- 32              31              31             496             496              32
-
-N=4 check -> hierarchical=3, pipeline=3, mesh=6, debate/round=6, blackboard=4 (all assertions passed)
-
-==============================================================================
-PART 2: propagating ONE agent's update to the other 5 agents
-(N=6 total agents, 5 trials each, hop latency stub=0.05s)
-==============================================================================
-topology                 mean time (s)   messages sent
-hierarchical                     0.102               5
-mesh (p2p)                       0.052               5
-pipeline                         0.251               5
-blackboard                       0.050               6
-
-==============================================================================
-PART 3: total system-wide messages if EVERY agent broadcasts once
-(this is where mesh's and hierarchical's O(N^2) cost actually bites)
-==============================================================================
-   N   mesh, all-broadcast   hierarchical, all-broadcast   blackboard, all-broadcast
-   4                    12                             9                           4
-   8                    56                            49                           8
-  16                   240                           225                          16
-  32                   992                           961                          32
-```
-
-Every number here lands exactly where the Deep-Dive argued it should, and a few are worth reading
-directly out of the trace rather than taking on faith. Part 1 confirms the two formulas that
-matter most precisely: hierarchical and pipeline stay identical to each other at every N, both
-linear, while mesh and debate's peer variant, sharing the same complete-graph shape, pull away
-from all four other topologies as N grows, 496 links at N=32 against 31 for the two linear
-topologies, not a modest gap. Part 2 confirms the Deep-Dive's claim that a *single* broadcast's
-cost does not depend much on total link count: mesh (0.052s) and blackboard (0.050s) both finish
-in roughly one hop's worth of latency, hierarchical (0.102s) costs almost exactly double that
-because its one update genuinely does take two sequential hops, up to the orchestrator and back
-down, and pipeline (0.251s) is the clear outlier, costing roughly five times a single hop because
-its worst case, an update originating at one end of the chain, has to relay sequentially through
-every intermediate agent rather than reaching anyone directly. Part 3 is where the chapter's most
-counter-intuitive claim gets its own number: when *every* agent has its own update to share, not
-just one, hierarchical's message total (961 at N=32) tracks mesh's (992 at N=32) far more closely
-than either tracks blackboard's (32 at N=32, exactly linear, exactly matching Part 1's own link
-count), direct, numeric evidence for the Deep-Dive's claim that a star's own link count staying at
-O(N) does not protect its one relay node from doing O(N²) work once every agent, not just one,
-needs to reach everyone else, and equally direct evidence for why MetaGPT's own paper singled out
-a shared pool specifically to avoid that cost rather than routing every agent's update through one
-relaying node.
-
-The honest limitation, consistent with this chapter's own framing, is that every number above is a
-count of links and a stub-latency simulation, not a measurement of real coordination quality: a
-mesh system with fewer conflicting decisions than this chapter's Deep-Dive worries about, or a
-pipeline stage that never actually fails mid-chain, would still show exactly these same link
-counts and exactly these same simulated latencies, because none of it depends on whether the
-agents involved reach a *correct* answer, only on how many messages the wiring between them
-requires and how long those messages take to arrive. Communication complexity is the axis this
-chapter can check by counting; whether a given topology's coordination mechanism actually produces
-a reliable result on a given real task is the question the Comparison table's failure-characteristic
-row, and the cited evidence behind each topology's section above, both partial and honest rather
-than settled, are what this chapter can actually offer in its place.
+</details>
