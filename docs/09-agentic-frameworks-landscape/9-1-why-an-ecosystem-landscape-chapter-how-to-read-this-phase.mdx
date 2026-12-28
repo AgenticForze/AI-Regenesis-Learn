@@ -4,26 +4,161 @@ sidebar_label: "9.1 Why an Ecosystem Landscape Chapter?"
 sidebar_position: 1
 phase: 9
 chapter: "9.1"
-lms_presentation: "9.1-Why-an-Ecosystem-Landscape-Chapter-Slides.pptx"
 prerequisites: ["8.1", "8.10"]
 tags: ["hl-survey"]
+lms_summary: "How to read the agent ecosystem: three families (frameworks you import, cloud platforms someone else runs, protocols that let parts talk), what each covers of the single-agent blueprint, and what always stays yours."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#4"
+  level="Beginner"
+  minutes={8}
+  handsOn={8}
+  prereqs={[{label: "8.10 Single-agent blueprint", to: "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint"}]}
+  objectives={[
+    "Name the three families in the agent ecosystem",
+    "Explain what each family is and is not",
+    "Map each family onto the 8.10 blueprint",
+    "Know where this phase stops and later phases go deeper",
+  ]}
+/>
 
-Phase 8 built one single agent from first principles and assembled it into a six-layer
-blueprint. Phase 9 does not build anything: it is a breadth-first map of the frameworks,
-cloud platforms, and interoperability protocols people actually reach for to implement that
-blueprint, so you know what exists before Phase 12 teaches frameworks and protocols in
-implementation depth, and before Phase 14 and Phase 15 take cloud platforms further. Every
-chapter in this phase follows the same short shape and stops at the same depth on purpose,
-pointing onward rather than teaching you to build with anything named here.
+## In one minute
 
-## High-Level Explanation
+- The ecosystem has three families: **frameworks** (libraries you import), **cloud platforms** (services a vendor runs) and **protocols** (specifications that connect parts).
+- Each helps with some layers of the 8.10 blueprint; **your policy and accountability** never move to a vendor.
+- This phase is a **map**, deliberately shallow. Building comes in Phase 12; cloud platform decisions in Phases 14 and 15.
+
+## Why it matters
+
+New agent products and renames arrive monthly. Teams that learn a map, not a list, can place any new product in seconds and ask the right questions: what does it do for us, what does it lock in, and which controls remain ours.
+
+## The idea in plain words
+
+### Three families
+
+| Family | What it is | Examples (mid-2026) |
+| --- | --- | --- |
+| **Frameworks** | Libraries you import and run | LangGraph, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK |
+| **Cloud platforms** | Managed services a vendor operates | Amazon Bedrock AgentCore, Microsoft Foundry Agent Service, Gemini Enterprise Agent Platform |
+| **Protocols** | Specifications for connecting parts | Model Context Protocol (MCP), Agent2Agent (A2A) |
+
+### How to read the rest of the phase
+
+Each chapter is short and stops at the same depth: what each option is, how options differ, and where to go deeper. Chapter 9.5 covers trade-offs, 9.6 a way to pick a starting point, and 9.7 one table to bookmark.
+
+### A caution about currency
+
+This landscape changes quickly: products are renamed, merged and moved to foundations. Treat names and dates as a snapshot and check the vendor’s page before deciding.
+
+Step through the map.
+
+<FlowDiagram
+  title="Three families around one blueprint"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'bp', label: 'Your agent', sub: '8.10 blueprint', x: 400, y: 130, w: 170, kind: 'model'},
+    {id: 'fw', label: 'Frameworks', sub: 'you import and run', x: 140, y: 60, w: 190, kind: 'process'},
+    {id: 'pf', label: 'Cloud platforms', sub: 'a vendor runs', x: 140, y: 210, w: 190, kind: 'data'},
+    {id: 'pr', label: 'Protocols', sub: 'MCP, A2A', x: 660, y: 60, w: 160, kind: 'output'},
+    {id: 'own', label: 'Always yours', sub: 'policy, accountability', x: 660, y: 210, w: 200, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'fw', to: 'bp'}, {from: 'pf', to: 'bp'}, {from: 'pr', to: 'bp', dashed: true}, {from: 'own', to: 'bp'},
+  ]}
+  steps={[
+    {title: 'Start from the blueprint', text: 'Every product in this phase helps build or run the single agent from 8.10.', nodes: ['bp']},
+    {title: 'Frameworks and platforms', text: 'Frameworks are code you run; platforms are infrastructure a vendor runs.', nodes: ['fw', 'pf'], edges: ['fw>bp', 'pf>bp']},
+    {title: 'Protocols', text: 'Protocols connect the agent to tools (MCP) and to other agents (A2A).', nodes: ['pr'], edges: ['pr>bp']},
+    {title: 'What stays yours', text: 'What needs confirmation, what is blocked, and who is accountable never move to a vendor.', nodes: ['own'], edges: ['own>bp']},
+  ]}
+/>
+
+## Worked example: mapping families to blueprint layers
+
+The notebook marks which blueprint layers each family typically helps with. Coverage varies by product; this is a starting map.
+
+| Layer | Frameworks | Platforms | Protocols |
+| --- | --- | --- | --- |
+| Context and memory | ✓ | ✓ | |
+| Planning loop | ✓ | | |
+| Tools | ✓ | ✓ | ✓ |
+| Logging | ✓ | ✓ | |
+| Confirmation policy | | | |
+
+No family decides **which actions need a person’s yes**. That policy stays with you.
+
+<TryIt notebook="notebooks/phase-9/9-1-map-your-stack.ipynb" minutes={8} title="Map the ecosystem onto the blueprint">
+
+You will sort products into the three families and map them onto blueprint layers. Then add tools your organization already uses.
+
+</TryIt>
+
+## Common mistakes
+
+- **Treating a protocol as a product.** *Symptom:* teams "buy MCP" and expect it to run their agent. *Fix:* a protocol only defines how parts talk.
+- **Memorizing product names.** *Symptom:* knowledge goes stale within months. *Fix:* learn the families and what each covers.
+- **Assuming a platform owns your controls.** *Symptom:* nobody owns confirmation policy or accountability. *Fix:* write which controls stay yours before choosing.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "An architecture board’s first question", problem: "A bank’s architecture board received five agent proposals naming eight different products and could not compare them.", solution: "Each proposal now maps its products onto the three families and the blueprint layers, and states which controls the bank keeps.", risk: "Comparing product names instead of capabilities leads to duplicate spend and gaps in controls."},
+  ]}
+  healthcare={[
+    {title: "Placing a vendor’s “agent platform” on the map", problem: "A health system’s EHR vendor offered an “agent platform”; the team was unsure whether it replaced their framework.", solution: "Mapped onto the blueprint, it covered runtime, identity and logging; the team kept its own confirmation rules for orders.", risk: "Assuming a platform owns clinical safety policy leaves no one accountable for it."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Framework', 'Platform', 'Protocol']}
+  rows={[
+    {aspect: 'What you actually interact with', values: ['A library or SDK you import and write code against', 'A hosted console, API, and managed runtime a vendor operates', 'A wire-format specification other systems implement'], decisive: true},
+    {aspect: 'Who controls its roadmap', values: ['An open-source maintainer or a vendor-backed SDK team', 'The cloud vendor operating the service', 'A standards body or foundation with multiple member organizations'] },
+    {aspect: 'Where it runs', values: ['Wherever you deploy your own code', "The vendor's own infrastructure", "Anywhere either side of a connection implements the spec"] },
+    {aspect: 'Representative example', values: ['LangGraph, CrewAI, OpenAI Agents SDK', 'Amazon Bedrock AgentCore, Microsoft Foundry Agent Service', 'Model Context Protocol, Agent2Agent'] },
+    {aspect: 'What switching costs you', values: ['A rewrite of your orchestration code', "A migration off the vendor's managed infrastructure and tooling", 'Nothing, if both sides still implement the same spec'], decisive: true},
+  ]}
+  caption="Three different layers of the same ecosystem, not three competing choices; a single project often uses a framework running on a platform that speaks a protocol to the outside world."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.1"
+  questions={[
+    {q: "Which family is a library you import?", options: ["Protocol", "Framework", "Cloud platform", "Foundation"], answer: 1, why: "Frameworks run in your code."},
+    {q: "What is a protocol in this landscape?", options: ["A hosted service", "A specification for how parts talk", "A model", "A UI"], answer: 1, why: "MCP and A2A are specifications."},
+    {q: "What never moves to a vendor?", options: ["Logging", "Your policy and accountability", "Tool calls", "Memory"], answer: 1, why: "Vendors can host controls, not own them."},
+    {q: "Why is this phase deliberately shallow?", options: ["To save time", "It is a map; building comes in Phase 12", "The products are simple", "There is nothing to learn"], answer: 1, why: "Depth comes later."},
+    {q: "Why treat names and dates as a snapshot?", options: ["They are wrong", "Products are renamed and merged often", "Laws change", "They are secret"], answer: 1, why: "Check vendor pages before deciding."},
+  ]}
+/>
+
+## Key takeaways
+
+- Three families: frameworks, platforms, protocols.
+- Map products onto the blueprint.
+- Policy and accountability stay yours.
+
+**Next:** [9.2 Orchestration Frameworks at a Glance](./9-2-orchestration-frameworks-at-a-glance.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> how the phase is organized and how the families relate</summary>
 
 This phase exists because the tooling layer sitting on top of Chapter 8.10's blueprint moves
 fast enough that a survey written even a year ago would already misname half its subjects.
@@ -70,22 +205,4 @@ breadth-first, and Phase 15 is where an actual platform decision gets deep-dive,
 treatment. Read this phase to get oriented and to decide which chapter to open next, not to
 come away able to build with anything it names.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['Framework', 'Platform', 'Protocol']}
-  rows={[
-    {aspect: 'What you actually interact with', values: ['A library or SDK you import and write code against', 'A hosted console, API, and managed runtime a vendor operates', 'A wire-format specification other systems implement'], decisive: true},
-    {aspect: 'Who controls its roadmap', values: ['An open-source maintainer or a vendor-backed SDK team', 'The cloud vendor operating the service', 'A standards body or foundation with multiple member organizations'] },
-    {aspect: 'Where it runs', values: ['Wherever you deploy your own code', "The vendor's own infrastructure", "Anywhere either side of a connection implements the spec"] },
-    {aspect: 'Representative example', values: ['LangGraph, CrewAI, OpenAI Agents SDK', 'Amazon Bedrock AgentCore, Microsoft Foundry Agent Service', 'Model Context Protocol, Agent2Agent'] },
-    {aspect: 'What switching costs you', values: ['A rewrite of your orchestration code', "A migration off the vendor's managed infrastructure and tooling", 'Nothing, if both sides still implement the same spec'], decisive: true},
-  ]}
-  caption="Three different layers of the same ecosystem, not three competing choices; a single project often uses a framework running on a platform that speaks a protocol to the outside world."
-/>
-
-## Where to Go Deeper
-
-- **This phase, next:** [9.2 Orchestration Frameworks at a Glance](./9-2-orchestration-frameworks-at-a-glance.mdx), [9.3 Cloud-Native Agent Builders at a Glance](./9-3-cloud-native-agent-builders-at-a-glance.mdx), and [9.4 Protocol Layer at a Glance](./9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page.mdx) survey each of the three categories introduced above in turn.
-- **The blueprint these tools implement:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx), for the six-layer blueprint a framework, platform, or protocol is helping you build, run, or connect.
-- **Implementation depth:** Phase 12 (Agentic AI Tooling, Frameworks & Protocols) goes straight to implementation depth for frameworks and protocols. For platforms, Phase 14 (Hyperscaler AI & Agentic Platforms) gives each major cloud vendor its own breadth-first survey chapter first, and Phase 15 (Enterprise Agentic AI: Governance, Security, Evaluation & Operations) is where an actual platform decision gets deep-dive treatment.
+</details>

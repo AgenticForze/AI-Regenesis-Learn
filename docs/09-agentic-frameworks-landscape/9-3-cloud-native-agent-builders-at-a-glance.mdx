@@ -4,27 +4,160 @@ sidebar_label: "9.3 Cloud-Native Agent Builders at a Glance"
 sidebar_position: 3
 phase: 9
 chapter: "9.3"
-lms_presentation: "9.3-Cloud-Native-Agent-Builders-at-a-Glance-Slides.pptx"
 prerequisites: ["9.2"]
 tags: ["hl-survey"]
+lms_summary: "The three hyperscaler agent platforms: Amazon Bedrock AgentCore, Microsoft Foundry Agent Service and Google’s Gemini Enterprise Agent Platform (formerly Vertex AI). What a managed platform includes and how its costs compare with running a framework yourself."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#14"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#14"
+  level="Beginner"
+  minutes={10}
+  handsOn={10}
+  prereqs={[{label: "9.2 Orchestration frameworks", to: "/docs/agentic-frameworks-landscape/9-2-orchestration-frameworks-at-a-glance"}]}
+  objectives={[
+    "Name the three hyperscaler agent platforms",
+    "Explain what a managed platform provides",
+    "Compare managed and self-run costs by volume",
+    "Know where Phases 14 and 15 go deeper",
+  ]}
+/>
 
-All three major hyperscalers now sell a hosted, managed agent-building platform, and all three
-either renamed or absorbed an older product to get to their current one within roughly the last
-twelve months: Amazon Bedrock AgentCore, Microsoft Foundry Agent Service, and Google's Gemini
-Enterprise Agent Platform. Unlike Chapter 9.2's frameworks, none of these is something you
-import; each is a vendor's own infrastructure, identity system, and billing sitting underneath
-whatever you build. This chapter names the current products and what they replaced; Phase 14
-gives each vendor its own dedicated survey chapter, and Phase 15 is where an actual platform
-decision gets deep-dive, enterprise treatment.
+## In one minute
 
-## High-Level Explanation
+- Each big cloud now sells a **managed agent platform**: AWS **Bedrock AgentCore**, Microsoft **Foundry Agent Service**, Google **Gemini Enterprise Agent Platform**.
+- You don’t import them: they are the vendor’s runtime, identity, tool gateway, memory, tracing and billing under your agent.
+- Managed is cheaper at **low volume**; running a framework yourself can win at **high volume**, but you then build and operate those services.
+
+## Why it matters
+
+Platform choice ties an agent to a cloud’s identity system, data residency, contracts and audit evidence. For banks and hospitals that already have an approved cloud, the managed platform can shorten approval by months, but it also deepens lock-in.
+
+## The idea in plain words
+
+### Three platforms
+
+| Vendor | Platform | Notes |
+| --- | --- | --- |
+| AWS | Amazon Bedrock AgentCore | Runtime, identity, gateway, memory, observability, evaluation services |
+| Microsoft | Microsoft Foundry Agent Service | Hosted agents on Azure; pairs with Microsoft Agent Framework |
+| Google Cloud | Gemini Enterprise Agent Platform | Announced April 2026 as the evolution of Vertex AI |
+
+### What “managed” includes
+
+Runtime and scaling, agent identity and credentials, a tool gateway (often speaking MCP), memory, tracing and evaluation, policy hooks, and compliance attestations you can show an auditor.
+
+### What it costs you
+
+Per-use pricing that grows with volume, and **switching cost**: moving off a vendor’s identity, memory and gateway services is a migration project. Chapter 9.5 compares the trade-offs.
+
+Step through the comparison.
+
+<FlowDiagram
+  title="Managed platform or run it yourself?"
+  width={860}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Your agent', x: 90, y: 130, w: 130, kind: 'model'},
+    {id: 'm', label: 'Managed platform', sub: 'vendor runs services', x: 320, y: 60, w: 200, kind: 'data'},
+    {id: 's', label: 'Self-run framework', sub: 'you run services', x: 320, y: 210, w: 200, kind: 'process'},
+    {id: 'v', label: 'Volume?', x: 560, y: 130, w: 120, kind: 'decision'},
+    {id: 'lo', label: 'Low: managed cheaper', x: 740, y: 60, w: 190, kind: 'output'},
+    {id: 'hi', label: 'High: self-run may win', x: 740, y: 210, w: 200, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'a', to: 'm'}, {from: 'a', to: 's'}, {from: 'm', to: 'v'}, {from: 's', to: 'v'}, {from: 'v', to: 'lo'}, {from: 'v', to: 'hi'},
+  ]}
+  steps={[
+    {title: 'Two ways to run', text: 'The same agent can run on a vendor’s platform or on your own infrastructure.', nodes: ['a', 'm', 's'], edges: ['a>m', 'a>s']},
+    {title: 'Count what is included', text: 'Managed includes runtime, identity, gateway, memory and tracing; self-run means building them.', nodes: ['m', 's']},
+    {title: 'Check volume', text: 'Per-use pricing grows with traffic; self-run has a large fixed cost.', nodes: ['v'], edges: ['m>v', 's>v']},
+    {title: 'Decide with switching cost in mind', text: 'Low volume favors managed; high volume may favor self-run, if you can operate it.', nodes: ['lo', 'hi'], edges: ['v>lo', 'v>hi']},
+  ]}
+/>
+
+## Worked example: where the cost lines cross
+
+Illustrative prices: managed at 0.004 per request plus a 500 platform fee; self-run at 2,000 fixed infrastructure, 0.0008 per request and a quarter of an engineer (3,750) a month.
+
+| Requests a month | Managed | Self-run |
+| --- | --- | --- |
+| 100,000 | 900 | 5,830 |
+| 1,000,000 | 4,500 | 6,550 |
+| 5,000,000 | 20,500 | 9,750 |
+
+The lines cross near **1.6 million requests a month**. Below that, managed is cheaper even before counting the services you would otherwise build.
+
+<TryIt notebook="notebooks/phase-9/9-3-managed-vs-self-run-cost.ipynb" minutes={10} title="Managed platform or self-run: where costs cross">
+
+You will model both cost lines, find the crossover and list what the managed price includes. Then add a migration cost and see how it changes the choice.
+
+</TryIt>
+
+## Common mistakes
+
+- **Comparing list prices only.** *Symptom:* self-run looks cheap until you build identity, tracing and gateways. *Fix:* count the services and people needed.
+- **Ignoring switching cost.** *Symptom:* a later move becomes a long migration. *Fix:* keep an adapter layer and portable data.
+- **Assuming the platform satisfies compliance.** *Symptom:* attestations cover the vendor’s part, not your agent’s behavior. *Fix:* map shared responsibility explicitly.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Using the approved cloud to speed approval", problem: "A bank’s first agent stalled for months while security reviewed a new self-hosted stack.", solution: "Rebuilt on the bank’s already-approved cloud platform, it reused existing identity, logging and data-residency controls.", risk: "Choosing the platform for approval speed can lock high-volume use cases into per-request pricing later."},
+  ]}
+  healthcare={[
+    {title: "Data residency for patient-facing agents", problem: "A hospital group needed patient data to stay in-country.", solution: "It chose the managed platform region and services that met residency requirements, and documented which services were in scope.", risk: "Some platform features may not be available in every region; check before designing around them."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Amazon Bedrock AgentCore', 'Microsoft Foundry Agent Service', 'Gemini Enterprise Agent Platform']}
+  rows={[
+    {aspect: 'Backing organization', values: ['Amazon Web Services', 'Microsoft', 'Google Cloud'], decisive: true},
+    {aspect: 'What it replaced or renamed', values: ['Amazon Bedrock Agents, now called Bedrock Agents Classic and in maintenance mode', 'Azure AI Foundry, renamed at Microsoft Ignite', 'Vertex AI, its former standalone identity'] },
+    {aspect: 'Framework and model flexibility', values: ['Explicitly agnostic: any open-source framework such as CrewAI, LangGraph, LlamaIndex, or Strands Agents, and any foundation model', 'Managed runtime accepts agents built with various frameworks, no container image or Kubernetes cluster required', "Integrates Google's own model selection and agent-building tools, including the Agent Development Kit, into one platform"] },
+    {aspect: 'When the current name took effect', values: ['General availability October 13, 2025; Bedrock Agents Classic closed to new customers July 30, 2026', 'Renamed from Azure AI Foundry at Microsoft Ignite, November 2025', 'Renamed from Vertex AI on April 22, 2026'] },
+    {aspect: 'What it optimizes for', values: ['Migrating existing Bedrock Agents workloads while scaling any framework securely', "Enterprise governance, observability, and multi-agent orchestration inside Microsoft's stack", 'Unifying model selection and agent building under a single top-level product'], decisive: true},
+  ]}
+  caption="All three are hosted platforms a vendor operates for you, not libraries you import, and all three either renamed or absorbed an older product within roughly the last twelve months."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.3"
+  questions={[
+    {q: "Which is AWS’s agent platform?", options: ["Foundry Agent Service", "Bedrock AgentCore", "Gemini Enterprise Agent Platform", "LangGraph"], answer: 1, why: "AgentCore runs agents on AWS."},
+    {q: "What did Google announce as the evolution of Vertex AI?", options: ["AgentCore", "Gemini Enterprise Agent Platform", "CrewAI", "A2A"], answer: 1, why: "April 2026, at Cloud Next."},
+    {q: "What does a managed platform typically include?", options: ["Only a model", "Runtime, identity, tool gateway, memory and tracing", "Nothing", "Your confirmation policy"], answer: 1, why: "Services you would otherwise build."},
+    {q: "In the notebook, where did the cost lines cross?", options: ["10,000 a month", "About 1.6 million a month", "100 million a month", "Never"], answer: 1, why: "Illustrative prices."},
+    {q: "What is the main hidden cost of a managed platform?", options: ["Speed", "Switching cost", "Accuracy", "Fonts"], answer: 1, why: "Moving off its services is a migration."},
+  ]}
+/>
+
+## Key takeaways
+
+- Three hyperscaler platforms, all managed.
+- Count what is included before comparing prices.
+- Weigh switching cost.
+
+**Next:** [9.4 Protocol Layer: MCP and A2A](./9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each platform’s history, renames and components</summary>
 
 Amazon's current entry is Amazon Bedrock AgentCore, generally available since October 13,
 2025. AWS describes it as "an agentic platform for building, deploying, and operating highly
@@ -73,28 +206,4 @@ hierarchy so that agents, not models, sit on top. None of these three names is l
 last one this ecosystem uses for these products within the working life of this curriculum,
 which is exactly the caution Chapter 9.1 opened this phase with.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['Amazon Bedrock AgentCore', 'Microsoft Foundry Agent Service', 'Gemini Enterprise Agent Platform']}
-  rows={[
-    {aspect: 'Backing organization', values: ['Amazon Web Services', 'Microsoft', 'Google Cloud'], decisive: true},
-    {aspect: 'What it replaced or renamed', values: ['Amazon Bedrock Agents, now called Bedrock Agents Classic and in maintenance mode', 'Azure AI Foundry, renamed at Microsoft Ignite', 'Vertex AI, its former standalone identity'] },
-    {aspect: 'Framework and model flexibility', values: ['Explicitly agnostic: any open-source framework such as CrewAI, LangGraph, LlamaIndex, or Strands Agents, and any foundation model', 'Managed runtime accepts agents built with various frameworks, no container image or Kubernetes cluster required', "Integrates Google's own model selection and agent-building tools, including the Agent Development Kit, into one platform"] },
-    {aspect: 'When the current name took effect', values: ['General availability October 13, 2025; Bedrock Agents Classic closed to new customers July 30, 2026', 'Renamed from Azure AI Foundry at Microsoft Ignite, November 2025', 'Renamed from Vertex AI on April 22, 2026'] },
-    {aspect: 'What it optimizes for', values: ['Migrating existing Bedrock Agents workloads while scaling any framework securely', "Enterprise governance, observability, and multi-agent orchestration inside Microsoft's stack", 'Unifying model selection and agent building under a single top-level product'], decisive: true},
-  ]}
-  caption="All three are hosted platforms a vendor operates for you, not libraries you import, and all three either renamed or absorbed an older product within roughly the last twelve months."
-/>
-
-## Where to Go Deeper
-
-- **Next in this phase:** [9.4 Protocol Layer at a Glance](./9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page.mdx).
-- **Per-vendor depth:** Phase 14's breadth-first vendor surveys cover Google Cloud in Chapter
-  14.2, AWS in 14.3, and Microsoft in 14.4, each still a survey rather than a deep dive.
-- **An actual platform decision:** Phase 15 (Enterprise Agentic AI: Governance, Security,
-  Evaluation & Operations) is where choosing among these platforms for a real deployment gets
-  deep-dive, enterprise treatment.
-- **Choosing among them at this phase's own depth:** [9.5 Open-Source vs. Managed/Proprietary Frameworks](./9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs.mdx) and [9.6 How to Pick a Starting Framework for Your First Project](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx).
-- **What any of these platforms is hosting:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx).
-- **Back to orientation:** [9.1 Why an Ecosystem Landscape Chapter?](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx)
+</details>

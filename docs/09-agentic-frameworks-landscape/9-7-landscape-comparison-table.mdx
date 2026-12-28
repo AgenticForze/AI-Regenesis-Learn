@@ -4,24 +4,152 @@ sidebar_label: "9.7 Landscape Comparison Table"
 sidebar_position: 7
 phase: 9
 chapter: "9.7"
-lms_presentation: "9.7-Landscape-Comparison-Table-Slides.pptx"
 prerequisites: ["9.6"]
 tags: ["hl-survey"]
+lms_summary: "One reference table for the whole phase: every framework, platform and protocol named, who governs it, what changed recently, and where the course goes deeper."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#34"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#34"
+  level="Beginner"
+  minutes={6}
+  handsOn={8}
+  prereqs={[{label: "9.6 Picking a starting point", to: "/docs/agentic-frameworks-landscape/9-6-how-to-pick-a-starting-framework-for-your-first-project"}]}
+  objectives={[
+    "Find any product from this phase in one table",
+    "Compare governance across the three families",
+    "Know which later chapter goes deeper",
+    "Keep your own dated copy current",
+  ]}
+/>
 
-This closing chapter does not introduce anything new: it collects every framework, platform,
-and protocol named across 9.2, 9.3, and 9.4 into one reference table, organized by the same
-three categories 9.1 opened this phase with. Read it as the page to bookmark and return to,
-not as another argument alongside 9.5's trade-offs or 9.6's decision framework. Phase 9 ends
-here; Phase 12, Phase 14, and Phase 15 are where actual implementation depth begins.
+## In one minute
 
-## High-Level Explanation
+- This chapter collects **every option** from 9.2 to 9.4 into one table to bookmark.
+- Frameworks are governed by their maintainers, platforms by their clouds, and both protocols by the **Agentic AI Foundation**.
+- Keep a **dated** copy: the landscape changes every few months.
+
+## Why it matters
+
+Architecture reviews, procurement and vendor-risk teams need a single reference with dates. A shared, dated table prevents decisions based on last year’s product names.
+
+## The idea in plain words
+
+### How to use the table
+
+- **Find**: look up any product and its family.
+- **Compare**: who governs it, and who runs it.
+- **Go deeper**: frameworks and protocols in Phase 12; cloud platforms in Phases 14 and 15.
+
+### Keep it current
+
+Add a "checked on" date and the status you verified for each row. Re-check before any decision: names, ownership and availability have all changed within the last year.
+
+Step through how to read it.
+
+<FlowDiagram
+  title="Reading the landscape table"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'fw', label: 'Frameworks', sub: '9.2', x: 130, y: 60, w: 160, kind: 'process'},
+    {id: 'pf', label: 'Platforms', sub: '9.3', x: 130, y: 130, w: 160, kind: 'data'},
+    {id: 'pr', label: 'Protocols', sub: '9.4', x: 130, y: 200, w: 160, kind: 'output'},
+    {id: 't', label: 'One table', sub: 'family, governance, who runs it', x: 420, y: 130, w: 230, kind: 'model'},
+    {id: 'd', label: 'Go deeper', sub: 'Phases 12, 14, 15', x: 700, y: 130, w: 170, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'fw', to: 't'}, {from: 'pf', to: 't'}, {from: 'pr', to: 't'}, {from: 't', to: 'd'},
+  ]}
+  steps={[
+    {title: 'Three families', text: 'Everything named in 9.2 to 9.4 goes into one table.', nodes: ['fw', 'pf', 'pr']},
+    {title: 'One table', text: 'Each row: family, who governs it, who runs it and its core idea.', nodes: ['t'], edges: ['fw>t', 'pf>t', 'pr>t']},
+    {title: 'Go deeper', text: 'Phase 12 builds with frameworks and protocols; Phases 14 and 15 cover cloud platforms.', nodes: ['d'], edges: ['t>d']},
+  ]}
+/>
+
+## Worked example: filtering the landscape
+
+The notebook loads the table and filters it.
+
+| Filter | Result |
+| --- | --- |
+| Family = framework | LangGraph, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK |
+| Who runs it = vendor | Bedrock AgentCore (AWS), Foundry Agent Service (Microsoft), Gemini Enterprise Agent Platform (Google Cloud) |
+| Governed by a foundation | Model Context Protocol, Agent2Agent |
+
+It saves a CSV you can extend with your own "checked on" dates.
+
+<TryIt notebook="notebooks/phase-9/9-7-landscape-table.ipynb" minutes={8} title="A filterable landscape table">
+
+You will load, filter and save the landscape table. Then add a dated status column.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using an undated table.** *Symptom:* decisions based on renamed or retired products. *Fix:* date every row you verify.
+- **Reading the table as a ranking.** *Symptom:* choosing the "top" row. *Fix:* use 9.5 and 9.6 to decide; the table is for reference.
+- **Skipping governance.** *Symptom:* surprises when ownership changes. *Fix:* note who governs each option.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A dated landscape for vendor risk", problem: "A bank’s third-party risk team kept assessing a product under its old name after a rename.", solution: "The architecture team now publishes a dated landscape table each quarter, with governance and status columns.", risk: "Stale product names lead to gaps in vendor assessments."},
+  ]}
+  healthcare={[
+    {title: "A shared reference for procurement", problem: "Clinical, IT and procurement teams each kept their own list of agent tools.", solution: "One shared table with families, governance and dates became the reference for every request.", risk: "Inconsistent lists cause duplicate purchases and unreviewed tools."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Frameworks (9.2)', 'Platforms (9.3)', 'Protocols (9.4)']}
+  rows={[
+    {aspect: 'Every option named in this phase', values: ['LangGraph, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK', 'Amazon Bedrock AgentCore, Microsoft Foundry Agent Service, Gemini Enterprise Agent Platform', 'Model Context Protocol, Agent2Agent'], decisive: true},
+    {aspect: 'Who governs it today', values: ['An open-source maintainer or a vendor-backed SDK team: LangChain, CrewAI Inc., Microsoft, and OpenAI', 'The operating cloud vendor: AWS, Microsoft, or Google Cloud', "The Linux Foundation's Agentic AI Foundation, for both protocols"] },
+    {aspect: 'What changed in roughly the last 12 months', values: ['A new paid commercial layer on two of the four; only LangSmith Deployment carries a date here, renamed from LangGraph Platform in October 2025', 'All three: AgentCore reached general availability, Foundry Agent Service was renamed, and Gemini Enterprise Agent Platform launched', "MCP joined the Agentic AI Foundation in that window; A2A joined too, after an earlier 2025 move to the Linux Foundation"] },
+    {aspect: "Where 9.5's open-source and managed axes apply", values: ['Directly: each framework is open source and self-hosted by default, with an optional managed layer on two of the four', "Not the same way: a platform already sits at the proprietary, managed corner of 9.5's grid rather than spanning a range", 'Not applicable: a specification is neither open-source code you run nor a service someone else operates'] },
+    {aspect: 'First implementation-depth chapter', values: ['Phase 12, chapters 12.2 through 12.5', 'Phase 14 for a vendor survey, Phase 15 for an actual decision', 'Phase 12, chapters 12.6 and 12.7'], decisive: true},
+  ]}
+  caption="One reference table for everything this phase named; the trade-offs behind these choices live in 9.5 and 9.6, not here."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.7"
+  questions={[
+    {q: "What is this chapter for?", options: ["Ranking products", "A reference table for everything in the phase", "Building agents", "Training models"], answer: 1, why: "Bookmark and return to it."},
+    {q: "Who governs MCP and A2A?", options: ["AWS", "The Agentic AI Foundation", "OpenAI", "Nobody"], answer: 1, why: "Both protocols."},
+    {q: "Where does the course build with frameworks?", options: ["Phase 9", "Phase 12", "Phase 2", "Never"], answer: 1, why: "Implementation depth comes in Phase 12."},
+    {q: "Why add a “checked on” date?", options: ["Decoration", "The landscape changes every few months", "Required by law", "For sorting"], answer: 1, why: "Re-check before deciding."},
+    {q: "Who runs a hyperscaler agent platform?", options: ["You", "The vendor", "A foundation", "The model"], answer: 1, why: "Managed by the cloud."},
+  ]}
+/>
+
+## Key takeaways
+
+- One table for the whole phase.
+- Note governance and who runs it.
+- Date your copy and re-check before deciding.
+
+**Next:** Phase 10, [Agentic Architectures](../10-agentic-architectures/10-1-the-four-core-agentic-design-patterns.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> notes on each column of the table</summary>
 
 Phase 9 built up in a deliberate order. 9.1 set up three categories, framework, platform, and
 protocol, and explained why each needs its own survey. 9.2, 9.3, and 9.4 then filled each
@@ -59,23 +187,4 @@ is complete. Phase 12 takes frameworks and protocols to implementation depth, Ph
 each hyperscaler platform its own dedicated survey chapter, and Phase 15 is where an actual
 platform decision gets deep-dive, enterprise treatment.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['Frameworks (9.2)', 'Platforms (9.3)', 'Protocols (9.4)']}
-  rows={[
-    {aspect: 'Every option named in this phase', values: ['LangGraph, CrewAI, Microsoft Agent Framework, OpenAI Agents SDK', 'Amazon Bedrock AgentCore, Microsoft Foundry Agent Service, Gemini Enterprise Agent Platform', 'Model Context Protocol, Agent2Agent'], decisive: true},
-    {aspect: 'Who governs it today', values: ['An open-source maintainer or a vendor-backed SDK team: LangChain, CrewAI Inc., Microsoft, and OpenAI', 'The operating cloud vendor: AWS, Microsoft, or Google Cloud', "The Linux Foundation's Agentic AI Foundation, for both protocols"] },
-    {aspect: 'What changed in roughly the last 12 months', values: ['A new paid commercial layer on two of the four; only LangSmith Deployment carries a date here, renamed from LangGraph Platform in October 2025', 'All three: AgentCore reached general availability, Foundry Agent Service was renamed, and Gemini Enterprise Agent Platform launched', "MCP joined the Agentic AI Foundation in that window; A2A joined too, after an earlier 2025 move to the Linux Foundation"] },
-    {aspect: "Where 9.5's open-source and managed axes apply", values: ['Directly: each framework is open source and self-hosted by default, with an optional managed layer on two of the four', "Not the same way: a platform already sits at the proprietary, managed corner of 9.5's grid rather than spanning a range", 'Not applicable: a specification is neither open-source code you run nor a service someone else operates'] },
-    {aspect: 'First implementation-depth chapter', values: ['Phase 12, chapters 12.2 through 12.5', 'Phase 14 for a vendor survey, Phase 15 for an actual decision', 'Phase 12, chapters 12.6 and 12.7'], decisive: true},
-  ]}
-  caption="One reference table for everything this phase named; the trade-offs behind these choices live in 9.5 and 9.6, not here."
-/>
-
-## Where to Go Deeper
-
-- **This phase's own trade-offs and decision framework:** [9.5 Open-Source vs. Managed/Proprietary Frameworks](./9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs.mdx) and [9.6 How to Pick a Starting Framework for Your First Project](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx).
-- **Implementation depth:** Phase 12 (Agentic AI Tooling, Frameworks & Protocols) for frameworks and protocols; Phase 14 (Hyperscaler AI & Agentic Platforms) for a dedicated survey of each vendor's platform; Phase 15 (Enterprise Agentic AI: Governance, Security, Evaluation & Operations) for an actual platform decision.
-- **What every option in this table is helping you build:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx).
-- **Back to orientation:** [9.1 Why an Ecosystem Landscape Chapter?](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx)
+</details>

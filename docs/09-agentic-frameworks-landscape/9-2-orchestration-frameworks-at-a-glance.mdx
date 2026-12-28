@@ -4,25 +4,161 @@ sidebar_label: "9.2 Orchestration Frameworks at a Glance"
 sidebar_position: 2
 phase: 9
 chapter: "9.2"
-lms_presentation: "9.2-Orchestration-Frameworks-at-a-Glance-Slides.pptx"
 prerequisites: ["9.1"]
 tags: ["hl-survey"]
+lms_summary: "Four orchestration frameworks and the idea behind each: LangGraph’s explicit graph, CrewAI’s role-based crews, Microsoft Agent Framework (successor to AutoGen and Semantic Kernel) and the OpenAI Agents SDK’s few primitives with handoffs."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#9"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#9"
+  level="Beginner"
+  minutes={10}
+  handsOn={12}
+  prereqs={[{label: "9.1 How to read this phase", to: "/docs/agentic-frameworks-landscape/9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase"}]}
+  objectives={[
+    "Name four widely used orchestration frameworks",
+    "Describe the core idea of each",
+    "Explain where control flow lives in each style",
+    "Know their open-source and commercial layers",
+  ]}
+/>
 
-Four orchestration frameworks account for most of the code developers actually import to
-build agents today: LangGraph, CrewAI, Microsoft Agent Framework, and OpenAI's Agents SDK.
-Each is a library, not a hosted service, and each takes a different position on how much
-control-flow structure to impose: an explicit graph, a set of role-based "crews," or a small
-number of composable primitives. This chapter names them and how they differ; Phase 12 is
-where you learn to actually build with any of them.
+## In one minute
 
-## High-Level Explanation
+- **LangGraph**: you draw the control flow as an explicit graph of nodes and edges.
+- **CrewAI**: you define agents by role and goal; the framework hands work between them. **OpenAI Agents SDK**: a few primitives, with handoffs between agents.
+- **Microsoft Agent Framework** merges AutoGen and Semantic Kernel (version 1.0 in April 2026). All four are open source; some add paid managed layers.
+
+## Why it matters
+
+The framework sets how visible and testable an agent’s control flow is. An explicit graph is easy for a risk reviewer to follow; a model-driven handoff is quick to build but harder to predict. Knowing the styles helps teams choose deliberately rather than by popularity.
+
+## The idea in plain words
+
+### Four frameworks, three styles
+
+| Framework | Core idea | Control flow decided by |
+| --- | --- | --- |
+| **LangGraph** (LangChain) | Explicit graph of nodes and edges | Your code |
+| **CrewAI** | Agents with roles and goals, working as a crew | The framework’s process |
+| **Microsoft Agent Framework** | Agents plus graph-based workflows, with enterprise features | Your workflow or the agents |
+| **OpenAI Agents SDK** | A few primitives: agents, tools, handoffs, guardrails | Mostly the model |
+
+### Libraries, with optional paid layers
+
+All four are open-source libraries you run yourself. LangChain sells LangSmith (observability and deployment) around LangGraph; CrewAI sells an enterprise control plane. Microsoft Agent Framework is the successor to AutoGen and Semantic Kernel, and pairs with Microsoft’s Foundry services.
+
+### What to look for
+
+How explicit is the control flow? How are state, tools and memory handled? What tracing comes built in? How tied is it to one model vendor?
+
+Step through the three styles.
+
+<FlowDiagram
+  title="Where control flow lives"
+  width={850}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Task', sub: 'classify, check, reply', x: 90, y: 130, w: 160, kind: 'data'},
+    {id: 'g', label: 'Explicit graph', sub: 'your code decides', x: 330, y: 50, w: 180, kind: 'process'},
+    {id: 'c', label: 'Role-based crew', sub: 'framework process', x: 330, y: 130, w: 180, kind: 'process'},
+    {id: 'h', label: 'Primitives + handoff', sub: 'model decides', x: 330, y: 210, w: 190, kind: 'model'},
+    {id: 'r', label: 'Same reply', x: 600, y: 130, w: 130, kind: 'output'},
+    {id: 'p', label: 'Predictability', sub: 'high → lower', x: 760, y: 130, w: 130, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 't', to: 'g'}, {from: 't', to: 'c'}, {from: 't', to: 'h'}, {from: 'g', to: 'r'}, {from: 'c', to: 'r'}, {from: 'h', to: 'r'}, {from: 'r', to: 'p', dashed: true},
+  ]}
+  steps={[
+    {title: 'One task', text: 'A customer email must be classified, checked if it is a refund, and answered.', nodes: ['t']},
+    {title: 'Explicit graph', text: 'You declare each node and the branch; anyone can read the path.', nodes: ['g'], edges: ['t>g']},
+    {title: 'Crew or handoff', text: 'A crew’s process or the model’s handoff decides the path instead.', nodes: ['c', 'h'], edges: ['t>c', 't>h']},
+    {title: 'Same result, different control', text: 'All three reply correctly; they differ in how predictable and reviewable the path is.', nodes: ['r', 'p'], edges: ['g>r', 'c>r', 'h>r', 'r>p']},
+  ]}
+/>
+
+## Worked example: one email, three styles
+
+The notebook builds the same refund-email task three ways in plain Python, imitating each style.
+
+| Style | Path taken | Where the branch is decided |
+| --- | --- | --- |
+| Explicit graph | classify → refund → reply | An edge in your code |
+| Role-based crew | triage analyst → payments ops → customer writer | The crew’s sequential process |
+| Primitives + handoff | front agent → hand off to refund agent | The model chooses to hand off |
+
+All three return "payment settled". Adding an escalation branch is easiest to see, test and audit in the graph.
+
+<TryIt notebook="notebooks/phase-9/9-2-three-orchestration-styles.ipynb" minutes={12} title="One task, three orchestration styles">
+
+You will build one task in three styles and compare where control flow lives. Then add an escalation branch to each.
+
+</TryIt>
+
+## Common mistakes
+
+- **Choosing by popularity.** *Symptom:* a style that fights the task’s shape. *Fix:* match explicit graphs to regulated, reviewable flows.
+- **Assuming open source means free to run.** *Symptom:* surprise costs for hosting, tracing and support. *Fix:* price the paid layers you will actually need.
+- **Hiding business rules inside prompts.** *Symptom:* unpredictable routing in a model-driven style. *Fix:* keep critical branches in code.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "An explicit graph for a reviewable credit workflow", problem: "A lender’s model-risk team could not approve an agent whose routing depended on model handoffs.", solution: "The flow was rebuilt as an explicit graph: each branch (document check, affordability, referral) is a reviewable edge.", risk: "Model-decided routing in credit decisions is hard to explain to customers and regulators."},
+  ]}
+  healthcare={[
+    {title: "A crew for literature review", problem: "A research team needed searcher, reader and summarizer roles for systematic reviews, with no patient data involved.", solution: "A role-based crew let them describe the team quickly; outputs are reviewed by researchers before use.", risk: "The same loose style would be inappropriate for clinical workflows that need strict, auditable paths."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['LangGraph', 'CrewAI', 'Microsoft Agent Framework', 'OpenAI Agents SDK']}
+  rows={[
+    {aspect: 'Backing organization', values: ['LangChain', 'CrewAI Inc.', 'Microsoft', 'OpenAI'], decisive: true},
+    {aspect: 'Orchestration model', values: ['An explicit graph of nodes and edges you wire by hand', 'Role-based "crews" the runtime coordinates for you', "A merged lineage: AutoGen's simple abstractions plus Semantic Kernel's enterprise features, with graph-based workflows added", 'Three primitives (agents, handoffs, guardrails) plus a separate sessions feature'] },
+    {aspect: 'License and commercial layer', values: ['MIT core, plus paid LangSmith and LangSmith Deployment', 'MIT core, plus a separate paid CrewAI AMP control plane', 'MIT, fully open source, no separate paid tier', 'MIT, fully open source, no separate paid tier'] },
+    {aspect: 'Lineage', values: ['New project, not a successor to anything', 'New project, not a successor to anything', 'Successor to and merger of AutoGen and Semantic Kernel', 'Successor to Swarm, an earlier openly experimental project'] },
+    {aspect: 'What it optimizes for', values: ['Maximum control over a complex or unusual control flow', 'Fast setup for a team-of-specialists mental model', 'Enterprise features carried over from Semantic Kernel, with AutoGen-style simplicity', 'The shortest path from zero to a working agent'], decisive: true},
+  ]}
+  caption="All four are open-source libraries you import, not hosted platforms; LangChain and CrewAI each sell a separate paid layer around their open-source core, while Microsoft and OpenAI ship theirs with no such tier."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.2"
+  questions={[
+    {q: "Which framework makes control flow an explicit graph?", options: ["CrewAI", "LangGraph", "OpenAI Agents SDK", "A2A"], answer: 1, why: "Nodes and edges you declare."},
+    {q: "What is CrewAI’s core idea?", options: ["Graphs", "Agents defined by role and goal working as a crew", "A protocol", "A cloud service"], answer: 1, why: "Roles, goals and a process."},
+    {q: "Microsoft Agent Framework succeeds which projects?", options: ["LangChain and LlamaIndex", "AutoGen and Semantic Kernel", "MCP and A2A", "TensorFlow and Keras"], answer: 1, why: "It merges both."},
+    {q: "In the handoff style, who decides the branch?", options: ["Your code", "The model", "The user", "The cloud vendor"], answer: 1, why: "The model chooses to hand off."},
+    {q: "Which style is usually easiest for a risk reviewer to follow?", options: ["Model handoffs", "Explicit graph", "Random routing", "None"], answer: 1, why: "The path is visible in code."},
+  ]}
+/>
+
+## Key takeaways
+
+- Graph, crew or primitives: three styles.
+- Know who decides the path: code, framework or model.
+- Open source plus optional paid layers.
+
+**Next:** [9.3 Cloud-Native Agent Builders](./9-3-cloud-native-agent-builders-at-a-glance.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each framework’s history, licensing and commercial layer</summary>
 
 LangGraph, built and maintained by LangChain, describes itself as "an agent runtime and
 low-level orchestration framework" rather than a higher-level agent-building shortcut. Its
@@ -66,27 +202,4 @@ for persistent memory across turns. OpenAI positions it explicitly as "a product
 previous experimentation for agents, Swarm," the project's own earlier, openly experimental
 predecessor, and it is MIT-licensed and open source like the other three.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['LangGraph', 'CrewAI', 'Microsoft Agent Framework', 'OpenAI Agents SDK']}
-  rows={[
-    {aspect: 'Backing organization', values: ['LangChain', 'CrewAI Inc.', 'Microsoft', 'OpenAI'], decisive: true},
-    {aspect: 'Orchestration model', values: ['An explicit graph of nodes and edges you wire by hand', 'Role-based "crews" the runtime coordinates for you', "A merged lineage: AutoGen's simple abstractions plus Semantic Kernel's enterprise features, with graph-based workflows added", 'Three primitives (agents, handoffs, guardrails) plus a separate sessions feature'] },
-    {aspect: 'License and commercial layer', values: ['MIT core, plus paid LangSmith and LangSmith Deployment', 'MIT core, plus a separate paid CrewAI AMP control plane', 'MIT, fully open source, no separate paid tier', 'MIT, fully open source, no separate paid tier'] },
-    {aspect: 'Lineage', values: ['New project, not a successor to anything', 'New project, not a successor to anything', 'Successor to and merger of AutoGen and Semantic Kernel', 'Successor to Swarm, an earlier openly experimental project'] },
-    {aspect: 'What it optimizes for', values: ['Maximum control over a complex or unusual control flow', 'Fast setup for a team-of-specialists mental model', 'Enterprise features carried over from Semantic Kernel, with AutoGen-style simplicity', 'The shortest path from zero to a working agent'], decisive: true},
-  ]}
-  caption="All four are open-source libraries you import, not hosted platforms; LangChain and CrewAI each sell a separate paid layer around their open-source core, while Microsoft and OpenAI ship theirs with no such tier."
-/>
-
-## Where to Go Deeper
-
-- **Implementation depth:** Phase 12's framework deep-dives cover each of these in working
-  code: LangChain and LangGraph in Chapter 12.2, CrewAI in 12.3, and OpenAI's Agents SDK in
-  12.5. Chapter 12.4 was planned as an AutoGen and Semantic Kernel deep-dive before the two
-  merged into Microsoft Agent Framework; expect that chapter to cover the merged framework
-  directly rather than the two predecessors separately by the time it is written.
-- **Choosing among them:** [9.5 Open-Source vs. Managed/Proprietary Frameworks](./9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs.mdx) and [9.6 How to Pick a Starting Framework for Your First Project](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx).
-- **What any of these frameworks is actually wiring together:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx).
-- **Back to orientation:** [9.1 Why an Ecosystem Landscape Chapter?](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx)
+</details>

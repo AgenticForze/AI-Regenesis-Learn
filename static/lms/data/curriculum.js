@@ -887,9 +887,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase",
-    "summary": "Phase 8 built one single agent from first principles and assembled it into a six-layer blueprint. Phase 9 does not build anything: it is a breadth-first map of the frameworks, cloud platforms, and interoperability protocols people actually reach for to implement that blueprint, so you know what exists before Phase 12 teaches frameworks and protocols in implementation depth, and before Phase 14 and Phase 15 take cloud platforms further. Every chapter in this phase follows the same short shape and stops at the same depth on purpose, pointing onward rather than teaching you to build with anything named here.",
+    "summary": "How to read the agent ecosystem: three families (frameworks you import, cloud platforms someone else runs, protocols that let parts talk), what each covers of the single-agent blueprint, and what always stays yours.",
     "published": true,
-    "presentationUrl": "../slides/9.1-Why-an-Ecosystem-Landscape-Chapter-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#4"
    },
    {
     "id": "9.2",
@@ -897,9 +897,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-2-orchestration-frameworks-at-a-glance",
-    "summary": "Four orchestration frameworks account for most of the code developers actually import to build agents today: LangGraph, CrewAI, Microsoft Agent Framework, and OpenAI's Agents SDK. Each is a library, not a hosted service, and each takes a different position on how much control-flow structure to impose: an explicit graph, a set of role-based \"crews,\" or a small number of composable primitives. This chapter names them and how they differ; Phase 12 is where you learn to actually build with any of them.",
+    "summary": "Four orchestration frameworks and the idea behind each: LangGraph’s explicit graph, CrewAI’s role-based crews, Microsoft Agent Framework (successor to AutoGen and Semantic Kernel) and the OpenAI Agents SDK’s few primitives with handoffs.",
     "published": true,
-    "presentationUrl": "../slides/9.2-Orchestration-Frameworks-at-a-Glance-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#9"
    },
    {
     "id": "9.3",
@@ -907,9 +907,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-3-cloud-native-agent-builders-at-a-glance",
-    "summary": "All three major hyperscalers now sell a hosted, managed agent-building platform, and all three either renamed or absorbed an older product to get to their current one within roughly the last twelve months: Amazon Bedrock AgentCore, Microsoft Foundry Agent Service, and Google's Gemini Enterprise Agent Platform. Unlike Chapter 9.2's frameworks, none of these is something you import; each is a vendor's own infrastructure, identity system, and billing sitting underneath whatever you build. This chapter names the current products and what they replaced; Phase 14 gives each vendor its own dedicated survey chapter, and Phase 15 is where an actual platform decision gets deep-dive, enterprise treatment.",
+    "summary": "The three hyperscaler agent platforms: Amazon Bedrock AgentCore, Microsoft Foundry Agent Service and Google’s Gemini Enterprise Agent Platform (formerly Vertex AI). What a managed platform includes and how its costs compare with running a framework yourself.",
     "published": true,
-    "presentationUrl": "../slides/9.3-Cloud-Native-Agent-Builders-at-a-Glance-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#14"
    },
    {
     "id": "9.4",
@@ -917,9 +917,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page",
-    "summary": "Two protocols dominate this layer, and they solve different problems rather than competing for the same job. The Model Context Protocol (MCP) connects one AI application to the tools and data it needs, an agent-to-tool problem. Agent2Agent (A2A) connects independently built agents to each other, an agent-to-agent problem. Both started under a single vendor, Anthropic for MCP and Google for A2A, and both now sit under the same vendor-neutral foundation. This chapter names them and how they divide the work; Phase 12 is where you learn to implement either one.",
+    "summary": "The two agent protocols: MCP connects an AI application to tools and data; A2A connects independently built agents to each other. How each works in outline, and why both now sit under the Agentic AI Foundation.",
     "published": true,
-    "presentationUrl": "../slides/9.4-Protocol-Layer-at-a-Glance-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#19"
    },
    {
     "id": "9.5",
@@ -927,9 +927,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs",
-    "summary": "Every framework and platform named in 9.2 and 9.3 sits somewhere on two separate axes that get conflated far too often: whether its code is open source, and whether someone else operates it for you. This chapter names those two axes and the concrete trade-offs that follow from where a given choice lands on each: cost model, customization ceiling, and switching cost. Neither axis has a universal right answer; 9.6 turns these same dimensions into an actual decision framework for picking a starting point.",
+    "summary": "Two separate axes for every framework and platform: open or proprietary code, and self-run or managed operations. The trade-offs that follow (cost model, customization ceiling, switching cost) and how an adapter layer reduces lock-in.",
     "published": true,
-    "presentationUrl": "../slides/9.5-Open-Source-vs-Managed-Proprietary-Trade-offs-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#24"
    },
    {
     "id": "9.6",
@@ -937,9 +937,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-6-how-to-pick-a-starting-framework-for-your-first-project",
-    "summary": "This chapter turns 9.2, 9.3, and 9.5's names and trade-offs into an actual starting point: four questions to ask before writing any code, each pointing toward one or two of the specific frameworks or platforms already named in this phase. It is a starting point, not a permanent commitment, since 9.5 already showed that both directions, self-hosting an open framework and adopting a managed platform, carry a real but different switching cost.",
+    "summary": "Four questions to choose a starting framework or platform: which cloud you are committed to, which model vendor you build on, whether the first project needs several agents, and whether you are standardized on Microsoft’s stack.",
     "published": true,
-    "presentationUrl": "../slides/9.6-How-to-Pick-a-Starting-Framework-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#29"
    },
    {
     "id": "9.7",
@@ -947,9 +947,9 @@ export const PHASES = [
     "tags": [],
     "hours": 2,
     "url": "../docs/agentic-frameworks-landscape/9-7-landscape-comparison-table",
-    "summary": "This closing chapter does not introduce anything new: it collects every framework, platform, and protocol named across 9.2, 9.3, and 9.4 into one reference table, organized by the same three categories 9.1 opened this phase with. Read it as the page to bookmark and return to, not as another argument alongside 9.5's trade-offs or 9.6's decision framework. Phase 9 ends here; Phase 12, Phase 14, and Phase 15 are where actual implementation depth begins.",
+    "summary": "One reference table for the whole phase: every framework, platform and protocol named, who governs it, what changed recently, and where the course goes deeper.",
     "published": true,
-    "presentationUrl": "../slides/9.7-Landscape-Comparison-Table-Slides.pptx"
+    "interactiveUrl": "../decks/phase-9-agentic-frameworks-landscape.html#34"
    }
   ]
  },

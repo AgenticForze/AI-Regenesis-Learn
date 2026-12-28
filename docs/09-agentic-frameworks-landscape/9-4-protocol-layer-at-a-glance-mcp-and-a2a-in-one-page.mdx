@@ -4,26 +4,156 @@ sidebar_label: "9.4 Protocol Layer at a Glance"
 sidebar_position: 4
 phase: 9
 chapter: "9.4"
-lms_presentation: "9.4-Protocol-Layer-at-a-Glance-Slides.pptx"
 prerequisites: ["9.3"]
 tags: ["hl-survey"]
+lms_summary: "The two agent protocols: MCP connects an AI application to tools and data; A2A connects independently built agents to each other. How each works in outline, and why both now sit under the Agentic AI Foundation."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#19"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#19"
+  level="Beginner"
+  minutes={10}
+  handsOn={12}
+  prereqs={[{label: "8.4 Tool use", to: "/docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive"}, {label: "9.3 Cloud platforms", to: "/docs/agentic-frameworks-landscape/9-3-cloud-native-agent-builders-at-a-glance"}]}
+  objectives={[
+    "Explain the problem MCP solves",
+    "Explain the problem A2A solves",
+    "Read a simple MCP exchange and an A2A agent card",
+    "Know who governs both protocols",
+  ]}
+/>
 
-Two protocols dominate this layer, and they solve different problems rather than competing
-for the same job. The Model Context Protocol (MCP) connects one AI application to the tools
-and data it needs, an agent-to-tool problem. Agent2Agent (A2A) connects independently built
-agents to each other, an agent-to-agent problem. Both started under a single vendor,
-Anthropic for MCP and Google for A2A, and both now sit under the same vendor-neutral
-foundation. This chapter names them and how they divide the work; Phase 12 is where you learn
-to implement either one.
+## In one minute
 
-## High-Level Explanation
+- **MCP** (Model Context Protocol) connects an AI application to **tools and data**: write a tool server once, use it from many agents.
+- **A2A** (Agent2Agent) connects **agents to agents**: discover another agent’s skills from its agent card and delegate tasks.
+- Both began with one vendor (Anthropic, Google) and now sit under the Linux Foundation’s **Agentic AI Foundation**.
+
+## Why it matters
+
+Without shared protocols, every agent needs a custom connector for every system and every other agent: a cost that grows with each pair. Standard protocols let a bank expose its payment tools once, or let a hospital’s scheduling agent work with a partner’s agent, with security reviewed once.
+
+## The idea in plain words
+
+### MCP: agent ↔ tools and data
+
+An **MCP server** exposes tools, resources and prompts. An application’s **MCP client** connects, lists the tools and calls them with JSON-RPC messages. One server can serve many agents and frameworks.
+
+### A2A: agent ↔ agent
+
+Each agent publishes an **agent card**: its name, skills and endpoint. Another agent reads the card and sends a **task**; the remote agent works on it, possibly over time, and returns **status** and **artifacts**. The remote agent stays opaque: its tools and reasoning are not exposed.
+
+### Who governs them
+
+MCP was donated by Anthropic to the Linux Foundation’s Agentic AI Foundation (AAIF) in December 2025. A2A, created by Google and moved to the Linux Foundation in 2025, joined AAIF in August 2026. Both are open specifications, not products.
+
+Step through both protocols.
+
+<FlowDiagram
+  title="Two protocols, two problems"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'ag', label: 'Your agent', x: 380, y: 130, w: 140, kind: 'model'},
+    {id: 'mc', label: 'MCP client', x: 200, y: 60, w: 130, kind: 'process'},
+    {id: 'ms', label: 'MCP server', sub: 'tools and data', x: 60, y: 160, w: 150, kind: 'data'},
+    {id: 'ac', label: 'Agent card', sub: 'skills, endpoint', x: 600, y: 60, w: 160, kind: 'data'},
+    {id: 'ra', label: 'Remote agent', sub: 'opaque', x: 720, y: 180, w: 150, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'ag', to: 'mc'}, {from: 'mc', to: 'ms', label: 'tools/call'}, {from: 'ag', to: 'ac', label: 'discover'}, {from: 'ag', to: 'ra', label: 'task'},
+  ]}
+  steps={[
+    {title: 'One agent, two needs', text: 'It needs tools and data, and sometimes help from another team’s agent.', nodes: ['ag']},
+    {title: 'MCP for tools', text: 'The MCP client lists tools on a server and calls them with JSON-RPC.', nodes: ['mc', 'ms'], edges: ['ag>mc', 'mc>ms']},
+    {title: 'A2A for agents', text: 'Read the remote agent’s card to see its skills.', nodes: ['ac'], edges: ['ag>ac']},
+    {title: 'Delegate a task', text: 'Send a task; the remote agent returns status and artifacts without exposing its internals.', nodes: ['ra'], edges: ['ag>ra']},
+  ]}
+/>
+
+## Worked example: an FX tool over MCP and a KYC agent over A2A
+
+**MCP.** The client sends `initialize`, then `tools/list` (one tool: `get_fx_rate`), then `tools/call` with `{"pair": "EURUSD"}` and receives `1.09`.
+
+**A2A.** The client reads the KYC agent’s card, finds the skill `screen_customer`, and sends two tasks:
+
+| Task | Status | Artifact |
+| --- | --- | --- |
+| Ana Silva | completed | clear |
+| Ivan Petrov | completed | POSSIBLE MATCH, review |
+
+The client never sees which lists the KYC agent checked: A2A keeps the remote agent opaque.
+
+<TryIt notebook="notebooks/phase-9/9-4-mcp-and-a2a-messages.ipynb" minutes={12} title="MCP and A2A messages, side by side">
+
+You will exchange simplified MCP messages with a tool server and delegate tasks to an A2A-style agent. Then add a task that needs more input.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using A2A where MCP fits.** *Symptom:* a "remote agent" wrapped around a simple lookup. *Fix:* use MCP for tools and data; A2A for real agents.
+- **Trusting any MCP server.** *Symptom:* a malicious or compromised server injects instructions or leaks data. *Fix:* allow-list servers and review their tools.
+- **Treating protocols as security.** *Symptom:* authentication and authorization left undefined. *Fix:* add identity, scopes and logging around both.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "One MCP server for market data", problem: "Five agent teams each wrote their own connector to the market-data service, with different entitlement checks.", solution: "A single internal MCP server now exposes market-data tools with one entitlement check and one audit log.", risk: "Duplicated connectors drift apart and multiply security reviews."},
+  ]}
+  healthcare={[
+    {title: "Delegating eligibility checks over A2A", problem: "A hospital’s scheduling agent needed insurance eligibility answers from a payer’s agent.", solution: "The payer publishes an agent card with an eligibility skill; the hospital sends tasks and receives results without seeing the payer’s systems.", risk: "Agent-to-agent links still need contracts, authentication and data-sharing agreements."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Model Context Protocol (MCP)', 'Agent2Agent (A2A)']}
+  rows={[
+    {aspect: 'Originating organization', values: ['Anthropic, released November 2024', 'Google, announced April 2025'], decisive: true},
+    {aspect: 'What it connects', values: ['One AI application to the tools, data, and prompts it needs (agent-to-tool)', 'Independently built agents to each other across frameworks and vendors (agent-to-agent)'] },
+    {aspect: 'Current governance', values: ["Linux Foundation's Agentic AI Foundation, donated by Anthropic on December 9, 2025", 'Linux Foundation (donated June 23, 2025), now also under the Agentic AI Foundation; a Technical Steering Committee spanning AWS, Cisco, Google, IBM Research, Microsoft, Salesforce, SAP, and ServiceNow'] },
+    {aspect: 'Core architecture', values: ['Client-server: an MCP host runs one client per server, exchanging tools, resources, and prompts over JSON-RPC', 'Peer-to-peer agent messaging, with official SDKs in Python, JavaScript, Java, C#/.NET, Golang, and Rust'] },
+    {aspect: 'What it optimizes for', values: ['Giving one agent a standard way to reach many tools and data sources', 'Letting agents built on different stacks collaborate without sharing internal systems'], decisive: true},
+  ]}
+  caption="MCP and A2A solve different problems and are increasingly treated as complementary layers of the same stack rather than rivals, especially now that both sit under the same neutral foundation."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.4"
+  questions={[
+    {q: "What does MCP connect?", options: ["Agents to agents", "An AI application to tools and data", "Clouds to clouds", "Users to models"], answer: 1, why: "Agent-to-tool."},
+    {q: "What does A2A connect?", options: ["Agents to agents", "Models to GPUs", "Tools to databases", "Prompts to logs"], answer: 0, why: "Independently built agents."},
+    {q: "What does an A2A agent card describe?", options: ["Its weights", "Its name, skills and endpoint", "Its passwords", "Its training data"], answer: 1, why: "For discovery."},
+    {q: "Which message lists an MCP server’s tools?", options: ["tools/call", "tools/list", "agent/card", "task/send"], answer: 1, why: "Then tools/call invokes one."},
+    {q: "Who governs both protocols now?", options: ["One cloud vendor", "The Agentic AI Foundation (Linux Foundation)", "A government", "Nobody"], answer: 1, why: "Vendor-neutral governance."},
+  ]}
+/>
+
+## Key takeaways
+
+- MCP: agent to tools and data.
+- A2A: agent to agent, via agent cards and tasks.
+- Protocols need identity, scopes and logging around them.
+
+**Next:** [9.5 Open-Source vs Managed Trade-offs](./9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each protocol’s origin, design and governance history</summary>
 
 Anthropic released the Model Context Protocol in November 2024. MCP's own documentation now
 describes it as "an open-source standard for connecting AI applications to external systems,"
@@ -62,25 +192,4 @@ sign of where this layer of the ecosystem is heading: toward shared, foundation-
 standards that no single company controls, rather than toward competing, vendor-locked wire
 formats.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['Model Context Protocol (MCP)', 'Agent2Agent (A2A)']}
-  rows={[
-    {aspect: 'Originating organization', values: ['Anthropic, released November 2024', 'Google, announced April 2025'], decisive: true},
-    {aspect: 'What it connects', values: ['One AI application to the tools, data, and prompts it needs (agent-to-tool)', 'Independently built agents to each other across frameworks and vendors (agent-to-agent)'] },
-    {aspect: 'Current governance', values: ["Linux Foundation's Agentic AI Foundation, donated by Anthropic on December 9, 2025", 'Linux Foundation (donated June 23, 2025), now also under the Agentic AI Foundation; a Technical Steering Committee spanning AWS, Cisco, Google, IBM Research, Microsoft, Salesforce, SAP, and ServiceNow'] },
-    {aspect: 'Core architecture', values: ['Client-server: an MCP host runs one client per server, exchanging tools, resources, and prompts over JSON-RPC', 'Peer-to-peer agent messaging, with official SDKs in Python, JavaScript, Java, C#/.NET, Golang, and Rust'] },
-    {aspect: 'What it optimizes for', values: ['Giving one agent a standard way to reach many tools and data sources', 'Letting agents built on different stacks collaborate without sharing internal systems'], decisive: true},
-  ]}
-  caption="MCP and A2A solve different problems and are increasingly treated as complementary layers of the same stack rather than rivals, especially now that both sit under the same neutral foundation."
-/>
-
-## Where to Go Deeper
-
-- **Continuing from here:** [9.5 Open-Source vs. Managed/Proprietary Frameworks](./9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs.mdx) and [9.6 How to Pick a Starting Framework for Your First Project](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx), which help you choose among everything this phase has covered.
-- **Implementation depth:** Phase 12's protocol deep-dives cover MCP's architecture in Chapter
-  12.6 and A2A alongside the wider interoperability landscape in 12.7.
-- **The governance pattern this phase keeps returning to:** [9.1's Agentic AI Foundation entry](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx), for how a foundation formed around one protocol came to govern a second one from a different vendor.
-- **What any of these protocols is connecting:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx).
-- **Back to orientation:** [9.1 Why an Ecosystem Landscape Chapter?](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx)
+</details>

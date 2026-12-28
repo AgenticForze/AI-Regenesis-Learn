@@ -4,25 +4,159 @@ sidebar_label: "9.5 Open-Source vs. Managed/Proprietary"
 sidebar_position: 5
 phase: 9
 chapter: "9.5"
-lms_presentation: "9.5-Open-Source-vs-Managed-Proprietary-Trade-offs-Slides.pptx"
 prerequisites: ["9.4"]
 tags: ["hl-survey"]
+lms_summary: "Two separate axes for every framework and platform: open or proprietary code, and self-run or managed operations. The trade-offs that follow (cost model, customization ceiling, switching cost) and how an adapter layer reduces lock-in."
+lms_interactive: "phase-9-agentic-frameworks-landscape.html#24"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
 
-<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase} · HL Survey</p>
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-9-agentic-frameworks-landscape.html#24"
+  level="Beginner"
+  minutes={10}
+  handsOn={10}
+  prereqs={[{label: "9.3 Cloud platforms", to: "/docs/agentic-frameworks-landscape/9-3-cloud-native-agent-builders-at-a-glance"}]}
+  objectives={[
+    "Separate the code axis from the operations axis",
+    "Compare cost models and customization ceilings",
+    "Estimate switching cost",
+    "Reduce lock-in with an adapter layer",
+  ]}
+/>
 
-Every framework and platform named in 9.2 and 9.3 sits somewhere on two separate axes that
-get conflated far too often: whether its code is open source, and whether someone else
-operates it for you. This chapter names those two axes and the concrete trade-offs that follow
-from where a given choice lands on each: cost model, customization ceiling, and switching cost.
-Neither axis has a universal right answer; 9.6 turns these same dimensions into an actual
-decision framework for picking a starting point.
+## In one minute
 
-## High-Level Explanation
+- Two **separate** questions: is the code **open or proprietary**, and does **someone else operate** it?
+- Each corner trades **cost model**, **customization** and **switching cost** differently; none is right for every team.
+- Switching cost grows with every place your code calls one vendor directly; a **thin adapter** keeps it small.
+
+## Why it matters
+
+"Open source" is often taken to mean "no lock-in" and "managed" to mean "no work". Both are wrong. Teams that separate the two axes negotiate better contracts, plan exit strategies their regulators ask for, and avoid surprise migrations.
+
+## The idea in plain words
+
+### Two axes
+
+| | Self-run | Managed |
+| --- | --- | --- |
+| **Open code** | Open framework on your servers | Open framework with a vendor’s hosted layer |
+| **Proprietary code** | A vendor SDK on your servers | A hyperscaler agent platform |
+
+### Three trade-offs
+
+- **Cost model**: self-run is mostly fixed (servers, people); managed is mostly per use.
+- **Customization ceiling**: open code can be changed; managed services offer settings, not source.
+- **Switching cost**: code tied to a framework’s abstractions, or data and identity tied to a vendor’s services, must be migrated to leave.
+
+### Keeping switching cost low
+
+Wrap vendor calls behind a small interface of your own (`run_agent`, `call_tool`, `store_memory`). Keep data in portable formats. Regulators increasingly ask for **exit plans** for critical outsourced services.
+
+Step through the axes.
+
+<FlowDiagram
+  title="Two axes, three trade-offs"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'opt', label: 'An option', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 'code', label: 'Code', sub: 'open or proprietary', x: 300, y: 60, w: 180, kind: 'decision'},
+    {id: 'ops', label: 'Operations', sub: 'self-run or managed', x: 300, y: 210, w: 180, kind: 'decision'},
+    {id: 'tr', label: 'Trade-offs', sub: 'cost, customization, switching', x: 540, y: 130, w: 230, kind: 'risk'},
+    {id: 'ad', label: 'Adapter layer', sub: 'keeps exit cheap', x: 760, y: 130, w: 150, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'opt', to: 'code'}, {from: 'opt', to: 'ops'}, {from: 'code', to: 'tr'}, {from: 'ops', to: 'tr'}, {from: 'tr', to: 'ad'},
+  ]}
+  steps={[
+    {title: 'Take any option', text: 'A framework, SDK or platform from this phase.', nodes: ['opt']},
+    {title: 'Ask two questions', text: 'Is the code open? Who operates it? The answers are independent.', nodes: ['code', 'ops'], edges: ['opt>code', 'opt>ops']},
+    {title: 'Read the trade-offs', text: 'Where it lands sets its cost model, customization ceiling and switching cost.', nodes: ['tr'], edges: ['code>tr', 'ops>tr']},
+    {title: 'Reduce lock-in', text: 'A thin adapter and portable data keep the exit affordable.', nodes: ['ad'], edges: ['tr>ad']},
+  ]}
+/>
+
+## Worked example: switching cost with and without an adapter
+
+The notebook counts vendor-specific calls across 20 modules of an agent codebase.
+
+| Design | Vendor touchpoints | Estimated migration effort |
+| --- | --- | --- |
+| Modules call the vendor directly | 131 | about 196 engineer-hours |
+| Modules call a thin adapter | 6 | about 36 engineer-hours |
+
+The adapter does not remove switching cost (data, identity and testing still move), but it concentrates the code changes in one place.
+
+<TryIt notebook="notebooks/phase-9/9-5-two-axes-switching-cost.ipynb" minutes={10} title="Two axes and the cost of switching">
+
+You will place options on two axes and estimate switching cost with and without an adapter. Then list what an adapter would hide.
+
+</TryIt>
+
+## Common mistakes
+
+- **Equating open source with no lock-in.** *Symptom:* deep use of one framework’s abstractions is still lock-in. *Fix:* measure touchpoints, not licenses.
+- **Equating managed with no work.** *Symptom:* you still own prompts, policy, evaluation and incidents. *Fix:* map shared responsibility.
+- **No exit plan.** *Symptom:* a forced migration under time pressure. *Fix:* document an exit path and portable data formats.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "An exit plan for a critical agent service", problem: "A bank’s outsourcing policy required an exit plan for any critical third-party service, including its managed agent platform.", solution: "The team kept memory in a bank-owned store, wrapped platform calls in an adapter, and tested a fallback deployment yearly.", risk: "Without an exit plan, a vendor change or outage becomes a business-continuity incident."},
+  ]}
+  healthcare={[
+    {title: "Customizing an open framework for clinical logging", problem: "A hospital needed a specific audit format for every agent action, which a managed service could not produce.", solution: "An open framework, self-run, allowed custom logging hooks that wrote to the hospital’s audit system.", risk: "Self-running shifts patching, scaling and on-call duties to the hospital’s own team."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Self-Hosted Open Source', 'Managed or Proprietary Platform']}
+  rows={[
+    {aspect: 'License and code visibility', values: ['Open source; code is inspectable and modifiable (LangGraph, CrewAI cores)', 'Fully or partly proprietary; internals not published (Bedrock AgentCore, Gemini Enterprise Agent Platform)'], decisive: true},
+    {aspect: 'Who operates it', values: ['You, on your own infrastructure or cloud account', "The vendor, on its own infrastructure"] },
+    {aspect: 'Cost model', values: ['Infrastructure and engineering time; any commercial layer on top is optional', 'Usage-based billing that scales with agent-runtime hours or API calls'] },
+    {aspect: 'Customization ceiling', values: ['Full, limited only by your own engineering effort', "Limited to what the vendor's configuration surface exposes"] },
+    {aspect: 'Switching cost', values: ["Lower for the code itself, though you may have built against one framework's specific abstractions", 'Higher; migrating off a managed platform can require a dedicated migration path rather than a drop-in swap'], decisive: true},
+  ]}
+  caption="Neither column is a verdict; which trade-offs matter most depends on a team's operations capacity, compliance requirements, and how fast it needs to ship."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="9.5"
+  questions={[
+    {q: "What are the two axes?", options: ["Fast and slow", "Open or proprietary code; self-run or managed operations", "Cheap and expensive", "Cloud and edge"], answer: 1, why: "They are independent."},
+    {q: "Which cost model is typical of managed services?", options: ["Mostly fixed", "Mostly per use", "Free", "One-off"], answer: 1, why: "It grows with volume."},
+    {q: "Does open source mean no lock-in?", options: ["Yes", "No: deep use of one framework’s abstractions is still lock-in", "Only on weekends", "Only for small teams"], answer: 1, why: "Count touchpoints."},
+    {q: "In the notebook, how many touchpoints remained with an adapter?", options: ["131", "6", "0", "20"], answer: 1, why: "Concentrated in one place."},
+    {q: "What do regulators increasingly ask for?", options: ["Faster models", "Exit plans for critical outsourced services", "More prompts", "Fewer logs"], answer: 1, why: "Plan how you would leave."},
+  ]}
+/>
+
+## Key takeaways
+
+- Two independent axes: code and operations.
+- Trade-offs: cost model, customization, switching cost.
+- Adapters and portable data keep exit affordable.
+
+**Next:** [9.6 How to Pick a Starting Framework](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the two axes and each trade-off in detail</summary>
 
 "Open source" and "managed" are frequently treated as two ends of one spectrum, but they are
 actually independent questions. LangGraph and CrewAI's core frameworks are open source and
@@ -78,24 +212,4 @@ by hand, as the option to reach for "unless you have a specific reason to own th
 yourself," which is itself a trade-off between speed and control rather than a claim that one
 approach is simply better.
 
-## Comparison Table
-
-<ComparisonTable
-  columns={['Self-Hosted Open Source', 'Managed or Proprietary Platform']}
-  rows={[
-    {aspect: 'License and code visibility', values: ['Open source; code is inspectable and modifiable (LangGraph, CrewAI cores)', 'Fully or partly proprietary; internals not published (Bedrock AgentCore, Gemini Enterprise Agent Platform)'], decisive: true},
-    {aspect: 'Who operates it', values: ['You, on your own infrastructure or cloud account', "The vendor, on its own infrastructure"] },
-    {aspect: 'Cost model', values: ['Infrastructure and engineering time; any commercial layer on top is optional', 'Usage-based billing that scales with agent-runtime hours or API calls'] },
-    {aspect: 'Customization ceiling', values: ['Full, limited only by your own engineering effort', "Limited to what the vendor's configuration surface exposes"] },
-    {aspect: 'Switching cost', values: ["Lower for the code itself, though you may have built against one framework's specific abstractions", 'Higher; migrating off a managed platform can require a dedicated migration path rather than a drop-in swap'], decisive: true},
-  ]}
-  caption="Neither column is a verdict; which trade-offs matter most depends on a team's operations capacity, compliance requirements, and how fast it needs to ship."
-/>
-
-## Where to Go Deeper
-
-- **Next in this phase:** [9.6 How to Pick a Starting Framework for Your First Project](./9-6-how-to-pick-a-starting-framework-for-your-first-project.mdx), which turns these dimensions into an actual decision framework.
-- **The specific products this trade-off applies to:** [9.2 Orchestration Frameworks at a Glance](./9-2-orchestration-frameworks-at-a-glance.mdx) and [9.3 Cloud-Native Agent Builders at a Glance](./9-3-cloud-native-agent-builders-at-a-glance.mdx).
-- **Implementation depth:** Phase 12 for frameworks and protocols; Phase 14 then Phase 15 for platforms, where an actual platform decision, including its cost and lock-in trade-offs, gets deep-dive, enterprise treatment.
-- **What this trade-off is choosing how to build:** [Chapter 8.10, Single-Agent Reference Architecture Blueprint](../08-agents-foundations/8-10-single-agent-reference-architecture-blueprint.mdx).
-- **Back to orientation:** [9.1 Why an Ecosystem Landscape Chapter?](./9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase.mdx)
+</details>
