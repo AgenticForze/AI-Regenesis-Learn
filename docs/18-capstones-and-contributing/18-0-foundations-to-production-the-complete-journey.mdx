@@ -1,0 +1,236 @@
+---
+title: "From Foundations to Production: The Complete Journey"
+sidebar_label: "18.0 Foundations to Production: The Complete Journey"
+sidebar_position: 1
+phase: 18
+chapter: "18.0"
+prerequisites: []
+tags: []
+lms_hours: 1
+lms_summary: "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and what it takes to run AI safely in production."
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import Quiz from '@site/src/components/Quiz';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  level="Intermediate"
+  minutes={25}
+  objectives={[
+    'Trace one AI system from raw data all the way to production and back',
+    'Name the key decision at each stage, and the chapter that covers it',
+    'Choose between prompting, RAG, fine-tuning and agents for a real problem',
+    'Run a production-readiness check before anything ships',
+  ]}
+/>
+
+:::tip[Read it twice]
+Read this chapter **first** for a map of where the course is going, and again **at the end** to connect everything you learned. Every stage links to the chapters that teach it in depth.
+:::
+
+## In one minute
+
+- Every AI product is built on the same **foundations**: data, a model that learns from it, and an honest way to evaluate it.
+- Language models add **generation**. You then shape their behavior with **prompting**, give them knowledge with **RAG**, change their behavior with **fine-tuning**, and let them act with **agents**.
+- **Production** is where most of the work is: evaluation, guardrails, cost, monitoring and governance, in a loop that never really ends.
+
+## Why it matters
+
+Courses teach topics one at a time. Real projects need all of them at once, in the right order, with a clear reason for each choice. Teams that skip a stage pay for it later. They fine-tune a model when the real gap was missing knowledge, or launch an agent with no way to measure whether it works. This chapter is the map that keeps every decision in context.
+
+## The idea in plain words
+
+### The journey, stage by stage
+
+Step through the whole curriculum as one system. Each step names the phase that teaches it.
+
+<FlowDiagram
+  title="From foundations to production, and back again"
+  width={820}
+  height={400}
+  nodes={[
+    {id: 'p1', label: 'ML foundations', sub: 'Phase 1', x: 100, y: 60, w: 170, kind: 'data'},
+    {id: 'p2', label: 'Deep learning', sub: 'Phase 2', x: 300, y: 60, w: 170, kind: 'model'},
+    {id: 'p3', label: 'Language models', sub: 'Phase 3', x: 500, y: 60, w: 170, kind: 'model'},
+    {id: 'p4', label: 'Generative AI', sub: 'Phase 4', x: 710, y: 60, w: 170, kind: 'model'},
+    {id: 'app', label: 'First LLM app', sub: 'prompting · Phase 5', x: 710, y: 190, w: 180, kind: 'process'},
+    {id: 'dec', label: 'What is missing?', sub: 'knowledge or behavior', x: 500, y: 190, w: 180, kind: 'decision'},
+    {id: 'rag', label: 'RAG', sub: 'knowledge · Phase 6', x: 290, y: 140, w: 150, kind: 'process'},
+    {id: 'ft', label: 'Fine-tuning', sub: 'behavior · Phase 7', x: 290, y: 245, w: 150, kind: 'process'},
+    {id: 'agent', label: 'Agents', sub: 'act with tools · 8–9', x: 100, y: 190, w: 170, kind: 'model'},
+    {id: 'arch', label: 'Architectures', sub: 'multi-agent · 10–12', x: 100, y: 330, w: 170, kind: 'process'},
+    {id: 'prod', label: 'Production', sub: 'evaluate · operate · govern', x: 400, y: 330, w: 220, kind: 'decision'},
+    {id: 'users', label: 'Users & feedback', sub: 'real traffic', x: 710, y: 330, w: 180, kind: 'person'},
+  ]}
+  edges={[
+    {from: 'p1', to: 'p2'},
+    {from: 'p2', to: 'p3'},
+    {from: 'p3', to: 'p4'},
+    {from: 'p4', to: 'app'},
+    {from: 'app', to: 'dec'},
+    {from: 'dec', to: 'rag', label: 'knowledge', labelPos: [395, 140]},
+    {from: 'dec', to: 'ft', label: 'behavior', labelPos: [395, 252]},
+    {from: 'rag', to: 'agent'},
+    {from: 'ft', to: 'agent'},
+    {from: 'agent', to: 'arch'},
+    {from: 'arch', to: 'prod'},
+    {from: 'prod', to: 'users', label: 'ship'},
+    {from: 'users', to: 'app', label: 'feedback', dashed: true},
+  ]}
+  steps={[
+    {title: 'Foundations: data, learning, evaluation', text: 'Everything starts with data and a model that learns patterns from it. You split data honestly, pick a metric that matches the business cost of each mistake, and check fairness. These habits never stop mattering, however advanced the system gets.', nodes: ['p1']},
+    {title: 'Deep learning and the Transformer', text: 'Neural networks learn their own features, trained by backpropagation on GPUs. The Transformer, built on self-attention, is the architecture under every modern language model.', nodes: ['p1', 'p2'], edges: ['p1>p2']},
+    {title: 'Language models', text: 'Text becomes tokens and embeddings. A model pretrained to predict the next token on huge amounts of text picks up grammar, facts and some reasoning. Scaling laws explain why bigger models trained on more data keep improving, and why choosing a base model is a real trade-off.', nodes: ['p2', 'p3'], edges: ['p2>p3']},
+    {title: 'Generative AI', text: 'Decoding turns probabilities into text, images or speech. Context windows, cost, latency and hallucination are the limits you design around from here on.', nodes: ['p3', 'p4'], edges: ['p3>p4']},
+    {title: 'Your first LLM application', text: 'Prompting comes first: clear instructions, examples, structured outputs, tool calls and guardrails against prompt injection. Many useful products never need more than this, plus good evaluation.', nodes: ['p4', 'app'], edges: ['p4>app']},
+    {title: 'The key decision: what is missing?', text: 'If the model lacks your facts (policies, contracts, tickets), add retrieval: RAG. If it lacks a behavior (a format, a tone, a skill), consider fine-tuning. Often you need both, and you should always try prompting first.', nodes: ['app', 'dec', 'rag', 'ft'], edges: ['app>dec', 'dec>rag', 'dec>ft']},
+    {title: 'Agents: from answering to acting', text: 'An agent runs a loop: plan, call a tool, observe the result, decide again. Memory and context engineering decide what it knows at each step; frameworks and protocols such as MCP connect it to tools.', nodes: ['rag', 'ft', 'agent'], edges: ['rag>agent', 'ft>agent']},
+    {title: 'Architectures and multi-agent systems', text: 'Real agent systems combine deterministic workflows with model decisions, put humans at approval gates, sandbox code, and sometimes split work across specialist agents. Autonomy is a dial, not a switch.', nodes: ['agent', 'arch'], edges: ['agent>arch']},
+    {title: 'Production: evaluate, operate, govern', text: 'Before and after launch: evaluation sets, tracing and monitoring, cost and latency budgets, security reviews, model-risk and regulatory documentation. Most of a production team\'s effort lives here.', nodes: ['arch', 'prod'], edges: ['arch>prod']},
+    {title: 'Users, feedback and the loop back', text: 'Real users find failures no test set predicted. Those failures become new evaluation cases, prompt fixes, new documents to index, or training data, and the cycle starts again.', nodes: ['prod', 'users', 'app'], edges: ['prod>users', 'users>app']},
+  ]}
+/>
+
+### The whole course in twelve ideas
+
+| Phase | The one idea to keep | The production question it answers |
+| --- | --- | --- |
+| [1 · ML foundations](../01-ai-ml-foundations/index.md) | Judge models on unseen data, with a metric chosen from the cost of mistakes | “How do we know it works?” |
+| [2 · Deep learning](../02-deep-learning-foundations/index.md) | Networks learn their own features; the Transformer powers modern AI | “What is actually running?” |
+| [3 · Language models](../03-nlp-llm-foundations/index.md) | Next-token prediction at scale produces general language ability | “Which base model should we use?” |
+| [4 · Generative AI](../04-generative-ai-foundations/index.md) | Generation is sampling; it can be fluent and wrong | “What are the limits we design around?” |
+| [5 · Prompt engineering](../05-prompt-engineering/index.md) | Prompts are code: version them, test them, defend them | “Can prompting alone solve this?” |
+| [6 · RAG](../06-rag-knowledge-systems/index.md) | Retrieve evidence first, then generate with citations | “How does it use our private, changing knowledge?” |
+| [7 · Fine-tuning](../07-finetuning-alignment/index.md) | Fine-tune for behavior and format, not for facts | “Do we need to change the model itself?” |
+| [8 · Agents](../08-agents-foundations/index.md) | An agent is a loop of reasoning and tool calls | “Should it act, or only answer?” |
+| [9 · Frameworks landscape](../09-agentic-frameworks-landscape/index.md) | Pick frameworks for the problem, not the hype | “What do we build on?” |
+| [10 · Agent architectures](../10-agentic-architectures/index.md) | Mix deterministic steps with model decisions; keep humans at the gates | “How much autonomy is safe?” |
+| [11 · Multi-agent systems](../11-multi-agent-systems/index.md) | Split work across agents only when one agent cannot cope | “Is the extra complexity worth it?” |
+| [12 · Protocols deep dive](../12-agentic-frameworks-protocols-deep-dive/index.md) | Standards like MCP and A2A make tools and agents interoperable | “How do we connect it all?” |
+
+Phases 13–17 (building your own models, cloud platforms, enterprise AgentOps and governance, domain deep dives and frontier topics) extend this map and are on the [roadmap](/roadmap).
+
+### Climbing the ladder: when to add complexity
+
+Each rung adds capability, and cost, latency and risk. Climb only when the rung below cannot do the job.
+
+| Rung | Add it when… | Main new risk | Learn it in |
+| --- | --- | --- | --- |
+| **1. Prompting** | Always start here | Prompt injection, inconsistent output | [5.1](../05-prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following.mdx), [5.5](../05-prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense.mdx) |
+| **2. RAG** | The model needs private, fresh or citable facts | Wrong or leaked documents retrieved | [6.1](../06-rag-knowledge-systems/6-1-why-rag-limits-of-parametric-knowledge.mdx), [6.4](../06-rag-knowledge-systems/6-4-rag-architecture-deep-dive.mdx) |
+| **3. Fine-tuning** | Prompts cannot reliably produce the behavior, format or style | Cost of retraining; forgetting; stale facts | [7.1](../07-finetuning-alignment/7-1-fine-tune-vs-prompt-vs-rag-decision-framework.mdx), [7.2](../07-finetuning-alignment/7-2-full-fine-tuning-vs-peft-compared.mdx) |
+| **4. Single agent** | The task needs several steps, tools or decisions | Errors compound into real actions | [8.3](../08-agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond.mdx), [10.6](../10-agentic-architectures/10-6-human-in-the-loop-patterns.mdx) |
+| **5. Multi-agent** | One agent's context or skills are genuinely not enough | Coordination failures, cost blow-ups | [11.1](../11-multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism.mdx), [11.2](../11-multi-agent-systems/11-2-multi-agent-topologies-compared.mdx) |
+
+## Worked example: a bank's customer-support assistant
+
+A retail bank wants an assistant that answers customer questions about accounts, fees and disputes, and can open a dispute case. Here is the journey, decision by decision.
+
+| Stage | Decision | Why | Chapter |
+| --- | --- | --- | --- |
+| **Frame** | Success = resolved without escalation, with no wrong policy answers | A wrong answer about fees is a compliance issue, so precision on policy matters more than coverage | [1.6](../01-ai-ml-foundations/1-6-evaluation-metrics.mdx) |
+| **Data** | Collect 500 real, anonymized customer questions and the correct answers | You cannot evaluate what you have not written down | [1.7](../01-ai-ml-foundations/1-7-data-foundations.mdx) |
+| **Model** | Start with a strong hosted model; keep an open model as a fallback option | Quality first; revisit cost once the system works | [3.7](../03-nlp-llm-foundations/3-7-2026-model-landscape-open-vs-closed-size-classes-choosing-a-base-model.mdx) |
+| **Prompt** | A system prompt with role, rules, refusal policy and a JSON output format | Most behavior can be set here, cheaply | [5.3](../05-prompt-engineering/5-3-structured-outputs-tool-function-calling-basics.mdx), [5.5](../05-prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense.mdx) |
+| **Knowledge** | RAG over the fee schedule, terms and help articles, with citations | Policies change monthly and answers must be traceable | [6.4](../06-rag-knowledge-systems/6-4-rag-architecture-deep-dive.mdx) |
+| **Fine-tune?** | No, not yet | The prompt already produces the right tone and format | [7.1](../07-finetuning-alignment/7-1-fine-tune-vs-prompt-vs-rag-decision-framework.mdx) |
+| **Act** | One agent with two tools: look up a transaction, draft a dispute | Opening a case is a multi-step task | [8.4](../08-agents-foundations/8-4-tool-use-and-function-calling-deep-dive.mdx) |
+| **Control** | A person approves every dispute before it is filed | Money and regulation are involved | [10.6](../10-agentic-architectures/10-6-human-in-the-loop-patterns.mdx) |
+| **Evaluate** | Retrieval quality, answer faithfulness and policy-violation rate on the 500 questions | One number is never enough | [6.8](../06-rag-knowledge-systems/6-8-evaluating-rag-systems.mdx) |
+| **Operate** | Tracing, cost per conversation, latency targets, a weekly review of failures | Production drifts quietly | [10.9](../10-agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents.mdx) |
+| **Govern** | Model documentation, access controls, data retention, fairness checks by customer segment | Regulators and auditors will ask | [1.9](../01-ai-ml-foundations/1-9-ethics-responsible-ai.mdx) |
+
+Notice what the team did **not** do. They did not fine-tune, build multiple agents, or let the agent file disputes on its own. Each of those can come later, if the evaluation shows a real need.
+
+## Production-readiness checklist
+
+Use this before any launch. Every unchecked box is a risk you are choosing to accept, so write down why.
+
+**Quality**
+- [ ] A versioned evaluation set built from real user requests, including hard and adversarial cases
+- [ ] Metrics chosen from the cost of each kind of mistake, with a target agreed by the business
+- [ ] Results reported per customer segment, not only overall
+
+**Safety and security**
+- [ ] Prompt-injection and data-leakage tests pass
+- [ ] Retrieval respects user permissions; deleted or restricted documents are never returned
+- [ ] High-impact actions need human approval; the agent's tools have the least privilege they need
+
+**Reliability, cost and latency**
+- [ ] Timeouts, retries and fallbacks for every model and tool call
+- [ ] Cost per request and latency are measured, with budgets and alerts
+- [ ] The system degrades gracefully, to “I don't know” or a human hand-off, instead of guessing
+
+**Operations**
+- [ ] Every request is traced end to end: prompt, retrieved context, tool calls, output
+- [ ] Prompts, indexes and models are versioned, with a rollback path
+- [ ] A regular review turns production failures into new evaluation cases
+
+**Governance**
+- [ ] Documentation of purpose, data, limits and owners (a model card or system card)
+- [ ] Data retention, privacy and regulatory requirements reviewed for your industry
+- [ ] A named person accountable for the system's decisions
+
+## Common mistakes
+
+- **Skipping the foundations.** *Symptom:* a demo that impresses and a launch that fails. *Fix:* build the evaluation set before the system; Phase 1 habits apply to every LLM project.
+- **Fine-tuning to add facts.** *Symptom:* stale, unverifiable answers and costly retraining every time a policy changes. *Fix:* retrieve facts with RAG; fine-tune only for behavior and format.
+- **Starting with agents.** *Symptom:* a complex, slow, expensive system for a task one prompt could handle. *Fix:* climb the ladder one rung at a time, and only when the evaluation shows the need.
+- **Treating launch as the finish line.** *Symptom:* quality slowly drops as documents, users and models change. *Fix:* monitor, review failures weekly, and feed them back into evaluation.
+- **No owner.** *Symptom:* when something goes wrong, nobody can say who decides. *Fix:* name an accountable owner and document the system before it ships.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Customer-support assistant with dispute drafting', problem: 'Agents spend most of their time answering repeat questions about fees, limits and disputes.', solution: 'Prompting plus RAG over policies, one tool-using agent to draft disputes, and human approval before filing.', risk: 'A confident wrong answer about fees or rights becomes a compliance issue; evaluate policy accuracy separately from helpfulness.'},
+  ]}
+  healthcare={[
+    {title: 'Clinical documentation assistant', problem: 'Clinicians lose hours a day writing visit notes.', solution: 'A speech-to-text step, a prompted summarizer with a fixed note structure, and RAG over the clinic\'s templates; the clinician signs every note.', risk: 'Protected health information handling, and unverified suggestions entering the medical record without review.'},
+  ]}
+  telecom={[
+    {title: 'Network operations copilot', problem: 'Engineers triage alarms across many monitoring and ticketing tools.', solution: 'An agent that queries monitoring tools, retrieves past incidents and proposes a fix; automated actions only within an approved runbook.', risk: 'An agent changing live infrastructure without guardrails can turn one fault into an outage.'},
+  ]}
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.0"
+  questions={[
+    {q: 'A support assistant gives outdated answers because the refund policy changed last month. What is the best fix?', options: ['Fine-tune the model on the new policy', 'Add RAG over the current policy documents', 'Switch to a larger model', 'Add a second agent'], answer: 1, why: 'The gap is missing, changing knowledge. RAG retrieves the current policy at answer time and can cite it; fine-tuning would go stale again at the next change.'},
+    {q: 'Prompting already produces correct answers, but the output format is inconsistent despite clear instructions and examples. What should you consider next?', options: ['RAG', 'Fine-tuning or constrained decoding for the format', 'A multi-agent system', 'A bigger context window'], answer: 1, why: 'This is a behavior and format problem, not a knowledge problem. Structured-output enforcement or fine-tuning targets it directly.'},
+    {q: 'When is a multi-agent design most justified?', options: ['Whenever a task is important', 'When a single agent genuinely cannot handle the task\'s context or skills', 'At the start of every project', 'When latency must be as low as possible'], answer: 1, why: 'Multi-agent systems add coordination cost and new failure modes. Use them only when one agent, well designed, is clearly not enough.'},
+    {q: 'Which item belongs on a production-readiness checklist rather than in a prototype?', options: ['A clever system prompt', 'End-to-end tracing, cost budgets and a rollback path', 'A demo with ten hand-picked questions', 'The largest available model'], answer: 1, why: 'Production readiness is about measuring, operating and recovering. Prototypes rarely have these, and that is why they fail at launch.'},
+    {q: 'Which Phase 1 habit matters most for an LLM project?', options: ['Memorizing algorithm names', 'Building an honest evaluation set and choosing metrics from the cost of mistakes', 'Always using gradient boosting', 'Avoiding all math'], answer: 1, why: 'Every later stage, from prompting to multi-agent systems, depends on being able to measure whether a change made things better.'},
+  ]}
+/>
+
+## Key takeaways
+
+- One system, many stages: foundations → models → generation → prompting → RAG or fine-tuning → agents → production.
+- At every stage, add complexity only when the evaluation shows you need it.
+- Production is a loop, not a finish line: measure, operate, govern, and feed real failures back in.
+
+**Next:** for a deep, end-to-end example of one stage, take the [RAG interactive course](../06-rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production.mdx). Capstone project briefs for each industry are coming next in this phase.
+
+<details>
+<summary><strong>Go deeper:</strong> what production adds that prototypes leave out</summary>
+
+**Evaluation is a product, not a step.** A prototype is judged on a handful of examples. A production system needs a maintained evaluation set: real requests, edge cases and adversarial inputs, each with an expected outcome. Every change to a prompt, index, model or tool is run against it before release. This is the LLM-era version of the held-out test set from [chapter 1.4](../01-ai-ml-foundations/1-4-core-ml-concepts.mdx). LLM-as-judge scoring can scale it, but judges need calibrating against human ratings ([6.8](../06-rag-knowledge-systems/6-8-evaluating-rag-systems.mdx)).
+
+**Observability.** Classic software logs requests and errors. AI systems also need the *reasoning trail*: the prompt as sent, the retrieved context, every tool call and its result, token counts and latency per step. Without it, a wrong answer cannot be diagnosed or reproduced.
+
+**Service levels and budgets.** Define targets the way operations teams do: latency at the 95th percentile, availability, cost per request or per task, and quality thresholds on the evaluation set. Agents make budgets essential, because a loop that retries or explores can multiply cost and latency unpredictably ([10.9](../10-agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents.mdx)).
+
+**Drift.** Models drift when the world changes; LLM systems also drift when the provider updates a hosted model, when documents in the index change, or when users start asking new kinds of questions. Monitoring input topics, retrieval hit rates and evaluation scores over time catches it early.
+
+**Security.** LLM systems add new attack surfaces: prompt injection through user input or retrieved documents, data exfiltration through tool calls, and over-privileged agents. Defense is layered: input and output filtering, permission-aware retrieval, least-privilege tools, sandboxed code execution and human approval for high-impact actions ([5.5](../05-prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense.mdx), [10.5](../10-agentic-architectures/10-5-agent-sandboxing-and-code-execution-environments.mdx), [10.7](../10-agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents.mdx)).
+
+**Governance in regulated industries.** Banks in the United States manage models under supervisory guidance on model risk management (the Federal Reserve's SR 11-7), which expects documentation, independent validation and ongoing monitoring. Healthcare systems must protect patient data under laws such as HIPAA. The EU AI Act sorts AI systems into risk tiers, with obligations that phase in over several years. The practical common ground: document the system's purpose, data and limits; test it independently; monitor it; and name who is accountable. Phase 15 will cover this in depth.
+
+</details>

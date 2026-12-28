@@ -12,6 +12,10 @@ professionals AI from first principles through advanced Agentic AI. It isn't a c
 finish once — chapters are added and revised on an ongoing basis (see the **Recently Added /
 Updated** page), and the site is designed to be read non-linearly.
 
+:::tip[See the whole map first]
+[From Foundations to Production: The Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx) summarizes the entire curriculum in one 25-minute chapter, from data and models to RAG, agents and running AI in production.
+:::
+
 ## Two things make this different from a typical tutorial series
 
 **Dual-altitude explanation.** Every concept chapter opens with an intuition-first explanation

@@ -1621,6 +1621,15 @@
   ],
   "chapters": [
    {
+    "id": "18.0",
+    "title": "From Foundations to Production: The Complete Journey",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey",
+    "summary": "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and what it takes to run AI safely in production.",
+    "published": true
+   },
+   {
     "id": "18.1",
     "title": "Capstone Project Briefs — One End-to-End Agent Build per Domain",
     "tags": [],

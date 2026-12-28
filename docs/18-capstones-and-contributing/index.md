@@ -8,11 +8,15 @@ sidebar_position: 0
 
 End-to-end capstone builds per domain, a portfolio rubric, certification mapping, and how to contribute new chapters as the site grows.
 
-:::info[Chapter shells]
-The chapters below are planned and tracked, but not yet written. Content is added
+:::info[Coming soon]
+The planned chapters below are tracked, but not yet written. Content is added
 incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
 draft one. Check the [Recently Added](/docs) page for what has shipped so far.
 :::
+
+## Chapters
+
+- [18.0 From Foundations to Production: The Complete Journey](./18-0-foundations-to-production-the-complete-journey.mdx): the whole curriculum in one chapter. Read it first as a map, and again at the end.
 
 ## Planned chapters
 
