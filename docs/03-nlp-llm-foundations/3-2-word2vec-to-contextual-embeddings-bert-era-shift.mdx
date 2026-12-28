@@ -4,57 +4,165 @@ sidebar_label: "3.2 Word2Vec to Contextual Embeddings"
 sidebar_position: 2
 phase: 3
 chapter: "3.2"
-lms_presentation: "3.2-Word2Vec-to-Contextual-Slides.pptx"
 prerequisites: ["3.1", "2.5"]
 tags: []
+lms_summary: "How embeddings are trained and why one vector per word was not enough: Word2Vec's predict-the-neighbors trick, the 'bank' problem of static embeddings, and how ELMo and BERT compute a fresh vector for every use of a word."
+lms_interactive: "phase-3-nlp-llm-foundations.html#10"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-3-nlp-llm-foundations.html#10"
+  level="Beginner"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: '3.1 NLP fundamentals', to: '/docs/nlp-llm-foundations/3-1-nlp-fundamentals-tokenization-embeddings-vector-semantics'}, {label: '2.5 Transformers', to: '/docs/deep-learning-foundations/2-5-transformer-architecture'}]}
+  objectives={[
+    'Explain how Word2Vec learns embeddings without labels',
+    'Explain why a static embedding cannot represent a word with two meanings',
+    'Describe how contextual embeddings are computed from the whole sentence',
+    'Choose between static and contextual embeddings for a task',
+  ]}
+/>
 
-Chapter 3.1 introduced the embedding matrix but left open how it is actually trained, and flagged its
-central limitation: one fixed vector per token regardless of context. **Word2Vec** (Mikolov et al.,
-2013) answered the training question first, turning the distributional hypothesis into a concrete,
-efficient prediction task, and became the default way to produce **static embeddings** for years.
-The context limitation remained until representations shifted from a fixed lookup table to a
-**function of the whole input sequence**: first ELMo's bidirectional LSTMs (2018), then, decisively,
-BERT's bidirectional Transformer encoder (2018-2019). A **contextual embedding** is not looked up, it is
-computed fresh for every occurrence of a token from its surrounding words, which is why "bank" gets
-different vectors in "river bank" and "bank account" once a model actually reads the sentence around
-it.
+## In one minute
 
-## High-Level Explanation
+- **Word2Vec** (2013) learns embeddings with a simple task: predict the words around each word. Doing this well forces similar words towards similar vectors.
+- The result is **static**: one vector per word, the same in every sentence. "bank" gets one vector for both money and rivers.
+- **Contextual** models such as ELMo and BERT (2018) read the whole sentence and compute a fresh vector for every use of a word.
 
-Word2Vec trains embeddings with a deliberately simple task: given a word in a large corpus, predict
-the words that tend to appear near it (or the reverse, predict a word from its neighbors). Getting
-good at this narrow prediction task forces the model to organize its embedding space so that
-words with similar neighbors end up with similar vectors, exactly the distributional hypothesis
-from 3.1, now turned into something a gradient descent optimizer can actually train against. No
-document ever needs to be labeled by hand; the "labels" are just other words already sitting next to
-each other in ordinary text.
+## Why it matters
 
-Static embeddings from Word2Vec (or the related GloVe) were a major advance over one-hot vectors,
-but they share a blind spot: once trained, a word's vector is fixed, looked up the same way every
-time that word appears. **Contextual embeddings** remove that constraint by not storing a per-word
-vector at all. Instead, a model reads an entire sentence and computes each token's representation
-based on every other token in it. The same written word can therefore land at different points in
-vector space depending on what surrounds it, which is exactly what "bank" needs.
+Words with several meanings are everywhere in regulated work: "interest" in a contract, "discharge" in a clinical note, "cell" in a telecom ticket. A model that cannot tell the meanings apart will misroute, mislabel or mis-search. Contextual embeddings are the reason today's models handle this well, and they power the retrieval systems in Phase 6.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/3-2-static-vs-contextual.svg').default}
-    alt="A diagram contrasting static embeddings, where the word bank always maps to the same fixed vector regardless of sentence, with contextual embeddings, where bank in river bank and bank in bank account map to two different vectors computed from each sentence's surrounding words."
-  />
-  <figcaption>Static embeddings look up one vector per word. Contextual embeddings compute a new vector per occurrence, from context.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Word2Vec: learn by predicting neighbors
+
+Chapter 3.1 said similar contexts give similar vectors. Word2Vec turns that into a training task. **Skip-gram** takes each word and tries to predict the words near it. **CBOW** does the reverse: it predicts a word from its neighbors. The "labels" are just the words already sitting next to each other, so any text will do. GloVe (2014) reaches similar vectors by factorizing word co-occurrence counts.
+
+### The blind spot: one vector per word
+
+Once trained, a static embedding is a lookup table. "bank" in "river bank" and "bank account" gets the same vector. That vector ends up somewhere between the two meanings, close to neither.
+
+### Contextual embeddings: compute, don't look up
+
+A contextual model does not store a final vector per word. It reads the whole sentence and computes each word's vector from its neighbors. **ELMo** (2018) used bidirectional LSTMs (chapter 2.4). **BERT** (2018) used a Transformer encoder (chapter 2.5), where self-attention lets every word look at every other word. The same written word now lands in different places depending on its sentence.
+
+Step through the shift.
+
+<FlowDiagram
+  title="Static lookup versus contextual computation"
+  width={800}
+  height={280}
+  nodes={[
+    {id: 's1', label: '"river bank"', x: 90, y: 60, w: 140, kind: 'data'},
+    {id: 's2', label: '"bank account"', x: 90, y: 150, w: 140, kind: 'data'},
+    {id: 'table', label: 'Lookup table', sub: 'Word2Vec / GloVe', x: 300, y: 105, w: 160, kind: 'model'},
+    {id: 'one', label: 'One "bank" vector', sub: 'both meanings mixed', x: 520, y: 105, w: 170, kind: 'risk'},
+    {id: 'enc', label: 'Transformer encoder', sub: 'reads the whole sentence', x: 300, y: 225, w: 180, kind: 'model'},
+    {id: 'two', label: 'Two "bank" vectors', sub: 'one per meaning', x: 520, y: 225, w: 170, kind: 'output'},
+    {id: 'task', label: 'Search, tagging', sub: 'routing', x: 715, y: 165, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 's1', to: 'table'}, {from: 's2', to: 'table'}, {from: 'table', to: 'one'},
+    {from: 's1', to: 'enc', dashed: true}, {from: 's2', to: 'enc', dashed: true}, {from: 'enc', to: 'two'},
+    {from: 'one', to: 'task'}, {from: 'two', to: 'task'},
+  ]}
+  steps={[
+    {title: 'Two sentences, one word', text: '"bank" means a riverside in one sentence and a business in the other.', nodes: ['s1', 's2']},
+    {title: 'Static: look it up', text: 'Word2Vec and GloVe store one vector per word. Both sentences retrieve the same row of the table.', nodes: ['table'], edges: ['s1>table', 's2>table']},
+    {title: 'The meanings blur', text: 'The single vector sits between money words and river words. Anything built on it inherits the confusion.', nodes: ['one'], edges: ['table>one']},
+    {title: 'Contextual: compute it', text: 'A Transformer encoder reads each whole sentence. Attention lets "bank" draw on "river" in one case and "account" in the other.', nodes: ['enc'], edges: ['s1>enc', 's2>enc']},
+    {title: 'One vector per use', text: 'The encoder outputs a different "bank" vector for each sentence, so downstream tasks can tell the meanings apart.', nodes: ['two', 'task'], edges: ['enc>two', 'two>task']},
+  ]}
+/>
+
+### Which one to use
+
+Static embeddings are tiny and fast, and still fine for some keyword-style tasks. Contextual embeddings cost more to compute, but they are the default for anything where meaning depends on context, which is most real text. The embedding models behind modern semantic search (Phase 6) are contextual encoders that produce one vector per passage.
+
+## Worked example: two meanings of "bank"
+
+The notebook trains Word2Vec on the same 4,000 sentences as chapter 3.1. The nearest neighbors of "bank" are *withdrew*, *sat*, *moved*, *loan*, *deposited* and *stream*: money and river words mixed together, because one vector has to serve both meanings.
+
+Next, it trains a tiny two-layer Transformer encoder to fill in masked words. Then it reads the vector the encoder computes for "bank" in each of 55 sentences, and trains a simple classifier to tell money sentences from river sentences. It tests on sentence patterns the classifier never saw:
+
+| "bank" vector | Can a classifier read the meaning? |
+| --- | --- |
+| Static Word2Vec vector | At best 67%, by giving every sentence the same answer |
+| Contextual encoder vector | **80%** on unseen sentence patterns |
+
+The static vector never changes, so it carries no information about which meaning is in use. The contextual vector does. Large models trained on billions of words separate meanings far more cleanly than this tiny one.
+
+<TryIt notebook="notebooks/phase-3/3-2-static-vs-contextual.ipynb" minutes={20} title="One vector per word, or one per use?">
+
+You will train Word2Vec and a tiny Transformer encoder from scratch, then test which one knows what "bank" means in a sentence. Write your own "bank" sentence and ask the classifier.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using static embeddings for meaning-sensitive tasks.** *Symptom:* "no evidence of fracture" scores like "fracture". *Fix:* use a contextual encoder whenever negation or word sense matters.
+- **Comparing raw word vectors from a contextual model as if they were static.** *Symptom:* odd similarity scores. *Fix:* use a model trained to output sentence or passage embeddings for search.
+- **Forgetting the compute cost.** *Symptom:* re-encoding a large archive takes days. *Fix:* budget the one-off embedding job and cache the results.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'AML name-variant matching against sanctions and watch lists', problem: 'Screening needs to match name variants and aliases appearing in different contexts (a person\'s name inside a shipping manifest versus inside a wire transfer memo) without over- or under-matching.', solution: 'Contextual embeddings of the surrounding document text help disambiguate whether a name match is the same real-world entity, using context the name string alone does not carry.', risk: 'A missed match against a sanctioned entity due to a context-disambiguation failure is a distinct AML compliance exposure with its own regulatory reporting obligations, not a generic search-quality issue.'},
+  ]}
+  healthcare={[
+    {title: 'Negation detection in radiology report findings', problem: 'A report stating "no evidence of fracture" must not be treated the same as one stating "fracture present" by any downstream coding or alerting system.', solution: 'Contextual embeddings represent the finding term conditioned on the negation phrase in the same sentence, rather than scoring the term in isolation.', risk: 'A negation-detection failure that reads a negated finding as positive can drive an incorrect diagnosis code onto the claim, creating a billing-accuracy and coding-audit problem on top of whatever clinical follow-up the false finding also triggers.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Word2Vec (skip-gram/CBOW)', 'GloVe', 'ELMo', 'BERT-style Contextual']}
+  rows={[
+    {aspect: 'Static or contextual', values: ['Static', 'Static', 'Contextual', 'Contextual'], decisive: true},
+    {aspect: 'Training signal', values: ['Local context window prediction', 'Global co-occurrence matrix factorization', 'Bidirectional LSTM language modeling', 'Masked language modeling (3.3)'], },
+    {aspect: 'Handles polysemy (e.g. "bank")', values: ['No: one vector per word', 'No: one vector per word', 'Yes: vector depends on sentence', 'Yes: vector depends on sentence'], decisive: true},
+    {aspect: 'Architecture', values: ['Shallow projection + softmax/negative sampling', 'Log-bilinear model over a co-occurrence matrix', 'Bidirectional LSTM (2.4)', 'Bidirectional Transformer encoder (2.5)'], },
+    {aspect: 'Typical role today', values: ['Lightweight baseline, small deployments', 'Lightweight baseline', 'Largely superseded by Transformer encoders', 'Default for embeddings in modern NLP systems'], },
+  ]}
+  caption="Word2Vec and GloVe answered how to train an embedding from raw text; ELMo and BERT answered a different question, how to make that embedding depend on context, which is the shift this chapter covers."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="3.2"
+  questions={[
+    {q: 'What does Word2Vec skip-gram learn to predict?', options: ['The next sentence', 'The words around each word', 'The part of speech', 'The document topic'], answer: 1, why: 'Predicting neighbors forces words with similar neighbors to get similar vectors.'},
+    {q: 'Why does Word2Vec need no hand-labeled data?', options: ['It uses a dictionary', 'The neighboring words in ordinary text act as the labels', 'It is not trained', 'It copies BERT'], answer: 1, why: 'Any text supplies (word, neighbor) pairs for free.'},
+    {q: 'What is the main limit of a static embedding?', options: ['It is too large', 'Each word has one vector in every sentence, so meanings blur', 'It cannot be stored', 'It only works for numbers'], answer: 1, why: '"bank" gets the same vector for rivers and money.'},
+    {q: 'How does BERT produce a contextual vector for a word?', options: ['It looks it up in a table', 'It computes it from the whole sentence with a Transformer encoder', 'It averages the dictionary definitions', 'It uses the word length'], answer: 1, why: 'Self-attention lets each word draw on all the others, so the vector depends on context.'},
+    {q: 'In the worked example, which "bank" vector let a classifier read the meaning on unseen patterns?', options: ['The static Word2Vec vector', 'The contextual encoder vector', 'Neither', 'Both equally'], answer: 1, why: 'The contextual vector reached 80%; the static vector cannot change, so it carries no sense information.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Word2Vec learns embeddings by predicting neighbors, with no labels.
+- Static embeddings give one vector per word, which blurs words with several meanings.
+- Contextual encoders compute a vector per use, and are the default today.
+
+**Next:** [3.3 Language Modeling Objectives](./3-3-language-modeling-objectives-causal-masked-seq2seq.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> skip-gram and CBOW in detail, negative sampling, GloVe, ELMo and BERT</summary>
 
 **Skip-gram, formally.** Word2Vec's most-cited variant, skip-gram, slides a window across a corpus
 and, for each center word w_t, tries to predict each nearby context word w_(t+j) within the window.
@@ -141,70 +249,4 @@ print(static_lookup("bank"))  # identical for "river bank" and "bank account"
 # tokens passed into `encoder` are different in each call.
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Word2Vec (skip-gram/CBOW)', 'GloVe', 'ELMo', 'BERT-style Contextual']}
-  rows={[
-    {aspect: 'Static or contextual', values: ['Static', 'Static', 'Contextual', 'Contextual'], decisive: true},
-    {aspect: 'Training signal', values: ['Local context window prediction', 'Global co-occurrence matrix factorization', 'Bidirectional LSTM language modeling', 'Masked language modeling (3.3)'], },
-    {aspect: 'Handles polysemy (e.g. "bank")', values: ['No: one vector per word', 'No: one vector per word', 'Yes: vector depends on sentence', 'Yes: vector depends on sentence'], decisive: true},
-    {aspect: 'Architecture', values: ['Shallow projection + softmax/negative sampling', 'Log-bilinear model over a co-occurrence matrix', 'Bidirectional LSTM (2.4)', 'Bidirectional Transformer encoder (2.5)'], },
-    {aspect: 'Typical role today', values: ['Lightweight baseline, small deployments', 'Lightweight baseline', 'Largely superseded by Transformer encoders', 'Default for embeddings in modern NLP systems'], },
-  ]}
-  caption="Word2Vec and GloVe answered how to train an embedding from raw text; ELMo and BERT answered a different question, how to make that embedding depend on context, which is the shift this chapter covers."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Computing a contextual embedding for one token"
-  mermaid={`
-flowchart LR
-  SEQ[Full token sequence] --> ENC[Bidirectional encoder: LSTM (ELMo) or Transformer (BERT)]
-  ENC --> L1[Lower layers: more syntactic]
-  L1 --> L2[Higher layers: more semantic]
-  L2 --> VEC["Per-token contextual vector (varies by occurrence)"]
-`}
-  components={[
-    {name: 'Full token sequence', responsibility: 'The entire sentence (or longer span) is available to the encoder at once, unlike a static lookup which only ever sees one token at a time.'},
-    {name: 'Bidirectional encoder', responsibility: 'Computes a representation for every position using information from both earlier and later tokens in the sequence; ELMo does this with stacked LSTMs, BERT with stacked self-attention layers.'},
-    {name: 'Layer stack', responsibility: 'Successive layers tend to specialize, empirically, from more syntactic information in earlier layers to more semantic information in later ones.'},
-    {name: 'Per-token contextual vector', responsibility: 'The output representation for one token at one position, computed fresh for that occurrence rather than retrieved from a fixed table.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Disambiguating "interest" in contract clause classification', problem: 'Contract review needs to classify clauses referencing "interest," which can mean a financial rate, an ownership stake, or a party\'s legal interest, each triggering different downstream handling.', solution: 'Contextual embeddings represent each occurrence of "interest" according to its surrounding clause language, letting a classifier distinguish the senses that a static, one-vector-per-word representation would conflate.', risk: 'A clause misclassified because its sense of "interest" was conflated with another carries model-risk-management exposure, since the misclassification can propagate into how a contractual obligation is tracked and reported, not just a labeling error.'},
-    {title: 'Negation-aware sentiment scoring of earnings call transcripts', problem: 'Analysts need sentiment scores that correctly handle negation and hedging ("not expecting growth to slow" versus "expecting growth to slow"), which a bag-of-words or static-embedding sentiment model handles poorly.', solution: 'A contextual encoder represents each word\'s contribution to sentiment conditioned on the surrounding negation and hedging language in the same sentence.', risk: 'A sentiment score that misreads negation and feeds an automated trading or research signal needs a documented, auditable trail showing why the signal moved, since a flipped sentiment read on a single transcript can produce a mis-attributed position.'},
-    {title: 'AML name-variant matching against sanctions and watch lists', problem: 'Screening needs to match name variants and aliases appearing in different contexts (a person\'s name inside a shipping manifest versus inside a wire transfer memo) without over- or under-matching.', solution: 'Contextual embeddings of the surrounding document text help disambiguate whether a name match is the same real-world entity, using context the name string alone does not carry.', risk: 'A missed match against a sanctioned entity due to a context-disambiguation failure is a distinct AML compliance exposure with its own regulatory reporting obligations, not a generic search-quality issue.'},
-    {title: 'Distinguishing clause-type senses of "assignment" in filings', problem: 'Regulatory filing preparation needs to correctly identify whether "assignment" in a document refers to a contract-transfer clause or an unrelated task assignment, to route it to the correct review step.', solution: 'A contextual embedding of the sentence around "assignment" separates these senses far more reliably than a single static vector for the word.', risk: 'Routing a contract-transfer clause to the wrong review path creates a documented gap in a regulatory filing\'s clause-level review record, a compliance-process risk distinct from simple misclassification cost.'},
-  ]}
-  healthcare={[
-    {title: 'Disambiguating "discharge" in clinical notes', problem: 'Clinical notes use "discharge" for both a patient\'s release from care and a wound\'s physical discharge, and downstream alerting needs to tell these apart.', solution: 'A contextual embedding of the surrounding clinical sentence distinguishes the two senses in a way a single static vector for "discharge" cannot.', risk: 'A wound-discharge mention misread as a patient-discharge event (or vice versa) in an automated clinical alerting pipeline is a direct clinical-safety failure mode, since it can suppress or misdirect a needed clinical follow-up.'},
-    {title: 'Negation detection in radiology report findings', problem: 'A report stating "no evidence of fracture" must not be treated the same as one stating "fracture present" by any downstream coding or alerting system.', solution: 'Contextual embeddings represent the finding term conditioned on the negation phrase in the same sentence, rather than scoring the term in isolation.', risk: 'A negation-detection failure that reads a negated finding as positive can drive an incorrect diagnosis code onto the claim, creating a billing-accuracy and coding-audit problem on top of whatever clinical follow-up the false finding also triggers.'},
-    {title: 'Disambiguating overloaded clinical abbreviations (e.g. "MS")', problem: 'Clinical text reuses short abbreviations like "MS" for multiple sclerosis, mitral stenosis, or other unrelated meanings, and the wrong expansion changes clinical interpretation entirely.', solution: 'A contextual embedding of the surrounding clinical narrative disambiguates which expansion applies far better than a static, single-vector representation of the abbreviation.', risk: 'A misresolved abbreviation feeding a clinical decision support tool can point clinicians toward the wrong condition entirely, a patient-safety failure that a regulatory-clearance review of the tool would need to specifically test for.'},
-    {title: 'Urgency triage of patient portal messages', problem: 'Patients describe urgent symptoms in highly context-dependent phrasing that a keyword or static-embedding classifier often misses ("it came back" meaning a recurrence versus a routine follow-up comment).', solution: 'Contextual embeddings capture the message\'s full phrasing and prior sentence context when scoring urgency, rather than scoring individual words independently.', risk: 'A message that should have triggered an urgent clinical response but was scored routine is a direct patient-safety failure specific to triage systems, distinct from a general classification-accuracy metric.'},
-  ]}
-  telecom={[
-    {title: 'Disambiguating "cell" in mixed technical and customer ticket text', problem: 'Network operations text uses "cell" for a network cell tower, while customer-facing tickets may use unrelated senses of the same word, and a shared NLP pipeline needs to route each correctly.', solution: 'A contextual embedding of the surrounding ticket language distinguishes the network-infrastructure sense from other senses, unlike a static, single-vector "cell" representation.', risk: 'A ticket about a genuine cell-tower issue misrouted because of a sense confusion delays a network-capacity problem from reaching the team that can act on it, directly risking an SLA breach on that segment.'},
-    {title: 'Sentiment scoring in support chat during outage-driven contact spikes', problem: 'Customers use sarcasm and context-dependent phrasing ("great, another outage") that a bag-of-words or static-embedding sentiment model reads as positive.', solution: 'Contextual embeddings score sentiment using the full surrounding conversation, capturing sarcasm and context that a single-word-vector approach misses.', risk: 'A misread sentiment signal during an active outage can suppress escalation of a high-churn-risk customer at exactly the moment call volumes and churn exposure are already elevated.'},
-    {title: 'Scoping "outage" in incident tickets (device-level vs. network-wide)', problem: 'Ticket text using the word "outage" can describe a single device fault or a network-wide event, and the incident-management workflow needs to route each to a very different escalation tier.', solution: 'Contextual embeddings of the surrounding ticket description distinguish device-scoped from network-wide outage language more reliably than a static vector for "outage" alone.', risk: 'A network-wide event misclassified as device-level pulls on-call engineering staff and spare network capacity toward a single-device fix, leaving the actual network-wide fault under-resourced until someone manually re-scopes the incident.'},
-    {title: 'Contextual disambiguation of borrowed technical terms in multilingual support', problem: 'Non-English support queues often mix borrowed English technical terms into local-language text, and a tokenizer or embedding tuned mainly on one language can misread these terms\' local-context meaning.', solution: 'Contextual embeddings trained or fine-tuned on the mixed-language support corpus disambiguate borrowed terms using their actual local-language surrounding context.', risk: 'A misrouted non-English ticket during a high-volume period risks breaching that market\'s SLA specifically, since queue prioritization in a high-volume window has less slack to absorb a misrouting error than an off-peak period would.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What problem does Word2Vec\'s skip-gram objective train the model to solve, and how does that force meaningful embeddings to emerge?', answer: 'Skip-gram trains the model to predict nearby context words given a center word, using the center word\'s embedding in a softmax over the vocabulary. Getting good at this narrow prediction task requires organizing the embedding space so that words with similar neighbors end up with similar vectors, operationalizing the distributional hypothesis from 3.1 as something gradient descent can optimize.'},
-    {question: 'Why does Word2Vec use negative sampling instead of a full softmax over the vocabulary during training?', answer: 'A full softmax over a large vocabulary is expensive to recompute for every training example. Negative sampling reframes the task as binary classification: score the true (center, context) pair higher than a handful of randomly sampled negative words, which is far cheaper than normalizing over the entire vocabulary at every step.'},
-    {question: 'Mechanically, why can a static embedding never produce two different vectors for the same word in two different sentences?', answer: 'Static embedding training (skip-gram or CBOW) updates exactly one row of the embedding matrix per vocabulary word, and every occurrence of that word during training contributes to the same row. There is no mechanism in this setup for two occurrences of the same word to end up with different vectors, since the architecture only stores one row per word.'},
-    {question: 'What is the key architectural difference that lets BERT-style models produce contextual embeddings, compared to a static embedding lookup?', answer: 'Instead of retrieving a fixed vector from a lookup table, a contextual encoder (a bidirectional Transformer for BERT, a bidirectional LSTM for ELMo) computes each token\'s representation as a function of the entire surrounding sequence, processed together in one pass. The same word therefore gets a different output vector depending on the tokens around it in each specific occurrence.'},
-    {question: 'What did probing studies find about how information is organized across a BERT model\'s layers?', answer: 'Probing studies found that earlier Transformer layers tend to encode more syntactic information, while later layers encode more semantic and task-specific information, an empirical property of how the layers organize during training rather than something explicitly designed into the architecture. This is why practitioners sometimes extract a specific middle-to-late layer\'s representations rather than only the final layer for a downstream task.'},
-  ]}
-/>
+</details>

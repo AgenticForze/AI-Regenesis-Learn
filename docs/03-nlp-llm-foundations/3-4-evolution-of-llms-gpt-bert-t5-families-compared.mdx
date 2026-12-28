@@ -4,55 +4,173 @@ sidebar_label: "3.4 GPT, BERT, T5 Families Compared"
 sidebar_position: 4
 phase: 3
 chapter: "3.4"
-lms_presentation: "3.4-GPT-BERT-T5-Families-Slides.pptx"
 prerequisites: ["3.3"]
 tags: []
+lms_summary: "The three model families built on the three objectives: decoder-only GPT, encoder-only BERT and encoder-decoder T5/BART, how each evolved, what each can and cannot do, and how to pick one for a task."
+lms_interactive: "phase-3-nlp-llm-foundations.html#22"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-3-nlp-llm-foundations.html#22"
+  level="Intermediate"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: '3.3 LM objectives', to: '/docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq'}]}
+  objectives={[
+    'Name the architecture and objective behind GPT, BERT and T5',
+    'Describe the key steps in each family\'s evolution',
+    'Explain what each family can and cannot do',
+    'Choose a family for a given task',
+  ]}
+/>
 
-Chapter 3.3 covered three language modeling objectives in the abstract. This chapter covers the
-actual model families each objective produced, and how each family evolved. **GPT** is a
-decoder-only architecture built on causal language modeling, evolving from GPT-1's proof that
-pretraining plus fine-tuning works for generation, through GPT-2 and GPT-3's discovery that scale
-alone unlocks zero-shot and few-shot task transfer, to GPT-4's multimodal, alignment-tuned form.
-**BERT** is an encoder-only architecture built on masked language modeling, evolving through RoBERTa
-(more data and compute, a dropped auxiliary objective), ALBERT (parameter-sharing for efficiency),
-and DeBERTa (a refined attention mechanism), all aimed at stronger fixed-input understanding rather
-than generation. **T5** and **BART** are encoder-decoder architectures built on seq2seq objectives,
-converging on the idea that every task, including classification, can be framed as generating text
-from text. The architecture a team picks is rarely a free choice, it is largely determined by which
-of these three families' pretraining objective matches the task.
+## In one minute
 
-## High-Level Explanation
+- **GPT** is **decoder-only**, trained causally. It continues text, which made it the basis of chat models.
+- **BERT** is **encoder-only**, trained with masking. It produces rich representations for classifying, tagging and search, but does not write.
+- **T5** and **BART** are **encoder-decoder** models trained seq2seq. They frame every task as "text in, text out".
 
-Think of GPT, BERT, and T5 as three family trees, each rooted in one of chapter 3.3's three
-objectives, each growing over several years of research. The GPT family keeps only a decoder: no
-separate encoder module exists, so a GPT-style model reads a prompt and continues it, using the same
-causal, one-direction-only mechanism for understanding the prompt and generating the reply. The BERT
-family keeps only an encoder: it produces rich, bidirectional representations of a fixed input, but
-has no decoder and therefore no built-in mechanism to generate new text, only to output predictions
-(a class label, a span, a masked-token guess) through a task-specific head added on top. The T5 and
-BART family keeps both halves, an encoder that reads the full input and a decoder that generates a
-separate output, which is why this family fits transformation tasks (translate this, summarize this)
-most naturally.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/3-4-three-architectures-compared.svg').default}
-    alt="Three architecture diagrams side by side: GPT as a decoder-only stack that reads a prompt and continues it in one causal stream, BERT as an encoder-only stack that produces bidirectional representations feeding a separate task-specific head, and T5/BART as a full encoder-decoder pair connected by cross-attention."
-  />
-  <figcaption>Three families, three structural choices, each following directly from the objective in 3.3 that trained them.</figcaption>
-</figure>
+"Use an LLM" is not one decision. A high-volume transaction classifier, a clinical summarizer and a customer chat assistant each fit a different family, at very different costs. Knowing the families lets you choose deliberately and explain the choice to a risk or architecture review.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### GPT: decoder-only
+
+A stack of decoder blocks with a causal mask (chapter 2.5). The model reads a prompt and keeps predicting the next token.
+
+- **GPT-1** (2018) showed that pretraining then fine-tuning works.
+- **GPT-2** (2019) showed that a bigger model can do some tasks with no fine-tuning (**zero-shot**).
+- **GPT-3** (2020, 175B parameters) showed **few-shot** learning: put a few examples in the prompt and it follows the pattern.
+- **GPT-4** (2023) and later models added images and extensive alignment training (Phase 7).
+
+Most of today's chat models, from every major lab, follow this decoder-only pattern.
+
+### BERT: encoder-only
+
+A stack of encoder blocks where every token sees every other. A small **task head** on top turns the vectors into a label, a span or a score. The family improved through **RoBERTa** (more data and training, a dropped side task), **ALBERT** (shared parameters to save memory) and **DeBERTa** (a refined attention). These models remain the workhorses of classification, entity extraction and search embeddings.
+
+### T5 and BART: encoder-decoder
+
+An encoder reads the input; a decoder writes the output while attending back to it. **T5** (2019) turned every task into text-to-text, even classification: the answer is the label written as text. **BART** (2019) is trained to repair deliberately damaged text. Both fit translation and summarization well.
+
+Step through how to choose.
+
+<FlowDiagram
+  title="Which family fits the task?"
+  width={800}
+  height={300}
+  nodes={[
+    {id: 'task', label: 'Your task', x: 80, y: 150, w: 120, kind: 'data'},
+    {id: 'q', label: 'Output?', x: 260, y: 150, w: 140, kind: 'decision'},
+    {id: 'bert', label: 'BERT family', sub: 'encoder-only', x: 470, y: 55, w: 160, kind: 'model'},
+    {id: 't5', label: 'T5 / BART family', sub: 'encoder-decoder', x: 470, y: 150, w: 160, kind: 'model'},
+    {id: 'gpt', label: 'GPT family', sub: 'decoder-only', x: 470, y: 245, w: 160, kind: 'model'},
+    {id: 'b2', label: 'Label, span, vector', sub: 'classify, extract, search', x: 690, y: 55, w: 170, kind: 'output'},
+    {id: 't2', label: 'Rewritten text', sub: 'translate, summarize', x: 690, y: 150, w: 170, kind: 'output'},
+    {id: 'g2', label: 'Open-ended text', sub: 'chat, draft, reason', x: 690, y: 245, w: 170, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'task', to: 'q'},
+    {from: 'q', to: 'bert', label: 'a label', labelPos: [365, 82]},
+    {from: 'q', to: 't5', label: 'a rewrite'},
+    {from: 'q', to: 'gpt', label: 'free text', labelPos: [365, 222]},
+    {from: 'bert', to: 'b2'}, {from: 't5', to: 't2'}, {from: 'gpt', to: 'g2'},
+  ]}
+  steps={[
+    {title: 'Start from the task', text: 'Ask what the output looks like: a fixed label, a transformed version of the input, or open-ended text.', nodes: ['task', 'q'], edges: ['task>q']},
+    {title: 'A label or a vector: BERT family', text: 'Encoder-only models read the whole input both ways and feed a small task head. Cheap, fast and stable for high-volume classification and search.', nodes: ['bert', 'b2'], edges: ['q>bert', 'bert>b2']},
+    {title: 'A rewrite: T5 or BART', text: 'An encoder reads the source and a decoder writes the target. A natural fit for translation and summarization.', nodes: ['t5', 't2'], edges: ['q>t5', 't5>t2']},
+    {title: 'Open-ended text: GPT family', text: 'Decoder-only models continue a prompt. At scale they also classify and translate when asked, at a higher cost per request.', nodes: ['gpt', 'g2'], edges: ['q>gpt', 'gpt>g2']},
+  ]}
+/>
+
+### The convergence
+
+As decoder-only models grew, they became good enough at classification and translation that many teams now use one large chat model for everything. That is convenient, but not always cheapest or most stable. A fine-tuned encoder still wins many high-volume, fixed-label jobs.
+
+## Worked example: counting the three classics
+
+The notebook counts parameters from each model's published shapes. All three use 768-wide layers with 3,072-wide feed-forward networks.
+
+| Model | Embeddings | Encoder | Decoder | Total |
+| --- | --- | --- | --- | --- |
+| BERT-base | 23.8M | 85.1M | none | ≈ 109M |
+| GPT-2 small | 39.4M | none | 85.1M | ≈ 124M |
+| T5-base | 24.7M | 85.1M | 113.4M | ≈ 223M |
+
+T5's decoder layers are larger because each one adds **cross-attention** to the encoder. The published sizes are about 110M, 124M and 220M. Building the layers in PyTorch gives the same counts, and shows the practical difference: the encoder outputs one vector per input token, while the decoder outputs next-token scores.
+
+<TryIt notebook="notebooks/phase-3/3-4-three-families.ipynb" minutes={10} title="Encoder, decoder, encoder-decoder">
+
+You will count parameters from published shapes, build each family in PyTorch and check the totals. Then work out GPT-3's size from its shape.
+
+</TryIt>
+
+## Common mistakes
+
+- **Defaulting to the biggest chat model.** *Symptom:* high cost per request for a simple labeling job. *Fix:* benchmark a fine-tuned encoder first.
+- **Assuming prompted behavior is fixed.** *Symptom:* results shift when the vendor updates the model. *Fix:* pin versions and re-run your evaluation set on every change.
+- **Ignoring cross-attention cost.** *Symptom:* an encoder-decoder model slower than expected on long inputs. *Fix:* measure latency on realistic input lengths.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'High-volume transaction categorization', problem: 'Transaction categorization runs continuously at very high volume and needs stable, consistent behavior over long periods.', solution: 'A BERT-family model fine-tuned on labeled transaction examples provides the consistent, task-specific classification this volume justifies investing in.', risk: 'Any retraining triggered by a category-scheme change must pass through formal model-risk-management change control before deployment, since a silently updated fine-tuned classifier changing categorization behavior at this volume has direct regulatory-reporting consequences.'},
+  ]}
+  healthcare={[
+    {title: 'Few-shot summarization of triage notes for rapid deployment', problem: 'A new triage note summarization need arises faster than a fine-tuning pipeline and validation study could reasonably be built.', solution: 'A GPT-family model summarizes via in-context examples in the prompt, enabling fast deployment without a dedicated fine-tuning cycle.', risk: 'A prompted model\'s behavior is harder to bound and validate than a fine-tuned, version-locked classifier, which is a clinical-safety gap specifically when the summarization feeds any workflow influencing triage prioritization.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['GPT family', 'BERT family', 'T5 / BART family']}
+  rows={[
+    {aspect: 'Architecture', values: ['Decoder-only', 'Encoder-only', 'Encoder-decoder'], decisive: true},
+    {aspect: 'Pretraining objective (3.3)', values: ['Causal LM', 'Masked LM', 'Seq2seq (span corruption / denoising)'], },
+    {aspect: 'Can generate open-ended text', values: ['Yes, natively', 'No: needs a task-specific head, no decoder', 'Yes, conditioned on an input'], decisive: true},
+    {aspect: 'Zero/few-shot prompting without fine-tuning', values: ['Yes, at sufficient scale (GPT-3+)', 'Not naturally: typically requires fine-tuning', 'Limited without task-specific fine-tuning'], },
+    {aspect: 'Representative evolution', values: ['GPT-1 to GPT-2 to GPT-3 to GPT-4', 'BERT to RoBERTa, ALBERT, DeBERTa', 'T5, BART, mT5'], },
+  ]}
+  caption="The architecture is largely inherited from the pretraining objective in 3.3; picking a family means picking which of those three objectives fits the task."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="3.4"
+  questions={[
+    {q: 'Which family is decoder-only and trained causally?', options: ['BERT', 'GPT', 'T5', 'Word2Vec'], answer: 1, why: 'GPT models keep only the decoder and predict the next token.'},
+    {q: 'Why does BERT need a task head?', options: ['To generate text', 'It outputs vectors, and a small head turns them into labels or spans', 'To translate', 'It has no layers'], answer: 1, why: 'Encoder-only models produce representations, not text.'},
+    {q: 'What idea did T5 introduce?', options: ['Images as tokens', 'Treat every task as text-to-text', 'No attention', 'Only classification'], answer: 1, why: 'Even classification becomes writing the label as text.'},
+    {q: 'What did GPT-3 show at 175B parameters?', options: ['That models must be fine-tuned', 'Few-shot learning from examples in the prompt', 'That scale does not help', 'That encoders are better'], answer: 1, why: 'A few examples in the prompt were enough for many tasks.'},
+    {q: 'In the worked example, why is T5-base\'s decoder bigger than its encoder?', options: ['It has more layers', 'Each decoder layer adds cross-attention to the encoder', 'It uses a larger vocabulary', 'It stores the training data'], answer: 1, why: 'Cross-attention adds a second attention block per decoder layer.'},
+  ]}
+/>
+
+## Key takeaways
+
+- GPT: decoder-only, causal, writes.
+- BERT: encoder-only, masked, understands and embeds.
+- T5/BART: encoder-decoder, seq2seq, transforms. Choose by the shape of the output.
+
+**Next:** [3.5 Tokenizers Deep Dive](./3-5-tokenizers-deep-dive-bpe-wordpiece-sentencepiece.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> each family's evolution in detail, scaling within families, and alignment</summary>
 
 **The GPT family's progression, and what scale actually unlocked at each step.** GPT-1 (Radford et
 al., [*Improving Language Understanding by Generative Pre-Training*](https://openai.com/research/language-unsupervised),
@@ -114,71 +232,4 @@ it a common basis for later multi-task and instruction-tuned models). mT5 (Xue e
 2021) applies T5's identical architecture and objective to a corpus covering 101 languages, changing
 only the training data and the shared multilingual vocabulary, not the underlying mechanism.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['GPT family', 'BERT family', 'T5 / BART family']}
-  rows={[
-    {aspect: 'Architecture', values: ['Decoder-only', 'Encoder-only', 'Encoder-decoder'], decisive: true},
-    {aspect: 'Pretraining objective (3.3)', values: ['Causal LM', 'Masked LM', 'Seq2seq (span corruption / denoising)'], },
-    {aspect: 'Can generate open-ended text', values: ['Yes, natively', 'No: needs a task-specific head, no decoder', 'Yes, conditioned on an input'], decisive: true},
-    {aspect: 'Zero/few-shot prompting without fine-tuning', values: ['Yes, at sufficient scale (GPT-3+)', 'Not naturally: typically requires fine-tuning', 'Limited without task-specific fine-tuning'], },
-    {aspect: 'Representative evolution', values: ['GPT-1 to GPT-2 to GPT-3 to GPT-4', 'BERT to RoBERTa, ALBERT, DeBERTa', 'T5, BART, mT5'], },
-  ]}
-  caption="The architecture is largely inherited from the pretraining objective in 3.3; picking a family means picking which of those three objectives fits the task."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="Matching a task to the right family's architecture"
-  mermaid={`
-flowchart TD
-  TASK[What does the task need?] --> GEN{Open-ended generation from a prompt?}
-  GEN -->|Yes| GPT[GPT family: decoder-only, causal LM]
-  GEN -->|No| UNDER{Fixed-input classification or extraction?}
-  UNDER -->|Yes| BERT[BERT family: encoder-only, masked LM]
-  UNDER -->|No| TRANSFORM["Input-to-output transformation (translate, summarize)?"]
-  TRANSFORM -->|Yes| T5FAM[T5 / BART family: encoder-decoder, seq2seq]
-`}
-  components={[
-    {name: 'GPT family', responsibility: 'Decoder-only, causal LM; the natural choice when the task is producing new, open-ended text from a prompt.'},
-    {name: 'BERT family', responsibility: 'Encoder-only, masked LM; the natural choice when the task is understanding a fixed piece of text well enough to classify or extract from it.'},
-    {name: 'T5 / BART family', responsibility: 'Encoder-decoder, seq2seq; the natural choice when the task transforms one full text into a different full text.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Few-shot classification of ad-hoc regulatory queries', problem: 'Compliance teams periodically need to classify a new, narrow category of query or request that does not justify building and maintaining a dedicated fine-tuning pipeline.', solution: 'A GPT-family model classifies via a handful of in-context examples in the prompt, with no fine-tuning infrastructure required.', risk: 'A prompted (not fine-tuned) model\'s classification behavior can shift when the underlying model version changes, which model-risk-management needs to treat as a distinct, ongoing validation surface rather than a one-time sign-off, since there is no fixed fine-tuned checkpoint to re-certify.'},
-    {title: 'High-volume transaction categorization', problem: 'Transaction categorization runs continuously at very high volume and needs stable, consistent behavior over long periods.', solution: 'A BERT-family model fine-tuned on labeled transaction examples provides the consistent, task-specific classification this volume justifies investing in.', risk: 'Any retraining triggered by a category-scheme change must pass through formal model-risk-management change control before deployment, since a silently updated fine-tuned classifier changing categorization behavior at this volume has direct regulatory-reporting consequences.'},
-    {title: 'Generating disclosure narrative from structured filing data', problem: 'Structured financial data (e.g. XBRL figures) needs to become readable narrative disclosure text for a regulatory filing.', solution: 'A T5-family model generates narrative text conditioned on the structured input via its encoder-decoder architecture.', risk: 'A generated narrative that misstates or rounds a figure inconsistently with the underlying structured data creates a direct disclosure-accuracy exposure that would need to be caught before regulatory filing, not after.'},
-    {title: 'Choosing a self-hosted versus API-based GPT-family model for compliance workloads', problem: 'A compliance workload involves sensitive financial data that may be subject to data-residency or third-party data-sharing restrictions.', solution: 'Weighing an open-weight, self-hosted GPT-family model against a closed, API-based one is a deliberate architectural and vendor decision, not just a capability choice.', risk: 'Sending sensitive financial data to a third-party API-based model can conflict with data-residency requirements or a regulator\'s expectations about where and how customer financial data is processed, a distinct vendor-risk and compliance exposure from model accuracy.'},
-  ]}
-  healthcare={[
-    {title: 'Few-shot summarization of triage notes for rapid deployment', problem: 'A new triage note summarization need arises faster than a fine-tuning pipeline and validation study could reasonably be built.', solution: 'A GPT-family model summarizes via in-context examples in the prompt, enabling fast deployment without a dedicated fine-tuning cycle.', risk: 'A prompted model\'s behavior is harder to bound and validate than a fine-tuned, version-locked classifier, which is a clinical-safety gap specifically when the summarization feeds any workflow influencing triage prioritization.'},
-    {title: 'Fine-tuned clinical entity extraction at scale', problem: 'Clinical entity extraction (medications, conditions, dosages) runs continuously across a large volume of notes and needs stable, well-characterized behavior.', solution: 'A BERT-family model fine-tuned on labeled clinical entity examples provides the consistent extraction this scale and stability requirement justifies.', risk: 'Retraining or re-versioning this extractor requires regulatory-clearance-relevant revalidation if the tool\'s cleared use depends on its extraction behavior remaining within previously validated bounds.'},
-    {title: 'Correcting OCR errors in scanned medical records', problem: 'Scanned historical medical records often contain OCR errors that need correcting before the text can be reliably indexed or searched.', solution: 'A BART-style denoising model reconstructs the likely original text from the corrupted OCR output.', risk: 'A "corrected" reconstruction that silently changes a clinical value, such as a dosage digit, rather than flagging it as uncertain, is a clinical-safety issue distinct from an ordinary OCR-accuracy problem, since it can introduce an error rather than merely fail to fix one.'},
-    {title: 'Selecting a multilingual model for non-English patient populations', problem: 'A patient population includes speakers of languages an English-centric model was not trained on or trained on only lightly.', solution: 'An mT5-style multilingual model, trained across many languages with the same seq2seq architecture, extends coverage to the served population\'s languages.', risk: 'A multilingual model that underperforms for a specific lower-resource language in the served population creates a patient-safety and language-access gap that is easy to miss if evaluation is only reported in aggregate across all languages.'},
-  ]}
-  telecom={[
-    {title: 'Zero-shot drafting of new technical documentation', problem: 'A newly launched product or feature needs technical support documentation drafted quickly, before a fine-tuning pipeline for that product\'s vocabulary could reasonably exist.', solution: 'A GPT-family model drafts documentation zero-shot or few-shot from a short product description and a few examples.', risk: 'An error in zero-shot-drafted documentation that reaches a support queue without review can lead a technician to a wrong resolution step during an active incident, extending the very outage the documentation was meant to help resolve.'},
-    {title: 'Fine-tuned network log and ticket triage classifier', problem: 'Ticket and log triage runs continuously at high volume across a large, stable vocabulary of network equipment and fault types.', solution: 'A BERT-family model fine-tuned on labeled tickets and logs provides consistent, high-throughput triage classification.', risk: 'A retraining cadence that lags behind newly deployed equipment or fault vocabulary leaves the classifier degraded for exactly the newest equipment, which is disproportionately likely to be involved in early-life network incidents.'},
-    {title: 'Generating narrative incident reports from structured NOC data', problem: 'Structured network-operations-center incident data needs to become a narrative report, sometimes for regulatory outage reporting obligations.', solution: 'A T5-family model generates narrative incident text conditioned on the structured timeline and fault data via its encoder-decoder architecture.', risk: 'A generated incident report that misstates the outage timeline creates a direct regulatory-reporting accuracy exposure, since outage reporting obligations are often timeline-specific.'},
-    {title: 'Choosing an open-weight versus API-based model for network telemetry', problem: 'Handling live network telemetry and customer data through a language model raises data-residency and network-security considerations distinct from general text processing.', solution: 'Weighing a self-hosted, open-weight model against a third-party API-based one is a deliberate network-security and architecture decision.', risk: 'Sending sensitive network telemetry to a third-party API introduces a distinct network-security exposure, since telemetry can reveal infrastructure topology and vulnerability details beyond what a generic data-privacy review would typically consider.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why can a decoder-only GPT-family model be prompted directly with in-context examples, while a BERT-family model cannot?', answer: 'A GPT-style model has no separate encoder; the prompt and the generated continuation live in the same token sequence processed by the same causal self-attention stack, so few-shot examples in the prompt are just more prior tokens the model conditions on, with no separate training step needed. A BERT-family model has no decoder at all, so it has no built-in mechanism to generate new text from a prompt; it can only output predictions through a task-specific head added on top.'},
-    {question: 'What specifically changed between BERT and RoBERTa, and what changed between BERT and ALBERT?', answer: 'RoBERTa kept BERT\'s architecture and masked language modeling objective, but trained on far more data for longer, dropped the next-sentence-prediction objective, and used dynamic masking, all training-recipe changes with no architectural change. ALBERT changed the architecture itself: it shares parameters across every Transformer layer and factorizes the embedding matrix into two smaller matrices, substantially reducing parameter count.'},
-    {question: 'What is the key difference between T5\'s and BART\'s pretraining objectives, even though both use an encoder-decoder architecture?', answer: 'T5 uses span corruption: contiguous spans are replaced with a sentinel token, and the decoder generates only the missing spans. BART trains as a denoising autoencoder: the input is corrupted with a mix of noise functions (masking, deletion, permutation, rotation), and the decoder must reconstruct the entire original document, not just the missing pieces.'},
-    {question: 'What did GPT-3 demonstrate that GPT-2 did not, and what stayed the same across both?', answer: 'GPT-3 demonstrated that providing a handful of input-output examples directly in the prompt (in-context learning, or few-shot prompting) let the model adapt to a new task\'s format without updating any weights, a capability that emerged much more strongly at GPT-3\'s scale. The underlying causal language modeling objective and decoder-only architecture stayed the same as GPT-2; only scale and its effects changed.'},
-    {question: 'Why does DeBERTa\'s disentangled attention represent a genuinely different mechanism from standard self-attention, rather than just a bigger model?', answer: 'Disentangled attention represents each token with two separate vectors, one for content and one for relative position, and computes attention weights from both separately rather than from a single combined vector. This lets the model capture how much a word\'s relevance to another depends on relative position versus content more precisely than a standard self-attention mechanism that combines both into one vector from the start.'},
-  ]}
-/>
+</details>

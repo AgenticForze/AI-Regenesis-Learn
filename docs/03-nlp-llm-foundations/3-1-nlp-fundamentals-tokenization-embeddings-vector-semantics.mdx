@@ -4,56 +4,169 @@ sidebar_label: "3.1 NLP Fundamentals"
 sidebar_position: 1
 phase: 3
 chapter: "3.1"
-lms_presentation: "3.1-NLP-Fundamentals-Slides.pptx"
 prerequisites: ["1.8"]
 tags: []
+lms_summary: "How text becomes numbers: tokenization, vocabularies and token IDs, why IDs and one-hot vectors carry no meaning, and how learned embeddings put similar words close together so similarity becomes geometry."
+lms_interactive: "phase-3-nlp-llm-foundations.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-3-nlp-llm-foundations.html#4"
+  level="Beginner"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: '1.8 Math refresher', to: '/docs/ai-ml-foundations/1-8-math-refresher'}, {label: '2.1 Neural networks', to: '/docs/deep-learning-foundations/2-1-neural-networks-101'}]}
+  objectives={[
+    'Describe the path from raw text to tokens, IDs and vectors',
+    'Explain why token IDs and one-hot vectors carry no meaning',
+    'Explain how embeddings learn that similar words belong together',
+    'Measure word similarity with cosine similarity',
+  ]}
+/>
 
-Every model in this curriculum from Phase 2 onward, from a small MLP to a full Transformer, computes
-on numbers, not text. **Tokenization** is the process of breaking raw text into a sequence of
-discrete units (words, sub-words, or characters), each assigned an integer ID from a fixed
-vocabulary. **Embeddings** then replace each ID with a dense vector of learned numbers, so that
-tokens used in similar contexts end up with similar vectors. This is the bridge between "the
-customer's account was overdrawn" as a string of characters and the numeric tensor a neural network
-actually consumes. The useful property that falls out of this is **vector semantics**: once words
-live in a vector space, similarity, analogy, and even simple arithmetic between word meanings become
-geometric operations, like measuring the angle between two arrows, rather than symbolic rules.
+## In one minute
 
-## High-Level Explanation
+- Neural networks compute on numbers, not text. **Tokenization** splits text into pieces called **tokens**, and each token gets an integer **ID** from a fixed vocabulary.
+- An ID is just a label. An **embedding** replaces each ID with a list of learned numbers, a **vector**.
+- Training places words used in similar contexts close together. Similarity becomes geometry: you can measure it with **cosine similarity**.
 
-Think of a vocabulary as a phone book: every distinct token gets one fixed entry, and the tokenizer's
-job is to look up which entries a piece of text touches, in order. A **tokenizer** first normalizes
-text (lowercasing, in some pipelines, splitting punctuation) and then splits it into tokens according
-to some segmentation rule. Each token is looked up in a vocabulary table to get an integer **token
-ID**. That ID alone is not useful to a neural network, an ID of 4,521 is not "more" or "less" than
-an ID of 12, the numbers are arbitrary labels. So a second table, the **embedding matrix**, maps each
-token ID to a dense vector of, typically, a few hundred to a few thousand real numbers. The
-embedding matrix is learned: during training, tokens that tend to appear in similar contexts are
-pushed toward similar vectors, purely as a side effect of the model's training objective, with no
-one hand-labeling any word's meaning.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/3-1-tokenization-pipeline.svg').default}
-    alt="A pipeline diagram showing raw text being normalized, split into tokens, mapped to integer token IDs via a vocabulary lookup, and then mapped to dense embedding vectors via an embedding matrix, producing the numeric input a downstream model consumes."
-  />
-  <figcaption>Text becomes numbers in two hops: a fixed vocabulary maps text to IDs, and a learned embedding matrix maps IDs to dense vectors.</figcaption>
-</figure>
+Every language model, search engine and chatbot in this course starts with these two steps. They decide what the model can see. A word the tokenizer splits badly, or a meaning the embeddings blur, causes problems that no amount of later engineering fully fixes. Semantic search in Phase 6 is built directly on embeddings.
 
-The payoff for doing this well is that the resulting vectors are not arbitrary: words used in similar
-ways cluster together in the vector space, and the relationships between clusters can themselves be
-meaningful, which is what "vector semantics" refers to.
+## The idea in plain words
 
-## Deep-Dive Explanation
+### Step 1: text to tokens
+
+A **tokenizer** cleans the text a little (for example, lowercasing in some systems) and splits it into tokens. Tokens can be words, pieces of words or characters. Modern models use **subword** pieces, so "overdrawn" might become "over" and "drawn". Chapter 3.5 explains how those pieces are chosen.
+
+### Step 2: tokens to IDs
+
+Each token is looked up in a **vocabulary**, a fixed list of every token the model knows. The lookup returns an integer ID. In the notebook, "the" is 5, "bank" is 7 and "customer" is 25. A word that is not in the vocabulary falls back to a special unknown token, unless the tokenizer can build it from smaller pieces.
+
+### Step 3: IDs to vectors
+
+IDs are arbitrary. ID 7 is not "closer" to ID 8 than to ID 40. A **one-hot** vector, with a single 1 in a list of zeros, does not help: every pair of different words looks equally unrelated. So each ID is mapped to a dense vector of a few hundred to a few thousand numbers, read from a learned table called the **embedding matrix**.
+
+### Where the meaning comes from
+
+Nobody labels what words mean. During training, the model adjusts the embedding table to get better at its task, such as predicting nearby words. Words that appear in similar contexts, such as "doctor" and "nurse", end up with similar vectors. This is the **distributional hypothesis**: you can know a word by the company it keeps.
+
+Step through the pipeline.
+
+<FlowDiagram
+  title="From a sentence to vectors"
+  width={780}
+  height={250}
+  nodes={[
+    {id: 'raw', label: 'Raw text', sub: '"The customer asked the bank"', x: 100, y: 70, w: 180, kind: 'data'},
+    {id: 'norm', label: 'Normalize', sub: 'clean up the text', x: 280, y: 70, w: 140, kind: 'process'},
+    {id: 'split', label: 'Split into tokens', sub: 'the | customer | asked | ...', x: 470, y: 70, w: 170, kind: 'process'},
+    {id: 'vocab', label: 'Vocabulary lookup', sub: '5, 25, 63, 5, 7', x: 470, y: 185, w: 170, kind: 'process'},
+    {id: 'emb', label: 'Embedding matrix', sub: 'one learned row per ID', x: 280, y: 185, w: 160, kind: 'model'},
+    {id: 'vec', label: 'Vectors', sub: '5 rows of numbers', x: 90, y: 185, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'raw', to: 'norm'}, {from: 'norm', to: 'split'}, {from: 'split', to: 'vocab'},
+    {from: 'vocab', to: 'emb'}, {from: 'emb', to: 'vec'},
+  ]}
+  steps={[
+    {title: 'Start with raw text', text: 'A sentence arrives as a string of characters. A network cannot compute on characters directly.', nodes: ['raw']},
+    {title: 'Normalize and split', text: 'The tokenizer cleans the text and splits it into tokens. Real tokenizers split rare words into common pieces (chapter 3.5).', nodes: ['norm', 'split'], edges: ['raw>norm', 'norm>split']},
+    {title: 'Look up IDs', text: 'Each token becomes an integer from the vocabulary. The integers are labels only: their size means nothing.', nodes: ['vocab'], edges: ['split>vocab']},
+    {title: 'Look up vectors', text: 'Each ID selects one row of the embedding matrix. The rows were learned in training, so similar words have similar rows.', nodes: ['emb'], edges: ['vocab>emb']},
+    {title: 'Numbers the model can use', text: 'The result is one vector per token. Every later layer, from attention to the output, works on these vectors.', nodes: ['vec'], edges: ['emb>vec']},
+  ]}
+/>
+
+### Measuring similarity
+
+**Cosine similarity** measures the angle between two vectors (chapter 1.8). It is 1 when they point the same way, 0 when they are unrelated and −1 when they point in opposite directions. It ignores length, which is helpful because common words tend to have longer vectors.
+
+## Worked example: learning that "loan" is like "mortgage"
+
+In the notebook, 4,000 short sentences about banking, rivers and healthcare give a vocabulary of 82 words. "The customer asked the bank for an overdraft" becomes `[5, 25, 63, 5, 7, 33, 75, 0]`. "overdraft" gets ID 0 because it never appeared, so the model would see nothing useful there.
+
+With one-hot vectors, every pair scores 0.00: "loan" looks as unrelated to "mortgage" as to "heron". Then we count which content words share a sentence, reweight the counts and compress each word to 10 numbers:
+
+| Pair | One-hot cosine | Learned cosine |
+| --- | --- | --- |
+| loan, mortgage | 0.00 | **0.81** |
+| loan, heron | 0.00 | 0.00 |
+| doctor, nurse | 0.00 | **1.00** |
+| doctor, river | 0.00 | 0.00 |
+
+The nearest neighbors of "loan" are *paid*, *lender*, *applied* and *interest*. Nobody told the model these words are related. It learned that from the company they keep.
+
+<TryIt notebook="notebooks/phase-3/3-1-tokens-and-embeddings.ipynb" minutes={15} title="From words to vectors">
+
+You will tokenize sentences, see why one-hot vectors carry no meaning, and build word vectors from co-occurrence counts. Then add sentences that use "bank" in a new sense and see that it still gets only one vector.
+
+</TryIt>
+
+## Common mistakes
+
+- **Assuming every word is in the vocabulary.** *Symptom:* product names, codes or new terms silently become an unknown token. *Fix:* inspect how your tokenizer splits your own domain's text before building on it.
+- **Treating similarity as truth.** *Symptom:* "similar" results that share topic but differ in meaning, such as "approved" and "declined". *Fix:* test embeddings on real examples from your task, including near-opposites.
+- **Mixing embedding models.** *Symptom:* search quality collapses after an upgrade. *Fix:* vectors from different models are not comparable; re-embed everything when the model changes.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Semantic search across research notes and filings', problem: 'Analysts need to find prior research or regulatory filings discussing a concept, not just documents containing the exact search keywords typed.', solution: 'Embedding each document and query into the same vector space lets retrieval rank by cosine similarity, surfacing conceptually related material that keyword search misses.', risk: 'A retrieval-augmented workflow feeding an embedding-based search into a compliance or research decision needs model-risk-management sign-off on the embedding model itself, since a silent embedding update can shift which documents surface without any code change to the search logic.'},
+  ]}
+  healthcare={[
+    {title: 'De-identification of protected health information before embedding', problem: 'Clinical text often contains patient names, dates, and identifiers that must be removed before the text is embedded and stored in any downstream search index.', solution: 'A tokenization-aware de-identification pass runs before the embedding step, replacing identifying tokens with placeholders so the resulting vectors do not encode protected health information.', risk: 'A name or identifier that tokenizes unusually (an uncommon surname split in a way the de-identification rule does not anticipate) can leak protected health information into a search index, a direct HIPAA exposure distinct from any accuracy problem with the embeddings themselves.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['One-Hot / Sparse Count Vectors', 'Bag-of-Words / TF-IDF', 'Dense Learned Embeddings']}
+  rows={[
+    {aspect: 'Dimensionality', values: ['Equal to vocabulary size (often 30K+)', 'Equal to vocabulary size', 'A chosen, much smaller size (commonly 128-4096)'], decisive: true},
+    {aspect: 'Captures semantic similarity', values: ['No: all tokens mutually orthogonal', 'No: still counts, not learned relationships', 'Yes: similar-context tokens end up with similar vectors'], decisive: true},
+    {aspect: 'Sparse or dense', values: ['Sparse (almost all zeros)', 'Sparse', 'Dense (every dimension typically nonzero)'], },
+    {aspect: 'Handles out-of-vocabulary tokens', values: ['No: unseen token has no valid index', 'No, unless smoothed', 'Depends on tokenizer granularity (3.5), not the embedding step itself'], },
+    {aspect: 'Typical use today', values: ['Rare in practice; a teaching baseline', 'Lightweight search/keyword baselines', 'The default representation for every modern NLP and LLM system'], },
+  ]}
+  caption="One-hot and count-based representations describe which tokens appeared; dense embeddings are trained to also describe how tokens relate to each other."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="3.1"
+  questions={[
+    {q: 'What does a tokenizer produce?', options: ['Probabilities', 'A sequence of tokens, each with an integer ID', 'Finished embeddings', 'A summary of the text'], answer: 1, why: 'The tokenizer splits text and maps each piece to an ID from the vocabulary.'},
+    {q: 'Why can a model not use token IDs directly as meaning?', options: ['IDs are too large', 'IDs are arbitrary labels; their size and order mean nothing', 'IDs change every run', 'IDs are always negative'], answer: 1, why: 'ID 7 is not closer to ID 8 than to ID 40 in meaning.'},
+    {q: 'With one-hot vectors, what is the cosine similarity between any two different words?', options: ['1', '0', '−1', 'It depends on the words'], answer: 1, why: 'Each one-hot vector has a single 1 in a different place, so their dot product is 0.'},
+    {q: 'Where do learned embeddings get their meaning?', options: ['A dictionary written by experts', 'From which contexts words appear in during training', 'From the order of the vocabulary', 'From the length of each word'], answer: 1, why: 'Words used in similar contexts are pushed towards similar vectors: the distributional hypothesis.'},
+    {q: 'In the worked example, what was the learned cosine between "loan" and "mortgage"?', options: ['0.00', '0.10', '0.81', '−0.50'], answer: 2, why: 'They share contexts such as paid, bank and account, so their vectors point in similar directions.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Text becomes tokens, then IDs, then vectors.
+- IDs and one-hot vectors are labels; embeddings carry learned meaning.
+- Similar contexts give similar vectors, and cosine similarity measures how close they are.
+
+**Next:** [3.2 From Word2Vec to Contextual Embeddings](./3-2-word2vec-to-contextual-embeddings-bert-era-shift.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> tokenization granularity, the embedding matrix, the distributional hypothesis, and vector arithmetic</summary>
 
 **Why not just use the raw token ID, or a one-hot vector?** A one-hot vector (a vector of all zeros
 except a single 1 at the position of that token's ID) is the most literal numeric encoding of "which
@@ -128,72 +241,4 @@ one vector per token, regardless of the sentence it appears in: "bank" gets the 
 "river bank" and "bank account." This is the defining limitation of **static embeddings**, and it is
 the problem chapter 3.2 exists to solve with contextual embeddings.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['One-Hot / Sparse Count Vectors', 'Bag-of-Words / TF-IDF', 'Dense Learned Embeddings']}
-  rows={[
-    {aspect: 'Dimensionality', values: ['Equal to vocabulary size (often 30K+)', 'Equal to vocabulary size', 'A chosen, much smaller size (commonly 128-4096)'], decisive: true},
-    {aspect: 'Captures semantic similarity', values: ['No: all tokens mutually orthogonal', 'No: still counts, not learned relationships', 'Yes: similar-context tokens end up with similar vectors'], decisive: true},
-    {aspect: 'Sparse or dense', values: ['Sparse (almost all zeros)', 'Sparse', 'Dense (every dimension typically nonzero)'], },
-    {aspect: 'Handles out-of-vocabulary tokens', values: ['No: unseen token has no valid index', 'No, unless smoothed', 'Depends on tokenizer granularity (3.5), not the embedding step itself'], },
-    {aspect: 'Typical use today', values: ['Rare in practice; a teaching baseline', 'Lightweight search/keyword baselines', 'The default representation for every modern NLP and LLM system'], },
-  ]}
-  caption="One-hot and count-based representations describe which tokens appeared; dense embeddings are trained to also describe how tokens relate to each other."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="From raw text to the vectors a model consumes"
-  mermaid={`
-flowchart LR
-  TXT[Raw text] --> NORM[Normalization]
-  NORM --> TOK[Tokenizer: text to token sequence]
-  TOK --> VOCAB[Vocabulary lookup: token to integer ID]
-  VOCAB --> EMB["Embedding matrix lookup: ID to dense vector"]
-  EMB --> OUT[Sequence of dense vectors]
-  OUT --> MODEL[Downstream model, e.g. a Transformer]
-`}
-  components={[
-    {name: 'Normalization', responsibility: 'Applies consistent text cleanup (case-folding, punctuation handling) so the same underlying word maps to the same token whenever possible.'},
-    {name: 'Tokenizer', responsibility: 'Splits normalized text into a sequence of tokens according to a fixed segmentation rule; the specific algorithms (BPE, WordPiece, SentencePiece) are covered in 3.5.'},
-    {name: 'Vocabulary lookup', responsibility: 'Maps each token string to a fixed integer ID from a closed vocabulary built during tokenizer training.'},
-    {name: 'Embedding matrix lookup', responsibility: 'Maps each integer ID to a row of a learned V x d matrix, producing a dense vector; the only step in this pipeline that is trained rather than fixed by rule.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Semantic search across research notes and filings', problem: 'Analysts need to find prior research or regulatory filings discussing a concept, not just documents containing the exact search keywords typed.', solution: 'Embedding each document and query into the same vector space lets retrieval rank by cosine similarity, surfacing conceptually related material that keyword search misses.', risk: 'A retrieval-augmented workflow feeding an embedding-based search into a compliance or research decision needs model-risk-management sign-off on the embedding model itself, since a silent embedding update can shift which documents surface without any code change to the search logic.'},
-    {title: 'Ticker and entity disambiguation in market news feeds', problem: 'The same short string can refer to different companies (a ticker symbol reused across exchanges, or a company name that is also a common word), and downstream trading signals need the correct entity.', solution: 'Tokenizing and embedding surrounding context, not just the mention itself, lets a model disambiguate which entity a token sequence actually refers to based on contextual similarity to known entity descriptions.', risk: 'A mis-disambiguated entity feeding directly into an automated trading signal creates a mis-attributed position that must be reconstructed and explained during a post-trade audit, not merely a retrieval quality issue.'},
-    {title: 'Near-duplicate detection in trade communications surveillance', problem: 'Compliance surveillance needs to flag communications that are substantively the same message reworded, which exact-text matching cannot catch.', solution: 'Embedding each communication and flagging pairs above a cosine-similarity threshold catches paraphrased near-duplicates that keyword or hash-based matching would miss.', risk: 'A surveillance system\'s embedding blind spot (two messages that are substantively identical but embed far apart) creates a genuine compliance gap that regulators expect to be documented and remediated, not just a lower recall metric.'},
-    {title: 'KYC and client-document classification', problem: 'Onboarding requires classifying large volumes of client-submitted documents (identity, proof of address, account applications) into the correct KYC category.', solution: 'Tokenizing document text and classifying based on its embedding lets a single model route heterogeneous document formats without hand-written keyword rules per document type.', risk: 'A misclassified KYC document can delay or incorrectly clear a required regulatory check, which is a compliance exposure that a model validation team must be able to trace back to a specific document and decision.'},
-  ]}
-  healthcare={[
-    {title: 'Semantic search over similar clinical cases', problem: 'A clinician wants to find prior cases with a similar presentation, not cases that happen to share the same exact wording in a note.', solution: 'Embedding clinical notes and ranking by vector similarity surfaces conceptually similar prior cases even when the wording differs substantially.', risk: 'A tool used for clinical decision support that surfaces the wrong "similar" case due to an embedding-space gap for a rare presentation is a clinical safety issue, and depending on intended use may require regulatory clearance review of the retrieval component itself.'},
-    {title: 'Medical coding assistance from clinical text', problem: 'Coders need to translate free-text clinical documentation into standardized codes (e.g. ICD-10) for billing and records, a slow and error-prone manual step at scale.', solution: 'Embedding a clinical note and comparing it against embedded code descriptions suggests likely codes for a human coder to confirm rather than search for manually.', risk: 'An incorrect suggested code that a time-pressured coder accepts without scrutiny has direct billing and patient-record accuracy consequences and needs a documented human-in-the-loop validation step before this counts as clinically deployed.'},
-    {title: 'De-identification of protected health information before embedding', problem: 'Clinical text often contains patient names, dates, and identifiers that must be removed before the text is embedded and stored in any downstream search index.', solution: 'A tokenization-aware de-identification pass runs before the embedding step, replacing identifying tokens with placeholders so the resulting vectors do not encode protected health information.', risk: 'A name or identifier that tokenizes unusually (an uncommon surname split in a way the de-identification rule does not anticipate) can leak protected health information into a search index, a direct HIPAA exposure distinct from any accuracy problem with the embeddings themselves.'},
-    {title: 'Triage note matching to clinical protocols', problem: 'A triage note needs to be matched to the correct clinical protocol quickly, but the same underlying situation is described in many different phrasings across clinicians.', solution: 'Embedding the triage note and matching it against embedded protocol descriptions finds the relevant protocol even when the note\'s exact wording does not overlap with the protocol\'s text.', risk: 'A semantic mismatch that routes a note to a protocol for a similar-sounding but clinically distinct condition is a patient-safety failure mode specific to relying on learned similarity rather than an explicit, auditable rule for a high-stakes routing decision.'},
-  ]}
-  telecom={[
-    {title: 'Trouble-ticket clustering for root-cause analysis', problem: 'Network operations receives large volumes of trouble tickets describing symptoms in inconsistent language, making it hard to see that many tickets share one root cause.', solution: 'Embedding ticket text and clustering by vector similarity groups tickets describing the same underlying issue even when the reported symptoms are worded very differently.', risk: 'A missed cluster during a live network incident directly extends the time to identify a shared root cause, which can breach the SLA clock a carrier is already running against for that outage.'},
-    {title: 'Customer support transcript intent classification', problem: 'Support transcripts need to be routed to the right team based on intent, but customers describe the same issue (an outage, a billing dispute, a device problem) in highly variable phrasing.', solution: 'Embedding transcript text and classifying intent from the resulting vector routes tickets more reliably than exact-keyword rules across variable phrasing.', risk: 'A misrouted high-churn-risk complaint during an active regional outage compounds the outage\'s customer impact with a support-routing failure at exactly the moment call volumes and churn risk are already elevated.'},
-    {title: 'Fraud and spam detection in SMS and messaging traffic', problem: 'Fraudulent or spam messages need to be detected at very high traffic volume without materially delaying legitimate message delivery.', solution: 'Embedding message content and scoring similarity against known fraud patterns flags suspicious messages for filtering at network scale.', risk: 'A false positive rate that blocks legitimate customer messages during a high-traffic period (a regional event, an emergency alert) is a network-capacity and customer-trust risk distinct from the fraud-detection accuracy tradeoff itself.'},
-    {title: 'Multilingual tokenization edge cases in customer care', problem: 'A single support queue serves multiple languages and scripts, and a tokenizer tuned mainly on one language can segment other languages poorly.', solution: 'Verifying tokenizer behavior per supported language before embedding customer text catches segmentation failures that would otherwise silently degrade downstream classification for that language.', risk: 'A tokenization failure that garbles embeddings for one language population is most dangerous during a live regional outage, when misrouted or misclassified outage reports in that language delay incident detection and push the affected segment\'s SLA clock past the point where its resolution time still qualifies as met.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'Why is a one-hot vector a poor representation of a token\'s meaning, even though it uniquely identifies the token?', answer: 'A one-hot vector\'s dimensionality equals vocabulary size, so it is extremely high-dimensional and sparse, and the cosine similarity between any two distinct one-hot vectors is always exactly 0, since they are orthogonal by construction. This means a one-hot encoding has no way to represent that two tokens are related in meaning; every token is equally unrelated to every other token.'},
-    {question: 'What is the distributional hypothesis, and what role does it play in how embeddings end up encoding meaning?', answer: 'The distributional hypothesis, often summarized as "a word is characterized by the company it keeps," holds that tokens appearing in similar surrounding contexts across a large corpus tend to have related meanings. It is the theoretical basis for learning embeddings from co-occurrence statistics rather than from explicit, hand-written definitions of each word.'},
-    {question: 'Mechanically, what does an "embedding lookup" actually do, and why is it implemented as an index rather than a matrix multiplication?', answer: 'An embedding lookup maps a token ID to the corresponding row of the V x d embedding matrix E. While this is mathematically equivalent to multiplying E^T by the token\'s one-hot vector, real implementations perform a direct array index into E instead, since only one entry of the one-hot vector is ever nonzero, making the full matrix multiply unnecessary work.'},
-    {question: 'Why is cosine similarity typically used to compare embeddings instead of the raw dot product?', answer: 'A token\'s embedding vector norm tends to correlate with how frequently that token appeared during training, so the raw dot product conflates semantic similarity with shared frequency. Cosine similarity divides out both vectors\' norms, isolating direction, which is what actually carries meaning.'},
-    {question: 'What limitation of the static embeddings described in this chapter motivates the shift covered in chapter 3.2?', answer: 'A static embedding matrix assigns exactly one fixed vector per token regardless of the sentence it appears in, so a word like "bank" gets the same vector in "river bank" and "bank account" even though the meanings differ. Chapter 3.2 covers contextual embeddings, which produce a different vector for a token depending on its surrounding context.'},
-  ]}
-/>
+</details>

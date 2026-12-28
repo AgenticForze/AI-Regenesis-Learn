@@ -285,9 +285,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-1-nlp-fundamentals-tokenization-embeddings-vector-semantics",
-    "summary": "Every model in this curriculum from Phase 2 onward, from a small MLP to a full Transformer, computes on numbers, not text. **Tokenization** is the process of breaking raw text into a sequence of discrete units (words, sub-words, or characters), each assigned an integer ID from a fixed vocabulary. **Embeddings** then replace each ID with a dense vector of learned numbers, so that tokens used in similar contexts end up with similar vectors. This is the bridge between \"the customer's account was overdrawn\" as a string of characters and the numeric tensor a neural network actually consumes. The useful property that falls out of this is **vector semantics**: once words live in a vector space, similarity, analogy, and even simple arithmetic between word meanings become geometric operations, like measuring the angle between two arrows, rather than symbolic rules.",
+    "summary": "How text becomes numbers: tokenization, vocabularies and token IDs, why IDs and one-hot vectors carry no meaning, and how learned embeddings put similar words close together so similarity becomes geometry.",
     "published": true,
-    "presentationUrl": "../slides/3.1-NLP-Fundamentals-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#4"
    },
    {
     "id": "3.2",
@@ -295,9 +295,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-2-word2vec-to-contextual-embeddings-bert-era-shift",
-    "summary": "Chapter 3.1 introduced the embedding matrix but left open how it is actually trained, and flagged its central limitation: one fixed vector per token regardless of context. **Word2Vec** (Mikolov et al., 2013) answered the training question first, turning the distributional hypothesis into a concrete, efficient prediction task, and became the default way to produce **static embeddings** for years. The context limitation remained until representations shifted from a fixed lookup table to a **function of the whole input sequence**: first ELMo's bidirectional LSTMs (2018), then, decisively, BERT's bidirectional Transformer encoder (2018-2019). A **contextual embedding** is not looked up, it is computed fresh for every occurrence of a token from its surrounding words, which is why \"bank\" gets different vectors in \"river bank\" and \"bank account\" once a model actually reads the sentence around it.",
+    "summary": "How embeddings are trained and why one vector per word was not enough: Word2Vec's predict-the-neighbors trick, the 'bank' problem of static embeddings, and how ELMo and BERT compute a fresh vector for every use of a word.",
     "published": true,
-    "presentationUrl": "../slides/3.2-Word2Vec-to-Contextual-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#10"
    },
    {
     "id": "3.3",
@@ -305,9 +305,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq",
-    "summary": "Chapter 3.2 established that BERT-style models compute contextual representations from a whole sequence, but did not say exactly what task they are trained to perform while doing it. There are three dominant **language modeling objectives**, and the choice between them is the single biggest factor in what a model ends up naturally good at. **Causal (autoregressive) language modeling** predicts each next token from only the tokens before it, which is what makes open-ended text generation possible. **Masked language modeling** hides random tokens and predicts them from full bidirectional context, which produces strong representations for understanding tasks but no natural way to generate new text. **Sequence-to-sequence (seq2seq)** modeling reads one full sequence with a bidirectional encoder and generates a separate output sequence with a causal decoder, which is the natural fit for transformation tasks like translation and summarization. Chapter 3.4 covers the model families (GPT, BERT, T5) built around exactly these three objectives.",
+    "summary": "The three training objectives behind every language model: causal (predict the next token), masked (fill in the blanks) and sequence-to-sequence (read one text, write another), what each model is allowed to see, and what each ends up good at.",
     "published": true,
-    "presentationUrl": "../slides/3.3-Language-Modeling-Objectives-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#16"
    },
    {
     "id": "3.4",
@@ -315,9 +315,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-4-evolution-of-llms-gpt-bert-t5-families-compared",
-    "summary": "Chapter 3.3 covered three language modeling objectives in the abstract. This chapter covers the actual model families each objective produced, and how each family evolved. **GPT** is a decoder-only architecture built on causal language modeling, evolving from GPT-1's proof that pretraining plus fine-tuning works for generation, through GPT-2 and GPT-3's discovery that scale alone unlocks zero-shot and few-shot task transfer, to GPT-4's multimodal, alignment-tuned form. **BERT** is an encoder-only architecture built on masked language modeling, evolving through RoBERTa (more data and compute, a dropped auxiliary objective), ALBERT (parameter-sharing for efficiency), and DeBERTa (a refined attention mechanism), all aimed at stronger fixed-input understanding rather than generation. **T5** and **BART** are encoder-decoder architectures built on seq2seq objectives, converging on the idea that every task, including classification, can be framed as generating text from text. The architecture a team picks is rarely a free choice, it is largely determined by which of these three families' pretraining objective matches the task.",
+    "summary": "The three model families built on the three objectives: decoder-only GPT, encoder-only BERT and encoder-decoder T5/BART, how each evolved, what each can and cannot do, and how to pick one for a task.",
     "published": true,
-    "presentationUrl": "../slides/3.4-GPT-BERT-T5-Families-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#22"
    },
    {
     "id": "3.5",
@@ -325,9 +325,9 @@
     "tags": [],
     "hours": 4,
     "url": "../docs/nlp-llm-foundations/3-5-tokenizers-deep-dive-bpe-wordpiece-sentencepiece",
-    "summary": "Chapter 3.1 introduced tokenization as a pipeline step without specifying how a tokenizer actually builds its vocabulary. This chapter covers the three subword segmentation algorithms behind nearly every production tokenizer in use today. **Byte Pair Encoding (BPE)** starts from individual characters (or bytes) and repeatedly merges whichever adjacent pair occurs most frequently in the training corpus, a purely frequency-driven, bottom-up process; GPT-family models use a byte-level variant that guarantees any input string is encodable with no unknown-token fallback ever required. **WordPiece** follows the same bottom-up merge structure as BPE but scores each candidate merge by how much it increases the training corpus's likelihood rather than by raw frequency alone, and is the tokenizer BERT uses. **SentencePiece** is a tokenizer framework, not a single algorithm: it treats input as a raw stream of characters, including whitespace as an ordinary symbol, which makes it language-independent, and it can run either BPE-style merging or a genuinely different algorithm, the Unigram language model tokenizer, which starts from a large candidate vocabulary and prunes it down rather than building it up. T5, mT5, ALBERT, and XLNet use SentencePiece. The choice between these algorithms is rarely visible to a model's end user, but it shapes vocabulary size, sequence length, out-of-vocabulary robustness, and multilingual behavior in ways that matter operationally.",
+    "summary": "How subword tokenizers build their vocabularies: byte pair encoding, WordPiece and SentencePiece (Unigram), the trade-off between vocabulary size and sequence length, and why rare words and other languages cost more tokens.",
     "published": true,
-    "presentationUrl": "../slides/3.5-Tokenizers-Deep-Dive-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#28"
    },
    {
     "id": "3.6",
@@ -335,9 +335,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-6-scaling-laws-emergent-abilities",
-    "summary": "Chapter 3.4 covered how model families differ architecturally. This chapter covers a separate question: given a fixed amount of training compute, how should it be spent, and does scaling a model up ever change its behavior in kind, not just in degree. Kaplan et al. (2020) found that a language model's test loss falls as a smooth power law in model size, dataset size, and compute, holding across many orders of magnitude, and their results were initially read as favoring larger models trained on comparatively less data. Chinchilla (Hoffmann et al., 2022) corrected this: compute-optimal training scales model size and training data roughly together rather than favoring size, and many contemporary large models, trained under the earlier heuristic, were undertrained relative to their size. A 70-billion-parameter Chinchilla model trained on proportionally more data outperformed the 280-billion-parameter Gopher model trained under the older heuristic, using the same training compute budget. Separately, Wei et al. (2022) documented **emergent abilities**: specific capabilities, such as certain multi-step arithmetic tasks, that appear only above a scale threshold rather than improving smoothly as scale increases. A widely discussed follow-up (Schaefer et al., 2023) argues that at least some of this apparent emergence is an artifact of the evaluation metric used rather than a genuine change in the underlying model, an important and still-debated distinction for anyone deciding how to evaluate a model before deploying it.",
+    "summary": "How model quality grows with size, data and compute: Kaplan's power laws, Chinchilla's compute-optimal correction, why many 2026 models train past it, and whether 'emergent abilities' are real or an artifact of how we measure.",
     "published": true,
-    "presentationUrl": "../slides/3.6-Scaling-Laws-Emergent-Abilities-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#35"
    },
    {
     "id": "3.7",
@@ -345,9 +345,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/nlp-llm-foundations/3-7-2026-model-landscape-open-vs-closed-size-classes-choosing-a-base-model",
-    "summary": "Chapter 3.4 covered how model families differ by architecture and training objective. This chapter covers a separate, practical question: how a team actually chooses a specific model to deploy, across three related dimensions. **Open versus closed** describes whether a model's trained weights can be downloaded and self-hosted (open-weight) or are usable only through a vendor's API (closed). Closed frontier models, from vendors such as OpenAI, Anthropic, and Google, are accessed entirely through an API, with the vendor controlling hosting and versioning. Open-weight models, from vendors such as Meta, DeepSeek, Alibaba's Qwen team, and Mistral, can be downloaded and run on infrastructure the deploying organization controls, but \"open-weight\" is not synonymous with \"unrestricted\": license terms vary considerably, from genuinely permissive licenses like Apache 2.0 or MIT to conditional community licenses. Meta's Llama 4 license, for example, requires requesting a separate license from Meta if a licensee's products or services exceeded 700 million monthly active users as of the Llama 4 release date. **Size class** is a second, largely independent dimension: frontier or flagship models offer the highest capability at the highest cost and latency, mid-size models trade some capability for lower cost and self-hosting feasibility, and small or edge models trade further capability for the ability to run on limited hardware, including on-device. Choosing a base model means deciding across openness, size class, and licensing together, not any one dimension alone.",
+    "summary": "How to choose a base model in 2026: open-weight versus closed API models, what 'open' licenses really allow, frontier, mid-size and small size classes, and a requirements-first process that weighs compliance, quality, cost and team skills together.",
     "published": true,
-    "presentationUrl": "../slides/3.7-2026-Model-Landscape-Slides.pptx"
+    "interactiveUrl": "../decks/phase-3-nlp-llm-foundations.html#41"
    }
   ]
  },

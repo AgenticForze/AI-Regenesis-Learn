@@ -4,58 +4,168 @@ sidebar_label: "3.3 Language Modeling Objectives"
 sidebar_position: 3
 phase: 3
 chapter: "3.3"
-lms_presentation: "3.3-Language-Modeling-Objectives-Slides.pptx"
 prerequisites: ["3.2"]
 tags: []
+lms_summary: "The three training objectives behind every language model: causal (predict the next token), masked (fill in the blanks) and sequence-to-sequence (read one text, write another), what each model is allowed to see, and what each ends up good at."
+lms_interactive: "phase-3-nlp-llm-foundations.html#16"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-3-nlp-llm-foundations.html#16"
+  level="Intermediate"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: '3.2 Contextual embeddings', to: '/docs/nlp-llm-foundations/3-2-word2vec-to-contextual-embeddings-bert-era-shift'}, {label: '2.5 Transformers', to: '/docs/deep-learning-foundations/2-5-transformer-architecture'}]}
+  objectives={[
+    'Describe what a model can see under causal, masked and seq2seq training',
+    'Explain why causal models generate text and masked models do not',
+    'Match each objective to the tasks it fits best',
+    'Explain why every token is a training example for a causal model',
+  ]}
+/>
 
-Chapter 3.2 established that BERT-style models compute contextual representations from a whole
-sequence, but did not say exactly what task they are trained to perform while doing it. There are
-three dominant **language modeling objectives**, and the choice between them is the single biggest
-factor in what a model ends up naturally good at. **Causal (autoregressive) language modeling**
-predicts each next token from only the tokens before it, which is what makes open-ended text
-generation possible. **Masked language modeling** hides random tokens and predicts them from full
-bidirectional context, which produces strong representations for understanding tasks but no natural
-way to generate new text. **Sequence-to-sequence (seq2seq)** modeling reads one full sequence with a
-bidirectional encoder and generates a separate output sequence with a causal decoder, which is the
-natural fit for transformation tasks like translation and summarization. Chapter 3.4 covers the model
-families (GPT, BERT, T5) built around exactly these three objectives.
+## In one minute
 
-## High-Level Explanation
+- **Causal** language modeling predicts each next token from the tokens before it. It is how GPT-style models learn, and why they can write.
+- **Masked** language modeling hides some tokens and predicts them from both sides. It is how BERT learns, and why it understands a fixed text well but does not write.
+- **Sequence-to-sequence** (seq2seq) reads a whole input with an encoder and writes a separate output with a decoder. It fits translation and summarization.
 
-Picture the sentence "the customer's account was overdrawn." A **causal** model reads left to right
-and, at each position, is only allowed to see what came before it: given "the customer's account was,"
-it predicts "overdrawn" next, the way autocomplete predicts the next word as you type. A **masked**
-model instead sees the whole sentence at once, except a few words have been blanked out ("the
-customer's [MASK] was overdrawn"), and it fills in the blank using context from both sides,
-similar to a cloze test. A **seq2seq** model does something different again: it reads an entire input
-sequence (say, a sentence in English) and then generates a full, separate output sequence (a French
-translation), one token at a time, while also being allowed to look back at the input it already fully
-read.
+## Why it matters
 
-These are not just three flavors of the same idea. They lead to models with genuinely different
-natural strengths: causal models are the natural choice for open-ended generation, masked models are
-the natural choice for classification and extraction tasks that need a rich understanding of a fixed
-piece of text, and seq2seq models are the natural choice for input-to-output transformation tasks.
+The training objective decides what a model is naturally good at, more than almost anything else. Picking a model whose objective matches your task saves cost and effort; picking the wrong one means fighting the model. Chapter 3.4 shows the model families built on each objective.
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/3-3-three-objectives-compared.svg').default}
-    alt="Three side-by-side panels showing what each language modeling objective can see when making a prediction: causal language modeling sees only prior tokens and predicts the next one, masked language modeling sees the full sentence with some tokens hidden and predicts those hidden tokens, and sequence-to-sequence modeling has a bidirectional encoder read a full input sequence while a causal decoder generates a separate output sequence one token at a time."
-  />
-  <figcaption>Three objectives, three different views of the sequence at prediction time.</figcaption>
-</figure>
+## The idea in plain words
 
-## Deep-Dive Explanation
+Take the sentence "the customer's account was overdrawn".
+
+### Causal: predict what comes next
+
+The model reads left to right. At each position it may only see earlier tokens. Given "the customer's account was", it predicts "overdrawn", like autocomplete. A **causal mask** (chapter 2.5) blocks every later token. Because each position predicts the next, every token in the training text is a training example. And because it already works left to right, the same model can **generate**: predict a token, add it, predict again.
+
+### Masked: fill in the blanks
+
+The model sees the whole sentence with some tokens hidden: "the customer's [MASK] was overdrawn". It fills the gap using words on **both** sides, like a cloze test. BERT masks about 15% of tokens. This builds rich understanding of a fixed text, ideal for classification and tagging. But there is no natural way to write new text left to right.
+
+### Seq2seq: read one, write another
+
+An **encoder** reads the full input with bidirectional attention. A **decoder** then writes a separate output, one token at a time, with a causal mask. It can also look back at the encoder's reading of the input through **cross-attention**. Input and output can differ in language and length, which suits translation and summarization.
+
+Step through the three views.
+
+<FlowDiagram
+  title="Three objectives, three views of the same sentence"
+  width={800}
+  height={290}
+  nodes={[
+    {id: 'txt', label: 'Training text', sub: 'ordinary sentences', x: 90, y: 140, w: 160, kind: 'data'},
+    {id: 'c', label: 'Causal', sub: 'sees only the left', x: 300, y: 50, w: 150, kind: 'process'},
+    {id: 'm', label: 'Masked', sub: 'sees both sides', x: 300, y: 140, w: 150, kind: 'process'},
+    {id: 's', label: 'Seq2seq', sub: 'encoder + decoder', x: 300, y: 230, w: 150, kind: 'process'},
+    {id: 'cg', label: 'Writes text', sub: 'chat, drafting, code', x: 520, y: 50, w: 170, kind: 'output'},
+    {id: 'mg', label: 'Understands text', sub: 'classify, tag, embed', x: 520, y: 140, w: 170, kind: 'output'},
+    {id: 'sg', label: 'Transforms text', sub: 'translate, summarize', x: 520, y: 230, w: 170, kind: 'output'},
+    {id: 'fam', label: 'Model family', sub: 'chapter 3.4', x: 720, y: 140, w: 120, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'txt', to: 'c'}, {from: 'txt', to: 'm'}, {from: 'txt', to: 's'},
+    {from: 'c', to: 'cg'}, {from: 'm', to: 'mg'}, {from: 's', to: 'sg'},
+    {from: 'cg', to: 'fam'}, {from: 'mg', to: 'fam'}, {from: 'sg', to: 'fam'},
+  ]}
+  steps={[
+    {title: 'Same text, three tasks', text: 'All three objectives learn from ordinary text with no human labels. They differ in what the model may see when it predicts.', nodes: ['txt']},
+    {title: 'Causal: left context only', text: 'Predict each next token from the tokens before it. Every token is a target, and the model can generate by repeating the step.', nodes: ['c', 'cg'], edges: ['txt>c', 'c>cg']},
+    {title: 'Masked: both sides', text: 'Hide about 15% of tokens and predict them from the full sentence. Strong understanding, but no built-in way to write.', nodes: ['m', 'mg'], edges: ['txt>m', 'm>mg']},
+    {title: 'Seq2seq: read, then write', text: 'The encoder reads the whole input both ways. The decoder writes the output left to right and looks back at the input through cross-attention.', nodes: ['s', 'sg'], edges: ['txt>s', 's>sg']},
+    {title: 'Objective shapes the family', text: 'GPT is causal, BERT is masked, T5 is seq2seq. Chapter 3.4 follows each family.', nodes: ['fam'], edges: ['cg>fam', 'mg>fam', 'sg>fam']},
+  ]}
+/>
+
+### Today's picture
+
+Causal models turned out to scale extremely well, and with enough size they can also classify, extract and translate when asked in a prompt. That is why most of today's large language models are causal. Masked encoders remain the efficient choice for high-volume classification and for search embeddings.
+
+## Worked example: fill the blank or continue the sentence
+
+The notebook builds 3,000 sentences like "the banker approved the loan today", where only the words **after** the subject say who it is. It trains the same small Transformer twice: once with the causal objective and once with the masked objective.
+
+From 18,000 tokens, the causal objective gets 15,000 training targets; masking 15% gives about 2,700. Then two tests:
+
+| Test | Masked model | Causal model |
+| --- | --- | --- |
+| Fill "the ___ approved the loan today" | **100%** correct | 29% (it cannot see the right side; chance is 33%) |
+| Continue "the banker" | No natural way to write | "the banker approved the loan today" |
+
+Each model is good at exactly what its objective trained it to do.
+
+<TryIt notebook="notebooks/phase-3/3-3-three-objectives.ipynb" minutes={20} title="Causal, masked and seq2seq objectives">
+
+You will build the attention masks, count training targets, and train the same model two ways. Then try lowering the masking rate and watch training slow down.
+
+</TryIt>
+
+## Common mistakes
+
+- **Using an encoder-only model to generate text.** *Symptom:* no sensible way to produce an answer. *Fix:* use a causal or seq2seq model for generation.
+- **Using a huge causal model for simple high-volume labeling.** *Symptom:* high cost and latency for a task a small encoder handles. *Fix:* compare against a fine-tuned encoder classifier.
+- **Ignoring that causal models guess the next likely token.** *Symptom:* fluent but invented details in drafts. *Fix:* keep a human or a check in the loop for factual outputs (chapter 4.6).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'Drafting Suspicious Activity Report narratives', problem: 'Compliance analysts need to draft SAR narratives quickly from transaction detail without spending disproportionate time on prose.', solution: 'A causal language model drafts a narrative from structured transaction detail as a starting point for analyst review and edit.', risk: 'A hallucinated transactional detail that an analyst fails to catch before filing becomes a factual inaccuracy in a regulatory filing, a distinct audit and regulatory-accuracy exposure beyond an ordinary drafting error.'},
+  ]}
+  healthcare={[
+    {title: 'Protected health information span detection', problem: 'Text must be scanned for protected health information spans (names, dates, identifiers) before it can be used in any downstream search or research pipeline.', solution: 'A masked-language-model-pretrained token classifier, fine-tuned for PHI span detection, uses bidirectional context to identify identifying spans.', risk: 'A PHI span type the classifier was not trained to recognize (an uncommon identifier format) passing through undetected is a direct HIPAA exposure, not merely a recall metric shortfall.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Causal LM', 'Masked LM', 'Seq2Seq']}
+  rows={[
+    {aspect: 'Context visible when predicting', values: ['Only prior tokens (causal mask)', 'Full sequence, bidirectional', 'Encoder: full input. Decoder: prior outputs + full input via cross-attention'], decisive: true},
+    {aspect: 'Natural task fit', values: ['Open-ended generation', 'Classification, extraction, understanding', 'Input-to-output transformation (translation, summarization)'], decisive: true},
+    {aspect: 'Can generate open-ended new text', values: ['Yes, natively', 'No: predicts a fixed set of masked positions', 'Yes, conditioned on an input sequence'], },
+    {aspect: 'Canonical example', values: ['GPT family', 'BERT family', 'T5, BART'], },
+    {aspect: 'Standard evaluation metric', values: ['Perplexity', 'Masked-token accuracy / perplexity', 'Task metric (e.g. BLEU, ROUGE) plus perplexity'], },
+  ]}
+  caption="Chapter 3.4 covers the specific model families (GPT, BERT, T5) built around these three objectives, compared architecturally."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="3.3"
+  questions={[
+    {q: 'Under causal language modeling, what can the model see when predicting a token?', options: ['The whole sentence', 'Only the tokens before it', 'Only the tokens after it', 'Nothing'], answer: 1, why: 'A causal mask blocks every later position.'},
+    {q: 'Why can a causal model generate text naturally?', options: ['It has a dictionary', 'It already predicts the next token from the previous ones, so it can repeat that step', 'It uses masking', 'It has two encoders'], answer: 1, why: 'Generation is just next-token prediction in a loop.'},
+    {q: 'What does BERT\'s masked objective do?', options: ['Predicts the next sentence only', 'Hides some tokens and predicts them from both sides', 'Translates text', 'Counts words'], answer: 1, why: 'About 15% of tokens are hidden and recovered from full context.'},
+    {q: 'Which objective fits translation most naturally?', options: ['Masked', 'Seq2seq', 'None', 'Clustering'], answer: 1, why: 'An encoder reads the source; a decoder writes the target while looking back at it.'},
+    {q: 'In the worked example, why did the causal model fail to fill the subject?', options: ['It was not trained', 'The clue was to the right of the blank, which it cannot see', 'The vocabulary was too large', 'It used masking'], answer: 1, why: 'Only the words after the subject say who it is; a causal model sees only the left.'},
+  ]}
+/>
+
+## Key takeaways
+
+- Causal: predict the next token; writes naturally.
+- Masked: fill blanks from both sides; understands fixed text.
+- Seq2seq: read with an encoder, write with a decoder; transforms text.
+
+**Next:** [3.4 GPT, BERT and T5 Families Compared](./3-4-evolution-of-llms-gpt-bert-t5-families-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the loss functions, masking details, span corruption and prefix language models</summary>
 
 **Causal language modeling, formally.** The objective maximizes the log-likelihood of each token
 given every token before it: sum over t of log P(x_t | x_1, ..., x_(t-1)). Mechanically, this is
@@ -120,72 +230,4 @@ perplexity = math.exp(avg_loss)
 print(f"average loss: {avg_loss:.3f}, perplexity: {perplexity:.3f}")
 ```
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Causal LM', 'Masked LM', 'Seq2Seq']}
-  rows={[
-    {aspect: 'Context visible when predicting', values: ['Only prior tokens (causal mask)', 'Full sequence, bidirectional', 'Encoder: full input. Decoder: prior outputs + full input via cross-attention'], decisive: true},
-    {aspect: 'Natural task fit', values: ['Open-ended generation', 'Classification, extraction, understanding', 'Input-to-output transformation (translation, summarization)'], decisive: true},
-    {aspect: 'Can generate open-ended new text', values: ['Yes, natively', 'No: predicts a fixed set of masked positions', 'Yes, conditioned on an input sequence'], },
-    {aspect: 'Canonical example', values: ['GPT family', 'BERT family', 'T5, BART'], },
-    {aspect: 'Standard evaluation metric', values: ['Perplexity', 'Masked-token accuracy / perplexity', 'Task metric (e.g. BLEU, ROUGE) plus perplexity'], },
-  ]}
-  caption="Chapter 3.4 covers the specific model families (GPT, BERT, T5) built around these three objectives, compared architecturally."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="A seq2seq model: bidirectional encoder, causal decoder, cross-attention between them"
-  mermaid={`
-flowchart LR
-  IN[Input sequence] --> ENC[Bidirectional encoder]
-  ENC --> ENCOUT[Encoder output states]
-  ENCOUT --> CROSS[Cross-attention: decoder queries attend over encoder keys/values]
-  PREV["Prior output tokens (teacher-forced in training)"] --> DEC[Causal decoder]
-  DEC --> CROSS
-  CROSS --> DEC
-  DEC --> OUT[Next output token]
-`}
-  components={[
-    {name: 'Bidirectional encoder', responsibility: 'Reads the entire input sequence at once, both directions, the same way a masked LM encoder does (3.2).'},
-    {name: 'Cross-attention', responsibility: 'Lets each decoder position attend over the encoder\'s full output, conditioning generation on the input rather than only on prior output tokens.'},
-    {name: 'Causal decoder', responsibility: 'Generates the output sequence one token at a time, attending only to prior output tokens via the causal mask (2.5), the same mechanism a causal LM uses.'},
-  ]}
-/>
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'Summarizing lengthy credit agreements', problem: 'Credit officers need a faithful, shortened summary of long credit agreements without missing obligations buried in dense legal language.', solution: 'A seq2seq model trained for summarization generates a condensed version conditioned on the full agreement text via its encoder.', risk: 'A generated summary that omits or softens an obligation clause needs to clear model-risk-management validation on summarization fidelity before it can inform any credit decision, since a dropped clause changes the deal\'s actual risk profile.'},
-    {title: 'Drafting Suspicious Activity Report narratives', problem: 'Compliance analysts need to draft SAR narratives quickly from transaction detail without spending disproportionate time on prose.', solution: 'A causal language model drafts a narrative from structured transaction detail as a starting point for analyst review and edit.', risk: 'A hallucinated transactional detail that an analyst fails to catch before filing becomes a factual inaccuracy in a regulatory filing, a distinct audit and regulatory-accuracy exposure beyond an ordinary drafting error.'},
-    {title: 'Clause-type classification for filing routing', problem: 'Incoming filings and contract documents need clauses classified by type to route them to the correct downstream regulatory review process.', solution: 'A masked-language-model-pretrained classifier, fine-tuned on labeled clause examples, categorizes clauses using its bidirectional contextual understanding.', risk: 'A misclassified clause routed to the wrong regulatory review path creates a gap in the filing\'s documented review trail that a model validation team must be able to trace back to the specific classification decision.'},
-    {title: 'Translating cross-border compliance documents', problem: 'Filings and disclosures crossing jurisdictions need translation that preserves precise regulatory and legal terminology, not just general meaning.', solution: 'A seq2seq translation model conditions its generated output on the full source document via its encoder, rather than translating sentence fragments independently.', risk: 'A mistranslated regulatory term can alter the legal meaning of a cross-border filing, an audit-trail and cross-jurisdictional compliance exposure distinct from an ordinary translation-quality problem.'},
-  ]}
-  healthcare={[
-    {title: 'Clinical note drafting assistance', problem: 'Clinicians spend significant time writing structured clinical notes during and after patient encounters.', solution: 'A causal language model drafts note text from a clinician\'s shorthand or dictation, for the clinician to review and finalize.', risk: 'A hallucinated clinical detail accepted into the final note without correction becomes part of the permanent patient record, a clinical-safety and record-accuracy issue distinct from an ordinary drafting error.'},
-    {title: 'Protected health information span detection', problem: 'Text must be scanned for protected health information spans (names, dates, identifiers) before it can be used in any downstream search or research pipeline.', solution: 'A masked-language-model-pretrained token classifier, fine-tuned for PHI span detection, uses bidirectional context to identify identifying spans.', risk: 'A PHI span type the classifier was not trained to recognize (an uncommon identifier format) passing through undetected is a direct HIPAA exposure, not merely a recall metric shortfall.'},
-    {title: 'Generating narrative radiology reports from structured findings', problem: 'Structured imaging findings need to become a fluent narrative report a referring physician can read quickly.', solution: 'A seq2seq model generates report prose conditioned on the structured findings via its encoder, rather than using a fixed template.', risk: 'Generated report text that does not faithfully reflect an underlying finding is a clinical-safety issue, and a tool generating clinical report language may itself need regulatory-clearance review distinct from the underlying imaging model\'s clearance.'},
-    {title: 'Translating patient discharge instructions', problem: 'Discharge instructions, including medication dosing, need to be available in a patient\'s preferred language without losing precise dosage and timing information.', solution: 'A seq2seq translation model conditions the generated translation on the full instruction text via its encoder, preserving numeric and timing details in context.', risk: 'A mistranslated medication dose or timing instruction is a direct patient-safety risk specific to discharge instructions, distinct from a general translation-quality concern in less safety-critical patient communications.'},
-  ]}
-  telecom={[
-    {title: 'Drafting network diagnostic troubleshooting steps', problem: 'Field and NOC engineers need quick draft troubleshooting steps for a described symptom, rather than searching a runbook manually under time pressure.', solution: 'A causal language model drafts candidate troubleshooting steps from the described symptom, for an engineer to verify before acting.', risk: 'A hallucinated remediation step followed during a live incident without verification can extend or worsen an outage, directly working against the SLA clock already running against that incident.'},
-    {title: 'Urgency and category tagging of support tickets', problem: 'Incoming tickets need to be tagged by urgency and category at high volume to route them to the right team quickly.', solution: 'A masked-language-model-pretrained classifier, fine-tuned on labeled tickets, tags urgency and category using bidirectional context from the full ticket text.', risk: 'A misclassified high-urgency ticket during a high-volume period (a regional event, an active outage) delays triage precisely when queue prioritization has the least slack to absorb the delay.'},
-    {title: 'Summarizing customer service call transcripts for QA review', problem: 'Quality-assurance review of lengthy call transcripts needs an accurate summary of what was discussed and committed to, without reviewers listening to every full call.', solution: 'A seq2seq model generates a summary conditioned on the full transcript via its encoder, capturing commitments made during the call.', risk: 'A summary that drops a promised service credit or restoration-time commitment made during an outage call can surface later as an SLA dispute with no record of the commitment ever having been made, since the summary is what QA and billing systems treat as the call\'s record of truth.'},
-    {title: 'Translating technical documentation for field technicians', problem: 'Field technicians in non-English-speaking regions need accurate translated technical repair documentation, not just approximate meaning.', solution: 'A seq2seq translation model conditions its output on the full source documentation via its encoder, preserving technical specificity across the translation.', risk: 'A mistranslated technical instruction followed during a field repair can cause an incorrect repair action that extends the very outage the technician was dispatched to resolve.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What does a causal language model see when predicting a token, and what mechanism enforces this?', answer: 'A causal language model sees only the tokens before the position being predicted. This is enforced by the causal mask (2.5), which sets the self-attention score to negative infinity for every later position before the softmax, so no information from future tokens can influence the current prediction.'},
-    {question: 'What is BERT\'s specific masked-token replacement recipe, and why is it a mixture rather than always using the [MASK] token?', answer: 'BERT selects about 15% of positions, then replaces 80% of them with the literal [MASK] token, 10% with a random other token, and leaves 10% unchanged. This mixture exists because [MASK] never appears during downstream fine-tuning; always masking 100% of selected positions would train the model to rely on a token it will never see again, so the mixture forces it to keep building genuine contextual representations at every position.'},
-    {question: 'What is cross-attention in a seq2seq decoder, and how does it differ from the self-attention already covered in chapter 2.5?', answer: 'Cross-attention has each decoder position\'s query vectors attend over the encoder\'s output states as keys and values, rather than over other decoder positions as in self-attention. This is the specific mechanism that lets the decoder condition each generated output token on the entire input sequence the encoder already read.'},
-    {question: 'What is exposure bias, and why does teacher forcing during training create it?', answer: 'Teacher forcing feeds the ground-truth previous output token into the decoder at each training step, regardless of what the model itself would have predicted. Exposure bias is the resulting mismatch: the model never practices recovering from its own mistakes during training, but at inference time it must feed back its own, possibly incorrect, prior predictions instead of the ground truth.'},
-    {question: 'Why can a masked language model not generate open-ended new text the way a causal language model can?', answer: 'A masked language model predicts a fixed, already-chosen set of masked positions within a fixed-length input it can see in full; it has no mechanism for producing a variable-length continuation one token at a time the way a causal model\'s next-token prediction naturally does.'},
-  ]}
-/>
+</details>
