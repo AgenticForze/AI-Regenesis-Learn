@@ -25,3 +25,4 @@ _to_delete/
 /repo/
 Claude outputs/
 *.bak
+__pycache__/
