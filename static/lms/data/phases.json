@@ -1451,55 +1451,91 @@
     "id": "14.1",
     "title": "Why Hyperscaler Platforms Matter for Enterprise Agentic AI",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai",
+    "summary": "What a cloud AI platform gives an enterprise agent system (models, runtime, tools, memory, retrieval, identity, policy, observability, evaluation, residency and networking), what stays your responsibility, and how the four big platforms are organized.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#4"
    },
    {
     "id": "14.2",
-    "title": "Google Cloud AI & Agentic Foundations",
+    "title": "Google Cloud: AI & Agentic Foundations",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-2-google-cloud-ai-and-agentic-foundations",
+    "summary": "Google Cloud’s agent stack in 2026: Gemini Enterprise Agent Platform (the evolution of Vertex AI) for building, scaling, governing and optimizing agents, the Agent Development Kit and Agent Studio, agent identity, registry and gateway, and the Gemini Enterprise app for employees.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#9"
    },
    {
     "id": "14.3",
-    "title": "AWS AI & Agentic Foundations",
+    "title": "AWS: AI & Agentic Foundations",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-3-aws-ai-and-agentic-foundations",
+    "summary": "AWS’s agent stack in 2026: Amazon Bedrock for models and guardrails, and Bedrock AgentCore for running agents built with any framework (Runtime and harness, Gateway, Memory, Identity, Policy in Cedar, Observability, Evaluations, Registry), plus regulated-region availability.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#14"
    },
    {
     "id": "14.4",
-    "title": "Microsoft AI & Agentic Foundations",
+    "title": "Microsoft: AI & Agentic Foundations",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-4-microsoft-ai-and-agentic-foundations",
+    "summary": "Microsoft’s agent stack in 2026: Microsoft Foundry (models, Foundry Agent Service, hosted agents, tools and toolboxes, guardrails, evaluations and Insights), Microsoft Entra Agent ID, Microsoft Agent Framework, Copilot Studio and Microsoft 365 Copilot for employees.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#19"
    },
    {
     "id": "14.5",
-    "title": "Oracle AI & Agentic Foundations",
+    "title": "Oracle: AI & Agentic Foundations",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-5-oracle-ai-and-agentic-foundations",
+    "summary": "Oracle’s agent stack in 2026: OCI Enterprise AI and OCI Generative AI for models and agents, and agents built into Oracle AI Database 26ai (Select AI Agent, Private Agent Factory, MCP server, Unified Memory Core) with Deep Data Security enforcing end-user access rules in the database.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#24"
    },
    {
     "id": "14.6",
-    "title": "Other Notable Platforms (Brief Pointers)",
+    "title": "Other Notable Platforms",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-6-other-notable-platforms-brief-pointers",
+    "summary": "Brief pointers to other platforms where enterprise agents run: data platforms (Databricks, Snowflake), application platforms (Salesforce, ServiceNow, SAP) and enterprise specialists (IBM), and how they connect to a main cloud platform.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#29"
    },
    {
     "id": "14.7",
     "title": "Hyperscaler Comparison Matrix",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-7-hyperscaler-comparison-matrix",
+    "summary": "One dated matrix comparing Google Cloud, AWS, Microsoft and Oracle on agent platform, models, build tools, agent governance, business-user surface and data gravity, with a method to filter by your existing estate.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#34"
    },
    {
     "id": "14.8",
-    "title": "Multi-Cloud & Portability Considerations for Agentic AI",
+    "title": "Multi-Cloud & Portability for Agentic AI",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-8-multi-cloud-and-portability-considerations-for-agentic-ai",
+    "summary": "Designing agent systems that can move or span clouds: what is portable and what is not, a provider-neutral interface with adapters, open standards (MCP, A2A, OpenTelemetry), data and identity federation, and estimating the cost of leaving.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#39"
    },
    {
     "id": "14.9",
     "title": "Choosing a Hyperscaler: A Decision Framework",
     "tags": [],
-    "hours": 2
+    "hours": 2,
+    "url": "../docs/hyperscaler-platforms/14-9-choosing-a-hyperscaler-a-decision-framework",
+    "summary": "A decision framework for choosing an agent platform: hard gates (residency, certifications, private networking), weighted scoring on estate fit, models, tooling, governance, skills and commercials, sensitivity testing, proofs of concept and a dated decision record.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-14-hyperscaler-platforms.html#44"
    }
   ]
  },

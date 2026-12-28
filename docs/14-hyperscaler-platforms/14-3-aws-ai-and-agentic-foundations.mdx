@@ -1,0 +1,180 @@
+---
+title: "AWS: AI & Agentic Foundations"
+sidebar_label: "14.3 AWS"
+sidebar_position: 3
+phase: 14
+chapter: "14.3"
+prerequisites: ["14.1", "12.6"]
+tags: ["aws", "bedrock", "agentcore", "cedar", "policy"]
+lms_summary: "AWS’s agent stack in 2026: Amazon Bedrock for models and guardrails, and Bedrock AgentCore for running agents built with any framework (Runtime and harness, Gateway, Memory, Identity, Policy in Cedar, Observability, Evaluations, Registry), plus regulated-region availability."
+lms_interactive: "phase-14-hyperscaler-platforms.html#14"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-14-hyperscaler-platforms.html#14"
+  level="Intermediate"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "14.1 Why Hyperscaler Platforms Matter for Enterprise Agentic AI", to: "/docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai"}, {label: "12.6 MCP deep dive", to: "/docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture"}]}
+  objectives={[
+    "Explain the split between Bedrock and AgentCore",
+    "Describe AgentCore’s main services",
+    "Write and evaluate permit and forbid rules for tool calls",
+    "Map a portable agent design to AWS services",
+  ]}
+/>
+
+## In one minute
+
+- **Amazon Bedrock** provides models from many providers plus guardrails and knowledge bases; **Bedrock AgentCore** runs and governs agents built with **any framework or model**.
+- AgentCore services: **Runtime** (and a managed **harness**), **Gateway**, **Memory**, **Identity**, **Policy**, **Observability**, **Evaluations** and a **Registry**.
+- **AgentCore Policy** uses the **Cedar** language: deterministic permit and forbid rules on every tool call, with forbid winning.
+
+## Why it matters
+
+Many banks and insurers run their core workloads on AWS. AgentCore lets teams keep their preferred agent framework (LangGraph, CrewAI, the OpenAI Agents SDK, Strands) while getting identity, policy and observability from the platform. Deterministic policies are exactly what risk teams ask for when agents can move money.
+
+## The idea in plain words
+
+### Bedrock and AgentCore
+
+| Service | What it does |
+| --- | --- |
+| **Bedrock** | Models from Amazon and many providers; Guardrails; Knowledge Bases |
+| **AgentCore Runtime / harness** | Runs agents with session isolation and long executions; the harness (GA June 2026) runs agents declared as model, tools, skills and instructions |
+| **AgentCore Gateway** | Turns APIs, Lambda functions and MCP servers into governed tools |
+| **AgentCore Memory** | Short- and long-term memory |
+| **AgentCore Identity** | Agent and user identity, OAuth, secure tokens |
+| **AgentCore Policy** | Cedar rules on agent–tool interactions (GA March 2026) |
+| **Observability / Evaluations** | OpenTelemetry-compatible traces in CloudWatch; quality evaluations (GA March 2026) |
+| **Agent Registry** | Catalog of agents and skills (GA August 2026) |
+
+AgentCore works with open-source frameworks and with models inside or outside Bedrock.
+
+### Cedar in one paragraph
+
+A rule **permits** or **forbids** a principal an action on a resource, optionally **when** conditions hold. With no matching permit, the answer is deny; an explicit forbid always overrides a permit.
+
+Step through a governed call.
+
+<FlowDiagram
+  title="A tool call governed by AgentCore"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Agent', sub: 'any framework', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 'i', label: 'Identity', sub: 'who, on whose behalf', x: 280, y: 50, w: 170, kind: 'data'},
+    {id: 'p', label: 'Policy (Cedar)', sub: 'permit / forbid', x: 280, y: 210, w: 160, kind: 'risk'},
+    {id: 'g', label: 'Gateway', sub: 'MCP, APIs, Lambda', x: 490, y: 130, w: 170, kind: 'process'},
+    {id: 't', label: 'Tool', sub: 'refund API', x: 680, y: 60, w: 130, kind: 'process'},
+    {id: 'o', label: 'Observability', sub: 'CloudWatch, OTel', x: 680, y: 210, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'a', to: 'i'}, {from: 'a', to: 'p'}, {from: 'i', to: 'g'}, {from: 'p', to: 'g'}, {from: 'g', to: 't', label: 'allow'}, {from: 'g', to: 'o', dashed: true},
+  ]}
+  steps={[
+    {title: 'Any framework', text: 'The agent can be built with LangGraph, CrewAI, Strands or others.', nodes: ['a']},
+    {title: 'Who and whether', text: 'Identity establishes who is acting; Policy decides if the call is allowed.', nodes: ['i', 'p'], edges: ['a>i', 'a>p']},
+    {title: 'Through the gateway', text: 'Allowed calls reach the tool through the gateway.', nodes: ['g', 't'], edges: ['i>g', 'p>g', 'g>t']},
+    {title: 'Traced', text: 'Every decision and call is recorded.', nodes: ['o'], edges: ['g>o']},
+  ]}
+/>
+
+## Worked example: Cedar-style rules on refunds
+
+| Call | Decision |
+| --- | --- |
+| claim_lookup | ALLOW |
+| issue_refund 800, DE | ALLOW |
+| issue_refund 7,500, DE | DENY (no permit: default deny) |
+| issue_refund 300, country XX | DENY (forbid) |
+| claim_lookup by a guest | DENY (forbid) |
+| delete_claim | DENY (no permit) |
+
+The 7,500 refund is denied because no rule permits it; in production it would go to human approval (10.6). The spec maps to AWS with no gaps.
+
+<TryIt notebook="notebooks/phase-14/14-3-aws-policy-for-tool-calls.ipynb" minutes={15} title="Policies for agent tool calls (AWS pattern)">
+
+You will write permit and forbid rules, evaluate tool calls and map the spec to AWS services. Then add time-of-day and approval conditions.
+
+</TryIt>
+
+## Common mistakes
+
+- **Limits only in prompts.** *Symptom:* agents talked past their limits. *Fix:* enforce limits in Policy, outside the model.
+- **Broad allow rules.** *Symptom:* agents call tools they should not. *Fix:* default deny; permit narrowly.
+- **Rebuilding a runtime per team.** *Symptom:* inconsistent controls. *Fix:* standardize on one runtime and gateway.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Payment limits as policy", problem: "An insurer’s claims agent could issue refunds; auditors required hard limits.", solution: "Cedar rules permit refunds up to a threshold and forbid them for sanctioned countries; larger refunds route to approval.", risk: "Policies must be versioned and tested like code."},
+  ]}
+  healthcare={[
+    {title: "Regulated region deployment", problem: "A government health agency needed agents in a compliance-focused region.", solution: "AgentCore became available in AWS GovCloud (US-West) in May 2026, letting it run agents with the same services in that region.", risk: "Not every feature arrives in every region at once; check the regional list."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Bedrock (models)", "AgentCore (agents)", "Strands Agents (SDK)"]}
+  rows={[
+    {aspect: "Role", values: ["Models, guardrails, knowledge bases", "Run and govern agents", "Open-source agent framework"], decisive: true},
+    {aspect: "Framework choice", values: ["—", "Any framework", "Strands"]},
+    {aspect: "Governance", values: ["Guardrails", "Identity, Policy, Observability", "Uses AgentCore when deployed"], decisive: true},
+  ]}
+  caption="Bedrock for models, AgentCore for agents, any framework on top."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="14.3"
+  questions={[
+    {q: "What does AgentCore support?", options: ["Only Strands", "Agents built with any framework and model", "Only Bedrock models", "Only Python"], answer: 1, why: "Framework-agnostic."},
+    {q: "Which language does AgentCore Policy use?", options: ["Rego", "Cedar", "YAML only", "SQL"], answer: 1, why: "Cedar."},
+    {q: "In Cedar, what happens if a permit and a forbid both match?", options: ["Allow", "Deny", "Random", "Ask the model"], answer: 1, why: "Forbid wins."},
+    {q: "In the notebook, why was the 7,500 refund denied?", options: ["A forbid rule", "No rule permitted it", "Guest user", "Bad identity"], answer: 1, why: "Default deny."},
+    {q: "What turns APIs and Lambda functions into agent tools?", options: ["Memory", "Gateway", "Runtime", "Registry"], answer: 1, why: "AgentCore Gateway."},
+  ]}
+/>
+
+## Key takeaways
+
+- Bedrock for models, AgentCore for agents.
+- Any framework, any model.
+- Cedar policies: default deny, forbid wins.
+
+**Next:** [14.4 Microsoft: AI & Agentic Foundations](./14-4-microsoft-ai-and-agentic-foundations.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> release milestones, regions, tooling and sources</summary>
+
+### Milestones
+
+AgentCore reached general availability in October 2025. In 2026: Policy (GA March), Evaluations (GA March), availability in AWS GovCloud (US-West) (May), the managed harness (GA June), payments (GA August) and Agent Registry (GA August). In December 2026 AWS archived the AgentCore Starter Toolkit in favor of the AgentCore Python SDK and Boto3; new runtimes default to platform version V2.
+
+### Tooling
+
+Infrastructure as code with the AWS CDK (AgentCore constructs became stable in May 2026) or CloudFormation; identity integration with IAM and OAuth providers; secrets in AWS Secrets Manager.
+
+### Security controls
+
+VPC and PrivateLink connectivity, KMS keys, CloudTrail and CloudWatch logging, Bedrock Guardrails for content.
+
+Platform names and features change several times a year. This chapter reflects December 2026; check the provider’s current documentation before you design.
+
+**Sources:** [AgentCore GA announcement](https://aws.amazon.com/about-aws/whats-new/2025/10/amazon-bedrock-agentcore-available) · [Policy GA](https://aws.amazon.com/about-aws/whats-new/2026/03/policy-amazon-bedrock-agentcore-generally-available) · [Harness GA](https://aws.amazon.com/about-aws/whats-new/2026/06/amazon-bedrock-agentcore-harness-generally-available) · [AgentCore release notes](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html)
+
+</details>

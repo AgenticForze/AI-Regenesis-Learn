@@ -1,0 +1,171 @@
+---
+title: "Oracle: AI & Agentic Foundations"
+sidebar_label: "14.5 Oracle"
+sidebar_position: 5
+phase: 14
+chapter: "14.5"
+prerequisites: ["14.1", "12.6"]
+tags: ["oracle", "oci", "ai-database", "data-security"]
+lms_summary: "Oracle’s agent stack in 2026: OCI Enterprise AI and OCI Generative AI for models and agents, and agents built into Oracle AI Database 26ai (Select AI Agent, Private Agent Factory, MCP server, Unified Memory Core) with Deep Data Security enforcing end-user access rules in the database."
+lms_interactive: "phase-14-hyperscaler-platforms.html#24"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-14-hyperscaler-platforms.html#24"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "14.1 Why Hyperscaler Platforms Matter for Enterprise Agentic AI", to: "/docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai"}, {label: "12.6 MCP deep dive", to: "/docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture"}]}
+  objectives={[
+    "Describe Oracle’s in-database approach to agents",
+    "Explain why enforcing access rules in the database matters for agents",
+    "Run an agent query under per-user row rules",
+    "Map a portable agent design to Oracle services",
+  ]}
+/>
+
+## In one minute
+
+- Oracle’s distinctive idea: run agents **next to the data**, inside **Oracle AI Database**, so data does not move.
+- **Deep Data Security** applies end-user access rules in the database: an agent acting for a user sees only what that user may see.
+- Around it: **OCI Generative AI** models, **OCI Enterprise AI** agents, a database **MCP server**, and a no-code **Private Agent Factory** that runs in public clouds or on-premises.
+
+## Why it matters
+
+Core banking, insurance and hospital systems often run on Oracle databases. Agents that query those systems through the database’s own security model avoid copying sensitive data into new stores, and keep access decisions where auditors already look.
+
+## The idea in plain words
+
+### The stack
+
+| Layer | Oracle service (selected) |
+| --- | --- |
+| **Models** | OCI Generative AI (models from several providers), dedicated AI clusters |
+| **Agents** | OCI Enterprise AI agents; Select AI Agent inside the database; AI Database Private Agent Factory (no-code, container) |
+| **Tools** | Autonomous AI Database MCP Server |
+| **Memory and retrieval** | Unified Memory Core; AI Vector Search across vector, JSON, graph, relational and text data |
+| **Security** | Deep Data Security (end-user access rules), database roles, Private AI Services Containers |
+| **Deployment** | OCI regions, dedicated and sovereign regions, Cloud@Customer, and Oracle Database at other clouds |
+
+### Why database-level rules matter for agents
+
+If the agent’s query is filtered by the user’s permissions **inside the database**, then a confused or prompt-injected agent still cannot read other customers’ rows. Security does not depend on the agent behaving.
+
+Step through a query.
+
+<FlowDiagram
+  title="An agent query under database security"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'User', sub: 'branch manager', x: 90, y: 130, w: 140, kind: 'data'},
+    {id: 'a', label: 'Agent', sub: 'writes SQL', x: 260, y: 130, w: 130, kind: 'model'},
+    {id: 'm', label: 'MCP server', sub: 'database tool', x: 430, y: 130, w: 140, kind: 'process'},
+    {id: 's', label: 'Access rules', sub: 'Deep Data Security', x: 610, y: 50, w: 180, kind: 'risk'},
+    {id: 'd', label: 'Rows', sub: 'only permitted', x: 610, y: 210, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'u', to: 'a', label: 'on behalf of'}, {from: 'a', to: 'm'}, {from: 'm', to: 's'}, {from: 's', to: 'd'},
+  ]}
+  steps={[
+    {title: 'On behalf of a user', text: 'The agent acts for a specific user, carried through to the database.', nodes: ['u', 'a'], edges: ['u>a']},
+    {title: 'Through the database tool', text: 'The agent queries via the database MCP server, not copied data.', nodes: ['m'], edges: ['a>m']},
+    {title: 'Rules applied in the database', text: 'End-user access rules filter rows and columns.', nodes: ['s'], edges: ['m>s']},
+    {title: 'Only permitted rows', text: 'The agent receives only what the user may see.', nodes: ['d'], edges: ['s>d']},
+  ]}
+/>
+
+## Worked example: one query, three users
+
+The same agent query (`SUM(balance)` by owner) under per-user rules in SQLite:
+
+| Acting for | Rows the agent sees |
+| --- | --- |
+| ana (customer) | only ana’s accounts: 1,500 |
+| lee (branch manager, north) | north branch: ana 1,500, mei 450 |
+| ops (auditor) | all: ana, ivan 9,800, mei |
+
+The agent’s code never changed; the database decided. The spec maps to Oracle services, with evaluation as the gap to fill yourself (18.1).
+
+<TryIt notebook="notebooks/phase-14/14-5-oracle-in-database-agent-security.ipynb" minutes={15} title="Agents that inherit database security (Oracle pattern)">
+
+You will run an agent’s SQL under per-user row rules and map the spec to Oracle services. Then add a role and think about privilege limits.
+
+</TryIt>
+
+## Common mistakes
+
+- **Copying data into a new store for the agent.** *Symptom:* a second, weaker copy of sensitive data. *Fix:* query in place through the database’s security.
+- **Agents using one powerful database account.** *Symptom:* every user sees everything. *Fix:* propagate end-user identity to the database.
+- **No evaluation layer.** *Symptom:* quality unknown. *Fix:* add evals and tracing (18.1, 12.8).
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Questions over core banking", problem: "Branch staff wanted to ask questions about customer portfolios without new data copies.", solution: "Agents query the core database through its MCP server, with access rules limiting each staff member to their branch’s customers.", risk: "Free-form SQL from agents needs limits on cost and scope, not just rows."},
+  ]}
+  healthcare={[
+    {title: "On-premises agent factory", problem: "A hospital could not send patient data to public cloud services.", solution: "The Private Agent Factory container runs on-premises next to the clinical database, with agents built by analysts.", risk: "On-premises does not remove the need for evaluation, monitoring and change control."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["In-database agents", "Agents with a copied data store"]}
+  rows={[
+    {aspect: "Data movement", values: ["None", "Copies to maintain"], decisive: true},
+    {aspect: "Access rules", values: ["Enforced at the source", "Re-implemented, may drift"], decisive: true},
+    {aspect: "Freshness", values: ["Live", "Delayed by syncs"]},
+    {aspect: "Flexibility", values: ["Tied to the database", "Any store"]},
+  ]}
+  caption="Where the data is the system of record, bring the agent to the data."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="14.5"
+  questions={[
+    {q: "What is distinctive about Oracle’s approach?", options: ["Only on-premises", "Agents run next to the data in the database", "No models", "No SQL"], answer: 1, why: "In-database agents."},
+    {q: "What does Deep Data Security enforce?", options: ["Encryption only", "End-user access rules in the database", "GPU quotas", "Prompt style"], answer: 1, why: "Per-user visibility."},
+    {q: "Why does database-level enforcement help with prompt injection?", options: ["It blocks all prompts", "The agent cannot read rows the user may not see, whatever it is told", "It deletes the agent", "It does not"], answer: 1, why: "Security does not rely on the agent."},
+    {q: "In the notebook, what did the customer ana see?", options: ["All accounts", "North branch", "Only her own accounts", "Nothing"], answer: 2, why: "1,500 total."},
+    {q: "Where can the Private Agent Factory run?", options: ["Only OCI", "Public clouds or on-premises, as a container", "Only on laptops", "Only in Fusion"], answer: 1, why: "Portable container."},
+  ]}
+/>
+
+## Key takeaways
+
+- Bring agents to the data.
+- Enforce access in the database.
+- Add evals yourself.
+
+**Next:** [14.6 Other Notable Platforms](./14-6-other-notable-platforms-brief-pointers.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> Oracle AI Database 26ai features, multicloud deployment and sources</summary>
+
+### Oracle AI Database 26ai
+
+March 2026 announcements included the AI Database Private Agent Factory (no-code builder with prebuilt knowledge, data-analysis and deep-research agents, running as a container), Unified Memory Core for agent context across data types, an Autonomous AI Database MCP Server for external agents, and Deep Data Security for end-user access rules. Select AI Agent (February 2026) lets developers create agents, tools, tasks and teams inside Autonomous Database. Agent Factory agents use the open Agent Specification, with import and export to other frameworks.
+
+### Multicloud
+
+Oracle Database runs inside other clouds (for example Oracle AI Database@Google Cloud, with an Oracle database agent for Gemini Enterprise), so the in-database pattern can sit alongside another hyperscaler’s agent platform.
+
+Platform names and features change several times a year. This chapter reflects December 2026; check the provider’s current documentation before you design.
+
+**Sources:** [Oracle AI Database agentic innovations (March 2026)](https://www.oracle.com/news/announcement/oracle-unveils-ai-database-agentic-innovations-for-business-data-2026-03-24) · [Select AI Agent release note](https://docs.oracle.com/iaas/releasenotes/autonomous-database-dedicated/adbd-selectai-ragagent.htm) · [OCI Enterprise AI](https://www.oracle.com/artificial-intelligence/generative-ai/agents) · [Oracle and Google Cloud, April 2026](https://www.oracle.com/news/announcement/oracle-expands-powerful-ai-capabilities-in-oracle-ai-database-at-google-cloud-to-supercharge-enterprise-data-innovation-2026-04-22/)
+
+</details>

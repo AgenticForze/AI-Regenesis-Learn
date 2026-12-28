@@ -8,20 +8,29 @@ sidebar_position: 0
 
 A breadth-first survey of Google Cloud, AWS, Microsoft, Oracle, and other hyperscaler AI/agentic platforms — before Phase 15's enterprise decisions.
 
-:::info[Chapter shells]
-The chapters below are planned and tracked, but not yet written. Content is added
-incrementally — see the [Contribution Guide](/docs/capstones-and-contributing) to propose or
-draft one. Check the [Recently Added](/docs) page for what has shipped so far.
+**About 1 hour 50 minutes of reading and 2 hours of hands-on practice**, in nine chapters. Every chapter has objectives, an interactive diagram, a worked example, a Colab notebook and a scored quiz. The notebooks need no cloud account: each simulates one platform idea (agent identity and gateways on Google Cloud, Cedar policies on AWS, guardrails at tool responses on Microsoft, database-enforced access on Oracle) so you understand it before using the real service.
+
+:::note[A snapshot]
+Platform names and features change several times a year. These chapters reflect December 2026; check each provider’s documentation before you design.
 :::
 
-## Planned chapters
 
-- 14.1 Why Hyperscaler Platforms Matter for Enterprise Agentic AI
-- 14.2 Google Cloud AI & Agentic Foundations
-- 14.3 AWS AI & Agentic Foundations
-- 14.4 Microsoft AI & Agentic Foundations
-- 14.5 Oracle AI & Agentic Foundations
-- 14.6 Other Notable Platforms (Brief Pointers)
-- 14.7 Hyperscaler Comparison Matrix
-- 14.8 Multi-Cloud & Portability Considerations for Agentic AI
-- 14.9 Choosing a Hyperscaler: A Decision Framework
+## Teaching deck
+
+[**Phase 14 slides: Hyperscaler AI Platforms**](pathname:///decks/phase-14-hyperscaler-platforms.html) is one 51-slide interactive deck for the whole phase: an introduction, one module per chapter (overview, three content slides, top 5 anti-patterns) and a wrap-up with a mini project. Use **← →**, **M** for modules and **N** for presenter notes.
+
+## Chapters
+
+- [14.1 Why Hyperscaler Platforms Matter for Enterprise Agentic AI](./14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai.mdx)
+- [14.2 Google Cloud: AI & Agentic Foundations](./14-2-google-cloud-ai-and-agentic-foundations.mdx)
+- [14.3 AWS: AI & Agentic Foundations](./14-3-aws-ai-and-agentic-foundations.mdx)
+- [14.4 Microsoft: AI & Agentic Foundations](./14-4-microsoft-ai-and-agentic-foundations.mdx)
+- [14.5 Oracle: AI & Agentic Foundations](./14-5-oracle-ai-and-agentic-foundations.mdx)
+- [14.6 Other Notable Platforms](./14-6-other-notable-platforms-brief-pointers.mdx)
+- [14.7 Hyperscaler Comparison Matrix](./14-7-hyperscaler-comparison-matrix.mdx)
+- [14.8 Multi-Cloud & Portability for Agentic AI](./14-8-multi-cloud-and-portability-considerations-for-agentic-ai.mdx)
+- [14.9 Choosing a Hyperscaler: A Decision Framework](./14-9-choosing-a-hyperscaler-a-decision-framework.mdx)
+
+## Hands-on notebooks
+
+All notebooks live in the [`notebooks/phase-14`](https://github.com/AgenticForze/AI-Regenesis-Learn/tree/main/notebooks/phase-14) folder on GitHub. Each chapter's **Open in Colab** button opens its notebook directly.

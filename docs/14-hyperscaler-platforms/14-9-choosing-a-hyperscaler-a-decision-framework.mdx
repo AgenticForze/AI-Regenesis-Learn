@@ -1,0 +1,165 @@
+---
+title: "Choosing a Hyperscaler: A Decision Framework"
+sidebar_label: "14.9 Choosing a Hyperscaler"
+sidebar_position: 9
+phase: 14
+chapter: "14.9"
+prerequisites: ["14.7", "12.1"]
+tags: ["hyperscalers", "decision", "scorecard", "selection"]
+lms_summary: "A decision framework for choosing an agent platform: hard gates (residency, certifications, private networking), weighted scoring on estate fit, models, tooling, governance, skills and commercials, sensitivity testing, proofs of concept and a dated decision record."
+lms_interactive: "phase-14-hyperscaler-platforms.html#44"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-14-hyperscaler-platforms.html#44"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "14.7 Hyperscaler Comparison Matrix", to: "/docs/hyperscaler-platforms/14-7-hyperscaler-comparison-matrix"}, {label: "12.1 Framework selection", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "Apply hard gates before scoring",
+    "Score platforms with documented weights",
+    "Test whether the choice is robust to the weights",
+    "Record and review the decision",
+  ]}
+/>
+
+## In one minute
+
+- First **gate**: residency, certifications, private networking, contract terms. Failing any one removes a platform.
+- Then **score** on estate fit, models, agent tooling, governance, team skills and commercials, with written weights.
+- Test **sensitivity**: a robust winner survives reasonable weight changes. Then prove it with a proof of concept.
+
+## Why it matters
+
+Platform choices last years and shape every later agent project. A gated, weighted and tested decision can be defended to boards and regulators, and revisited calmly when the market changes.
+
+## The idea in plain words
+
+### The framework
+
+| Step | What | Example |
+| --- | --- | --- |
+| **1. Gates** | Pass/fail requirements | EU residency, private networking, required certifications, data-use terms |
+| **2. Score** | 1–5 per criterion, with evidence | Estate fit, models, agent tooling, governance, skills, commercials |
+| **3. Weight** | Agreed before scoring | Governance 0.20, estate fit 0.25 … |
+| **4. Sensitivity** | Shift each weight ±0.1 | Does the winner change? |
+| **5. Prove** | Proof of concept on one real workload | Evals (18.1), security review, cost |
+| **6. Record** | Decision, evidence, review date | Revisit yearly or on major change |
+
+Step through it.
+
+<FlowDiagram
+  title="Choosing a platform"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'g', label: 'Gates', sub: 'pass / fail', x: 90, y: 130, w: 130, kind: 'risk'},
+    {id: 's', label: 'Score', sub: 'evidence', x: 250, y: 130, w: 120, kind: 'process'},
+    {id: 'w', label: 'Weights', sub: 'agreed first', x: 400, y: 50, w: 140, kind: 'data'},
+    {id: 't', label: 'Sensitivity', sub: '±0.1 per weight', x: 400, y: 210, w: 160, kind: 'decision'},
+    {id: 'p', label: 'Proof of concept', x: 590, y: 130, w: 160, kind: 'model'},
+    {id: 'r', label: 'Record', sub: 'review date', x: 750, y: 130, w: 110, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'g', to: 's'}, {from: 'w', to: 's'}, {from: 's', to: 't'}, {from: 't', to: 'p'}, {from: 'p', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Gate', text: 'Remove platforms that fail any hard requirement.', nodes: ['g']},
+    {title: 'Score with agreed weights', text: 'Score with evidence; weights fixed before scoring.', nodes: ['s', 'w'], edges: ['g>s', 'w>s']},
+    {title: 'Test robustness', text: 'If small weight changes flip the winner, gather more evidence.', nodes: ['t'], edges: ['s>t']},
+    {title: 'Prove and record', text: 'Run a proof of concept, then record the decision with a review date.', nodes: ['p', 'r'], edges: ['t>p', 'p>r']},
+  ]}
+/>
+
+## Worked example: a Microsoft-heavy bank
+
+All four pass the gates (EU residency, private networking). Weighted scores (illustrative):
+
+| Platform | Score |
+| --- | --- |
+| Microsoft | **4.40** |
+| AWS | 4.20 |
+| Google Cloud | 3.30 |
+| Oracle | 3.20 |
+
+Microsoft wins in **12 of 12** weight variations, so the choice is robust for this bank. A Google-heavy retailer would score very differently.
+
+<TryIt notebook="notebooks/phase-14/14-9-choosing-a-hyperscaler.ipynb" minutes={15} title="Choose a platform with a weighted, gated decision">
+
+You will apply gates, score four platforms and test sensitivity. Then rescore for another company and add a gate.
+
+</TryIt>
+
+## Common mistakes
+
+- **Scoring before agreeing weights.** *Symptom:* weights tuned to a favorite. *Fix:* agree weights first.
+- **Scores without evidence.** *Symptom:* opinions as data. *Fix:* cite a proof of concept, review or quote per score.
+- **No review date.** *Symptom:* decisions outlive their facts. *Fix:* review yearly or on major changes.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A board-ready decision", problem: "A bank’s board asked why it chose its agent platform.", solution: "The decision record showed gates, weights, evidence, the sensitivity test and proof-of-concept evals.", risk: "A record nobody updates becomes misleading; schedule reviews."},
+  ]}
+  healthcare={[
+    {title: "Gates first", problem: "A health system required coverage under its business associate agreement and in-country processing.", solution: "Gates removed two options; scoring and a proof of concept chose between the rest.", risk: "Gates can change as providers add coverage; recheck before each major project."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Gates", "Weighted score", "Proof of concept"]}
+  rows={[
+    {aspect: "Answers", values: ["Which platforms are allowed?", "Which fits best?", "Does it work for us?"], decisive: true},
+    {aspect: "Evidence", values: ["Contracts, certifications", "Reviews, quotes, skills", "Evals, security, cost"]},
+  ]}
+  caption="Gate, score, prove."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="14.9"
+  questions={[
+    {q: "What happens if a platform fails a gate?", options: ["Lower score", "It is removed", "Nothing", "It wins"], answer: 1, why: "Pass/fail."},
+    {q: "When should weights be agreed?", options: ["After scoring", "Before scoring", "Never", "At launch"], answer: 1, why: "No tuning to a favorite."},
+    {q: "What does a sensitivity test show?", options: ["Prices", "Whether the winner changes with the weights", "Latency", "Model quality"], answer: 1, why: "Robustness."},
+    {q: "In the notebook, how often did Microsoft win across weight changes?", options: ["6 of 12", "9 of 12", "12 of 12", "0 of 12"], answer: 2, why: "A robust choice for that bank."},
+    {q: "What completes the decision?", options: ["A slide", "A proof of concept and a dated record", "A vote", "A press release"], answer: 1, why: "Prove and record."},
+  ]}
+/>
+
+## Key takeaways
+
+- Gate, score, test, prove, record.
+- Weights before scores.
+- Robust winners only.
+
+**Next:** [Phase 15: Enterprise AgentOps & Governance](../15-enterprise-agentops-governance/index.md).
+
+<details>
+<summary><strong>Go deeper:</strong> a gate checklist and evidence sources</summary>
+
+### Gate checklist
+
+Data residency and processing location; data-use terms (no training on your data); certifications your regulators expect; private networking and customer-managed keys; required regions; support SLAs; coverage under sector agreements; exit terms.
+
+### Evidence sources
+
+Proof-of-concept evals on real workloads; security architecture reviews; quotes for expected volumes; team skills surveys; references from peers in your sector.
+
+Platform names and features change several times a year. This chapter reflects December 2026; check the provider’s current documentation before you design.
+
+</details>

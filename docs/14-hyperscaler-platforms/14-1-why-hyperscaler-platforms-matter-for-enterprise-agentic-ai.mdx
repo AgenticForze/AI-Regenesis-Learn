@@ -1,0 +1,177 @@
+---
+title: "Why Hyperscaler Platforms Matter for Enterprise Agentic AI"
+sidebar_label: "14.1 Why Platforms Matter"
+sidebar_position: 1
+phase: 14
+chapter: "14.1"
+prerequisites: ["18.0", "12.1"]
+tags: ["hyperscalers", "platforms", "enterprise", "agents"]
+lms_summary: "What a cloud AI platform gives an enterprise agent system (models, runtime, tools, memory, retrieval, identity, policy, observability, evaluation, residency and networking), what stays your responsibility, and how the four big platforms are organized."
+lms_interactive: "phase-14-hyperscaler-platforms.html#4"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-14-hyperscaler-platforms.html#4"
+  level="Intermediate"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "18.0 Foundation to Production Ready", to: "/docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey"}, {label: "12.1 Framework selection", to: "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria"}]}
+  objectives={[
+    "List the layers a production agent system needs",
+    "Explain which layers a platform provides and which stay yours",
+    "Estimate what a platform saves",
+    "Name the four platforms covered in this phase",
+  ]}
+/>
+
+## In one minute
+
+- A production agent needs much more than a model: a **runtime**, a **tool gateway**, **memory**, **retrieval**, **identity**, **policy**, **observability**, **evaluation**, **residency** and **private networking**.
+- Hyperscaler platforms bundle these layers, with enterprise security and contracts already in place; building them yourself takes months.
+- You still own the use case, data permissions, evals, approvals, regulatory documentation and cost.
+
+## Why it matters
+
+Banks and health systems already run on one or more clouds, with security reviews, contracts and data agreements in place. Building agents on those platforms reuses that trust; building around them means repeating it. Knowing what each platform provides lets you compare them on substance rather than branding.
+
+## The idea in plain words
+
+### The layers
+
+| Layer | What it does | Covered in |
+| --- | --- | --- |
+| **Models** | Choice of first- and third-party models | 3.7, 13.13 |
+| **Agent runtime** | Runs agent loops, long tasks, sessions | 8–12 |
+| **Tool gateway** | Connects tools (MCP, APIs) with auth and logging | 12.6 |
+| **Memory and retrieval** | Sessions, long-term memory, RAG search | 6, 8.5 |
+| **Identity** | Every agent and user identified | 15.5 |
+| **Policy and guardrails** | Rules on tool calls and content | 10.7, 15.4 |
+| **Observability and evaluation** | Traces, dashboards, evals | 12.8, 18.1 |
+| **Residency and networking** | Data location, private connectivity | 15.7 |
+
+### How each platform is organized (December 2026)
+
+**Google Cloud:** Gemini Enterprise Agent Platform (the evolution of Vertex AI). **AWS:** Amazon Bedrock with Bedrock AgentCore. **Microsoft:** Microsoft Foundry with Foundry Agent Service. **Oracle:** OCI Enterprise AI with agents built into Oracle AI Database.
+
+Step through the stack.
+
+<FlowDiagram
+  title="What a platform provides, and what stays yours"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'Your use case', sub: 'metrics, owners', x: 100, y: 50, w: 180, kind: 'decision'},
+    {id: 'd', label: 'Your data', sub: 'permissions', x: 100, y: 210, w: 150, kind: 'data'},
+    {id: 'm', label: 'Models', x: 360, y: 40, w: 120, kind: 'model'},
+    {id: 'r', label: 'Runtime + tools', sub: 'memory, RAG', x: 360, y: 130, w: 170, kind: 'process'},
+    {id: 'g', label: 'Identity + policy', sub: 'guardrails', x: 360, y: 220, w: 170, kind: 'risk'},
+    {id: 'o', label: 'Observe + evaluate', x: 620, y: 130, w: 190, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'u', to: 'r'}, {from: 'd', to: 'r'}, {from: 'm', to: 'r'}, {from: 'g', to: 'r'}, {from: 'r', to: 'o'}, {from: 'o', to: 'u', dashed: true},
+  ]}
+  steps={[
+    {title: 'Yours', text: 'The use case, success metrics and data permissions stay yours.', nodes: ['u', 'd']},
+    {title: 'From the platform', text: 'Models, runtime, tools, memory and retrieval come configured.', nodes: ['m', 'r'], edges: ['u>r', 'd>r', 'm>r']},
+    {title: 'Controls', text: 'Identity, policy and guardrails wrap every call.', nodes: ['g'], edges: ['g>r']},
+    {title: 'Close the loop', text: 'Traces and evals feed back into your decisions.', nodes: ['o'], edges: ['r>o', 'o>u']},
+  ]}
+/>
+
+## Worked example: what a platform saves
+
+Illustrative engineer-weeks for the eleven layers of one agent system:
+
+| | Build yourself | Configure a platform |
+| --- | --- | --- |
+| Agent runtime | 10 | 2 |
+| Identity | 10 | 2 |
+| Policy and guardrails | 10 | 2 |
+| **All eleven layers** | **78** | **20** (74% less) |
+
+The model is the cheapest layer to obtain; identity, policy and the runtime are where platforms save most. Six responsibilities stay yours, including evaluation sets, approval rules and regulatory documentation.
+
+<TryIt notebook="notebooks/phase-14/14-1-platform-layers.ipynb" minutes={10} title="The layers a platform must provide">
+
+You will describe an agent system as platform-neutral components and estimate build vs configure effort. Then add a component of your own.
+
+</TryIt>
+
+## Common mistakes
+
+- **Choosing by model alone.** *Symptom:* the hard layers are missing later. *Fix:* compare all layers.
+- **Assuming the platform owns compliance.** *Symptom:* gaps in documentation and approvals. *Fix:* map shared responsibilities explicitly.
+- **Building layers platforms already provide.** *Symptom:* months of undifferentiated work. *Fix:* configure first; build only what differs.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Reusing a cloud landing zone", problem: "A bank had spent a year approving its cloud landing zone with regulators.", solution: "Building agents on the same platform reused its network, encryption and logging controls, cutting the security review to weeks.", risk: "New agent features (memory, tools) still need review; the landing zone does not cover them automatically."},
+  ]}
+  healthcare={[
+    {title: "Business associate coverage", problem: "A health system could only send patient data to services covered by its business associate agreement.", solution: "It limited agent components to services covered by its agreement with its cloud provider.", risk: "Not every new AI service is covered on day one; check the provider’s list."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Build yourself", "Hyperscaler platform", "Specialist platform"]}
+  rows={[
+    {aspect: "Time to production", values: ["Slow", "Fast", "Fast for its domain"], decisive: true},
+    {aspect: "Control", values: ["Total", "High, within the cloud", "Lower"]},
+    {aspect: "Security reuse", values: ["None", "Existing landing zone", "New review"], decisive: true},
+    {aspect: "Lock-in", values: ["Lowest", "Medium", "Medium to high"]},
+  ]}
+  caption="Most enterprises configure a hyperscaler platform and build only what differentiates them."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="14.1"
+  questions={[
+    {q: "Which layer is usually the easiest to obtain?", options: ["Identity", "Models", "Policy", "Runtime"], answer: 1, why: "Many are available."},
+    {q: "What stays your responsibility on any platform?", options: ["Data center power", "Evaluation sets and approval rules", "GPU drivers", "Region routing"], answer: 1, why: "Shared responsibility."},
+    {q: "In the notebook, how much effort did a platform save?", options: ["10%", "33%", "74%", "100%"], answer: 2, why: "78 vs 20 engineer-weeks."},
+    {q: "What is Google’s agent platform called in 2026?", options: ["Agentspace", "Gemini Enterprise Agent Platform", "Vertex Agents", "Bard Cloud"], answer: 1, why: "The evolution of Vertex AI."},
+    {q: "Why does reusing a landing zone help regulated firms?", options: ["Cheaper GPUs", "Existing approved security controls", "Better models", "No need for evals"], answer: 1, why: "Trust is reused."},
+  ]}
+/>
+
+## Key takeaways
+
+- Eleven layers, not one model.
+- Platforms save on the hard layers.
+- Use case, data, evals and approvals stay yours.
+
+**Next:** [14.2 Google Cloud: AI & Agentic Foundations](./14-2-google-cloud-ai-and-agentic-foundations.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> shared responsibility, contracts, and how to read platform announcements</summary>
+
+### Shared responsibility for AI
+
+Providers secure the infrastructure and managed services; you configure them, control access, protect your data, evaluate behavior and document decisions. For agents, add: which tools an agent may call, on whose behalf, with which approvals.
+
+### Contracts
+
+Check data-use terms (is your data used for training?), retention, regional processing, sub-processors, and coverage under agreements such as business associate agreements or financial-services addenda.
+
+### Reading announcements
+
+Separate **general availability** from **preview**; check regional availability; and confirm the feature works with your network and identity setup. Many conference announcements ship as previews first.
+
+Platform names and features change several times a year. This chapter reflects December 2026; check the provider’s current documentation before you design.
+
+</details>

@@ -28,13 +28,13 @@ or — if you're mapping a job title rather than a skill level —
 | 11 | [Multi-Agent Systems & Orchestration](/docs/multi-agent-systems) | Learner-first · deck · notebooks |
 | 12 | [Frameworks & Protocols (Deep Dive)](/docs/agentic-frameworks-protocols-deep-dive) | Learner-first · deck · notebooks |
 | 13 | [Build Your Own LLM/SLM](/docs/build-your-own-llm-and-slm) | Learner-first · deck · notebooks |
-| 14 | [Hyperscaler AI Platforms](/docs/hyperscaler-platforms) | Planned |
+| 14 | [Hyperscaler AI Platforms](/docs/hyperscaler-platforms) | Learner-first · deck · notebooks |
 | 15 | [Enterprise AgentOps & Governance](/docs/enterprise-agentops-governance) | Planned |
 | 16 | [Domain Deep Dives](/docs/domain-deep-dives) | Planned |
 | 17 | [Advanced & Frontier Agentic AI Topics](/docs/frontier-topics) | Planned |
 | 18 | [Capstones, Projects & Contribution Path](/docs/capstones-and-contributing) | 18.0–18.2 live (production ready, evals, FDE) · capstones planned |
 
-Phases 1 to 13 are live: every chapter has a one-minute summary, an interactive diagram, a worked
+Phases 1 to 14 are live: every chapter has a one-minute summary, an interactive diagram, a worked
 example, a Colab notebook, a quiz and a folded Go deeper section, and every phase has one teaching
-deck. Phase 18 has three live chapters (Foundation to Production Ready, Evals and the Forward Deployed Engineer) with their own deck; its capstone chapters are planned. Phases 14 to 17 are planned and show a shell page listing what's coming. See [CONTRIBUTING.md](https://github.com/AgenticForze/AI-Regenesis-Learn/blob/main/CONTRIBUTING.md)
+deck. Phase 18 has three live chapters (Foundation to Production Ready, Evals and the Forward Deployed Engineer) with their own deck; its capstone chapters are planned. Phases 15 to 17 are planned and show a shell page listing what's coming. See [CONTRIBUTING.md](https://github.com/AgenticForze/AI-Regenesis-Learn/blob/main/CONTRIBUTING.md)
 to help write one.
