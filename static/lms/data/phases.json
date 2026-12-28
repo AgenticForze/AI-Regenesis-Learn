@@ -683,9 +683,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-1-fine-tune-vs-prompt-vs-rag-decision-framework",
-    "summary": "Chapter 5.8 gave the first version of this decision: prompting first, RAG for a knowledge problem, fine-tuning for a behavior problem. This chapter revisits it with more weight behind it, now that Phase 6 covered exactly how RAG works and Phase 7 is about to cover exactly how fine-tuning works. The single sharpest test for which side of that split a problem falls on comes from Anyscale's engineering team: \"Fine-tuning typically results in creating a niche model for a niche use-case. The problems that this approach is effective at are usually those that involve learning the style or form of language rather than learning new concepts that do not exist in the base knowledge of the foundational model.\" Their own experiment made the failure mode concrete: they fine-tuned a model on a version of Shakespeare with every \"Romeo\" replaced by \"Bob,\" and the model never learned the substitution, because \"next token prediction loss on a tiny text that replaces Romeo with Bob cannot change the internals of the neural networks knowledge base.\" OpenAI's own guidance backs the same sequencing: \"the prompt engineering process may be all you need in order to get great results for your use case,\" and a fine-tuning practitioner's guidance from OpenAI puts real numbers on how rarely it's warranted even among people already building on the API, noting adoption is \"less than one percent\" and calling fine-tuning \"one of the last tools you should reach for.\" The concrete data floor is also smaller than most teams expect: \"there should be at least 10 examples,\" with \"between 50 and 100 examples\" as a practical recommendation once a task is well-scoped enough that more data helps. This chapter matters more in 2026 than it would have a year earlier for a second reason: OpenAI is winding down self-serve fine-tuning, stating plainly that \"the platform is no longer accessible to new users,\" which pushes closed-model fine-tuning toward vendor-assisted programs and pushes the accessible, self-serve path toward the open-weight, parameter-efficient techniques covered starting in Chapter 7.2.",
+    "summary": "When fine-tuning is the right tool: the knowledge-versus-behavior test, why facts belong in retrieval, what fine-tuning reliably changes, and how volume and prompt length decide whether it pays.",
     "published": true,
-    "presentationUrl": "../slides/7.1-Fine-Tune-vs-Prompt-vs-RAG-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#4"
    },
    {
     "id": "7.2",
@@ -693,9 +693,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-2-full-fine-tuning-vs-peft-compared",
-    "summary": "Chapter 7.1 established when to fine-tune. This chapter covers how, and specifically why almost nobody in 2026 fine-tunes a model the way the term originally meant: updating every one of its weights. The paper that changed that, Hu et al.'s \"LoRA: Low-Rank Adaptation of Large Language Models,\" is direct about the problem it set out to solve: \"as we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.\" Their fix freezes the pretrained weights entirely and trains a small pair of low-rank matrices injected into each layer instead, and the reduction is not incremental: \"compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times,\" while performing \"on-par or better than fine-tuning in model quality.\" QLoRA pushed the same idea further by fine-tuning through a quantized copy of the base model, reporting that it \"reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance.\" These are not the only parameter-efficient technique, adapter modules predate LoRA and add \"within 0.4% of the performance of full fine-tuning, adding only 3.6% parameters per task,\" where \"fine-tuning trains 100% of the parameters per task\" by contrast. But parameter-efficient fine-tuning (PEFT) is not simply a cheaper way to reach the same destination: recent research analyzing the actual weight matrices LoRA and full fine-tuning produce found \"LoRA and full fine-tuning yield weight matrices whose singular value decompositions exhibit very different structure,\" meaning the two methods learn genuinely different solutions even when their benchmark scores match. This chapter covers the mechanics of low-rank adaptation, why quantization stacks on top of it without destroying it, where adapters and prefix-tuning fit alongside LoRA, and the real cases where full fine-tuning's higher cost still buys something PEFT cannot.",
+    "summary": "How fine-tuning is done in practice: full fine-tuning versus parameter-efficient methods, how LoRA learns a small low-rank update, QLoRA on quantized models, and serving many adapters on one base model.",
     "published": true,
-    "presentationUrl": "../slides/7.2-Full-Fine-Tuning-vs-PEFT-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#9"
    },
    {
     "id": "7.3",
@@ -703,9 +703,9 @@
     "tags": [],
     "hours": 4,
     "url": "../docs/finetuning-alignment/7-3-alignment-techniques-deep-dive",
-    "summary": "Chapter 7.2 covered how to fine-tune efficiently. This chapter covers a specific kind of fine-tuning: teaching a model to behave the way people actually want, not just to predict the next token accurately. OpenAI's InstructGPT paper named the gap directly: \"making language models bigger does not inherently make them better at following a user's intent,\" and its result is the reason alignment fine-tuning matters at all: \"outputs from the 1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters.\" That result came from a two-stage recipe, supervised fine-tuning on human demonstrations followed by reinforcement learning from human feedback (RLHF), where a reward model trained on human preference rankings guides further training. RLHF works, but it needs a continuous supply of human preference labels, which is expensive and slow to scale. Anthropic's Constitutional AI showed a fix: replace the human preference labels with a model's own preference judgments, calling the result \"RL from AI Feedback (RLAIF).\" A dedicated comparison study went further and found this is not a compromise: \"RLAIF can achieve performance on-par with using human feedback, offering a potential solution to the scalability limitations of RLHF,\" and, in some conditions, it \"can outperform a supervised fine-tuned baseline even when the AI labeler is the same size as the policy.\" Direct Preference Optimization (DPO) then removed an entire stage of machinery from the pipeline: instead of training a separate reward model and running reinforcement learning against it, DPO reframes preference data as \"a simple classification loss,\" reporting that fine-tuning with DPO \"exceeds PPO-based RLHF in ability to control sentiment of generations, and matches or improves response quality in summarization and single-turn dialogue while being substantially simpler to implement and train.\" This chapter covers all four techniques, in the order they actually build on each other.",
+    "summary": "How models are taught to behave as people want: instruction tuning, reinforcement learning from human feedback with a reward model, AI feedback (RLAIF and constitutions), and direct preference optimization that learns from preference pairs without a reward model.",
     "published": true,
-    "presentationUrl": "../slides/7.3-Alignment-Techniques-Deep-Dive-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#14"
    },
    {
     "id": "7.4",
@@ -713,9 +713,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-4-domain-adaptation-continual-pretraining",
-    "summary": "Chapter 7.3 covered teaching a model to behave the way people want. This chapter covers a different kind of adaptation: giving a model knowledge it did not have, whether that means a specialized vocabulary and writing style (domain adaptation) or simply keeping a model current as the world moves on (continual pretraining). Gururangan et al. showed that \"a second phase of pretraining in-domain (domain-adaptive pretraining) leads to performance gains, under both high- and low-resource settings,\" and that \"adapting to the task's unlabeled data (task-adaptive pretraining) improves performance even after domain-adaptive pretraining.\" Any further training carries a cost, though: catastrophic forgetting. Kirkpatrick et al. found that \"it has been widely thought that catastrophic forgetting is an inevitable feature of connectionist models,\" and a 2023 study of large language models specifically found something genuinely counterintuitive: \"as the model scale increases, the severity of forgetting intensifies.\" Two well-established levers push back against that. Kirkpatrick's Elastic Weight Consolidation works by \"selectively slowing down learning on the weights important for\" earlier tasks. More recent continual-pretraining research found a simpler recipe also works: \"a simple and scalable combination of learning rate (LR) re-warming, LR re-decaying, and replay of previous data is sufficient to match the performance of fully re-training from scratch on all available data.\" This chapter covers when to reach for domain adaptation instead of full continual pretraining, why forgetting happens, and how to structure a training run that keeps it in check.",
+    "summary": "Adapting a model to a specialist domain or keeping it current: domain-adaptive and task-adaptive pretraining, catastrophic forgetting, replay and other ways to keep old skills, and when retrieval is the cheaper answer.",
     "published": true,
-    "presentationUrl": "../slides/7.4-Domain-Adaptation-Continual-Pretraining-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#19"
    },
    {
     "id": "7.5",
@@ -723,9 +723,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-5-model-compression-distillation-quantization-pruning",
-    "summary": "The last two chapters covered giving a model new behavior and new knowledge. This chapter covers making a model smaller and cheaper to run, without giving up much of either. Three techniques do most of the work, and they attack different parts of the problem. Distillation trains a small model to reproduce a large one's behavior: Hinton et al. built on Caruana et al.'s earlier demonstration that it was possible to \"compress the knowledge in an ensemble into a single model which is much easier to deploy,\" developing that idea further with their own distillation technique, and a concrete case study, DistilBERT, showed what that can look like in practice, a model built to \"reduce the size of a BERT model by 40%, while retaining 97% of its language understanding capabilities and being 60% faster.\" Quantization leaves the model's architecture untouched and instead represents its weights with fewer bits: GPTQ reported it \"can quantize GPT models with 175 billion parameters in approximately four GPU hours, reducing the bitwidth down to 3 or 4 bits per weight, with negligible accuracy degradation,\" a reduction dramatic enough that it can \"execute an 175 billion-parameter model inside a single GPU for generative inference.\" Pruning removes weights outright: SparseGPT showed that \"large-scale generative pretrained transformer (GPT) family models can be pruned to at least 50% sparsity in one-shot, without any retraining, at minimal loss of accuracy.\" None of these three techniques compete with the others; production systems commonly stack all three, distilling a large model down, quantizing the result, and pruning what is left.",
+    "summary": "Making models smaller and cheaper to run: quantization to fewer bits, pruning unimportant weights, and distillation into a small student, with where each one breaks and how to combine them.",
     "published": true,
-    "presentationUrl": "../slides/7.5-Model-Compression-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#24"
    },
    {
     "id": "7.6",
@@ -733,9 +733,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-6-evaluating-benchmarking-fine-tuned-models",
-    "summary": "Every technique in this phase, fine-tuning, alignment, domain adaptation, compression, changes a model. This chapter covers how to tell whether a change was actually an improvement. Three checks matter, and none of them alone is sufficient. General-capability benchmarks catch regressions the fine-tuning task itself would never reveal: MMLU \"covers 57 tasks including elementary mathematics, US history, computer science, law, and more,\" precisely so a team can check whether a model still knows things the fine-tuning data never touched. Open-ended quality, the kind a multiple-choice benchmark cannot score, usually needs an LLM-as-judge or a human rater: Zheng et al. found that \"strong LLM judges like GPT-4 can match both controlled and crowdsourced human preferences well, achieving over 80% agreement, the same level of agreement between humans,\" though they caution that such judges carry \"position, verbosity, and self-enhancement biases, as well as limited reasoning ability.\" And every benchmark number needs a contamination check before it is trusted at all: one study found that \"in the MMLU benchmark, ChatGPT and GPT-4 demonstrated an exact match rate of 52% and 57%, respectively, in guessing the missing options,\" a level of accuracy consistent with the benchmark having leaked into training data rather than genuine reasoning. A fine-tuned model that passes its own task, scores well on a general benchmark, and earns good marks from a judge or a human, still has not proven any of those checks were measuring something real, unless contamination was ruled out first.",
+    "summary": "How to tell whether a fine-tune really improved things: target-task metrics, general-capability and safety regressions, confidence intervals, contamination checks, LLM-as-judge biases and human evaluation.",
     "published": true,
-    "presentationUrl": "../slides/7.6-Evaluating-Benchmarking-Fine-Tuned-Models-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#29"
    },
    {
     "id": "7.7",
@@ -743,9 +743,9 @@
     "tags": [],
     "hours": 3,
     "url": "../docs/finetuning-alignment/7-7-deployment-considerations-for-custom-models",
-    "summary": "A fine-tuned model that has passed Chapter 7.6's evaluation gate still is not ready for every user at once. Two decisions shape how safely it gets there. The first is how it gets served: merging a LoRA adapter into the base model gives one tenant maximum throughput with no added latency, but that stops scaling once there is more than one fine-tune to serve. S-LoRA's authors motivate their alternative this way: once a team is \"scaling the fine-tuning of a base model for numerous tasks, such as personalized assistants, which could involve thousands or millions of users, the associated training and serving costs can become substantial.\" Part of that cost is architectural: \"directly merging the models requires maintaining many copies of the full language model.\" Their alternative keeps adapters unmerged and pools them behind one base deployment, reporting it \"can improve the throughput by up to 4 times and increase the number of served adapters by several orders of magnitude.\" The second decision is how the rollout itself proceeds: a shadow deployment lets a team \"send the same production traffic\" to the new model \"to gather data on how the shadow model performs before promoting it,\" with zero user-facing risk, and a canary release then exposes a small share of real users first, with a rollback plan ready that is \"simply to reroute users back to the old version until you have fixed the problem.\"",
+    "summary": "Getting a fine-tuned model safely into production: merged models versus many adapters on one base, shadow and canary rollouts, monitoring for drift and regressions, versioning and rollback.",
     "published": true,
-    "presentationUrl": "../slides/7.7-Deployment-Considerations-for-Custom-Models-Slides.pptx"
+    "interactiveUrl": "../decks/phase-7-finetuning-alignment.html#34"
    }
   ]
  },

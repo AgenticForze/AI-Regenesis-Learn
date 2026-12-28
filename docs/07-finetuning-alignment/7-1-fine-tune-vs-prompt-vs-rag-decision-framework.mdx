@@ -4,66 +4,160 @@ sidebar_label: "7.1 Fine-Tune vs. Prompt vs. RAG"
 sidebar_position: 1
 phase: 7
 chapter: "7.1"
-lms_presentation: "7.1-Fine-Tune-vs-Prompt-vs-RAG-Slides.pptx"
 prerequisites: ["5.8", "6.9"]
 tags: []
+lms_summary: "When fine-tuning is the right tool: the knowledge-versus-behavior test, why facts belong in retrieval, what fine-tuning reliably changes, and how volume and prompt length decide whether it pays."
+lms_interactive: "phase-7-finetuning-alignment.html#4"
 ---
 
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
 import ComparisonTable from '@site/src/components/ComparisonTable';
-import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
 import UseCaseGrid from '@site/src/components/UseCaseGrid';
-import CheckYourUnderstanding from '@site/src/components/CheckYourUnderstanding';
 
 <p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
 
-## TL;DR
+<LessonHeader
+  slides="/decks/phase-7-finetuning-alignment.html#4"
+  level="Intermediate"
+  minutes={15}
+  handsOn={10}
+  prereqs={[{label: "5.8 Prompt, RAG or fine-tune", to: "/docs/prompt-engineering/5-8-prompting-vs-fine-tuning-vs-rag-decision-framework"}, {label: "6.9 RAG blueprint", to: "/docs/rag-knowledge-systems/6-9-rag-reference-architecture-blueprint"}]}
+  objectives={[
+    "Apply the knowledge-versus-behavior test",
+    "Explain why fine-tuned facts go stale",
+    "List what fine-tuning changes reliably",
+    "Decide when fine-tuning pays for itself",
+  ]}
+/>
 
-Chapter 5.8 gave the first version of this decision: prompting first, RAG for a knowledge problem,
-fine-tuning for a behavior problem. This chapter revisits it with more weight behind it, now that Phase
-6 covered exactly how RAG works and Phase 7 is about to cover exactly how fine-tuning works. The single
-sharpest test for which side of that split a problem falls on comes from Anyscale's engineering team:
-"Fine-tuning typically results in creating a niche model for a niche use-case. The problems that this
-approach is effective at are usually those that involve learning the style or form of language rather
-than learning new concepts that do not exist in the base knowledge of the foundational model." Their
-own experiment made the failure mode concrete: they fine-tuned a
-model on a version of Shakespeare with every "Romeo" replaced by "Bob," and the model never learned the
-substitution, because "next token prediction loss on a tiny text that replaces Romeo with Bob cannot
-change the internals of the neural networks knowledge base." OpenAI's own guidance backs the same
-sequencing: "the prompt engineering process may be all you need in order to get great results for your
-use case," and a fine-tuning practitioner's guidance from OpenAI puts real numbers on how rarely it's
-warranted even among people already building on the API, noting adoption is "less than one percent" and
-calling fine-tuning "one of the last tools you should reach for." The concrete data floor is also
-smaller than most teams expect: "there should be at least 10 examples," with "between 50 and 100
-examples" as a practical recommendation once a task is well-scoped enough that more data helps. This
-chapter matters more in 2026 than it would have a year earlier for a second reason: OpenAI is winding
-down self-serve fine-tuning, stating plainly that "the platform is no longer accessible to new users,"
-which pushes closed-model fine-tuning toward vendor-assisted programs and pushes the accessible,
-self-serve path toward the open-weight, parameter-efficient techniques covered starting in Chapter 7.2.
+## In one minute
 
-## High-Level Explanation
+- Ask: is the problem **knowledge** (facts the model lacks) or **behavior** (format, style, judgment)?
+- Knowledge belongs in **retrieval**: fine-tuned facts are frozen, uncitable and go stale when the source changes.
+- Fine-tune for **behavior**, and when long prompts at high volume cost more than training and hosting.
 
-Before touching any training code, a practicing engineer runs one diagnostic question first: is the
-model getting this wrong because it doesn't know something, or because it isn't behaving the way it's
-supposed to? A wrong or outdated fact, a citation nobody can verify, an answer that ignores a document
-that changed last week, all of those are knowledge problems, and Phase 6 exists because fine-tuning
-cannot reliably fix them. A response in the wrong format, a tone that keeps drifting off-brand, an
-instruction that needs to be re-explained in every single prompt, those are behavior problems, and only
-behavior problems are fine-tuning's actual target. Prompting is tried before either, because it is
-the cheapest experiment available and often resolves what looks like a behavior problem without
-touching model weights at all. The mistake this chapter is built to prevent is running that diagnostic
-backward: reaching for a training run to fix a knowledge gap, discovering months later that the model
-still doesn't reliably know the fact, and only then tracing the failure back to a question that should
-have been asked on day one.
+## Why it matters
 
-<figure>
-  <img
-    src={require('@site/static/img/illustrations/7-1-three-levers-overview.svg').default}
-    alt="A decision triage diagram: a failure is first diagnosed as either a knowledge gap or a behavior gap. A knowledge gap routes to RAG, covered in Phase 6. A behavior gap routes first to prompting, and only escalates to fine-tuning if prompting cannot close the remaining gap."
-  />
-  <figcaption>The diagnostic question comes before the tool choice: knowledge gaps and behavior gaps are different problems that call for different fixes, and prompting is the first thing tried for either.</figcaption>
-</figure>
+Fine-tuning projects are expensive, slow and hard to undo. Teams often fine-tune to fix a problem that a prompt or retrieval would solve, then discover the model still cites last quarter's policy. A crisp test avoids months of wasted work.
 
-## Deep-Dive Explanation
+## The idea in plain words
+
+### The test
+
+Fine-tuning mostly changes **how** a model responds: its format, tone, structure and consistent judgment on a narrow task. It is a poor way to add **what** the model knows, especially facts that change. Those belong in retrieval (Phase 6), where they can be updated and cited.
+
+### Try cheaper options first
+
+1. A clear prompt with examples (chapter 5.1).
+2. Retrieval for missing knowledge (chapter 6.1).
+3. Fine-tuning only when behavior is still inconsistent, or when examples make prompts too long and costly at volume.
+
+### Signals that fine-tuning fits
+
+- The same format or style corrections keep recurring despite good prompts.
+- Long few-shot prompts at high volume dominate cost or latency.
+- A narrow, stable task with thousands of good examples.
+- You need a smaller, cheaper model to match a larger one on that task (distillation, chapter 7.5).
+
+Step through the decision.
+
+<FlowDiagram
+  title="Knowledge problem or behavior problem?"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'p', label: 'Problem', sub: 'wrong or inconsistent output', x: 90, y: 130, w: 170, kind: 'data'},
+    {id: 't', label: 'Missing facts?', x: 300, y: 130, w: 140, kind: 'decision'},
+    {id: 'r', label: 'Retrieval', sub: 'update and cite', x: 500, y: 50, w: 150, kind: 'process'},
+    {id: 'b', label: 'Prompt not enough?', sub: 'format, style, cost', x: 500, y: 210, w: 170, kind: 'decision'},
+    {id: 'ft', label: 'Fine-tune', sub: 'behavior only', x: 720, y: 210, w: 140, kind: 'model'},
+    {id: 'pr', label: 'Better prompt', x: 720, y: 50, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'p', to: 't'}, {from: 't', to: 'r', label: 'yes'}, {from: 't', to: 'b', label: 'no'}, {from: 'b', to: 'ft', label: 'yes'}, {from: 'b', to: 'pr', label: 'no'},
+  ]}
+  steps={[
+    {title: 'Name the problem', text: 'Collect failing examples and decide what is wrong with them.', nodes: ['p']},
+    {title: 'Is it missing knowledge?', text: 'If the model lacks or misstates facts, retrieval fixes it and keeps it current.', nodes: ['t', 'r'], edges: ['p>t', 't>r']},
+    {title: 'Is it behavior a prompt cannot fix?', text: 'Recurring format or style failures, or long prompts at high volume, point to fine-tuning.', nodes: ['b', 'ft'], edges: ['t>b', 'b>ft']},
+    {title: 'Otherwise improve the prompt', text: 'Many behavior problems are solved by clearer instructions and better examples.', nodes: ['pr'], edges: ['b>pr']},
+  ]}
+/>
+
+## Worked example: stale facts and a payback period
+
+**Facts in weights.** The notebook fine-tunes a tiny model to map six product codes to fee tiers. It learns all six. Then two tiers change: the fine-tuned model now matches the new policy on only **4 of 6** until it is retrained; a lookup from the current table gets 6 of 6.
+
+**When a format fine-tune pays.** A few-shot prompt spends 2,500 tokens on examples per call. With illustrative costs ($15,000 one-off training and evaluation, $1,500 a month extra hosting):
+
+| Requests a day | Example tokens cost | Payback |
+| --- | --- | --- |
+| 500 | \$112 a month | never |
+| 5,000 | \$1,125 a month | never |
+| 50,000 | \$11,250 a month | **1.5 months** |
+
+<TryIt notebook="notebooks/phase-7/7-1-knowledge-or-behavior.ipynb" minutes={10} title="Knowledge problem or behavior problem?">
+
+You will watch fine-tuned facts go stale and compute a payback period. Then find the volume where fine-tuning pays back in three months.
+
+</TryIt>
+
+## Common mistakes
+
+- **Fine-tuning facts that change.** *Symptom:* answers cite last quarter's policy. *Fix:* keep changing facts in retrieval.
+- **Skipping the prompt.** *Symptom:* a costly project for what clear instructions would fix. *Fix:* exhaust prompting with an evaluation set first.
+- **Ignoring volume.** *Symptom:* a fine-tune that never pays back. *Fix:* model cost by volume before starting.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: 'The policy citation that stayed the same after the policy didn\'t', problem: 'A compliance-answering assistant had the current text of a set of trading policies baked directly into its weights through a fine-tuning run. The following quarter, one of those policies was revised, and the assistant kept citing the superseded language with exactly the same fluency and confidence it had used before the revision, because nothing in a fine-tuned weight carries a version number.', solution: 'Retrain nothing into the weights that is expected to change: route policy text through the RAG index from Phase 6 instead, and limit fine-tuning to the assistant\'s citation format and tone, properties that stay valid regardless of which policy version is current.', risk: 'Weights carry no version number: a policy revision leaves a fine-tuned model no way to know it is now answering from an outdated source, exactly the failure RAG\'s continuously refreshable index exists to prevent.'},
+  ]}
+  healthcare={[
+    {title: 'A discharge-summary format that three examples fixed without a single training run', problem: 'A discharge-summary generator kept omitting a required section header. The team\'s first instinct was to schedule weeks for fine-tuning on hundreds of correctly-formatted summaries, and nobody had yet tried adding a few correctly-formatted examples straight into the prompt to see how much of the omission that alone would fix.', solution: 'Three correctly-formatted examples went straight into the prompt, the omission rate dropped against the eval set, and fine-tuning never made it onto the calendar.', risk: 'Committing to a fine-tuning project before testing whether prompting alone closes the gap risks weeks of unnecessary work for a fix a few well-chosen examples could have delivered same-day.'},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={['Prompting (Ch. 5)', 'RAG (Ch. 6)', 'Vendor-assisted fine-tuning', 'Self-hosted PEFT (Ch. 7.2)']}
+  rows={[
+    {aspect: 'What it fixes', values: ['A behavior or format gap the model can already express, just not consistently yet', 'A knowledge gap: stale, missing, or unverifiable facts a frozen model cannot know', 'A recurring behavior or format gap at a scale that justifies a training relationship with a vendor', 'The same behavior or format gap, run on infrastructure the team controls directly'], decisive: true},
+    {aspect: 'Data and setup needed', values: ['None beyond examples written directly into the prompt', 'A retrieval pipeline and an indexed corpus (Ch. 6.1-6.4)', 'A curated training set, typically dozens to low hundreds of examples, plus a vendor onboarding process', 'The same curated training set, plus the team\'s own training compute and MLOps'], decisive: true},
+    {aspect: 'Update cycle when something changes', values: ['Edit the prompt, effective on the next request', 'Update the index; no retraining needed', 'A new training job through the vendor, subject to their access policy and turnaround', 'A new training job the team runs itself, on its own schedule'] },
+    {aspect: 'Access in 2026', values: ['Available to every API user, no gating', 'Available to every API user, no gating', 'Narrowing: OpenAI\'s self-serve platform is winding down in favor of assisted programs', 'Fully open: any team with an open-weight model and a GPU can start today'] },
+  ]}
+  caption="Prompting and RAG stay the default first moves regardless of vendor. What changed in 2026 is which fine-tuning path is actually reachable without a vendor relationship, not whether fine-tuning itself is still worth learning."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="7.1"
+  questions={[
+    {q: "What does fine-tuning change most reliably?", options: ["Up-to-date facts", "Behavior: format, style and consistent judgment", "The tokenizer", "Retrieval quality"], answer: 1, why: "It shapes how the model responds."},
+    {q: "Why do fine-tuned facts go stale?", options: ["Weights decay", "They are frozen until the model is retrained", "Prompts overwrite them", "They are encrypted"], answer: 1, why: "Changing a fact means retraining."},
+    {q: "What should you try before fine-tuning?", options: ["Pretraining", "A clear prompt, then retrieval for knowledge", "A bigger GPU", "Nothing"], answer: 1, why: "Cheaper options often solve the problem."},
+    {q: "When can a format fine-tune save money?", options: ["At very low volume", "When long few-shot prompts are sent at high volume", "Never", "When facts change"], answer: 1, why: "Dropping example tokens adds up at scale."},
+    {q: "In the worked example, how many tiers did the fine-tuned model get right after the change?", options: ["6", "4", "2", "0"], answer: 1, why: "Two changed tiers stayed stale."},
+  ]}
+/>
+
+## Key takeaways
+
+- Knowledge → retrieval; behavior → fine-tuning.
+- Try prompting and retrieval first.
+- Model the payback by volume.
+
+**Next:** [7.2 Full Fine-Tuning vs PEFT](./7-2-full-fine-tuning-vs-peft-compared.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> evidence on knowledge injection, the decision signals and cost models</summary>
 
 **Fine-tuning changes form, not facts, and the mechanism explains why.** Anyscale's engineering team ran
 a direct test of what fine-tuning actually teaches a model: they took the works of Shakespeare, replaced
@@ -139,81 +233,4 @@ self-serve door on a frontier closed model is narrowing, while the open-weight e
 parameter-efficient techniques Chapter 7.2 covers next, remains the accessible path for a team that wants
 to run its own fine-tuning job without waiting on a vendor's assisted program.
 
-## Comparison & Related Concepts
-
-<ComparisonTable
-  columns={['Prompting (Ch. 5)', 'RAG (Ch. 6)', 'Vendor-assisted fine-tuning', 'Self-hosted PEFT (Ch. 7.2)']}
-  rows={[
-    {aspect: 'What it fixes', values: ['A behavior or format gap the model can already express, just not consistently yet', 'A knowledge gap: stale, missing, or unverifiable facts a frozen model cannot know', 'A recurring behavior or format gap at a scale that justifies a training relationship with a vendor', 'The same behavior or format gap, run on infrastructure the team controls directly'], decisive: true},
-    {aspect: 'Data and setup needed', values: ['None beyond examples written directly into the prompt', 'A retrieval pipeline and an indexed corpus (Ch. 6.1-6.4)', 'A curated training set, typically dozens to low hundreds of examples, plus a vendor onboarding process', 'The same curated training set, plus the team\'s own training compute and MLOps'], decisive: true},
-    {aspect: 'Update cycle when something changes', values: ['Edit the prompt, effective on the next request', 'Update the index; no retraining needed', 'A new training job through the vendor, subject to their access policy and turnaround', 'A new training job the team runs itself, on its own schedule'] },
-    {aspect: 'Access in 2026', values: ['Available to every API user, no gating', 'Available to every API user, no gating', 'Narrowing: OpenAI\'s self-serve platform is winding down in favor of assisted programs', 'Fully open: any team with an open-weight model and a GPU can start today'] },
-  ]}
-  caption="Prompting and RAG stay the default first moves regardless of vendor. What changed in 2026 is which fine-tuning path is actually reachable without a vendor relationship, not whether fine-tuning itself is still worth learning."
-/>
-
-## Reference Architecture
-
-<ArchitectureDiagram
-  title="The decision path from a failing eval to the right fix"
-  mermaid={`
-flowchart TD
-  FAIL[Eval failure or observed gap, Ch. 5.6] --> DIAG{Knowledge gap or behavior gap?}
-  DIAG -->|Model doesn't know a fact| RAG[Retrieval-augmented generation, Phase 6]
-  DIAG -->|Model knows it, isn't behaving right| PROMPT[Revise prompt + few-shot examples, Phase 5]
-  PROMPT --> MEASURE{Gap closed against the eval set?}
-  MEASURE -->|Yes| DONE[Ship the prompt change]
-  MEASURE -->|No, gap persists at real volume/cost| SCOPE{"Is this one, narrow, well-scoped task?"}
-  SCOPE -->|No, task is broad or still shifting| PROMPT
-  SCOPE -->|Yes, 10+ curated examples available| ACCESS{Open-weight model available?}
-  ACCESS -->|Yes| PEFT[Self-hosted PEFT fine-tuning, Ch. 7.2]
-  ACCESS -->|No, closed model only| VENDOR[Vendor-assisted fine-tuning / custom models program]
-`}
-  components={[
-    {name: 'Eval failure', responsibility: 'The starting signal: a golden-dataset eval (Ch. 5.6) surfaces a real, measured gap, not an impression that the model "seems off."'},
-    {name: 'Knowledge-gap branch', responsibility: 'Routes straight to Phase 6\'s RAG pipeline; fine-tuning is not attempted for facts, per the form-not-facts principle.'},
-    {name: 'Behavior-gap branch', responsibility: 'Starts with prompt and few-shot revision, re-measured against the same eval set before anything else is tried.'},
-    {name: 'Scope and access checks', responsibility: 'Confirms the task is narrow enough and has enough curated examples (10+) before a training job is justified at all.'},
-    {name: 'Fine-tuning branch', responsibility: 'Splits by model access: self-hosted PEFT for open-weight models (Ch. 7.2), vendor-assisted programs where only a closed model is available.'},
-  ]}
-/>
-
-Most gaps a team investigates this way never reach the bottom of the tree. The point of running the
-diagnostic in order, knowledge-or-behavior first, then prompting, then scope and access, is that each
-step is cheaper than the one after it, and skipping straight to the bottom is how teams end up
-maintaining a fine-tuned model for a problem a five-minute prompt edit would have solved.
-
-## Industry Use Cases
-
-<UseCaseGrid
-  finance={[
-    {title: 'A trade-note summarizer that needed three prompt revisions, not a training run', problem: 'A team building a trade-note summarizer started collecting a labeled training set for fine-tuning the moment the model\'s output format was inconsistent, without first running a structured eval against a revised prompt to see how much of the inconsistency a tighter prompt alone would close.', solution: 'The fix that actually worked was the golden-dataset eval from this chapter, run against a revised prompt and few-shot examples, measured before anyone concluded a training run was necessary.', risk: 'Every day spent building a training pipeline for a gap that prompting could have closed is engineering time sunk into an artifact the team now has to retrain every time the desired format changes again.'},
-    {title: 'The policy citation that stayed the same after the policy didn\'t', problem: 'A compliance-answering assistant had the current text of a set of trading policies baked directly into its weights through a fine-tuning run. The following quarter, one of those policies was revised, and the assistant kept citing the superseded language with exactly the same fluency and confidence it had used before the revision, because nothing in a fine-tuned weight carries a version number.', solution: 'Retrain nothing into the weights that is expected to change: route policy text through the RAG index from Phase 6 instead, and limit fine-tuning to the assistant\'s citation format and tone, properties that stay valid regardless of which policy version is current.', risk: 'Weights carry no version number: a policy revision leaves a fine-tuned model no way to know it is now answering from an outdated source, exactly the failure RAG\'s continuously refreshable index exists to prevent.'},
-    {title: 'Converting analyst notes at trading-desk volume was worth a real fine-tune', problem: 'Converting unstructured analyst notes into one fixed structured schema was happening tens of thousands of times a day on a trading desk, and every one of those requests carried the token cost and latency overhead of a full few-shot prompt just to hold the schema in place.', solution: 'Curate roughly 80 note-to-schema pairs and fine-tune on the conversion task alone, matching the production prompt to the training prompt exactly, and leaving the financial facts inside each note to be read fresh from the note rather than absorbed during training.', risk: 'A behavior-only fine-tune stays safe as long as the training data teaches format, not facts; folding sample financial figures into the training set as if the model should "learn" them reopens the same fact-staleness problem fine-tuning cannot solve.'},
-    {title: 'A desk that had to re-plan its fine-tuning roadmap around a vendor\'s wind-down notice', problem: 'A trading desk\'s Q3 roadmap assumed uninterrupted access to its closed-model vendor\'s fine-tuning API, right as that vendor began narrowing self-serve access at the exact moment the desk needed to scale its usage up, not down.', solution: 'Put the open-weight, self-hosted PEFT path from Chapter 7.2 on the table alongside the vendor\'s assisted-fine-tuning offering, and stop treating today\'s self-serve access as a permanent feature of the roadmap rather than a term that can change.', risk: 'A roadmap that assumes indefinite vendor access can be derailed by a policy change that has nothing to do with the desk\'s own engineering execution, and by the time that\'s discovered, the scaling deadline is already close.'},
-  ]}
-  healthcare={[
-    {title: 'A discharge-summary format that three examples fixed without a single training run', problem: 'A discharge-summary generator kept omitting a required section header. The team\'s first instinct was to schedule weeks for fine-tuning on hundreds of correctly-formatted summaries, and nobody had yet tried adding a few correctly-formatted examples straight into the prompt to see how much of the omission that alone would fix.', solution: 'Three correctly-formatted examples went straight into the prompt, the omission rate dropped against the eval set, and fine-tuning never made it onto the calendar.', risk: 'Committing to a fine-tuning project before testing whether prompting alone closes the gap risks weeks of unnecessary work for a fix a few well-chosen examples could have delivered same-day.'},
-    {title: 'A drug-interaction table that kept getting cited a month after it changed', problem: 'A clinical triage assistant answered drug-interaction questions from a reference table it had memorized during a fine-tuning run. When a newly identified interaction was added to that table the following month, the assistant\'s answers did not change, and neither did anything about how it phrased them, since the update never reached the weights that were actually generating the response.', solution: 'Keep the interaction table in the RAG index from Phase 6, where an update takes effect the moment the index refreshes, and reserve any fine-tuning for the assistant\'s output structure, such as how it formats a flagged interaction for a clinician to scan quickly.', risk: 'A memorized drug-interaction fact carries no built-in staleness signal, a more dangerous failure mode than an outdated prompt, since nothing about the assistant\'s confident tone changes when the underlying fact stops being true.'},
-    {title: 'Clinical-note structuring, run thousands of times a day, was the exception that justified fine-tuning', problem: 'A hospital system needed intake notes reshaped into one fixed structured template at a volume of thousands per day, and the prompt carrying enough few-shot examples to hold that format reliably had grown long enough to noticeably slow down and add cost to every single request.', solution: 'Curate roughly 90 note-to-template pairs and fine-tune on the structuring task alone, keeping the production prompt aligned with what the model trained on, and continuing to pull the clinical facts inside each note from the note itself rather than from anything the training run might have absorbed.', risk: 'The main risk once a fine-tune like this is working is scope creep: pulling unrelated tasks onto the same fine-tuned model, instead of training one model per task, quietly degrades the narrow task it was actually built for.'},
-    {title: 'A refresh that couldn\'t happen the same day it used to', problem: 'An existing fine-tuned triage-formatting model was due for a routine refresh, and for the first time that refresh could not simply be submitted same-day: the vendor\'s updated availability rules now gated whether a new training job could even be started.', solution: 'Compare the cost of qualifying under the vendor\'s new assisted-fine-tuning rules against hosting the refresh internally on an open-weight model, and weigh healthcare\'s own data-governance requirements into that comparison rather than defaulting to whichever path used to be the default.', risk: 'Healthcare teams with strict data-handling requirements are the ones least able to absorb a surprise: assuming a vendor\'s fine-tuning access stays exactly as immediate as it was at rollout is a planning gap that shows up at the worst possible moment, mid-refresh.'},
-  ]}
-  telecom={[
-    {title: 'A ticket-summarizer whose "inconsistent tone" turned out to be a two-line prompt fix', problem: 'A support-ticket summarizer\'s tone varied noticeably between tickets, and a fine-tuning project got scoped to correct it before anyone had checked whether the prompt had ever actually specified a target tone in the first place.', solution: 'It hadn\'t. Adding two lines to the prompt specifying the target tone closed most of the gap, and the fine-tuning project that had already been scoped got shelved.', risk: 'Assuming a visible inconsistency requires model retraining, without first checking whether the prompt ever asked for consistency in the first place, is the single most avoidable path to an unnecessary fine-tuning project.'},
-    {title: 'Routing answers that kept describing a network already rewired', problem: 'An on-call incident assistant had a snapshot of the network topology folded into its weights during a fine-tuning run. Routine infrastructure work rewired part of that network within weeks, and every routing question the assistant answered afterward drew on the topology as it existed the day of training, with no mechanism available to notice the map underneath it had changed.', solution: 'Route topology data through the RAG index from Phase 6 instead of the training set, so a routine infrastructure change is reflected on the next index refresh, and limit any fine-tuning to the assistant\'s incident-report format, a property untouched by any single topology change.', risk: 'An assistant drawing on a memorized topology cannot flag that the map underneath it has changed, and that silence is exactly the failure mode an on-call engineer can least afford during an active incident.'},
-    {title: 'Incident severity classification, run at intake volume, was fine-tuning\'s actual use case', problem: 'A telecom operator classified incoming incident reports into one fixed severity taxonomy constantly enough that the few-shot examples needed to hold classification accuracy were adding real latency to intake, at exactly the moment during an incident when speed mattered most.', solution: 'Curate roughly 100 incident-to-severity examples and fine-tune on the classification task alone, keeping the production prompt identical to the training prompt, and reading incident specifics straight from each report rather than from anything absorbed during training.', risk: 'This kind of classification fine-tune only ages well as long as the severity taxonomy itself stays fixed. A taxonomy change means retraining the classifier, a cost this narrow, high-volume use case needs to budget for from the start.'},
-    {title: 'A NOC tooling budget that outlived the access model it was built on', problem: 'A carrier\'s NOC tooling budget had been set assuming an indefinite supply of on-demand closed-model fine-tuning jobs, and partway through the year the vendor\'s phased wind-down started limiting exactly that supply, well before the budget cycle it was built against had run its course.', solution: 'Rebuild the NOC tooling plan around two live options rather than one assumed one: a self-hosted PEFT fine-tune on an open-weight model the carrier controls outright, or the vendor\'s assisted-fine-tuning track, priced and compared honestly against each other.', risk: 'Treating a vendor\'s current access policy as a fixed part of the platform, rather than a term that can be revised, is a risk that stays invisible right up until the policy actually changes and a budget built on the old terms no longer holds.'},
-  ]}
-/>
-
-## Check Your Understanding
-
-<CheckYourUnderstanding
-  questions={[
-    {question: 'What is the "form, not facts" thesis, and what experiment demonstrated it?', answer: 'Fine-tuning reliably teaches a model style, format, and narrow behaviors, but not new facts. Anyscale\'s engineering team demonstrated this by fine-tuning a model on Shakespeare with every "Romeo" replaced by "Bob": the model never learned the substitution, because next-token prediction loss on a small training set does not rewrite the model\'s internal knowledge the way retraining or retrieval can.'},
-    {question: 'Why does OpenAI\'s own guidance recommend trying prompting before fine-tuning, and what kind of benefit does fine-tuning actually offer over prompting?', answer: 'OpenAI states that prompt engineering "may be all you need" for many use cases, and every stated benefit of fine-tuning over prompting, shorter prompts at scale, handling more examples than fit in a context window, training on proprietary data, or using a smaller cheaper model, is a scaling or cost argument that only applies once a prompt has already grown long or a task is already running at real volume, not a reason to skip prompting on day one.'},
-    {question: 'What concrete data and scope thresholds does this chapter give for deciding whether a fine-tuning project is justified?', answer: 'At minimum, "there should be at least 10 examples," with 50 to 100 recommended as a practical target once a task is well-scoped. Each fine-tuned model should be built for one task only, and the production prompt template should match the one used during training, since a mismatch between the two erodes much of what the fine-tune was supposed to buy.'},
-    {question: 'What changed about self-serve fine-tuning access in 2026, and why does it matter for this decision framework?', answer: 'OpenAI is winding down its self-serve fine-tuning platform in phases through January 2027, pushing closed-model fine-tuning toward higher-touch assisted programs rather than an on-demand API call. This matters because it changes which fine-tuning path is actually reachable without a vendor relationship: the open-weight, self-hosted parameter-efficient techniques covered starting in Chapter 7.2 remain fully self-serve regardless of any single vendor\'s access policy.'},
-    {question: 'In the decision-path diagram, why does the "knowledge gap or behavior gap" question come before any check on data volume or model access?', answer: 'Data volume and model access only matter once fine-tuning is already the right category of fix. Asking whether the model is missing a fact or misbehaving on a task it already knows determines whether the right fix is RAG or fine-tuning in the first place; running the scope and access checks before answering that question risks scoping a fine-tuning project for a problem fine-tuning was never going to solve.'},
-  ]}
-/>
+</details>
