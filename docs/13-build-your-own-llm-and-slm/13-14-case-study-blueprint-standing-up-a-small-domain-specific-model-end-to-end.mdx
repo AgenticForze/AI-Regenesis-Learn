@@ -1,0 +1,174 @@
+---
+title: "Case Study: A Small Domain Model, End to End"
+sidebar_label: "13.14 Case Study: Domain Model End to End"
+sidebar_position: 14
+phase: 13
+chapter: "13.14"
+prerequisites: ["13.2", "13.3", "13.6", "13.9"]
+tags: ["case-study", "slm", "pretraining", "end-to-end"]
+lms_summary: "A blueprint for standing up a small domain-specific model end to end: framing, data, tokenizer, training, evaluation, post-training, deployment, governance and the gates between them, run in miniature in the notebook."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#69"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#69"
+  level="Advanced"
+  minutes={15}
+  handsOn={25}
+  prereqs={[{label: "13.2 Pretraining Data Pipelines", to: "/docs/build-your-own-llm-and-slm/13-2-pretraining-data-pipelines"}, {label: "13.3 Tokenizer Design & Training for a New Model", to: "/docs/build-your-own-llm-and-slm/13-3-tokenizer-design-and-training-for-a-new-model"}, {label: "13.6 The Pretraining Run", to: "/docs/build-your-own-llm-and-slm/13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting"}, {label: "13.9 Evaluating a Newly Trained Base Model", to: "/docs/build-your-own-llm-and-slm/13-9-evaluating-a-newly-trained-base-model"}]}
+  objectives={[
+    "Lay out the stages and gates of a domain-model project",
+    "Run each stage in miniature",
+    "Set ship gates before training",
+    "Document the result for review",
+  ]}
+/>
+
+## In one minute
+
+- A domain model project runs through **frame → data → tokenizer → train → evaluate → post-train → deploy → govern**, with a **gate** between stages.
+- Set the gates **before** training: held-out quality, memorization checks, task evals, safety and cost.
+- The notebook runs the whole path in miniature, and its gates show why a passing perplexity check is not enough.
+
+## Why it matters
+
+A blueprint keeps a costly project honest: each stage produces evidence, and each gate can stop the project before more money is spent. It is also the structure model-risk reviewers expect.
+
+## The idea in plain words
+
+### The blueprint
+
+| Stage | Output | Gate |
+| --- | --- | --- |
+| **Frame** | Use case, baseline (best open model + RAG), budget | Clear gap the baseline cannot close |
+| **Data** | Clean, deduplicated, licensed corpus with provenance | Legal and privacy sign-off |
+| **Tokenizer** | Trained and frozen tokenizer | Fertility and round-trip checks |
+| **Train** | Base model checkpoints | Held-out loss, no divergence |
+| **Evaluate** | Benchmark, domain and contamination reports | Beats the baseline on domain tasks |
+| **Post-train** | Instruction-tuned, safety-tuned model | Safety and refusal evals |
+| **Deploy** | Quantized model on a serving engine | Latency, cost, load tests |
+| **Govern** | Model card, monitoring, owner | Model-risk approval |
+
+Step through it.
+
+<FlowDiagram
+  title="A domain model project"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'f', label: 'Frame', sub: 'gap vs baseline', x: 80, y: 130, w: 130, kind: 'decision'},
+    {id: 'd', label: 'Data', sub: 'clean + licensed', x: 230, y: 130, w: 130, kind: 'data'},
+    {id: 't', label: 'Tokenize + train', x: 390, y: 130, w: 160, kind: 'model'},
+    {id: 'e', label: 'Evaluate', sub: 'vs baseline', x: 550, y: 130, w: 130, kind: 'process'},
+    {id: 'p', label: 'Post-train + deploy', x: 700, y: 60, w: 170, kind: 'process'},
+    {id: 'g', label: 'Govern', sub: 'card, monitor', x: 700, y: 210, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'f', to: 'd'}, {from: 'd', to: 't'}, {from: 't', to: 'e'}, {from: 'e', to: 'p', label: 'gate'}, {from: 'p', to: 'g'}, {from: 'e', to: 'd', dashed: true, label: 'fail'},
+  ]}
+  steps={[
+    {title: 'Frame', text: 'Prove the baseline cannot close the gap.', nodes: ['f']},
+    {title: 'Data and model', text: 'Build the corpus, tokenizer and base model.', nodes: ['d', 't'], edges: ['f>d', 'd>t']},
+    {title: 'Evaluate', text: 'Beat the baseline on domain tasks, or go back to data.', nodes: ['e'], edges: ['t>e', 'e>d']},
+    {title: 'Ship and govern', text: 'Post-train, deploy and document; monitor in production.', nodes: ['p', 'g'], edges: ['e>p', 'p>g']},
+  ]}
+/>
+
+## Worked example: the whole path in miniature
+
+| Stage | Result |
+| --- | --- |
+| Data | 13 cleaned, deduplicated training lines; 3 held out by document |
+| Tokenizer | Byte-level BPE, vocabulary 260 |
+| Train | 135,172 parameters; held-out perplexity **11.8** (uniform guess 260) |
+| Gates | Perplexity < 25% of uniform: **pass**; no verbatim training text: **pass** |
+| Sample | “The borrower. The The lowerr matererateran” |
+
+Both gates pass, yet the output is barely English. The lesson: perplexity and memorization checks are necessary but not sufficient; the real gate also needs task evals and a human read.
+
+<TryIt notebook="notebooks/phase-13/13-14-end-to-end-domain-slm.ipynb" minutes={25} title="A domain model, end to end (in miniature)">
+
+You will clean data, train a tokenizer and a tiny model, apply ship gates and write a card. Then add a task-eval gate and try your own text.
+
+</TryIt>
+
+## Common mistakes
+
+- **No baseline.** *Symptom:* a costly model that open models already beat. *Fix:* measure the best open model with RAG first.
+- **Gates set after results.** *Symptom:* moving goalposts. *Fix:* agree gates before training.
+- **Only automatic gates.** *Symptom:* models that pass numbers but fail users. *Fix:* include task evals and human review.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A filings-analysis model", problem: "An asset manager wanted a model that understood regulatory filings in several languages.", solution: "The blueprint’s first gate showed an open model with RAG met most needs; the team continued pretraining only for two under-served languages.", risk: "Skipping the baseline gate would have funded a full pretraining run."},
+  ]}
+  healthcare={[
+    {title: "A radiology-report model", problem: "A radiology group wanted a small model to draft reports.", solution: "The project followed the blueprint with a de-identified corpus, radiologist-built evals and a model card reviewed by the safety committee.", risk: "Drafts must always be reviewed and signed by a radiologist."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Gate", "Evidence", "Owner"]}
+  rows={[
+    {aspect: "Frame", values: ["Baseline results", "Product + ML lead"], decisive: true},
+    {aspect: "Data", values: ["Licences, privacy review", "Legal, privacy"]},
+    {aspect: "Evaluate", values: ["Domain evals vs baseline", "ML + domain experts"], decisive: true},
+    {aspect: "Govern", values: ["Model card, validation", "Model risk"]},
+  ]}
+  caption="Every gate has evidence and an owner."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.14"
+  questions={[
+    {q: "What should the first gate prove?", options: ["GPUs are available", "The baseline cannot close the gap", "The tokenizer works", "Nothing"], answer: 1, why: "Otherwise do not build."},
+    {q: "When should ship gates be set?", options: ["After results", "Before training", "Never", "At launch"], answer: 1, why: "No moving goalposts."},
+    {q: "In the notebook, why was passing both gates not enough?", options: ["It was too slow", "The output was barely English", "It was too large", "It used MoE"], answer: 1, why: "Gates were too weak."},
+    {q: "How were held-out lines chosen?", options: ["Random characters", "By document (line)", "From the training set", "Not at all"], answer: 1, why: "Honest splits."},
+    {q: "Who approves the final gate in a bank?", options: ["The vendor", "Model risk", "Marketing", "Nobody"], answer: 1, why: "Governance."},
+  ]}
+/>
+
+## Key takeaways
+
+- Frame, data, train, evaluate, ship, govern.
+- Gates before training.
+- Numbers plus task evals plus people.
+
+**Next:** [Phase 14: Hyperscaler AI Platforms](../14-hyperscaler-platforms/index.md), or revisit [18.0 Foundation to Production Ready](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> staffing, timelines, budget lines and the review pack</summary>
+
+### Staffing
+
+A small domain model needs data engineers, ML engineers for training and evaluation, an infrastructure owner, domain experts for evals, and legal, privacy and model-risk partners.
+
+### Timeline (typical, small model)
+
+Framing and baseline: weeks. Data: one to three months. Training and evaluation: weeks to months. Post-training and deployment: one to two months. Validation: depends on the regulator and risk tier.
+
+### Budget lines
+
+Data licensing and preparation; compute for proxies and the main run; evaluation; post-training; serving; people; and ongoing refresh.
+
+### The review pack
+
+Use case and baseline; data sheet with provenance; training configuration; evaluation reports with contamination checks; safety results; model card; monitoring plan; owner and change-control process.
+
+</details>

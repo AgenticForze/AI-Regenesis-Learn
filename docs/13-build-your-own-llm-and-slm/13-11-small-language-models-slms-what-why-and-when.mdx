@@ -1,0 +1,174 @@
+---
+title: "Small Language Models: What, Why and When"
+sidebar_label: "13.11 Small Language Models"
+sidebar_position: 11
+phase: 13
+chapter: "13.11"
+prerequisites: ["3.7", "13.10"]
+tags: ["slm", "small-language-models", "routing", "edge"]
+lms_summary: "What small language models are, why they matter (cost, latency, privacy, edge), which tasks they handle well, how to route between small and large models, and the 2026 SLM landscape."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#54"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#54"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "3.7 Model landscape", to: "/docs/nlp-llm-foundations/3-7-2026-model-landscape-open-vs-closed-size-classes-choosing-a-base-model"}, {label: "13.10 Inference Optimization & Speculative Decoding", to: "/docs/build-your-own-llm-and-slm/13-10-inference-optimization-and-speculative-decoding"}]}
+  objectives={[
+    "Define an SLM by deployability, not only size",
+    "Name tasks where SLMs match larger models",
+    "Route requests between an SLM and an LLM",
+    "Choose an SLM family for a use case",
+  ]}
+/>
+
+## In one minute
+
+- A **small language model** (roughly under 10–15B parameters) is defined by where it can run: one GPU, a laptop, a phone.
+- SLMs handle **classification, extraction, routing, summarization** and many agent sub-tasks at a fraction of the cost and latency.
+- A common pattern is a **router**: the small model answers first and escalates to a large model when unsure.
+
+## Why it matters
+
+Many enterprise workloads are high-volume and narrow: classify a complaint, extract fields from a claim, route a ticket. Paying frontier-model prices for these wastes budget, and some must run on-premises or offline. SLMs make those workloads economical and private.
+
+## The idea in plain words
+
+### Why small
+
+| Benefit | Why it matters |
+| --- | --- |
+| Cost | Much cheaper per token to serve |
+| Latency | Fast enough for real-time and interactive use |
+| Privacy | Runs on your servers or the device |
+| Offline and edge | Works without a network |
+| Fine-tunable | Cheap to specialize on your data |
+
+### Where they fall short
+
+Broad world knowledge, long multi-step reasoning, very long context and open-ended agent planning still favor large models.
+
+### Routing
+
+Send each request to the small model; if its confidence (or a check) is below a threshold, escalate. The threshold trades accuracy against cost.
+
+Step through a router.
+
+<FlowDiagram
+  title="Small model first, escalate when unsure"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'r', label: 'Request', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 's', label: 'SLM', sub: 'fast, cheap', x: 270, y: 130, w: 140, kind: 'model'},
+    {id: 'c', label: 'Confident?', sub: 'threshold', x: 450, y: 130, w: 150, kind: 'decision'},
+    {id: 'o', label: 'Answer', x: 650, y: 50, w: 120, kind: 'output'},
+    {id: 'l', label: 'LLM', sub: 'escalate', x: 650, y: 210, w: 120, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'r', to: 's'}, {from: 's', to: 'c'}, {from: 'c', to: 'o', label: 'yes'}, {from: 'c', to: 'l', label: 'no'}, {from: 'l', to: 'o', dashed: true},
+  ]}
+  steps={[
+    {title: 'Every request', text: 'All traffic goes to the small model first.', nodes: ['r', 's'], edges: ['r>s']},
+    {title: 'Check confidence', text: 'Confidence or a rule decides whether to trust the answer.', nodes: ['c'], edges: ['s>c']},
+    {title: 'Answer or escalate', text: 'Confident answers return; the rest go to the large model.', nodes: ['o', 'l'], edges: ['c>o', 'c>l', 'l>o']},
+  ]}
+/>
+
+## Worked example: routing 5,000 requests
+
+| Policy | Accuracy | Cost per 1,000 | Avg latency | Escalated |
+| --- | --- | --- | --- | --- |
+| Small only | 75.2% | 0.20 | 0.15 s | 0% |
+| Large only | 92.6% | 6.00 | 1.20 s | — |
+| Route, threshold 0.8 | **88.1%** | **3.42** | — | 54% |
+| Route, threshold 0.7 | 83.1% | 1.88 | 0.49 s | 28% |
+
+The threshold is a business choice: at 0.8 the router keeps most of the large model’s accuracy for 57% of its cost.
+
+<TryIt notebook="notebooks/phase-13/13-11-slm-or-llm-router.ipynb" minutes={15} title="When is a small model enough?">
+
+You will compare small, large and routed policies on a simulated workload and tune the threshold. Then make the workload harder and add a rule-based escalation.
+
+</TryIt>
+
+## Common mistakes
+
+- **Choosing by parameter count alone.** *Symptom:* a model that does not fit the target device. *Fix:* test memory, latency and accuracy on the real hardware.
+- **Routing on uncalibrated confidence.** *Symptom:* confident wrong answers pass through. *Fix:* calibrate on labeled data; add rule-based escalations.
+- **SLMs for open-ended planning.** *Symptom:* weak agents. *Fix:* use SLMs for sub-tasks, LLMs for planning.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Complaint triage", problem: "A bank received hundreds of thousands of complaints a month to categorize for regulators.", solution: "A fine-tuned SLM classifies most; low-confidence and potentially regulated cases escalate to a larger model and then to analysts.", risk: "Misrouted regulated complaints carry penalties; escalate on category, not just confidence."},
+  ]}
+  healthcare={[
+    {title: "On-device documentation", problem: "Clinicians in rural clinics had unreliable connectivity.", solution: "A 4-bit SLM on a tablet drafts structured notes offline and syncs later.", risk: "On-device models must be updated and monitored like any other deployment."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["SLM", "LLM", "Router (SLM → LLM)"]}
+  rows={[
+    {aspect: "Cost and latency", values: ["Low", "High", "Low on average"], decisive: true},
+    {aspect: "Hard-case accuracy", values: ["Lower", "Highest", "Close to LLM"], decisive: true},
+    {aspect: "Privacy / edge", values: ["Strong", "Weaker", "Depends on escalation path"]},
+    {aspect: "Complexity", values: ["Low", "Low", "Higher: thresholds, monitoring"]},
+  ]}
+  caption="For high-volume, narrow workloads, route."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.11"
+  questions={[
+    {q: "How is an SLM best defined?", options: ["By brand", "By where it can run", "By training data", "By price"], answer: 1, why: "Deployability."},
+    {q: "Which task suits an SLM well?", options: ["Open-ended research planning", "Classifying complaints", "Writing a novel", "Long multi-step proofs"], answer: 1, why: "Narrow and high volume."},
+    {q: "What does a router escalate?", options: ["Everything", "Low-confidence requests", "Nothing", "Only long prompts"], answer: 1, why: "Below the threshold."},
+    {q: "In the notebook, what accuracy did routing reach at threshold 0.8?", options: ["75.2%", "83.1%", "88.1%", "92.6%"], answer: 2, why: "At 57% of the large model’s cost."},
+    {q: "Why add rule-based escalation?", options: ["To save tokens", "Some cases must escalate whatever the confidence", "Speed", "Compliance with tokenizers"], answer: 1, why: "For example, money movement."},
+  ]}
+/>
+
+## Key takeaways
+
+- SLM = deployable small model.
+- Great for narrow, high-volume tasks.
+- Route and escalate.
+
+**Next:** [13.12 Building SLMs: Distillation, Pruning & Edge Deployment](./13-12-building-slms-distillation-pruning-edge-deployment.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the 2026 SLM landscape, licences and benchmarking on your hardware</summary>
+
+### The 2026 landscape
+
+Widely used open-weight small models in 2026 include Google’s Gemma 4 edge models (E2B and E4B, alongside larger 26B MoE and 31B dense sizes), Alibaba’s Qwen 3.5 small sizes, Hugging Face’s SmolLM3 (3B, with open weights, data mixture and training configs), and Microsoft’s Phi-4-mini (3.8B). Closed providers also offer “mini”, “lite” and small tiers. The landscape changes every few months; check current model cards.
+
+### Licences
+
+Most small open models use standard permissive licences, but some add use restrictions or attribution terms. Legal review is part of model selection.
+
+### Benchmark on your hardware
+
+Published benchmarks come from model cards; measure accuracy on your tasks, plus latency and memory on your target device and quantization level, before committing.
+
+**Sources:** [Five tiny language models in 2026](https://ai.plainenglish.io/5-tiny-language-models-you-need-to-know-in-2026-part-2-cafb5b04a022) · [Best open-source SLMs (BentoML)](https://bentoml.com/blog/the-best-open-source-small-language-models) · [Small models released in 2026 (AIM)](https://analyticsindiamag.com/ai-features/from-alibaba-to-bharatgen-10-small-language-models-that-rivalled-llms-in-2026)
+
+</details>

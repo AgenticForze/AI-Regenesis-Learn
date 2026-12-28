@@ -1,0 +1,177 @@
+---
+title: "Pretraining Data Pipelines"
+sidebar_label: "13.2 Pretraining Data Pipelines"
+sidebar_position: 2
+phase: 13
+chapter: "13.2"
+prerequisites: ["13.1", "3.5"]
+tags: ["pretraining", "data", "deduplication", "data-quality", "pii"]
+lms_summary: "How raw text becomes pretraining data: collection and licensing, extraction, deduplication (exact and MinHash), quality filtering, personal-data scrubbing, mixing and provenance, with today’s open datasets as reference points."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#9"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#9"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "13.1 Why Build Your Own Model? Build vs Buy vs Fine-Tune", to: "/docs/build-your-own-llm-and-slm/13-1-why-build-your-own-model-build-vs-buy-vs-fine-tune"}, {label: "3.5 Tokenizers deep dive", to: "/docs/nlp-llm-foundations/3-5-tokenizers-deep-dive-bpe-wordpiece-sentencepiece"}]}
+  objectives={[
+    "List the stages of a pretraining data pipeline",
+    "Remove exact and near duplicates with hashing and MinHash",
+    "Apply quality filters and scrub personal data",
+    "Record provenance and licences for every source",
+  ]}
+/>
+
+## In one minute
+
+- Data quality decides model quality more than almost anything else; most of a pretraining team’s effort is the **data pipeline**.
+- The stages: **collect** (with licences), **extract**, **deduplicate**, **filter** for quality, **scrub** personal data, **mix** sources, and record **provenance**.
+- Open datasets show the scale: FineWeb has 15 trillion tokens; DCLM’s pool has 240 trillion before filtering.
+
+## Why it matters
+
+For a bank or hospital, training data is also a legal and privacy question: licences, customer data and patient data must be handled under clear rules. A pipeline with provenance lets you answer a regulator’s or court’s question about what the model learned from.
+
+## The idea in plain words
+
+### The stages
+
+| Stage | What it does | Typical tools or methods |
+| --- | --- | --- |
+| **Collect** | Gather sources and record licences | Web crawls, licensed corpora, internal documents |
+| **Extract** | Turn HTML and PDFs into clean text | Text extractors, layout-aware PDF parsers |
+| **Deduplicate** | Remove exact and near copies | Hashing; MinHash with locality-sensitive hashing |
+| **Filter** | Keep useful, well-formed text | Heuristic rules; model-based quality classifiers |
+| **Scrub** | Remove or mask personal data and secrets | Pattern matching, named-entity detection |
+| **Mix** | Balance domains, languages, code, math | Sampling weights per source |
+| **Provenance** | Record where every shard came from | Source, licence, date, filters applied |
+
+### Why deduplication matters
+
+Duplicated text wastes compute and encourages memorization, which can leak training data. Near-duplicate detection with MinHash estimates word-shingle overlap cheaply enough for billions of documents.
+
+Step through a pipeline.
+
+<FlowDiagram
+  title="A pretraining data pipeline"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Collect', sub: 'with licences', x: 80, y: 130, w: 130, kind: 'data'},
+    {id: 'd', label: 'Dedupe', sub: 'exact + MinHash', x: 240, y: 130, w: 150, kind: 'process'},
+    {id: 'f', label: 'Filter', sub: 'quality rules', x: 400, y: 130, w: 140, kind: 'process'},
+    {id: 's', label: 'Scrub', sub: 'PII, secrets', x: 550, y: 130, w: 130, kind: 'risk'},
+    {id: 'm', label: 'Mix + record', sub: 'weights, provenance', x: 710, y: 130, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'c', to: 'd'}, {from: 'd', to: 'f'}, {from: 'f', to: 's'}, {from: 's', to: 'm'},
+  ]}
+  steps={[
+    {title: 'Collect', text: 'Gather text and record each source’s licence and date.', nodes: ['c']},
+    {title: 'Deduplicate', text: 'Hash for exact copies; MinHash for near copies.', nodes: ['d'], edges: ['c>d']},
+    {title: 'Filter and scrub', text: 'Drop junk; mask emails, phone numbers and names.', nodes: ['f', 's'], edges: ['d>f', 'f>s']},
+    {title: 'Mix and record', text: 'Weight sources and keep provenance for every shard.', nodes: ['m'], edges: ['s>m']},
+  ]}
+/>
+
+## Worked example: eleven documents through the pipeline
+
+| Stage | Removed | Left |
+| --- | --- | --- |
+| Raw | — | 11 |
+| Exact dedupe | 2 copies | 9 |
+| MinHash near-dedupe | 1 (“…stated annual rate”) | 8 |
+| Quality filters | spam, a navigation bar, “ok” | 5 |
+| PII scrub | — | 5, one now reads “Contact `<NAME>` at `<EMAIL>` or `<PHONE>`” |
+
+Only **45%** of documents survived, which is typical: large pipelines often discard most of what they crawl.
+
+<TryIt notebook="notebooks/phase-13/13-2-pretraining-data-pipeline.ipynb" minutes={15} title="A miniature pretraining data pipeline">
+
+You will dedupe with hashes and MinHash, filter junk, scrub personal data and count what each stage removed. Then add a language filter and provenance.
+
+</TryIt>
+
+## Common mistakes
+
+- **No licence records.** *Symptom:* legal exposure you cannot assess. *Fix:* record source and licence per document.
+- **Skipping near-duplicate removal.** *Symptom:* memorized and leaked text. *Fix:* MinHash dedupe at document and paragraph level.
+- **Scrubbing only emails.** *Symptom:* names, account numbers and IDs remain. *Fix:* combine patterns, entity detection and review.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Internal documents into a training corpus", problem: "A bank wanted to continue pretraining on decades of internal policies and reports.", solution: "The pipeline extracted text from PDFs, deduplicated versions of the same policy, removed customer identifiers and tagged each shard with owner and classification.", risk: "Restricted documents must be excluded by classification, not by hope."},
+  ]}
+  healthcare={[
+    {title: "De-identified notes for a clinical model", problem: "A health system wanted a domain corpus from clinical notes.", solution: "Notes passed through certified de-identification, deduplication of templated text and a review sample before use.", risk: "Templated notes are highly duplicated; without dedupe the model memorizes boilerplate and rare identifiers."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Heuristic filters", "Model-based quality filters", "Human review"]}
+  rows={[
+    {aspect: "Scale", values: ["Billions of documents", "Billions, with GPU cost", "Samples only"]},
+    {aspect: "Catches", values: ["Spam, boilerplate, short or repetitive text", "Low educational or informational value", "Subtle problems, policy issues"], decisive: true},
+    {aspect: "Risk", values: ["Removes unusual but good text", "Encodes the classifier’s biases", "Slow, inconsistent"]},
+  ]}
+  caption="Production pipelines layer all three."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.2"
+  questions={[
+    {q: "Why remove near duplicates?", options: ["They look bad", "They waste compute and encourage memorization", "They slow tokenization", "They are illegal"], answer: 1, why: "Memorization can leak data."},
+    {q: "What does MinHash estimate?", options: ["File size", "Overlap between sets of word shingles", "Spelling errors", "Licence type"], answer: 1, why: "Jaccard similarity."},
+    {q: "How many tokens is FineWeb?", options: ["1.5 billion", "15 trillion", "240 trillion", "2.6 trillion"], answer: 1, why: "From 96 Common Crawl snapshots."},
+    {q: "In the notebook, what share of documents survived?", options: ["100%", "82%", "45%", "10%"], answer: 2, why: "5 of 11."},
+    {q: "What must be recorded for every shard?", options: ["Nothing", "Source, licence, date and filters", "Only the size", "Only the language"], answer: 1, why: "Provenance."},
+  ]}
+/>
+
+## Key takeaways
+
+- Data decides quality.
+- Dedupe, filter, scrub, mix, record.
+- Licences and provenance from day one.
+
+**Next:** [13.3 Tokenizer Design & Training for a New Model](./13-3-tokenizer-design-and-training-for-a-new-model.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> reference datasets, model-based filtering, mixing, legal risk and contamination</summary>
+
+### Reference datasets
+
+FineWeb is a 15-trillion-token English web dataset built from 96 Common Crawl snapshots, with a 1.3-trillion-token educational subset (FineWeb-Edu); both were released with the code and ablation models. DCLM provides a 240-trillion-token pool from Common Crawl and showed that a 7B model trained on its filtered baseline set reached 64% 5-shot MMLU with 2.6 trillion tokens. Their key finding: **model-based quality filtering** is central to a strong dataset.
+
+### Legal risk
+
+Many strong open datasets still rely on web scrapes with unclear rights. Permissive-first corpora try to reduce this risk: MixtureVitae, for example, is a 211-billion-token corpus built mainly from permissively licensed and public-domain text with synthetic instruction data, and reports competitive small-model results. For regulated companies, prefer licensed and permissive sources and keep shard-level provenance.
+
+### Mixing
+
+Sampling weights decide how much of each domain the model sees; teams tune them with small proxy models before the main run. Code and math improve reasoning; domain text improves the target task; too much of one source narrows the model.
+
+### Contamination
+
+Remove benchmark and evaluation text from training data, or later scores are meaningless (13.9).
+
+**Sources:** [FineWeb paper](https://arxiv.org/pdf/2406.17557) · [DataComp-LM (DCLM)](https://arxiv.org/html/2406.11794v4) · [MixtureVitae](https://arxiv.org/abs/2509.25531v5)
+
+</details>

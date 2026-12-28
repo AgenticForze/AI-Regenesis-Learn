@@ -1,0 +1,177 @@
+---
+title: "Building SLMs: Distillation, Pruning & Edge Deployment"
+sidebar_label: "13.12 Building SLMs"
+sidebar_position: 12
+phase: 13
+chapter: "13.12"
+prerequisites: ["13.11", "7.5"]
+tags: ["slm", "distillation", "pruning", "quantization", "edge"]
+lms_summary: "Three ways to make a small model from a large one, distillation, pruning and quantization, plus how to package and deploy small models to servers, laptops and phones."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#59"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#59"
+  level="Advanced"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: "13.11 Small Language Models", to: "/docs/build-your-own-llm-and-slm/13-11-small-language-models-slms-what-why-and-when"}, {label: "7.5 Compression", to: "/docs/finetuning-alignment/7-5-model-compression-distillation-quantization-pruning"}]}
+  objectives={[
+    "Distill a student from a teacher with soft labels",
+    "Prune by magnitude and explain why big models prune better",
+    "Quantize to 8 bits and measure size and accuracy",
+    "Plan an edge deployment",
+  ]}
+/>
+
+## In one minute
+
+- **Distillation** trains a small student on a large teacher’s outputs; the teacher can label data you have no labels for.
+- **Pruning** removes weights or whole structures; **quantization** stores the rest in fewer bits.
+- Combine them, then deploy with an engine for your target: a server, a laptop or a phone.
+
+## Why it matters
+
+Edge and high-volume use cases in banking (branch devices, fraud checks) and healthcare (bedside, devices) need models that are small, fast and private. These techniques turn a capable large model into one that fits.
+
+## The idea in plain words
+
+### The three techniques
+
+| Technique | What it does | Typical gain |
+| --- | --- | --- |
+| **Distillation** | Student learns the teacher’s output distribution | Much smaller model, most of the quality |
+| **Pruning** | Remove small weights, heads, layers or channels | Smaller and, if structured, faster |
+| **Quantization** | Fewer bits per weight | 2–4x smaller than BF16 |
+
+### Distillation details
+
+Soft labels (the teacher’s probabilities at a temperature T) carry more information than hard labels. The teacher can label large amounts of **unlabeled** in-domain data.
+
+### Edge deployment
+
+Export to the target runtime (llama.cpp/GGUF, ONNX, Core ML, mobile runtimes), quantize, measure latency, memory and battery, and plan updates and monitoring.
+
+Step through the pipeline.
+
+<FlowDiagram
+  title="From a large model to a deployable SLM"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Teacher', sub: 'large, accurate', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 'd', label: 'Distill', sub: 'soft labels', x: 260, y: 130, w: 130, kind: 'process'},
+    {id: 'p', label: 'Prune', sub: 'remove weights', x: 410, y: 130, w: 130, kind: 'process'},
+    {id: 'q', label: 'Quantize', sub: '8 or 4 bits', x: 560, y: 130, w: 130, kind: 'process'},
+    {id: 'e', label: 'Deploy', sub: 'server · laptop · phone', x: 720, y: 130, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 't', to: 'd'}, {from: 'd', to: 'p'}, {from: 'p', to: 'q'}, {from: 'q', to: 'e'},
+  ]}
+  steps={[
+    {title: 'Teacher', text: 'Start from a strong model, ideally fine-tuned for the task.', nodes: ['t']},
+    {title: 'Distill', text: 'Train a small student on the teacher’s soft labels over plenty of data.', nodes: ['d'], edges: ['t>d']},
+    {title: 'Shrink further', text: 'Prune and quantize, checking accuracy after each step.', nodes: ['p', 'q'], edges: ['d>p', 'p>q']},
+    {title: 'Deploy', text: 'Export to the runtime for your target and measure there.', nodes: ['e'], edges: ['q>e']},
+  ]}
+/>
+
+## Worked example: a 72x smaller student
+
+A 10-class routing task. The teacher had 20,000 labels; the student task has only 500 labels plus 4,500 unlabeled examples.
+
+| Model | Parameters | Accuracy |
+| --- | --- | --- |
+| Teacher | 78,858 | 86.5% |
+| Student, 500 labels only | 1,098 | 44.2% |
+| **Student, distilled** | 1,098 | **86.6%** |
+| Distilled student, int8 | — | 86.5% |
+
+Pruning 70% of weights: teacher 80.4%, tiny student 21.4%. Big models prune well; small ones do not.
+
+<TryIt notebook="notebooks/phase-13/13-12-distill-prune-quantize.ipynb" minutes={20} title="Distill, prune and quantize a model">
+
+You will distill a student using a teacher’s soft labels, prune both models and quantize the student. Then give the scratch student more labels and fine-tune a pruned model.
+
+</TryIt>
+
+## Common mistakes
+
+- **Distilling from an untested teacher.** *Symptom:* the student copies its errors. *Fix:* evaluate and fine-tune the teacher first.
+- **Pruning an already tiny model.** *Symptom:* collapse in accuracy. *Fix:* prune large models; distill to small ones.
+- **Testing only on a server.** *Symptom:* surprises on the device. *Fix:* measure on the target hardware.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Fraud scoring at the card terminal", problem: "A card issuer wanted a language-based fraud signal on payment messages within strict latency.", solution: "A large model fine-tuned on labeled cases taught a small student on millions of unlabeled messages; the int8 student runs in the authorization path.", risk: "Students drift from the teacher as fraud changes; refresh both."},
+  ]}
+  healthcare={[
+    {title: "Bedside summarizer", problem: "A hospital needed note summaries on bedside devices without network access.", solution: "A distilled and 4-bit quantized model runs on the device, with summaries checked against a clinical eval set.", risk: "Device updates need change control and revalidation."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Distillation", "Pruning", "Quantization"]}
+  rows={[
+    {aspect: "Size reduction", values: ["Large (new architecture)", "Moderate", "2–4x vs BF16"], decisive: true},
+    {aspect: "Needs training", values: ["Yes", "Usually fine-tuning", "Calibration only"]},
+    {aspect: "Speedup", values: ["Large", "Only if structured", "Memory-bound speedups"]},
+    {aspect: "Main risk", values: ["Inherits teacher errors", "Accuracy collapse", "Rare-term errors"], decisive: true},
+  ]}
+  caption="Distill for big reductions; quantize almost always; prune large models."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.12"
+  questions={[
+    {q: "What does a distilled student learn from?", options: ["Only hard labels", "The teacher’s probability distribution", "Random noise", "The tokenizer"], answer: 1, why: "Soft labels."},
+    {q: "Why can distillation use unlabeled data?", options: ["It cannot", "The teacher provides the labels", "Labels are optional in all training", "Pruning adds labels"], answer: 1, why: "That is its advantage."},
+    {q: "In the notebook, what did the distilled student reach?", options: ["44.2%", "62.0%", "86.6%", "99%"], answer: 2, why: "Versus 44.2% from scratch."},
+    {q: "Which model tolerated 70% pruning better?", options: ["The tiny student", "The larger teacher", "Both equally", "Neither"], answer: 1, why: "80.4% vs 21.4%."},
+    {q: "Where should you measure an edge model’s latency?", options: ["On a server", "On the target device", "In a spreadsheet", "Nowhere"], answer: 1, why: "Real hardware."},
+  ]}
+/>
+
+## Key takeaways
+
+- Distill, prune, quantize.
+- Teachers label unlabeled data.
+- Measure on the target device.
+
+**Next:** [13.13 LLM vs SLM: Comparison Table](./13-13-llm-vs-slm-comparison-table.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> distillation variants, structured pruning, edge runtimes and updates</summary>
+
+### Distillation variants
+
+Logit distillation (soft labels), sequence-level distillation (train on teacher-generated text, 13.7), feature distillation (match hidden states) and on-policy distillation (the student generates; the teacher scores).
+
+### Structured pruning
+
+Removing whole heads, channels or layers gives real speedups on standard hardware; unstructured sparsity needs special kernels. Pruning is usually followed by a short recovery fine-tune, sometimes with distillation from the unpruned model.
+
+### Edge runtimes
+
+llama.cpp with GGUF files for laptops and servers; ONNX Runtime across platforms; Core ML and other mobile runtimes for phones; vendor SDKs for NPUs. Each supports particular quantization formats.
+
+### Updates and monitoring
+
+Ship models with versions and rollback; collect anonymized quality signals; revalidate after every update, especially for regulated devices.
+
+</details>

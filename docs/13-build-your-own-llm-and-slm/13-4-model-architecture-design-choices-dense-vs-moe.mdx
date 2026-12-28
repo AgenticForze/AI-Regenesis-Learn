@@ -1,0 +1,180 @@
+---
+title: "Architecture Choices: Dense vs Mixture-of-Experts"
+sidebar_label: "13.4 Dense vs MoE"
+sidebar_position: 4
+phase: 13
+chapter: "13.4"
+prerequisites: ["2.5", "13.1"]
+tags: ["architecture", "mixture-of-experts", "moe", "transformer"]
+lms_summary: "The main architecture choices for a new model, focusing on dense versus mixture-of-experts: total versus active parameters, routers and load balancing, memory versus compute, and the attention and normalization choices that come with them."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#19"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#19"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "2.5 Transformer architecture", to: "/docs/deep-learning-foundations/2-5-transformer-architecture"}, {label: "13.1 Why Build Your Own Model? Build vs Buy vs Fine-Tune", to: "/docs/build-your-own-llm-and-slm/13-1-why-build-your-own-model-build-vs-buy-vs-fine-tune"}]}
+  objectives={[
+    "Explain total versus active parameters",
+    "Build a top-k router and explain load balancing",
+    "State what MoE saves and what it costs",
+    "Name other key architecture choices",
+  ]}
+/>
+
+## In one minute
+
+- A **dense** model uses every parameter for every token. A **mixture-of-experts** (MoE) model routes each token to a few **experts**.
+- MoE gives more **capacity** (total parameters) for the same **compute** (active parameters), but all experts must sit in **memory**.
+- By mid-2026 most large open-weight releases were MoE; small and on-device models are still often dense.
+
+## Why it matters
+
+Architecture determines what the model costs to train and serve. An MoE model priced by active parameters can look cheap but need many GPUs just to hold its weights; a dense model may be simpler to deploy on-premises or on a device. Infrastructure and finance teams need to read these numbers correctly.
+
+## The idea in plain words
+
+### Dense vs MoE
+
+| | Dense | Mixture-of-experts |
+| --- | --- | --- |
+| Feed-forward layer | One per block | Many experts per block, plus a router |
+| Compute per token | All parameters | Only the chosen experts (active parameters) |
+| Memory | All parameters | All parameters (all experts) |
+| Training | Simpler, stable | Needs load balancing; more communication |
+| Typical use | Small, edge, simple serving | Large, high-capacity models |
+
+### The router
+
+For each token, a small linear layer scores every expert; the top **k** are used and their outputs weighted. Without a **load-balancing** term, routers tend to collapse onto a few experts. Many designs add an always-on **shared expert**.
+
+### Other choices
+
+Attention variant (grouped-query or multi-head latent attention to shrink the KV cache; sliding-window layers for long context), positional encoding (rotary), normalization (pre-norm, RMSNorm), and context length.
+
+Step through a token.
+
+<FlowDiagram
+  title="One token through an MoE layer"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'x', label: 'Token', sub: 'hidden state', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 'r', label: 'Router', sub: 'scores experts', x: 260, y: 130, w: 140, kind: 'decision'},
+    {id: 'e1', label: 'Expert 3', sub: 'weight 0.6', x: 470, y: 50, w: 140, kind: 'process'},
+    {id: 'e2', label: 'Expert 7', sub: 'weight 0.4', x: 470, y: 130, w: 140, kind: 'process'},
+    {id: 'e3', label: 'Other experts', sub: 'idle, in memory', x: 470, y: 215, w: 170, kind: 'risk'},
+    {id: 'o', label: 'Weighted sum', sub: 'to next layer', x: 680, y: 130, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'x', to: 'r'}, {from: 'r', to: 'e1'}, {from: 'r', to: 'e2'}, {from: 'r', to: 'e3', dashed: true}, {from: 'e1', to: 'o'}, {from: 'e2', to: 'o'},
+  ]}
+  steps={[
+    {title: 'Score', text: 'The router scores the token against every expert.', nodes: ['x', 'r'], edges: ['x>r']},
+    {title: 'Top-k', text: 'Only the top two experts run for this token.', nodes: ['e1', 'e2'], edges: ['r>e1', 'r>e2']},
+    {title: 'The rest wait', text: 'Unused experts do no work but still occupy memory.', nodes: ['e3'], edges: ['r>e3']},
+    {title: 'Combine', text: 'Outputs are weighted by router scores and summed.', nodes: ['o'], edges: ['e1>o', 'e2>o']},
+  ]}
+/>
+
+## Worked example: parameter arithmetic and a real router
+
+For hidden size 4,096, a dense feed-forward layer has **134M** parameters. An MoE layer with 64 smaller experts and top-4 routing has **2,148M** total but only **134M** active per token (6%): the same compute, about sixteen times the capacity.
+
+Training a toy router from a biased start:
+
+| Balancing loss | Tokens per expert (8 experts) | Max / mean |
+| --- | --- | --- |
+| Off | 384, 87, 83, 86, 92, 93, 93, 106 | 3.0 |
+| On | 278, 103, 103, 104, 107, 110, 112, 107 | **2.2** |
+
+<TryIt notebook="notebooks/phase-13/13-4-dense-vs-moe.ipynb" minutes={15} title="Dense vs mixture-of-experts">
+
+You will count total and active parameters, build a top-k router in PyTorch and train it with and without load balancing. Then compute serving memory for a large MoE.
+
+</TryIt>
+
+## Common mistakes
+
+- **Sizing servers by active parameters.** *Symptom:* the model does not fit in memory. *Fix:* size memory by total parameters.
+- **No load balancing.** *Symptom:* a few overloaded experts, the rest wasted. *Fix:* add an auxiliary loss or bias-based balancing.
+- **MoE for a small edge model.** *Symptom:* memory and routing overhead without benefit. *Fix:* use dense models at small sizes.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Reading an MoE quote correctly", problem: "A bank compared a 400B-total, 13B-active MoE with a 30B dense model for on-premises serving.", solution: "Compute per token favored the MoE, but memory to hold all experts needed several times the GPUs; the team chose based on throughput per GPU, measured on its own traffic.", risk: "Benchmarks quoted per active parameter hide memory cost."},
+  ]}
+  healthcare={[
+    {title: "Dense model for a device", problem: "A medical-device maker needed a model inside a scanner with fixed memory.", solution: "A small dense model was chosen for predictable memory and latency.", risk: "Device models need certification-friendly, deterministic behavior; simpler architectures help."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Dense", "Mixture-of-experts"]}
+  rows={[
+    {aspect: "Compute per token", values: ["All parameters", "Active parameters only"], decisive: true},
+    {aspect: "Memory to serve", values: ["All parameters", "All parameters"], decisive: true},
+    {aspect: "Training complexity", values: ["Lower", "Higher: balancing, expert parallelism"]},
+    {aspect: "Best for", values: ["Small, edge, simple serving", "Large, high-capacity models"]},
+  ]}
+  caption="MoE saves compute, not memory."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.4"
+  questions={[
+    {q: "What do active parameters determine?", options: ["Memory", "Compute per token", "Vocabulary", "Context length"], answer: 1, why: "Total parameters determine memory."},
+    {q: "Why add a load-balancing loss?", options: ["Faster tokenization", "To stop routers collapsing onto a few experts", "To reduce memory", "To add experts"], answer: 1, why: "Balanced use of experts."},
+    {q: "In the notebook, what share of MoE parameters was active?", options: ["100%", "50%", "6%", "1%"], answer: 2, why: "134M of 2,148M."},
+    {q: "Does MoE reduce memory needed to serve?", options: ["Yes", "No: all experts must be loaded", "Only on CPUs", "Only for small models"], answer: 1, why: "It reduces compute."},
+    {q: "What is a shared expert?", options: ["A free model", "An expert every token uses", "A router", "A tokenizer"], answer: 1, why: "A stable baseline."},
+  ]}
+/>
+
+## Key takeaways
+
+- Active = compute; total = memory.
+- Balance the router.
+- Dense for small and edge; MoE for large.
+
+**Next:** [13.5 Distributed Training Infrastructure](./13-5-distributed-training-infrastructure.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> routing variants, expert parallelism, attention choices and 2026 examples</summary>
+
+### Routing variants
+
+Top-k softmax routing with an auxiliary balance loss; sigmoid routing with bias terms adjusted to balance load without an auxiliary loss; fine-grained experts (many small experts, higher k); and shared experts that every token uses.
+
+### Expert parallelism
+
+Experts are spread across GPUs; tokens are sent to the GPUs holding their experts (all-to-all communication) and back. Communication, not arithmetic, often limits MoE training and serving speed.
+
+### Attention and other choices
+
+Grouped-query attention (GQA) and multi-head latent attention (MLA) shrink the KV cache; interleaving sliding-window (local) and global attention layers supports long context cheaply; rotary position embeddings and RMSNorm pre-normalization are common defaults.
+
+### 2026 examples
+
+By mid-2026, MoE had become the dominant design across major open-weight releases. Examples range widely: Arcee’s Trinity Large has 400B total and 13B active parameters, with 6B/1B and 26B/3B siblings; JetBrains’ Mellum2 has 12B total and 2.5B active. Counting conventions differ (for example, whether embeddings are included), so read model cards carefully.
+
+**Sources:** [Arcee Trinity Large technical report](https://arxiv.org/html/2602.17004v1) · [Mellum2 launch](https://huggingface.co/blog/jetbrains/mellum2-launch) · [Top open MoE models in 2026 (Labellerr)](https://www.labellerr.com/blog/top-open-source-moe-llms/)
+
+</details>

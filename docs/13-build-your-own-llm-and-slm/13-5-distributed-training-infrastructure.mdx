@@ -1,0 +1,182 @@
+---
+title: "Distributed Training Infrastructure"
+sidebar_label: "13.5 Distributed Training"
+sidebar_position: 5
+phase: 13
+chapter: "13.5"
+prerequisites: ["2.8", "13.4"]
+tags: ["distributed-training", "fsdp", "zero", "parallelism", "gpus"]
+lms_summary: "How large models are trained across many GPUs: memory per parameter, data parallelism, ZeRO and FSDP sharding, tensor, pipeline and expert parallelism, networking, checkpointing and failure handling."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#24"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#24"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "2.8 Hardware and compute", to: "/docs/deep-learning-foundations/2-8-hardware-for-ai-gpus-tpus-compute-economics"}, {label: "13.4 Architecture Choices", to: "/docs/build-your-own-llm-and-slm/13-4-model-architecture-design-choices-dense-vs-moe"}]}
+  objectives={[
+    "Count training memory per parameter",
+    "Explain data parallelism and ZeRO/FSDP sharding",
+    "Explain tensor, pipeline and expert parallelism",
+    "Plan for failures in long runs",
+  ]}
+/>
+
+## In one minute
+
+- Mixed-precision training with Adam needs about **16 bytes per parameter** before activations: a 70B model needs over a terabyte of state.
+- **Sharding** (ZeRO, FSDP) splits that state across GPUs; **tensor**, **pipeline** and **expert** parallelism split the model itself.
+- Long runs fail: frequent **checkpoints**, health checks and automatic restarts are part of the design.
+
+## Why it matters
+
+Compute is the largest line item in pretraining, and poor parallelism can waste half of it. Infrastructure teams, cloud buyers and finance partners need to understand why a run needs a given cluster size and network.
+
+## The idea in plain words
+
+### Memory per parameter
+
+| Item | Bytes |
+| --- | --- |
+| BF16 weights | 2 |
+| BF16 gradients | 2 |
+| FP32 master weights | 4 |
+| Adam first and second moments | 4 + 4 |
+| **Total** | **16** (plus activations) |
+
+### Kinds of parallelism
+
+| Kind | Splits | Communication |
+| --- | --- | --- |
+| **Data (DP)** | The batch; each GPU holds a full copy | Gradient all-reduce |
+| **ZeRO / FSDP** | Optimizer state, gradients, weights across DP ranks | Gathers and reduce-scatters |
+| **Tensor (TP)** | Each layer’s matrices | Heavy, kept inside a node |
+| **Pipeline (PP)** | Layers into stages | Activations between stages; idle “bubble” |
+| **Expert (EP)** | MoE experts | All-to-all |
+
+Large runs combine them (“3D” or more), with the product equal to the number of GPUs.
+
+Step through a layout.
+
+<FlowDiagram
+  title="Splitting a run across GPUs"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Model + state', sub: '16 bytes/param', x: 100, y: 130, w: 170, kind: 'data'},
+    {id: 'tp', label: 'Tensor', sub: 'inside a node', x: 320, y: 50, w: 150, kind: 'process'},
+    {id: 'pp', label: 'Pipeline', sub: 'stages of layers', x: 320, y: 130, w: 160, kind: 'process'},
+    {id: 'dp', label: 'Data + FSDP', sub: 'shard state', x: 320, y: 215, w: 160, kind: 'process'},
+    {id: 'c', label: 'Cluster', sub: 'fast network', x: 560, y: 130, w: 150, kind: 'model'},
+    {id: 'k', label: 'Checkpoints', sub: 'restart on failure', x: 720, y: 130, w: 150, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'm', to: 'tp'}, {from: 'm', to: 'pp'}, {from: 'm', to: 'dp'}, {from: 'tp', to: 'c'}, {from: 'pp', to: 'c'}, {from: 'dp', to: 'c'}, {from: 'c', to: 'k'},
+  ]}
+  steps={[
+    {title: 'Too big for one GPU', text: 'Weights, gradients and optimizer state far exceed one GPU’s memory.', nodes: ['m']},
+    {title: 'Split three ways', text: 'Tensor inside nodes, pipeline across stages, data with sharded state.', nodes: ['tp', 'pp', 'dp'], edges: ['m>tp', 'm>pp', 'm>dp']},
+    {title: 'One cluster', text: 'A fast network ties it together; communication often limits speed.', nodes: ['c'], edges: ['tp>c', 'pp>c', 'dp>c']},
+    {title: 'Plan for failure', text: 'Checkpoint often and restart automatically.', nodes: ['k'], edges: ['c>k']},
+  ]}
+/>
+
+## Worked example: memory and bubbles in numbers
+
+Per-GPU training state on 64 GPUs (before activations):
+
+| Model | Data parallel | ZeRO-1 | ZeRO-2 | ZeRO-3 / FSDP |
+| --- | --- | --- | --- | --- |
+| 8B | 128 GB | 33.5 GB | 17.8 GB | **2.0 GB** |
+| 70B | 1,120 GB | 293 GB | 155 GB | **17.5 GB** |
+
+A 4-stage pipeline is idle **42.9%** of the time with 4 micro-batches and **2.3%** with 128.
+
+<TryIt notebook="notebooks/phase-13/13-5-distributed-training-memory.ipynb" minutes={15} title="How much GPU memory does training need?">
+
+You will count training memory under data parallelism and ZeRO stages, estimate the pipeline bubble and lay out 1,024 GPUs. Then add activation memory.
+
+</TryIt>
+
+## Common mistakes
+
+- **Ignoring activations.** *Symptom:* out-of-memory errors at the real sequence length. *Fix:* budget activations; use activation checkpointing.
+- **Tensor parallelism across nodes.** *Symptom:* communication dominates. *Fix:* keep TP within a node.
+- **Rare checkpoints.** *Symptom:* days of compute lost to one failure. *Fix:* checkpoint frequently and test restarts.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Sizing an on-premises cluster", problem: "A bank’s platform team had to justify a GPU purchase for continual pretraining.", solution: "Memory math plus a small benchmark run set the cluster size, network and expected utilization before purchase.", risk: "Buying GPUs without network capacity leaves them idle."},
+  ]}
+  healthcare={[
+    {title: "Training within a secure enclave", problem: "A research hospital needed to train on sensitive data in an isolated environment.", solution: "FSDP on a modest cluster fit a 7B continual-pretraining run without moving data elsewhere.", risk: "Isolation limits elastic scaling; plan capacity carefully."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Data parallel", "ZeRO-3 / FSDP", "Tensor + pipeline"]}
+  rows={[
+    {aspect: "Memory per GPU", values: ["Full model state", "Sharded state", "Split model"], decisive: true},
+    {aspect: "Communication", values: ["Gradient all-reduce", "More gathers", "Heavy (TP), stage-to-stage (PP)"]},
+    {aspect: "Complexity", values: ["Low", "Moderate", "High"]},
+    {aspect: "When", values: ["Model fits on one GPU", "Most mid-size runs", "Very large models"], decisive: true},
+  ]}
+  caption="Start with FSDP; add tensor and pipeline parallelism only when needed."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.5"
+  questions={[
+    {q: "How many bytes per parameter does mixed-precision Adam training need, before activations?", options: ["2", "4", "16", "64"], answer: 2, why: "2+2+4+4+4."},
+    {q: "What does ZeRO-3 / FSDP shard?", options: ["Only data", "Optimizer state, gradients and weights", "Only activations", "Nothing"], answer: 1, why: "All three."},
+    {q: "Where should tensor parallelism run?", options: ["Across data centers", "Within a node", "On CPUs", "Anywhere"], answer: 1, why: "It needs fast links."},
+    {q: "In the notebook, what is the 4-stage bubble with 128 micro-batches?", options: ["42.9%", "27.3%", "8.6%", "2.3%"], answer: 3, why: "More micro-batches, smaller bubble."},
+    {q: "Why checkpoint often?", options: ["Faster training", "To limit work lost to failures", "Smaller models", "Regulators require it"], answer: 1, why: "Failures are routine at scale."},
+  ]}
+/>
+
+## Key takeaways
+
+- 16 bytes per parameter, plus activations.
+- Shard state; split the model only when needed.
+- Design for failure.
+
+**Next:** [13.6 The Pretraining Run: Compute, Hyperparameters & Curriculum](./13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> frameworks, networking, utilization and reliability</summary>
+
+### Frameworks
+
+PyTorch FSDP (FSDP2) and DeepSpeed ZeRO shard state; Megatron-style libraries add tensor, pipeline and expert parallelism; PyTorch-native training stacks (for example, TorchTitan) combine these with compile and checkpointing. JAX-based stacks are common on TPUs.
+
+### Networking
+
+Within a node, high-bandwidth GPU links (NVLink-class) carry tensor-parallel traffic; across nodes, InfiniBand or RDMA Ethernet carry data, pipeline and expert traffic. Network bandwidth often decides achievable utilization.
+
+### Utilization
+
+Model FLOPs utilization (MFU) is achieved useful FLOPs divided by peak; 35–55% is typical for well-tuned large runs. Activation checkpointing trades compute for memory; overlapping communication with computation recovers time.
+
+### Reliability
+
+At thousands of GPUs, hardware failures happen daily. Use asynchronous and sharded checkpoints, health checks to drain bad nodes, automatic restart and loss-spike detection with rollback.
+
+</details>

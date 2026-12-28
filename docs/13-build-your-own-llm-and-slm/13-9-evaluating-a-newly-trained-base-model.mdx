@@ -1,0 +1,171 @@
+---
+title: "Evaluating a Newly Trained Base Model"
+sidebar_label: "13.9 Evaluating a Base Model"
+sidebar_position: 9
+phase: 13
+chapter: "13.9"
+prerequisites: ["13.6", "7.6"]
+tags: ["evaluation", "perplexity", "benchmarks", "contamination"]
+lms_summary: "How to evaluate a newly trained base model: held-out perplexity, log-likelihood scoring of benchmarks, few-shot evaluation, domain suites, contamination checks, and comparing fairly against open baselines."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#44"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#44"
+  level="Advanced"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: "13.6 The Pretraining Run", to: "/docs/build-your-own-llm-and-slm/13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting"}, {label: "7.6 Evaluating fine-tuned models", to: "/docs/finetuning-alignment/7-6-evaluating-benchmarking-fine-tuned-models"}]}
+  objectives={[
+    "Measure and compare perplexity correctly",
+    "Score multiple-choice benchmarks by log-likelihood",
+    "Detect benchmark contamination",
+    "Compare against baselines fairly",
+  ]}
+/>
+
+## In one minute
+
+- Base models are judged by **held-out perplexity** and by **benchmarks** scored by log-likelihood or few-shot prompting.
+- Perplexity is only comparable across models that share a **tokenizer** and test text.
+- Check **contamination**: benchmark text in the training data makes scores meaningless.
+
+## Why it matters
+
+A new model is only worth its cost if it beats the open models you could have used. Model-risk teams will ask how it was evaluated, on what data and against which baselines; contaminated or cherry-picked benchmarks are a common reason vendor claims fail validation.
+
+## The idea in plain words
+
+### What to measure
+
+| Measure | How | Watch out for |
+| --- | --- | --- |
+| **Perplexity** | exp(average next-token loss) on held-out text | Only comparable with the same tokenizer |
+| **Multiple choice** | Score each option by log-likelihood; pick the best | Normalize by length |
+| **Few-shot generation** | Prompt with examples; check the output | Prompt sensitivity |
+| **Domain suites** | Your own tasks, held out by document | Leakage from training data |
+| **Contamination** | n-gram overlap of benchmarks with training data | Paraphrased copies |
+
+### Fair comparison
+
+Same evaluation harness, prompts and number of shots for all models; report uncertainty; include open baselines of similar size and compute.
+
+Step through an evaluation.
+
+<FlowDiagram
+  title="Evaluating a base model"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Checkpoint', x: 90, y: 130, w: 130, kind: 'model'},
+    {id: 'p', label: 'Perplexity', sub: 'held-out domains', x: 280, y: 50, w: 170, kind: 'process'},
+    {id: 'b', label: 'Benchmarks', sub: 'log-likelihood', x: 280, y: 130, w: 160, kind: 'process'},
+    {id: 'd', label: 'Domain suite', sub: 'your tasks', x: 280, y: 215, w: 160, kind: 'process'},
+    {id: 'c', label: 'Contamination', sub: 'overlap check', x: 500, y: 130, w: 160, kind: 'risk'},
+    {id: 'r', label: 'Report', sub: 'vs baselines', x: 700, y: 130, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'm', to: 'p'}, {from: 'm', to: 'b'}, {from: 'm', to: 'd'}, {from: 'p', to: 'c'}, {from: 'b', to: 'c'}, {from: 'd', to: 'c'}, {from: 'c', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Checkpoint', text: 'Evaluate checkpoints throughout training, not only at the end.', nodes: ['m']},
+    {title: 'Three views', text: 'Perplexity, standard benchmarks and your own domain tasks.', nodes: ['p', 'b', 'd'], edges: ['m>p', 'm>b', 'm>d']},
+    {title: 'Check contamination', text: 'Scores on leaked items prove memory, not ability.', nodes: ['c'], edges: ['p>c', 'b>c', 'd>c']},
+    {title: 'Report fairly', text: 'Same harness and prompts for every model, with uncertainty.', nodes: ['r'], edges: ['c>r']},
+  ]}
+/>
+
+## Worked example: two tiny models
+
+| Model | Training perplexity | Held-out perplexity | Multiple choice |
+| --- | --- | --- | --- |
+| Small (1 layer) | 8.25 | **14.26** | **3/3** |
+| Bigger (2 layers) | 4.30 | 23.22 | 2/3 |
+
+The bigger model fits training text better but generalizes worse: it overfit. And two of the three questions overlap **100%** with training text (the third, 13%), so even the small model’s perfect score mostly measures memory.
+
+<TryIt notebook="notebooks/phase-13/13-9-evaluating-a-base-model.ipynb" minutes={20} title="Evaluate a base model">
+
+You will measure perplexity, score multiple-choice questions by log-likelihood and check them for contamination. Then write questions that are not in the training text.
+
+</TryIt>
+
+## Common mistakes
+
+- **Comparing perplexity across tokenizers.** *Symptom:* meaningless rankings. *Fix:* compare on tasks, or use bits per byte.
+- **Skipping contamination checks.** *Symptom:* inflated scores. *Fix:* check overlap and keep private held-out sets.
+- **Different prompts per model.** *Symptom:* unfair comparisons. *Fix:* one harness, one prompt set.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Validating a vendor’s domain model", problem: "A vendor claimed its finance model beat open models.", solution: "Validators reran a public harness with identical prompts, added a private held-out set and checked overlap with the vendor’s disclosed data.", risk: "Without a private set, you cannot rule out contamination."},
+  ]}
+  healthcare={[
+    {title: "Clinical held-out by document", problem: "A clinical model scored well on notes from the same patients it trained on.", solution: "The team re-split by patient and by hospital site; scores dropped, giving a realistic estimate.", risk: "Splitting by sentence or note leaks patient-specific text."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Perplexity", "Log-likelihood benchmarks", "Domain tasks"]}
+  rows={[
+    {aspect: "Measures", values: ["Fit to text", "Knowledge and reasoning (proxy)", "What you care about"], decisive: true},
+    {aspect: "Comparability", values: ["Same tokenizer only", "Across models, same harness", "Your models only"]},
+    {aspect: "Contamination risk", values: ["Medium", "High (public)", "Low if private"], decisive: true},
+  ]}
+  caption="Use all three; trust private domain tasks most."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.9"
+  questions={[
+    {q: "When is perplexity comparable between models?", options: ["Always", "When they share a tokenizer and test text", "Never", "Only for MoE"], answer: 1, why: "Tokens differ otherwise."},
+    {q: "How are multiple-choice questions scored for base models?", options: ["Human vote", "By the log-likelihood of each option", "By length", "Randomly"], answer: 1, why: "Pick the most likely."},
+    {q: "In the notebook, which model generalized better?", options: ["Bigger", "Small", "Equal", "Neither"], answer: 1, why: "Lower held-out perplexity."},
+    {q: "What does 100% overlap with training data mean for a benchmark item?", options: ["It is hard", "It measures memory, not ability", "It is invalid code", "Nothing"], answer: 1, why: "Contamination."},
+    {q: "What should differ between models in a fair comparison?", options: ["The prompts", "Only the model", "The harness", "The test set"], answer: 1, why: "Everything else fixed."},
+  ]}
+/>
+
+## Key takeaways
+
+- Perplexity, benchmarks, domain tasks.
+- Same harness for every model.
+- Check contamination; keep private sets.
+
+**Next:** [13.10 Inference Optimization & Speculative Decoding](./13-10-inference-optimization-and-speculative-decoding.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> harnesses, length normalization, bits per byte and checkpoint evaluation</summary>
+
+### Harnesses
+
+Open evaluation harnesses implement standard benchmarks with fixed prompts and scoring; use one version for all comparisons and record it.
+
+### Normalization
+
+Longer options get lower total log-likelihood; normalize by token or character count. **Bits per byte** (or per character) compares models with different tokenizers on the same text.
+
+### Checkpoint evaluation
+
+Evaluate small benchmark suites at regular checkpoints; plot them with held-out loss to spot plateaus and regressions early.
+
+### Beyond base-model evals
+
+Post-trained models need instruction-following, safety and task evaluations (7.6, 18.1).
+
+</details>

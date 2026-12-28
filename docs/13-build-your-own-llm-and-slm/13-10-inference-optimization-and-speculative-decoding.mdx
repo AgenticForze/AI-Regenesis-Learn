@@ -1,0 +1,171 @@
+---
+title: "Inference Optimization & Speculative Decoding"
+sidebar_label: "13.10 Inference Optimization"
+sidebar_position: 10
+phase: 13
+chapter: "13.10"
+prerequisites: ["4.3", "13.4"]
+tags: ["inference", "kv-cache", "quantization", "speculative-decoding", "serving"]
+lms_summary: "Making a model fast and cheap to serve: the KV cache and its memory, batching and paged attention, quantization to 8 and 4 bits, speculative decoding (draft models, EAGLE-3, multi-token prediction) and the serving engines that implement them."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#49"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#49"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "4.3 Decoding strategies", to: "/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies"}, {label: "13.4 Architecture Choices", to: "/docs/build-your-own-llm-and-slm/13-4-model-architecture-design-choices-dense-vs-moe"}]}
+  objectives={[
+    "Explain what the KV cache saves and costs",
+    "Quantize weights and judge the error",
+    "Explain speculative decoding and estimate its speedup",
+    "Name the main serving engines and techniques",
+  ]}
+/>
+
+## In one minute
+
+- Generation is sequential: each token needs a pass through the model. The **KV cache** avoids recomputing the prefix but uses a lot of memory.
+- **Quantization** stores weights in 8 or 4 bits, cutting memory 2–4x versus BF16 at a small accuracy cost.
+- **Speculative decoding** drafts several tokens cheaply and verifies them in one pass, often 2–3x faster with the same outputs.
+
+## Why it matters
+
+Inference is where most of a model’s lifetime cost goes. Doubling throughput halves the serving bill; cutting latency decides whether an agent feels usable to a call-center agent or clinician.
+
+## The idea in plain words
+
+### The main techniques
+
+| Technique | Saves | Costs |
+| --- | --- | --- |
+| **KV cache** | Recomputing past tokens | Memory per token per sequence |
+| **Continuous batching + paged attention** | Idle GPU time; fragmented memory | Scheduler complexity |
+| **Quantization** (8/4-bit weights; FP8, MXFP4) | Memory and bandwidth | Some accuracy, more at 4 bits and below |
+| **Speculative decoding** | Sequential steps | A draft model or head; extra compute |
+| **Prefix caching** | Repeated prompts (system prompts, RAG context) | Memory |
+
+### Speculative decoding
+
+A cheap draft proposes **k** tokens; the target model checks them all at once and keeps the accepted prefix plus one token of its own. With acceptance rate α, each target pass yields (1 − α^(k+1)) / (1 − α) tokens on average. The output distribution is unchanged.
+
+Step through one round.
+
+<FlowDiagram
+  title="One speculative decoding round"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'p', label: 'Prefix', sub: 'KV cached', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 'd', label: 'Draft', sub: 'proposes k tokens', x: 270, y: 130, w: 170, kind: 'model'},
+    {id: 't', label: 'Target', sub: 'verifies all k at once', x: 480, y: 130, w: 190, kind: 'model'},
+    {id: 'a', label: 'Accept prefix', sub: '+1 target token', x: 690, y: 60, w: 170, kind: 'output'},
+    {id: 'r', label: 'Reject rest', sub: 'discard', x: 690, y: 210, w: 130, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'p', to: 'd'}, {from: 'd', to: 't'}, {from: 't', to: 'a'}, {from: 't', to: 'r', dashed: true}, {from: 'a', to: 'p', dashed: true, label: 'next round'},
+  ]}
+  steps={[
+    {title: 'Cached prefix', text: 'The KV cache holds attention keys and values for past tokens.', nodes: ['p']},
+    {title: 'Draft', text: 'A small model or head proposes several tokens quickly.', nodes: ['d'], edges: ['p>d']},
+    {title: 'Verify in parallel', text: 'The target scores all drafted tokens in one pass.', nodes: ['t'], edges: ['d>t']},
+    {title: 'Keep what matches', text: 'Accepted tokens are kept; the first rejection is replaced by the target’s own token.', nodes: ['a', 'r'], edges: ['t>a', 't>r', 'a>p']},
+  ]}
+/>
+
+## Worked example: cache, quantization and speculation
+
+| Measure | Result |
+| --- | --- |
+| KV cache vs recompute (toy, 400 tokens) | **22x** faster |
+| KV cache, one 32k-token sequence, 8B-class model (BF16) | 4.2 GB |
+| 8-bit weights | 2x smaller than BF16, 0.66% output error |
+| 4-bit weights | 4x smaller, 11.9% error on raw random weights |
+| Speculative decoding, 80% acceptance, k = 8 | 4.33 tokens per target pass, **3.09x** speedup (formula) |
+
+Real models quantize far better than random weights, thanks to calibration methods; always measure on your own tasks.
+
+<TryIt notebook="notebooks/phase-13/13-10-inference-optimization.ipynb" minutes={15} title="Make inference faster and cheaper">
+
+You will time a KV cache, quantize weights to 8, 4 and 3 bits, and simulate speculative decoding. Then change the draft cost and the quantization group size.
+
+</TryIt>
+
+## Common mistakes
+
+- **Ignoring KV-cache memory.** *Symptom:* few concurrent users per GPU. *Fix:* use GQA/MLA models, paged attention and cache quantization.
+- **Quantizing without task evals.** *Symptom:* silent accuracy loss on your domain. *Fix:* evaluate quantized models on your tasks.
+- **Speculation at large batch sizes without measuring.** *Symptom:* no speedup, extra cost. *Fix:* benchmark at your real load.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Faster agent responses for advisers", problem: "An adviser-assist agent felt slow on long RAG prompts.", solution: "Prefix caching for the shared system prompt and EAGLE-3 speculation cut median latency while outputs stayed identical.", risk: "Speculative gains shrink at high concurrency; size capacity on measured throughput."},
+  ]}
+  healthcare={[
+    {title: "4-bit model on hospital hardware", problem: "A hospital wanted an assistant on existing GPUs with limited memory.", solution: "4-bit weights with calibration fit the model; clinical evals confirmed accuracy stayed within tolerance.", risk: "Quantization errors can concentrate on rare terms such as drug names."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Quantization", "Speculative decoding", "Batching and caching"]}
+  rows={[
+    {aspect: "Improves", values: ["Memory, bandwidth, cost", "Latency per request", "Throughput, cost"], decisive: true},
+    {aspect: "Output changes", values: ["Slightly", "None (distribution preserved)", "None"], decisive: true},
+    {aspect: "Main cost", values: ["Accuracy risk", "Draft model/head, complexity", "Memory, scheduling"]},
+  ]}
+  caption="Combine all three; measure on your workload."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.10"
+  questions={[
+    {q: "What does the KV cache store?", options: ["Weights", "Attention keys and values for past tokens", "The tokenizer", "Gradients"], answer: 1, why: "So the prefix is not recomputed."},
+    {q: "Roughly how much smaller are 4-bit weights than BF16?", options: ["2x", "4x", "8x", "16x"], answer: 1, why: "16 ÷ 4."},
+    {q: "Does speculative decoding change the output distribution?", options: ["Yes", "No", "Only at temperature 0", "Only for MoE"], answer: 1, why: "Verification preserves it."},
+    {q: "In the notebook, what speedup did 80% acceptance give at the best k?", options: ["1.2x", "1.9x", "3.1x", "10x"], answer: 2, why: "4.33 tokens per pass."},
+    {q: "What does prefix caching help with?", options: ["Training", "Repeated prompt prefixes", "Tokenization", "Evaluation"], answer: 1, why: "System prompts and shared context."},
+  ]}
+/>
+
+## Key takeaways
+
+- Cache, batch, quantize, speculate.
+- Outputs: quantization changes them; speculation does not.
+- Measure on your load and tasks.
+
+**Next:** [13.11 Small Language Models: What, Why and When](./13-11-small-language-models-slms-what-why-and-when.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> serving engines, quantization formats, EAGLE-3 and multi-token prediction</summary>
+
+### Serving engines
+
+vLLM and SGLang are the leading open engines (continuous batching, paged KV cache, prefix caching, speculative decoding); TensorRT-LLM and llama.cpp target NVIDIA GPUs and local hardware respectively.
+
+### Quantization formats
+
+Weight-only INT8/INT4 with group scales; FP8 for weights and activations on newer GPUs; 4-bit block formats such as MXFP4. Calibration-based methods (for example GPTQ- and AWQ-style) keep accuracy far better than naive rounding.
+
+### EAGLE-3 and friends
+
+EAGLE-style methods attach a small draft head that reads the target model’s internal hidden states, giving high acceptance without a separate model. Vertex AI reports about 2–3x decoding speedups with an EAGLE-3 head of 2–5% of the target’s size, and vLLM and SGLang both support EAGLE-3. Gains depend on batch size and workload, so benchmark at production load. Some models train **multi-token prediction** heads during pretraining, which can serve as built-in drafts.
+
+**Sources:** [EAGLE-3 on Vertex AI](https://docs.cloud.google.com/vertex-ai/docs/blog/posts/from-research-to-production-accelerate-oss-llm-with-eagle-3-on-vertex) · [Speculative decoding in vLLM: a systematic study](https://arxiv.org/html/2601.11580) · [EAGLE3 with vLLM (Red Hat)](https://developers.redhat.com/articles/2025/07/01/fly-eagle3-fly-faster-inference-vllm-speculative-decoding)
+
+</details>

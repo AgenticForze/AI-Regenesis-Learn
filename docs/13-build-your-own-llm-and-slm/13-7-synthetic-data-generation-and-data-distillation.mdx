@@ -1,0 +1,177 @@
+---
+title: "Synthetic Data Generation & Data Distillation"
+sidebar_label: "13.7 Synthetic Data & Distillation"
+sidebar_position: 7
+phase: 13
+chapter: "13.7"
+prerequisites: ["13.2", "7.5"]
+tags: ["synthetic-data", "distillation", "data-quality", "decontamination"]
+lms_summary: "Generating training data with models: teacher-generated examples, verification and filtering, diversity, deduplication and decontamination, data distillation from larger models, licence terms and the risks of training on model output."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#34"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#34"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "13.2 Pretraining Data Pipelines", to: "/docs/build-your-own-llm-and-slm/13-2-pretraining-data-pipelines"}, {label: "7.5 Compression", to: "/docs/finetuning-alignment/7-5-model-compression-distillation-quantization-pruning"}]}
+  objectives={[
+    "Generate synthetic examples from a teacher and seed facts",
+    "Filter them with checks a verifier can run",
+    "Deduplicate and decontaminate against evaluation sets",
+    "Know the legal and quality risks",
+  ]}
+/>
+
+## In one minute
+
+- **Synthetic data** is training data written by a model (the **teacher**), usually from seed documents, facts or tasks.
+- It is only as good as its **verification**: keep what a checker can confirm, deduplicate, and remove anything overlapping your **evaluation** sets.
+- Check the teacher’s **licence terms**: some forbid using outputs to train competing models.
+
+## Why it matters
+
+Domain data in banks and hospitals is scarce, sensitive or both. Synthetic data can fill gaps (rare fraud patterns, unusual clinical cases) without exposing real records, but unverified synthetic data teaches errors at scale and can inflate evaluation scores.
+
+## The idea in plain words
+
+### Where synthetic data helps
+
+| Use | Example |
+| --- | --- |
+| Instruction data | Questions and answers grounded in policy documents |
+| Rare cases | Unusual fraud scenarios, rare conditions |
+| Reasoning traces | Worked solutions checked by a verifier |
+| Privacy | Realistic but artificial records instead of real ones |
+| Pretraining | Rewritten or “textbook-style” versions of web text |
+
+### The pipeline
+
+**Seed** (documents, facts, tasks) → **generate** with a teacher → **verify** (against sources, by execution, or by a judge) → **deduplicate** and enforce **diversity** → **decontaminate** against evaluation sets → **record** provenance.
+
+### Data distillation
+
+Training a smaller model on a larger model’s outputs transfers capability efficiently (13.12). It also transfers the teacher’s mistakes and biases.
+
+Step through the pipeline.
+
+<FlowDiagram
+  title="A synthetic data pipeline"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 's', label: 'Seeds', sub: 'facts, documents', x: 90, y: 130, w: 140, kind: 'data'},
+    {id: 'g', label: 'Teacher', sub: 'generates', x: 250, y: 130, w: 130, kind: 'model'},
+    {id: 'v', label: 'Verify', sub: 'against sources', x: 410, y: 130, w: 140, kind: 'decision'},
+    {id: 'd', label: 'Dedupe + diversity', x: 580, y: 60, w: 180, kind: 'process'},
+    {id: 'c', label: 'Decontaminate', sub: 'vs eval sets', x: 580, y: 200, w: 170, kind: 'risk'},
+    {id: 'o', label: 'Training set', x: 750, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 's', to: 'g'}, {from: 'g', to: 'v'}, {from: 'v', to: 'd'}, {from: 'd', to: 'c'}, {from: 'c', to: 'o'},
+  ]}
+  steps={[
+    {title: 'Seed', text: 'Start from trusted facts and documents.', nodes: ['s']},
+    {title: 'Generate', text: 'The teacher writes examples; some will be wrong.', nodes: ['g'], edges: ['s>g']},
+    {title: 'Verify', text: 'Keep only what a checker can confirm.', nodes: ['v'], edges: ['g>v']},
+    {title: 'Clean', text: 'Deduplicate, keep diversity and remove eval overlap.', nodes: ['d', 'c', 'o'], edges: ['v>d', 'd>c', 'c>o']},
+  ]}
+/>
+
+## Worked example: twenty examples, verified and decontaminated
+
+| Stage | Left |
+| --- | --- |
+| Generated (5 facts × 4 templates, ~25% teacher errors) | 20 |
+| Verified against the fact table | 15 (5 wrong answers removed) |
+| Decontaminated (4-gram overlap with the eval set) | **14** (“What is the dispute window?” removed) |
+
+Without verification, a quarter of the training answers would have taught a wrong late fee or dispute window.
+
+<TryIt notebook="notebooks/phase-13/13-7-synthetic-data-and-decontamination.ipynb" minutes={15} title="Synthetic data you can trust">
+
+You will generate examples from templates, verify them against facts, deduplicate and decontaminate. Then raise the error rate and add a diversity check.
+
+</TryIt>
+
+## Common mistakes
+
+- **Training on unverified output.** *Symptom:* errors learned at scale. *Fix:* verify against sources, tests or judges.
+- **No decontamination.** *Symptom:* inflated evaluation scores. *Fix:* remove overlap with every eval set.
+- **Ignoring licence terms.** *Symptom:* contract breach. *Fix:* check the teacher’s terms of use.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Rare fraud scenarios", problem: "A fraud model rarely saw new scam types in real data.", solution: "Analysts wrote seed scenarios; a teacher generated variations; rules and analysts verified a sample before training.", risk: "Synthetic fraud can drift from how real fraud looks; keep real holdouts for evaluation."},
+  ]}
+  healthcare={[
+    {title: "Synthetic patient records for development", problem: "Engineers needed realistic records without patient data.", solution: "Records were generated from statistical profiles and clinical rules, then checked for impossible combinations.", risk: "Synthetic records can still leak information if generated from small real cohorts."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Real data", "Verified synthetic data", "Unverified synthetic data"]}
+  rows={[
+    {aspect: "Fidelity", values: ["Highest", "Good where checks are strong", "Unknown"], decisive: true},
+    {aspect: "Privacy", values: ["Sensitive", "Safer", "Safer"]},
+    {aspect: "Coverage of rare cases", values: ["Poor", "Good", "Good, possibly wrong"]},
+    {aspect: "Use for evaluation", values: ["Yes", "With care", "No"], decisive: true},
+  ]}
+  caption="Train on verified synthetic data; evaluate on real data."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.7"
+  questions={[
+    {q: "What makes synthetic data trustworthy?", options: ["Volume", "Verification against sources or checks", "A famous teacher", "Long answers"], answer: 1, why: "Unverified data teaches errors."},
+    {q: "Why decontaminate?", options: ["Smaller files", "So eval scores are not inflated", "For speed", "For licences"], answer: 1, why: "Overlap means memorized answers."},
+    {q: "In the notebook, how many examples were dropped as wrong?", options: ["0", "5", "10", "14"], answer: 1, why: "15 of 20 kept."},
+    {q: "What should you check about the teacher model?", options: ["Its color", "Its licence terms for training on outputs", "Its age", "Nothing"], answer: 1, why: "Some forbid it."},
+    {q: "What should evaluation data be?", options: ["Synthetic", "Real, held out", "Generated by the same teacher", "Training data"], answer: 1, why: "Real holdouts."},
+  ]}
+/>
+
+## Key takeaways
+
+- Seed, generate, verify, dedupe, decontaminate.
+- Verify everything.
+- Evaluate on real data.
+
+**Next:** [13.8 Post-Training Your Base Model: SFT, DPO & Model Cards](./13-8-post-training-your-base-model-sft-rlhf-dpo-recap-and-model-cards.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> verification methods, diversity, model collapse and legal notes</summary>
+
+### Verification methods
+
+Source grounding (answer must match a cited passage), execution (code runs, tests pass, math checks out), rule checks (formats, ranges), and LLM judges calibrated against people (18.1). Combine several where stakes are high.
+
+### Diversity
+
+Vary personas, templates, difficulty and topics; measure diversity (distinct n-grams, embedding spread) and cap near-duplicates.
+
+### Model collapse
+
+Training repeatedly on a model’s own output can narrow the distribution and lose rare knowledge. Mix in real data and keep generations grounded in sources.
+
+### Legal and policy
+
+Check the teacher’s terms; record which model produced which data; keep synthetic and real data distinguishable in provenance; and for regulated data, confirm that generation does not reproduce identifiable records.
+
+</details>

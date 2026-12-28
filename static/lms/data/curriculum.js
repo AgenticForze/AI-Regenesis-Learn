@@ -1290,39 +1290,63 @@ export const PHASES = [
   "chapters": [
    {
     "id": "13.1",
-    "title": "Why Build Your Own Model? Build vs. Buy vs. Fine-Tune",
+    "title": "Why Build Your Own Model? Build vs Buy vs Fine-Tune",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-1-why-build-your-own-model-build-vs-buy-vs-fine-tune",
+    "summary": "When training your own language model is worth it, and when buying an API or adapting an open model is better: the deciding questions, a three-year cost comparison, and the ladder from prompting to pretraining.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#4"
    },
    {
     "id": "13.2",
     "title": "Pretraining Data Pipelines",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-2-pretraining-data-pipelines",
+    "summary": "How raw text becomes pretraining data: collection and licensing, extraction, deduplication (exact and MinHash), quality filtering, personal-data scrubbing, mixing and provenance, with today’s open datasets as reference points.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#9"
    },
    {
     "id": "13.3",
     "title": "Tokenizer Design & Training for a New Model",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-3-tokenizer-design-and-training-for-a-new-model",
+    "summary": "Designing and training a tokenizer for a new model: byte-level BPE, vocabulary size trade-offs, domain fertility, number and whitespace handling, special tokens, and why a tokenizer is effectively permanent once training starts.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#14"
    },
    {
     "id": "13.4",
-    "title": "Model Architecture Design Choices: Dense vs. MoE",
+    "title": "Architecture Choices: Dense vs Mixture-of-Experts",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-4-model-architecture-design-choices-dense-vs-moe",
+    "summary": "The main architecture choices for a new model, focusing on dense versus mixture-of-experts: total versus active parameters, routers and load balancing, memory versus compute, and the attention and normalization choices that come with them.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#19"
    },
    {
     "id": "13.5",
     "title": "Distributed Training Infrastructure",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-5-distributed-training-infrastructure",
+    "summary": "How large models are trained across many GPUs: memory per parameter, data parallelism, ZeRO and FSDP sharding, tensor, pipeline and expert parallelism, networking, checkpointing and failure handling.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#24"
    },
    {
     "id": "13.6",
-    "title": "The Pretraining Run: Curriculum, Hyperparameters, Compute Budgeting",
+    "title": "The Pretraining Run: Compute, Hyperparameters & Curriculum",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting",
+    "summary": "Planning and running pretraining: compute budgets with 6ND, compute-optimal versus over-trained models, learning-rate schedules, batch size, data curricula and annealing, and monitoring a run for divergence and overfitting.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#29"
    },
    {
     "id": "13.7",
@@ -1330,19 +1354,31 @@ export const PHASES = [
     "tags": [
      "v3/v4"
     ],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-7-synthetic-data-generation-and-data-distillation",
+    "summary": "Generating training data with models: teacher-generated examples, verification and filtering, diversity, deduplication and decontamination, data distillation from larger models, licence terms and the risks of training on model output.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#34"
    },
    {
     "id": "13.8",
-    "title": "Post-Training Your Base Model: SFT, RLHF/DPO Recap & Model Cards",
+    "title": "Post-Training Your Base Model: SFT, DPO & Model Cards",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-8-post-training-your-base-model-sft-rlhf-dpo-recap-and-model-cards",
+    "summary": "Turning a base model into a usable one: supervised fine-tuning, preference optimization (RLHF, DPO and verifier-based reinforcement learning), safety training, and documenting the result in a model card.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#39"
    },
    {
     "id": "13.9",
     "title": "Evaluating a Newly Trained Base Model",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-9-evaluating-a-newly-trained-base-model",
+    "summary": "How to evaluate a newly trained base model: held-out perplexity, log-likelihood scoring of benchmarks, few-shot evaluation, domain suites, contamination checks, and comparing fairly against open baselines.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#44"
    },
    {
     "id": "13.10",
@@ -1350,31 +1386,51 @@ export const PHASES = [
     "tags": [
      "v3"
     ],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-10-inference-optimization-and-speculative-decoding",
+    "summary": "Making a model fast and cheap to serve: the KV cache and its memory, batching and paged attention, quantization to 8 and 4 bits, speculative decoding (draft models, EAGLE-3, multi-token prediction) and the serving engines that implement them.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#49"
    },
    {
     "id": "13.11",
-    "title": "Small Language Models (SLMs): What, Why, and When",
+    "title": "Small Language Models: What, Why and When",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-11-small-language-models-slms-what-why-and-when",
+    "summary": "What small language models are, why they matter (cost, latency, privacy, edge), which tasks they handle well, how to route between small and large models, and the 2026 SLM landscape.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#54"
    },
    {
     "id": "13.12",
-    "title": "Building SLMs: Distillation, Pruning, Edge Deployment",
+    "title": "Building SLMs: Distillation, Pruning & Edge Deployment",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-12-building-slms-distillation-pruning-edge-deployment",
+    "summary": "Three ways to make a small model from a large one, distillation, pruning and quantization, plus how to package and deploy small models to servers, laptops and phones.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#59"
    },
    {
     "id": "13.13",
-    "title": "LLM vs. SLM — Comparison Table",
+    "title": "LLM vs SLM: Comparison Table",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-13-llm-vs-slm-comparison-table",
+    "summary": "One table comparing frontier LLM APIs, self-hosted open LLMs, self-hosted SLMs and on-device SLMs on quality, cost, latency, deployment, control and best uses, with a method to filter and score them for your team.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#64"
    },
    {
     "id": "13.14",
-    "title": "Case Study Blueprint: Standing Up a Small, Domain-Specific Model End-to-End",
+    "title": "Case Study: A Small Domain Model, End to End",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/build-your-own-llm-and-slm/13-14-case-study-blueprint-standing-up-a-small-domain-specific-model-end-to-end",
+    "summary": "A blueprint for standing up a small domain-specific model end to end: framing, data, tokenizer, training, evaluation, post-training, deployment, governance and the gates between them, run in miniature in the notebook.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-13-build-your-own-llm-slm.html#69"
    }
   ]
  },

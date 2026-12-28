@@ -1,0 +1,194 @@
+---
+title: "The Pretraining Run: Compute, Hyperparameters & Curriculum"
+sidebar_label: "13.6 The Pretraining Run"
+sidebar_position: 6
+phase: 13
+chapter: "13.6"
+prerequisites: ["3.6", "13.5"]
+tags: ["pretraining", "scaling-laws", "compute", "hyperparameters", "curriculum"]
+lms_summary: "Planning and running pretraining: compute budgets with 6ND, compute-optimal versus over-trained models, learning-rate schedules, batch size, data curricula and annealing, and monitoring a run for divergence and overfitting."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#29"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#29"
+  level="Advanced"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: "3.6 Scaling laws", to: "/docs/nlp-llm-foundations/3-6-scaling-laws-emergent-abilities"}, {label: "13.5 Distributed Training Infrastructure", to: "/docs/build-your-own-llm-and-slm/13-5-distributed-training-infrastructure"}]}
+  objectives={[
+    "Estimate compute with 6 × N × D",
+    "Choose a model size and token count for a budget",
+    "Set warmup and decay schedules and watch for instability",
+    "Read training and held-out curves",
+  ]}
+/>
+
+## In one minute
+
+- Training compute is about **6 × parameters × tokens** FLOPs. Compute-optimal training uses roughly **20 tokens per parameter**; small models meant for cheap inference are trained far longer.
+- A run uses **warmup** then **decay** (cosine or warmup-stable-decay), gradient clipping and AdamW; a **curriculum** often ends with high-quality data.
+- Watch **held-out loss**, not just training loss, and stop or adjust when it turns up.
+
+## Why it matters
+
+Pretraining budgets are millions of dollars. A plan that picks the wrong size, token count or schedule wastes most of it, and a run that diverges halfway can lose weeks. These numbers are also what you need to sanity-check vendor or internal proposals.
+
+## The idea in plain words
+
+### The budget
+
+| Quantity | Rule of thumb |
+| --- | --- |
+| Compute (FLOPs) | ≈ 6 × N (parameters) × D (tokens) |
+| Compute-optimal tokens | ≈ 20 × N (the Chinchilla result) |
+| Inference-optimal tokens | Often 100–2,000+ × N for small models |
+| GPU-hours | FLOPs ÷ (GPU peak × utilization) ÷ 3,600 |
+
+### Key hyperparameters
+
+| Setting | Typical practice |
+| --- | --- |
+| Optimizer | AdamW with weight decay ~0.1 |
+| Learning rate | Warmup, then cosine or warmup-stable-decay |
+| Batch size | Grows to millions of tokens per step |
+| Stability | Gradient clipping; watch for loss spikes |
+| Curriculum | Broad data first, high-quality and domain data in the final annealing phase |
+
+Tune on small proxy models, then extrapolate.
+
+Step through a run.
+
+<FlowDiagram
+  title="A pretraining run"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'b', label: 'Budget', sub: '6 × N × D', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 'p', label: 'Proxy runs', sub: 'tune small', x: 250, y: 130, w: 140, kind: 'process'},
+    {id: 'w', label: 'Warmup', sub: 'LR rises', x: 410, y: 50, w: 130, kind: 'process'},
+    {id: 's', label: 'Main phase', sub: 'broad data', x: 410, y: 130, w: 140, kind: 'model'},
+    {id: 'a', label: 'Anneal', sub: 'LR decays, best data', x: 410, y: 215, w: 170, kind: 'process'},
+    {id: 'm', label: 'Monitor', sub: 'held-out loss', x: 650, y: 130, w: 150, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'b', to: 'p'}, {from: 'p', to: 'w'}, {from: 'w', to: 's'}, {from: 's', to: 'a'}, {from: 's', to: 'm', dashed: true}, {from: 'a', to: 'm'},
+  ]}
+  steps={[
+    {title: 'Budget', text: 'Pick parameters and tokens from the compute you can afford.', nodes: ['b']},
+    {title: 'Tune small', text: 'Find learning rate and batch size on proxy models.', nodes: ['p'], edges: ['b>p']},
+    {title: 'Train', text: 'Warm up, run the main phase, then anneal on the best data.', nodes: ['w', 's', 'a'], edges: ['p>w', 'w>s', 's>a']},
+    {title: 'Watch', text: 'Held-out loss and loss spikes decide when to intervene.', nodes: ['m'], edges: ['s>m', 'a>m']},
+  ]}
+/>
+
+## Worked example: a budget, then a tiny real run
+
+At 400 TFLOPS peak and 40% utilization (2.50 per GPU-hour):
+
+| Model and tokens | GPU-hours | Cost |
+| --- | --- | --- |
+| 1B × 20B tokens (compute-optimal) | 208 | ~520 |
+| 1B × 1T tokens (over-trained) | 10,417 | ~26,000 |
+| 8B × 16T tokens | 1,333,333 | ~3.3m |
+
+A 108k-parameter character model on 1,276 characters:
+
+| Step | Training loss | Held-out perplexity |
+| --- | --- | --- |
+| 100 | 2.03 | **16.2** (best) |
+| 200 | 1.28 | 28.7 |
+| 400 | 0.67 | 59.7 (worse than a uniform guess of 37) |
+
+Training loss kept falling while held-out perplexity rose: memorization.
+
+<TryIt notebook="notebooks/phase-13/13-6-compute-budget-and-tiny-pretraining.ipynb" minutes={20} title="Budget a run, then pretrain a tiny model">
+
+You will compute GPU-hours for four plans and pretrain a tiny GPT with warmup and cosine decay, watching held-out perplexity. Then remove warmup and raise the learning rate.
+
+</TryIt>
+
+## Common mistakes
+
+- **Tuning on the full model.** *Symptom:* weeks of expensive trial and error. *Fix:* tune on proxies and extrapolate.
+- **Watching only training loss.** *Symptom:* overfitting or data problems go unseen. *Fix:* track held-out loss on several domains.
+- **No plan for loss spikes.** *Symptom:* a diverged run. *Fix:* clip gradients, checkpoint, roll back and skip bad batches.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Over-training a small model for volume", problem: "A payments company needed a model for millions of daily classifications.", solution: "It trained a 1B model well beyond compute-optimal tokens, accepting higher training cost for much cheaper inference.", risk: "Over-training needs enough unique, clean data; repeating data too many times degrades quality."},
+  ]}
+  healthcare={[
+    {title: "Annealing on curated clinical text", problem: "A team continuing pretraining wanted the model to favor guideline-quality text.", solution: "The final phase used a decaying learning rate on curated guidelines and textbooks.", risk: "Annealing on a narrow set can reduce general ability; evaluate broadly."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Compute-optimal", "Over-trained (inference-optimal)"]}
+  rows={[
+    {aspect: "Tokens per parameter", values: ["~20", "100 to 2,000+"], decisive: true},
+    {aspect: "Training cost", values: ["Lowest for a given quality", "Higher"]},
+    {aspect: "Inference cost", values: ["Higher (bigger model)", "Lower (smaller model)"], decisive: true},
+    {aspect: "Use", values: ["Research, one-off models", "Models served at high volume"]},
+  ]}
+  caption="If the model will serve billions of requests, spend more on training a smaller model."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.6"
+  questions={[
+    {q: "What is training compute approximately?", options: ["N + D", "6 × N × D", "N²", "20 × D"], answer: 1, why: "N parameters, D tokens."},
+    {q: "About how many tokens per parameter is compute-optimal?", options: ["1", "20", "1,000", "1 million"], answer: 1, why: "The Chinchilla result."},
+    {q: "Why do small production models train on far more tokens?", options: ["Rules require it", "To lower inference cost for a given quality", "To use old GPUs", "To reduce data needs"], answer: 1, why: "Inference dominates lifetime cost."},
+    {q: "In the notebook, when was held-out perplexity best?", options: ["Step 1", "Step 100", "Step 300", "Step 400"], answer: 1, why: "Then it rose."},
+    {q: "What is annealing?", options: ["Cooling GPUs", "Decaying the learning rate, often on high-quality data", "Adding experts", "Removing tokens"], answer: 1, why: "The final phase."},
+  ]}
+/>
+
+## Key takeaways
+
+- 6ND and ~20 tokens per parameter.
+- Warmup, decay, clip, anneal.
+- Held-out loss is the truth.
+
+**Next:** [13.7 Synthetic Data Generation & Data Distillation](./13-7-synthetic-data-generation-and-data-distillation.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> scaling laws, schedules, batch size, data repetition and run monitoring</summary>
+
+### Scaling laws
+
+Loss falls as a power law in parameters, data and compute (3.6). The 2022 Chinchilla study found that for a fixed budget, parameters and tokens should grow together, about 20 tokens per parameter. Since then, models intended for cheap serving have been trained far past that point.
+
+### Schedules
+
+Cosine decay needs the total length up front. **Warmup-stable-decay** (WSD) keeps a constant learning rate and decays only at the end, which makes it easy to extend a run or branch checkpoints for annealing experiments.
+
+### Batch size
+
+Larger batches improve hardware efficiency up to a critical batch size; many runs increase batch size during training. Learning rate and batch size are tuned together.
+
+### Data repetition
+
+Repeating unique data a few times costs little; many repetitions degrade quality. Synthetic data (13.7) and better filtering stretch limited domain data.
+
+### Monitoring
+
+Track training and held-out loss per domain, gradient norms, loss spikes, throughput and utilization; run small benchmark evaluations at checkpoints (13.9).
+
+</details>

@@ -1,0 +1,175 @@
+---
+title: "Post-Training Your Base Model: SFT, DPO & Model Cards"
+sidebar_label: "13.8 Post-Training & Model Cards"
+sidebar_position: 8
+phase: 13
+chapter: "13.8"
+prerequisites: ["7.3", "13.6"]
+tags: ["post-training", "sft", "dpo", "rlhf", "model-cards"]
+lms_summary: "Turning a base model into a usable one: supervised fine-tuning, preference optimization (RLHF, DPO and verifier-based reinforcement learning), safety training, and documenting the result in a model card."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#39"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#39"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "7.3 Alignment techniques", to: "/docs/finetuning-alignment/7-3-alignment-techniques-deep-dive"}, {label: "13.6 The Pretraining Run", to: "/docs/build-your-own-llm-and-slm/13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting"}]}
+  objectives={[
+    "Order the post-training stages",
+    "Compute and explain the DPO loss",
+    "Explain where reinforcement learning with verifiers fits",
+    "Write a model card",
+  ]}
+/>
+
+## In one minute
+
+- A base model continues text; **post-training** makes it follow instructions, prefer good answers and refuse unsafe ones.
+- Typical stages: **SFT** on instruction data, **preference optimization** (DPO or RLHF), and increasingly **reinforcement learning with verifiable rewards** for reasoning.
+- Every model ships with a **model card**: purpose, data, evaluations, limits and owner.
+
+## Why it matters
+
+For a regulated company, post-training is where behavior and refusal policy are set, and the model card is the document model-risk and compliance teams review. A model without a card cannot be validated.
+
+## The idea in plain words
+
+### The stages
+
+| Stage | Data | What it teaches |
+| --- | --- | --- |
+| **SFT** | Instruction–response pairs | Follow instructions, formats, tone |
+| **Preference optimization** | Chosen vs rejected answers | Prefer helpful, safe, honest answers |
+| **RL with verifiable rewards** | Problems with checkable answers | Reasoning that reaches correct results |
+| **Safety training** | Red-team prompts, refusals | Decline harmful requests without over-refusing |
+
+### DPO in one line
+
+DPO increases how much more the model prefers the chosen answer than a frozen reference model does, relative to the rejected answer. `beta` limits how far it drifts from the reference.
+
+### The model card
+
+Name and version, base, size, context; training and post-training data; intended and out-of-scope uses; evaluations, including per-segment; limitations; owner and contact.
+
+Step through post-training.
+
+<FlowDiagram
+  title="From base model to released model"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'b', label: 'Base model', sub: 'continues text', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 's', label: 'SFT', sub: 'instructions', x: 250, y: 130, w: 120, kind: 'process'},
+    {id: 'p', label: 'Preferences', sub: 'DPO or RLHF', x: 410, y: 60, w: 150, kind: 'process'},
+    {id: 'r', label: 'RL + verifiers', sub: 'reasoning', x: 410, y: 200, w: 150, kind: 'process'},
+    {id: 'e', label: 'Safety + evals', x: 590, y: 130, w: 150, kind: 'risk'},
+    {id: 'c', label: 'Model card', sub: 'release', x: 740, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'b', to: 's'}, {from: 's', to: 'p'}, {from: 's', to: 'r'}, {from: 'p', to: 'e'}, {from: 'r', to: 'e'}, {from: 'e', to: 'c'},
+  ]}
+  steps={[
+    {title: 'Base', text: 'The base model predicts text but does not follow instructions.', nodes: ['b']},
+    {title: 'SFT', text: 'Learn instruction-following from curated examples.', nodes: ['s'], edges: ['b>s']},
+    {title: 'Preferences and rewards', text: 'DPO or RLHF shape preferences; verifiers reward correct reasoning.', nodes: ['p', 'r'], edges: ['s>p', 's>r']},
+    {title: 'Safety, evals, card', text: 'Red-team, evaluate and document before release.', nodes: ['e', 'c'], edges: ['p>e', 'r>e', 'e>c']},
+  ]}
+/>
+
+## Worked example: the DPO loss and a card
+
+| Policy shift vs reference | DPO loss | Margin |
+| --- | --- | --- |
+| 0 (identical) | 0.693 | 0.0 |
+| 2 | 0.513 | 0.4 |
+| 5 | 0.313 | 1.0 |
+
+Training a three-option policy with DPO moved almost all probability to “Refer the customer to the official fee schedule.” The notebook then prints a model card with intended use, out-of-scope uses (credit decisions, investment advice), evaluations and limits.
+
+<TryIt notebook="notebooks/phase-13/13-8-post-training-dpo-and-model-card.ipynb" minutes={15} title="Post-training: DPO by hand, then a model card">
+
+You will compute the DPO loss, train a tiny policy with it and print a model card. Then vary beta and add fairness and version history to the card.
+
+</TryIt>
+
+## Common mistakes
+
+- **SFT on unverified data.** *Symptom:* confident wrong answers. *Fix:* curate and verify instruction data.
+- **Safety tuning without over-refusal checks.** *Symptom:* a model that refuses normal requests. *Fix:* measure both under- and over-refusal.
+- **No model card.** *Symptom:* a model nobody can validate. *Fix:* write the card as part of release.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Refusal policy for advice", problem: "A bank’s assistant must not give personalized investment advice.", solution: "Preference pairs taught it to explain products neutrally and refer customers to licensed advisers; the card lists investment advice as out of scope.", risk: "Over-tuned refusals block legitimate product questions."},
+  ]}
+  healthcare={[
+    {title: "Clinician-reviewed preferences", problem: "A clinical assistant needed to escalate urgent symptoms reliably.", solution: "Clinicians ranked responses; DPO training favored escalation; the card documents the evaluation set and limits.", risk: "Preference data from few reviewers can encode their individual habits."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["SFT", "DPO", "RLHF (reward model + RL)", "RL with verifiable rewards"]}
+  rows={[
+    {aspect: "Data", values: ["Demonstrations", "Preference pairs", "Preferences → reward model", "Checkable problems"], decisive: true},
+    {aspect: "Complexity", values: ["Low", "Low", "High", "Medium"]},
+    {aspect: "Best for", values: ["Format, instruction following", "Preferences, style, safety", "Nuanced preferences at scale", "Math, code, reasoning"], decisive: true},
+  ]}
+  caption="Most pipelines combine several: SFT first, then preference and reward-based stages."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.8"
+  questions={[
+    {q: "What does a base model do without post-training?", options: ["Follows instructions", "Continues text", "Refuses everything", "Nothing"], answer: 1, why: "Post-training adds instruction following."},
+    {q: "What does DPO compare against?", options: ["A frozen reference model", "A human", "A tokenizer", "Nothing"], answer: 0, why: "Relative preference vs the reference."},
+    {q: "What is the DPO loss when policy equals reference?", options: ["0", "0.693 (log 2)", "1", "Infinity"], answer: 1, why: "No margin yet."},
+    {q: "What are verifiable rewards good for?", options: ["Tone", "Math, code and reasoning", "Tokenization", "Memory"], answer: 1, why: "Answers can be checked."},
+    {q: "Which belongs in a model card?", options: ["Marketing slogans", "Intended use, data, evals, limits, owner", "Source code", "GPU serials"], answer: 1, why: "The validation document."},
+  ]}
+/>
+
+## Key takeaways
+
+- SFT, preferences, verifiable rewards, safety.
+- DPO: prefer chosen vs reference.
+- Ship a model card.
+
+**Next:** [13.9 Evaluating a Newly Trained Base Model](./13-9-evaluating-a-newly-trained-base-model.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> data for each stage, RL methods, safety evaluation and card templates</summary>
+
+### Data
+
+SFT sets are small compared with pretraining (thousands to millions of examples) but must be high quality; preference data comes from people, AI judges or both; verifiable-reward data needs problems with checkable answers (unit tests, exact math).
+
+### Reinforcement learning methods
+
+PPO-based RLHF trains a reward model then optimizes the policy against it; group-relative methods (GRPO and successors) compare several sampled answers per prompt; DPO and its variants avoid a separate reward model. Reasoning models rely heavily on RL with verifiable rewards (17.6).
+
+### Safety evaluation
+
+Measure harmful-compliance rates, over-refusal, jailbreak robustness and domain-specific risks; red-team with internal and external testers.
+
+### Model and system cards
+
+Model cards describe the model; system cards describe the deployed system around it (tools, guardrails, monitoring). Regulated firms keep both with version history, linked to validation reports (Phase 15).
+
+</details>

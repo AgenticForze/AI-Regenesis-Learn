@@ -1,0 +1,178 @@
+---
+title: "Tokenizer Design & Training for a New Model"
+sidebar_label: "13.3 Tokenizer Design"
+sidebar_position: 3
+phase: 13
+chapter: "13.3"
+prerequisites: ["3.5", "13.2"]
+tags: ["tokenizer", "bpe", "pretraining", "vocabulary"]
+lms_summary: "Designing and training a tokenizer for a new model: byte-level BPE, vocabulary size trade-offs, domain fertility, number and whitespace handling, special tokens, and why a tokenizer is effectively permanent once training starts."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#14"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#14"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "3.5 Tokenizers deep dive", to: "/docs/nlp-llm-foundations/3-5-tokenizers-deep-dive-bpe-wordpiece-sentencepiece"}, {label: "13.2 Pretraining Data Pipelines", to: "/docs/build-your-own-llm-and-slm/13-2-pretraining-data-pipelines"}]}
+  objectives={[
+    "Train a byte-level BPE tokenizer",
+    "Measure fertility and explain its effect on cost and context",
+    "Choose a vocabulary size and handling for numbers and whitespace",
+    "Explain why the tokenizer is fixed for the model’s life",
+  ]}
+/>
+
+## In one minute
+
+- A tokenizer turns text into token IDs. **Byte-level BPE** can encode any string and is the common choice.
+- **Fertility** (tokens per word) drives cost and how much fits in context; a tokenizer trained on your domain can halve it on domain text.
+- Choose carefully: once pretraining starts, changing the tokenizer means starting over.
+
+## Why it matters
+
+A finance or clinical model that splits every account term or drug name into many pieces pays for it in every training step and every request, and loses context space. Tokenizer choices are cheap to test and impossible to undo later.
+
+## The idea in plain words
+
+### Design decisions
+
+| Decision | Options | Trade-off |
+| --- | --- | --- |
+| **Algorithm** | Byte-level BPE, Unigram (SentencePiece) | BPE is simple and universal; Unigram can segment more naturally |
+| **Vocabulary size** | ~32k to 250k+ | Bigger: fewer tokens per word, but larger embedding and output layers |
+| **Training text** | Should match the pretraining mix | A mismatch inflates fertility for under-represented text |
+| **Numbers** | Split into single digits, or merge | Single digits help arithmetic consistency |
+| **Whitespace and code** | Keep runs of spaces and tabs | Matters for code and tables |
+| **Special tokens** | End of text, chat roles, tool calls | Reserve extras for future use |
+
+### Fertility
+
+Tokens per word on your target text. Lower fertility means cheaper training and inference, faster generation and more content per context window.
+
+Step through training.
+
+<FlowDiagram
+  title="Training a tokenizer"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Sample text', sub: 'like the training mix', x: 100, y: 130, w: 170, kind: 'data'},
+    {id: 'b', label: 'Bytes', sub: '256 base symbols', x: 290, y: 130, w: 150, kind: 'process'},
+    {id: 'm', label: 'Merge pairs', sub: 'most frequent first', x: 470, y: 130, w: 170, kind: 'process'},
+    {id: 'v', label: 'Vocabulary', sub: 'size reached', x: 660, y: 60, w: 150, kind: 'output'},
+    {id: 'e', label: 'Evaluate', sub: 'fertility, round trip', x: 660, y: 210, w: 170, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 't', to: 'b'}, {from: 'b', to: 'm'}, {from: 'm', to: 'v'}, {from: 'v', to: 'e'},
+  ]}
+  steps={[
+    {title: 'Representative sample', text: 'Train on text that matches what the model will see.', nodes: ['t']},
+    {title: 'Start from bytes', text: 'Every string can be encoded; nothing is unknown.', nodes: ['b'], edges: ['t>b']},
+    {title: 'Merge', text: 'Repeatedly merge the most frequent adjacent pair into a new token.', nodes: ['m'], edges: ['b>m']},
+    {title: 'Stop and check', text: 'At the target size, check fertility per domain and exact round trips.', nodes: ['v', 'e'], edges: ['m>v', 'v>e']},
+  ]}
+/>
+
+## Worked example: a general and a domain tokenizer
+
+Both have a 500-token vocabulary target; the domain one also saw loan text.
+
+| Tokenizer | Tokens for one loan sentence | Fertility |
+| --- | --- | --- |
+| General | 66 | 5.08 |
+| Domain | **24** | **1.85** |
+
+The domain tokenizer learns whole tokens such as `borrower`, `principal` and `interest`. A round trip of `APR 7.25% · $10,000 wire — verify!` decodes exactly.
+
+<TryIt notebook="notebooks/phase-13/13-3-train-a-tokenizer.ipynb" minutes={15} title="Train a BPE tokenizer for a domain">
+
+You will train two byte-level BPE tokenizers and compare fertility on finance text. Then change the vocabulary size and try digit splitting.
+
+</TryIt>
+
+## Common mistakes
+
+- **Training the tokenizer on different text than the model.** *Symptom:* high fertility on the real data. *Fix:* sample the tokenizer corpus from the pretraining mix.
+- **Too few reserved special tokens.** *Symptom:* no room for chat or tool formats later. *Fix:* reserve spares up front.
+- **Changing the tokenizer mid-project.** *Symptom:* restart from scratch. *Fix:* freeze it after testing.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Numbers and tickers", problem: "A trading-desk model mangled amounts and identifiers.", solution: "The team split digits individually, kept common ticker and ISO currency codes whole, and tested round trips on statements.", risk: "A tokenizer that drops or alters symbols corrupts amounts."},
+  ]}
+  healthcare={[
+    {title: "Drug names and codes", problem: "A clinical model split drug names and ICD codes into many pieces.", solution: "The tokenizer sample included formularies and coding manuals in proportion, cutting fertility on clinical text.", risk: "Over-weighting clinical text can raise fertility on everyday language."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Small vocabulary (~32k)", "Large vocabulary (~150k+)"]}
+  rows={[
+    {aspect: "Tokens per word", values: ["More", "Fewer"], decisive: true},
+    {aspect: "Embedding and output layers", values: ["Smaller", "Larger, a big share of a small model"], decisive: true},
+    {aspect: "Multilingual coverage", values: ["Weaker", "Stronger"]},
+    {aspect: "Typical use", values: ["Small or single-language models", "Large multilingual models"]},
+  ]}
+  caption="For small models, the embedding table can be a large share of parameters; size the vocabulary to the model."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.3"
+  questions={[
+    {q: "What does byte-level BPE guarantee?", options: ["Shortest output", "Any string can be encoded", "No merges", "Perfect grammar"], answer: 1, why: "It starts from bytes."},
+    {q: "What is fertility?", options: ["Model size", "Tokens per word", "Training speed", "Vocabulary size"], answer: 1, why: "Lower is cheaper."},
+    {q: "In the notebook, what was the domain tokenizer’s fertility?", options: ["5.08", "3.10", "1.85", "1.00"], answer: 2, why: "Down from 5.08."},
+    {q: "Why split numbers into digits?", options: ["Smaller files", "More consistent arithmetic", "Faster decoding", "Licensing"], answer: 1, why: "A common choice."},
+    {q: "When can you safely change the tokenizer?", options: ["Any time", "Before pretraining starts", "After deployment", "During fine-tuning"], answer: 1, why: "After that it is fixed."},
+  ]}
+/>
+
+## Key takeaways
+
+- Byte-level BPE is the default.
+- Measure fertility per domain.
+- Freeze it before pretraining.
+
+**Next:** [13.4 Architecture Choices: Dense vs Mixture-of-Experts](./13-4-model-architecture-design-choices-dense-vs-moe.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> algorithms, vocabulary sizing, pre-tokenization, extending tokenizers and library notes</summary>
+
+### Algorithms
+
+**BPE** merges frequent pairs; **WordPiece** is similar with a likelihood criterion; **Unigram** (in SentencePiece) starts large and prunes tokens by likelihood. Byte-level variants work on raw bytes, so any language or symbol is covered.
+
+### Pre-tokenization
+
+Before merges, text is split by rules (spaces, punctuation, digits). Regular-expression pre-tokenizers decide whether merges may cross spaces, how numbers split and how code whitespace is kept.
+
+### Sizing the vocabulary
+
+Embedding parameters = vocabulary × hidden size, and the output layer is the same size unless tied. For a 1B model with hidden size 2,048, a 150k vocabulary costs about 300M parameters per table, so small models often use smaller vocabularies or tie embeddings.
+
+### Extending an existing tokenizer
+
+For continual pretraining (7.4), you can add domain tokens to an open tokenizer and initialize their embeddings (for example, from the average of their sub-token embeddings), then train further.
+
+### Library note
+
+Hugging Face’s `tokenizers` 1.0 focuses on loading and running tokenizers; the notebook pins version 0.2x, which still includes the BPE trainer. Check the current release notes before building a training pipeline.
+
+</details>

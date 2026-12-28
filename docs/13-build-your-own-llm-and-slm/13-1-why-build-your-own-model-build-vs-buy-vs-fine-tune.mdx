@@ -1,0 +1,179 @@
+---
+title: "Why Build Your Own Model? Build vs Buy vs Fine-Tune"
+sidebar_label: "13.1 Build vs Buy vs Fine-Tune"
+sidebar_position: 1
+phase: 13
+chapter: "13.1"
+prerequisites: ["7.1", "3.7"]
+tags: ["build-vs-buy", "pretraining", "strategy", "slm"]
+lms_summary: "When training your own language model is worth it, and when buying an API or adapting an open model is better: the deciding questions, a three-year cost comparison, and the ladder from prompting to pretraining."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#4"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#4"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "7.1 Fine-tune vs prompt vs RAG", to: "/docs/finetuning-alignment/7-1-fine-tune-vs-prompt-vs-rag-decision-framework"}, {label: "3.7 Model landscape", to: "/docs/nlp-llm-foundations/3-7-2026-model-landscape-open-vs-closed-size-classes-choosing-a-base-model"}]}
+  objectives={[
+    "Name the conditions that justify pretraining a model",
+    "Compare three-year costs of API, fine-tuned open model and pretraining",
+    "Pick the lowest rung that meets your requirements",
+    "Explain what this phase covers and who it is for",
+  ]}
+/>
+
+## In one minute
+
+- Most teams should **buy** (an API) or **adapt** (fine-tune or distill an open model). **Building** a model from scratch is the exception.
+- Build only when several conditions hold at once: data that cannot leave, a large unique corpus, a capability open models lack, extreme volume or edge needs, and a team to maintain it.
+- This phase is the advanced track for those cases, and the background everyone needs to judge vendor claims about model training.
+
+## Why it matters
+
+Banks and health systems hear pitches for “our own model” constantly. Pretraining costs millions and years of upkeep; picking it for the wrong reasons is one of the most expensive mistakes in AI strategy. Knowing the real criteria lets you say yes when it pays and no when a fine-tuned open model would do.
+
+## The idea in plain words
+
+### The ladder, extended
+
+| Rung | What you change | Typical cost | Covered in |
+| --- | --- | --- | --- |
+| Prompt + RAG | Nothing in the model | Lowest | Phases 5–6 |
+| Fine-tune (PEFT) | A small set of weights | Thousands | Phase 7 |
+| Continual pretraining | All weights, on domain text | Tens to hundreds of thousands | 7.4 |
+| Distill a small model | A new small model, taught by a large one | Tens of thousands upward | 13.7, 13.12 |
+| **Pretrain from scratch** | Everything, including the tokenizer | Millions | **13.2–13.9** |
+
+### Five questions that decide it
+
+1. Can the data never leave your environment, even to a private endpoint?
+2. Do you have a large, unique corpus (tens of billions of tokens or more)?
+3. Do open models still fail after fine-tuning and RAG?
+4. Do you need a very small model for edge devices or extreme volume?
+5. Will you staff a team to maintain the model for years?
+
+Four or five “yes” answers make pretraining worth studying. Two or three usually point to fine-tuning or distilling an open model.
+
+Step through the decision.
+
+<FlowDiagram
+  title="Build, buy or adapt?"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'q', label: 'Use case', sub: 'requirements', x: 90, y: 130, w: 140, kind: 'data'},
+    {id: 'b', label: 'Buy: API', sub: 'fastest start', x: 300, y: 40, w: 160, kind: 'output'},
+    {id: 'a', label: 'Adapt open model', sub: 'fine-tune · distill', x: 300, y: 130, w: 190, kind: 'process'},
+    {id: 'p', label: 'Pretrain', sub: 'own model', x: 300, y: 220, w: 150, kind: 'risk'},
+    {id: 'g', label: 'Evidence gate', sub: 'evals + 3-year cost', x: 600, y: 130, w: 200, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'q', to: 'b', label: '0–1 yes'}, {from: 'q', to: 'a', label: '2–3'}, {from: 'q', to: 'p', label: '4–5'}, {from: 'b', to: 'g'}, {from: 'a', to: 'g'}, {from: 'p', to: 'g'},
+  ]}
+  steps={[
+    {title: 'Start from requirements', text: 'Answer the five deciding questions honestly.', nodes: ['q']},
+    {title: 'Three routes', text: 'Few yes answers: buy. Some: adapt an open model. Most: consider pretraining.', nodes: ['b', 'a', 'p'], edges: ['q>b', 'q>a', 'q>p']},
+    {title: 'Prove it', text: 'Whichever route, decide on evals and a three-year cost, not on ambition.', nodes: ['g'], edges: ['b>g', 'a>g', 'p>g']},
+  ]}
+/>
+
+## Worked example: three options over three years
+
+The notebook compares illustrative three-year costs (1,500 tokens per request).
+
+| Requests per day | API (frontier) | Fine-tuned open 8B, self-hosted | Pretrained 1B SLM |
+| --- | --- | --- | --- |
+| 10,000 | **0.07m** | 0.43m | 2.17m |
+| 100,000 | 0.66m | **0.43m** | 2.17m |
+| 1,000,000 | 6.57m | **0.56m** | 2.17m |
+
+The API wins at low volume; a self-hosted fine-tuned model wins from about a hundred thousand requests a day. Pretraining never wins on cost here: its case rests on control, privacy or a capability open models lack.
+
+<TryIt notebook="notebooks/phase-13/13-1-build-vs-buy-calculator.ipynb" minutes={15} title="Build, buy or fine-tune?">
+
+You will answer the five deciding questions for a use case and compare three-year costs. Then change the API price and see where the crossover moves.
+
+</TryIt>
+
+## Common mistakes
+
+- **“We need our own model” as a goal.** *Symptom:* a multi-million project with no measurable advantage. *Fix:* state the capability gap and test cheaper rungs first.
+- **Counting only training cost.** *Symptom:* budgets blown by serving, refreshes and staff. *Fix:* model three years of total cost.
+- **Comparing against last year’s open models.** *Symptom:* building what is already available. *Fix:* re-check current open models before deciding.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A sovereign model for a regulated bank", problem: "A bank’s regulator required that customer data never leave its data centers, and open models struggled with its multilingual transaction narratives.", solution: "After fine-tuning failed to close the gap, the bank continued pretraining an open 8B model on its own corpus rather than training from scratch, keeping the open tokenizer.", risk: "Continual pretraining still needs a large, clean, licensed corpus and a team to refresh the model."},
+  ]}
+  healthcare={[
+    {title: "Small clinical coding model at the edge", problem: "A hospital network needed real-time coding suggestions inside a device with no network access.", solution: "It distilled a 1B model from a larger open model fine-tuned on de-identified notes, rather than pretraining.", risk: "Distilled models inherit the teacher’s errors; evaluation must include clinicians."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Buy (API)", "Adapt (fine-tune or distill)", "Pretrain"]}
+  rows={[
+    {aspect: "Time to first result", values: ["Days", "Weeks", "Months to a year"], decisive: true},
+    {aspect: "Upfront cost", values: ["None", "Low to medium", "Very high"], decisive: true},
+    {aspect: "Control and privacy", values: ["Contracted", "High", "Total"]},
+    {aspect: "Ongoing burden", values: ["Vendor changes", "Re-tune on new bases", "Data, training, safety, serving"]},
+  ]}
+  caption="Climb only as far as the evidence requires."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.1"
+  questions={[
+    {q: "What is usually the best first option for a new LLM use case?", options: ["Pretraining", "An API or adapting an open model", "Building a GPU cluster", "Writing a tokenizer"], answer: 1, why: "Pretraining is the exception."},
+    {q: "Which is NOT one of the five deciding questions?", options: ["Data cannot leave", "Large unique corpus", "The CEO wants our own model", "Team to maintain it"], answer: 2, why: "Ambition is not a requirement."},
+    {q: "In the notebook, which option was cheapest at 1,000,000 requests a day?", options: ["API", "Fine-tuned open 8B", "Pretrained 1B", "All equal"], answer: 1, why: "0.56m vs 6.57m and 2.17m."},
+    {q: "What does continual pretraining change?", options: ["Only the prompt", "All weights, on domain text", "Only the tokenizer", "Nothing"], answer: 1, why: "Covered in 7.4."},
+    {q: "Why does pretraining’s case rarely rest on cost?", options: ["It is always cheapest", "Its advantages are control, privacy or capability", "It needs no data", "APIs are free"], answer: 1, why: "It is expensive."},
+  ]}
+/>
+
+## Key takeaways
+
+- Buy, adapt, then build.
+- Five questions decide it.
+- Judge on evals and three-year cost.
+
+**Next:** [13.2 Pretraining Data Pipelines](./13-2-pretraining-data-pipelines.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> what “building” includes, hidden costs, and how to read vendor claims</summary>
+
+### What “building” really includes
+
+A data pipeline with licensing and provenance (13.2), a tokenizer (13.3), architecture and training infrastructure (13.4–13.6), post-training and safety (13.8), base-model evaluation (13.9) and an inference stack (13.10). Each is a team-sized effort.
+
+### Hidden costs
+
+Failed and repeated runs; data licensing and legal review; safety red-teaming; serving capacity; refreshing the model as knowledge ages; and opportunity cost while open models keep improving.
+
+### Reading vendor claims
+
+Ask: trained from scratch or continued from an open base? On how many tokens of what data, under which licences? Evaluated on which held-out, decontaminated benchmarks, against which open baselines? Who maintains it, and how often is it refreshed?
+
+### Who should read this phase
+
+ML platform teams, model-risk validators who need to challenge training claims, and architects deciding between rungs. Everyone else can skim 13.1, 13.11 and 13.13.
+
+</details>

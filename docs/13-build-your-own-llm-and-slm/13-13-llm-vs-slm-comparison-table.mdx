@@ -1,0 +1,161 @@
+---
+title: "LLM vs SLM: Comparison Table"
+sidebar_label: "13.13 LLM vs SLM Comparison"
+sidebar_position: 13
+phase: 13
+chapter: "13.13"
+prerequisites: ["13.11", "13.12"]
+tags: ["slm", "llm", "comparison", "selection"]
+lms_summary: "One table comparing frontier LLM APIs, self-hosted open LLMs, self-hosted SLMs and on-device SLMs on quality, cost, latency, deployment, control and best uses, with a method to filter and score them for your team."
+lms_interactive: "phase-13-build-your-own-llm-slm.html#64"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-13-build-your-own-llm-slm.html#64"
+  level="Intermediate"
+  minutes={8}
+  handsOn={10}
+  prereqs={[{label: "13.11 Small Language Models", to: "/docs/build-your-own-llm-and-slm/13-11-small-language-models-slms-what-why-and-when"}, {label: "13.12 Building SLMs", to: "/docs/build-your-own-llm-and-slm/13-12-building-slms-distillation-pruning-edge-deployment"}]}
+  objectives={[
+    "Read the LLM vs SLM matrix",
+    "Filter options by hard requirements",
+    "Score options with your own weights",
+    "Record a dated decision",
+  ]}
+/>
+
+## In one minute
+
+- Four options cover most needs: **frontier API**, **self-hosted open LLM**, **self-hosted SLM** and **on-device SLM**.
+- **Filter** on must-haves (weights you control, runs on-premises), then **score** with your weights.
+- The answer differs by team: a research desk and a call center pick differently from the same table.
+
+## Why it matters
+
+Architecture boards need one page that compares model options with evidence and a clear method, instead of debates about favorite models.
+
+## The idea in plain words
+
+### The matrix (December 2026)
+
+| | Frontier LLM (API) | Open LLM 70B+ (self-host) | SLM 1–8B (self-host) | SLM on device (1–4B, 4-bit) |
+| --- | --- | --- | --- | --- |
+| **Quality** | Very high | High | Medium | Medium-low |
+| **Cost** | High | Medium | Low | Very low |
+| **Latency** | Slow | Medium | Fast | Fast |
+| **Runs where** | Provider cloud | Your cloud | Your cloud or edge | Device |
+| **Weights you control** | No | Yes | Yes | Yes |
+| **Best for** | Broad reasoning, long context, agents | Private, complex tasks | Classification, extraction, routing, volume | Offline, private, latency-critical |
+
+### Method
+
+1. Filter on must-haves. 2. Score with your weights. 3. Prototype the top option with evals (18.1). 4. Record the decision with a date.
+
+Step through the method.
+
+<FlowDiagram
+  title="From matrix to decision"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Matrix', sub: 'four options', x: 100, y: 130, w: 140, kind: 'data'},
+    {id: 'f', label: 'Filter', sub: 'must-haves', x: 280, y: 130, w: 130, kind: 'decision'},
+    {id: 's', label: 'Score', sub: 'your weights', x: 450, y: 130, w: 140, kind: 'process'},
+    {id: 'p', label: 'Prototype', sub: 'with evals', x: 630, y: 60, w: 150, kind: 'model'},
+    {id: 'r', label: 'Record', sub: 'dated decision', x: 630, y: 210, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'm', to: 'f'}, {from: 'f', to: 's'}, {from: 's', to: 'p'}, {from: 'p', to: 'r'},
+  ]}
+  steps={[
+    {title: 'Start from the matrix', text: 'Four options, six dimensions.', nodes: ['m']},
+    {title: 'Filter', text: 'Drop options that fail a hard requirement.', nodes: ['f'], edges: ['m>f']},
+    {title: 'Score', text: 'Weight quality, cost and latency for your team.', nodes: ['s'], edges: ['f>s']},
+    {title: 'Prove and record', text: 'Prototype, evaluate and write the decision down.', nodes: ['p', 'r'], edges: ['s>p', 'p>r']},
+  ]}
+/>
+
+## Worked example: two teams, one table
+
+| Filter or team | Result |
+| --- | --- |
+| Must control weights | Open LLM 70B+, SLM self-host, SLM on device |
+| Must be fast | SLM self-host, SLM on device |
+| Research desk (quality 0.7, cost 0.15, latency 0.15) | **Frontier LLM (API)** |
+| Call-center routing (quality 0.3, cost 0.4, latency 0.3) | **SLM on device** |
+
+<TryIt notebook="notebooks/phase-13/13-13-llm-vs-slm-matrix.ipynb" minutes={10} title="LLM vs SLM: a decision matrix">
+
+You will load the matrix, filter on must-haves and score options for two teams. Then add a fine-tuned SLM row.
+
+</TryIt>
+
+## Common mistakes
+
+- **One model for every workload.** *Symptom:* overpaying or underperforming. *Fix:* choose per workload; route between models.
+- **Scores without weights.** *Symptom:* unexplainable choices. *Fix:* write the weights down.
+- **Undated matrices.** *Symptom:* stale decisions. *Fix:* date and review twice a year.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A model portfolio", problem: "A bank ran every use case on one frontier API.", solution: "Using the matrix, it moved classification and extraction to self-hosted SLMs and kept the API for research and complex agents.", risk: "Several models mean several validations; budget for model risk work."},
+  ]}
+  healthcare={[
+    {title: "Mixed deployment", problem: "A health system needed both offline bedside tools and complex research assistants.", solution: "On-device SLMs serve bedside documentation; a private open LLM serves research.", risk: "Different deployments need different monitoring."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Filter", "Score", "Prototype"]}
+  rows={[
+    {aspect: "Answers", values: ["What is possible?", "What fits our priorities?", "Does it work on our data?"], decisive: true},
+    {aspect: "Input", values: ["Hard requirements", "Weights", "Evals"]},
+  ]}
+  caption="Filter, score, prove."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="13.13"
+  questions={[
+    {q: "Which option gives you control of the weights?", options: ["Frontier API", "Self-hosted open models and SLMs", "None", "Only on-device"], answer: 1, why: "Open weights."},
+    {q: "Which option fits offline use?", options: ["Frontier API", "Open LLM in your cloud", "SLM on device", "None"], answer: 2, why: "Runs on the device."},
+    {q: "In the notebook, what did the call-center team choose?", options: ["Frontier LLM", "Open LLM 70B+", "SLM self-host", "SLM on device"], answer: 3, why: "Cost and latency weighted."},
+    {q: "What comes after scoring?", options: ["Deploy everywhere", "Prototype with evals", "Stop", "Buy GPUs"], answer: 1, why: "Prove it."},
+    {q: "Why date the matrix?", options: ["Tradition", "Models and prices change quickly", "Regulation requires dates", "No reason"], answer: 1, why: "Review twice a year."},
+  ]}
+/>
+
+## Key takeaways
+
+- Four options, six dimensions.
+- Filter, score, prove.
+- Choose per workload.
+
+**Next:** [13.14 Case Study: A Small Domain Model, End to End](./13-14-case-study-blueprint-standing-up-a-small-domain-specific-model-end-to-end.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> notes behind the cells</summary>
+
+### Notes
+
+- **Quality** ratings are relative and task-dependent; a fine-tuned SLM can beat a general LLM on a narrow task.
+- **Cost** includes serving and operations, not only token prices.
+- **On-device** quality depends on quantization; test the exact build.
+- Combine with the routing pattern (13.11) and the Phase 12 framework matrix (12.9) for full architecture decisions.
+
+</details>
