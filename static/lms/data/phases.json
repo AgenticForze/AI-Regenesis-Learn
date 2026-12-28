@@ -1724,55 +1724,91 @@
     "id": "17.1",
     "title": "Autonomous, Long-Horizon Agents",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-1-autonomous-long-horizon-agents",
+    "summary": "Agents that work for hours or days: how capability is measured as a time horizon, why reliability compounds over many steps, and the engineering that makes long tasks feasible (checkpoints, verification, memory, budgets and human check-ins).",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#4"
    },
    {
     "id": "17.2",
-    "title": "Multi-Modal Agents: Vision, Voice, Computer-Use / Browser-Use Agents",
+    "title": "Multimodal Agents: Vision, Voice, Computer Use & Browser Use",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-2-multi-modal-agents-vision-voice-computer-use-browser-use-agents",
+    "summary": "Agents that see, hear and operate software: vision and document understanding, real-time voice agents, and computer-use and browser-use agents that click and type, with their benchmarks, failure modes and the controls they need.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#9"
    },
    {
     "id": "17.3",
-    "title": "Bridge to Embodied AI & Robotics-Adjacent Agentic Workflows",
+    "title": "Bridge to Embodied AI & Robotics-Adjacent Workflows",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-3-bridge-to-embodied-ai-and-robotics-adjacent-agentic-workflows",
+    "summary": "Where agentic AI meets the physical world: robots and devices directed by language models, vision-language-action models, the sim-to-real gap, and deterministic safety envelopes, with enterprise touchpoints such as warehouses, labs and hospital logistics.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#14"
    },
    {
     "id": "17.4",
-    "title": "Self-Improving Agents & Automated Prompt/Tool Optimization",
+    "title": "Self-Improving Agents & Automated Prompt Optimization",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-4-self-improving-agents-and-automated-prompt-tool-optimization",
+    "summary": "Agents that improve themselves: automated prompt and tool optimization (for example DSPy and GEPA), learning from production feedback, skill libraries, and the guardrails that keep self-improvement honest: trusted evaluators, held-out tests and human review.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#19"
    },
    {
     "id": "17.5",
     "title": "Agent Economies & Multi-Agent Marketplaces",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-5-agent-economies-and-multi-agent-marketplaces",
+    "summary": "Agents that buy, sell and hire other agents: marketplaces and discovery, reputation, agent payments and commerce protocols (AP2, ACP, UCP and others), signed mandates that limit spending, and the risks for banks as both providers and gatekeepers.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#24"
    },
    {
     "id": "17.6",
-    "title": "Reasoning Models & Test-Time Compute — Impact on Agent Design",
+    "title": "Reasoning Models & Test-Time Compute",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-6-reasoning-models-and-test-time-compute-impact-on-agent-design",
+    "summary": "Reasoning models and test-time compute: spending more computation at inference (longer thinking, sampling and voting, search, verification) to get better answers, how accuracy scales and plateaus, and what it means for agent design, cost and latency.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#29"
    },
    {
     "id": "17.7",
-    "title": "AI Safety & Alignment for Autonomous Agentic Systems (Frontier Risk Primer)",
+    "title": "AI Safety & Alignment for Autonomous Agents: A Frontier Risk Primer",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-7-ai-safety-and-alignment-for-autonomous-agentic-systems-frontier-risk-primer",
+    "summary": "A frontier-risk primer for autonomous agents: misalignment and specification gaming, deception and sandbagging, monitoring and control of agent actions, frontier safety frameworks and evaluations, and what enterprises can do today.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#34"
    },
    {
     "id": "17.8",
     "title": "Simulation & Evaluation Environments for Agents",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-8-simulation-and-evaluation-environments-for-agents",
+    "summary": "Environments for testing and training agents: the reset-step-reward interface, sandboxed replicas of enterprise systems, simulated users, benchmark suites, variance across seeds, contamination, and using environments for reinforcement learning.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#39"
    },
    {
     "id": "17.9",
-    "title": "Emerging Standards & the Road Ahead (living page)",
+    "title": "Emerging Standards & the Road Ahead (Living Page)",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/frontier-topics/17-9-emerging-standards-and-the-road-ahead-living-page",
+    "summary": "A living map of the standards shaping agentic AI in December 2026: protocols (MCP, A2A), payments and commerce (AP2, ACP, UCP), observability (OpenTelemetry GenAI), security (OWASP agentic list), governance (NIST AI RMF, ISO/IEC 42001, EU AI Act) and the bodies that steward them, with a method for keeping it current.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-17-frontier-topics.html#44"
    }
   ]
  },

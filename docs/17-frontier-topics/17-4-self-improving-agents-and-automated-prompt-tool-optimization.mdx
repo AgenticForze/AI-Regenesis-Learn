@@ -1,0 +1,177 @@
+---
+title: "Self-Improving Agents & Automated Prompt Optimization"
+sidebar_label: "17.4 Self-Improving Agents"
+sidebar_position: 4
+phase: 17
+chapter: "17.4"
+prerequisites: ["18.1", "15.2"]
+tags: ["self-improvement", "prompt-optimization", "gepa", "dspy"]
+lms_summary: "Agents that improve themselves: automated prompt and tool optimization (for example DSPy and GEPA), learning from production feedback, skill libraries, and the guardrails that keep self-improvement honest: trusted evaluators, held-out tests and human review."
+lms_interactive: "phase-17-frontier-topics.html#19"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#19"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "15.2 Testing pyramid", to: "/docs/enterprise-agentops-governance/15-2-evaluating-agentic-systems-the-multi-layered-testing-pyramid"}]}
+  objectives={[
+    "Explain reflective prompt optimization",
+    "Keep candidates honest with a trusted evaluator",
+    "Check for over-fitting on held-out tasks",
+    "Govern self-improving systems",
+  ]}
+/>
+
+## In one minute
+
+- Instead of hand-tuning prompts, **optimizers** propose changes, test them on an eval set and keep what scores better.
+- **GEPA** (ICLR 2026) reflects in natural language on failed trajectories to propose prompt updates, and reports beating RL with far fewer rollouts on several tasks.
+- Self-improvement is only as good as its **evaluator**: keep a trusted metric, a held-out test and human review of changes.
+
+## Why it matters
+
+Prompt tuning consumes huge engineering time, and production generates endless failure examples. Automated optimization turns those failures into improvements, but in regulated settings every change still needs evidence and approval (15.1).
+
+## The idea in plain words
+
+### Ways agents improve
+
+| Method | What changes | Example |
+| --- | --- | --- |
+| Prompt optimization | Instructions, examples | DSPy optimizers, GEPA |
+| Tool and skill learning | New reusable skills | Skill libraries from successful runs |
+| Retrieval updates | Index and memory | New documents from escalations |
+| Fine-tuning or RL | Weights | Training on graded trajectories |
+
+### Reflective optimization in four steps
+
+1. Run the system on training tasks; collect trajectories.
+2. **Reflect** on failures in natural language; propose a change.
+3. **Evaluate** the candidate; keep it only if it scores better (keeping a diverse set of good candidates, a Pareto front).
+4. **Check** the final result on held-out tasks; send the change through review.
+
+Step through a round.
+
+<FlowDiagram
+  title="A reflective optimization round"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'r', label: 'Run', sub: 'training tasks', x: 90, y: 130, w: 130, kind: 'model'},
+    {id: 'f', label: 'Failures', sub: 'trajectories', x: 250, y: 130, w: 140, kind: 'data'},
+    {id: 'x', label: 'Reflect', sub: 'propose change', x: 410, y: 130, w: 140, kind: 'process'},
+    {id: 'e', label: 'Evaluate', sub: 'trusted metric', x: 580, y: 130, w: 140, kind: 'decision'},
+    {id: 'h', label: 'Held-out + review', x: 740, y: 130, w: 150, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'r', to: 'f'}, {from: 'f', to: 'x'}, {from: 'x', to: 'e'}, {from: 'e', to: 'r', dashed: true, label: 'keep if better'}, {from: 'e', to: 'h'},
+  ]}
+  steps={[
+    {title: 'Run and collect', text: 'Run on training tasks and gather failed trajectories.', nodes: ['r', 'f'], edges: ['r>f']},
+    {title: 'Reflect', text: 'Diagnose failures and propose a specific change.', nodes: ['x'], edges: ['f>x']},
+    {title: 'Evaluate', text: 'Keep only changes that improve the trusted metric.', nodes: ['e'], edges: ['x>e', 'e>r']},
+    {title: 'Prove and approve', text: 'Check held-out tasks; a person approves the release.', nodes: ['h'], edges: ['e>h']},
+  ]}
+/>
+
+## Worked example: four rules learned, one shortcut rejected
+
+A toy classifier starts at **37%** accuracy. Each round, reflection proposes a rule for the most common failure, and a tempting shortcut (“ALWAYS answer expense”) is tried too.
+
+| Round | Shortcut | Proposed rule | Train accuracy |
+| --- | --- | --- | --- |
+| 1 | rejected (37%) | transfers are internal | 57% |
+| 2 | rejected | chargebacks are disputes | 75% |
+| 3 | rejected | negative amounts are credits | 92% |
+| 4 | rejected | refunds are credits | 100% |
+
+Held-out accuracy: **100%**. The evaluator, not the optimizer, kept the system honest.
+
+<TryIt notebook="notebooks/phase-17/17-4-reflective-prompt-optimization.ipynb" minutes={15} title="Reflective prompt optimization (GEPA-style)">
+
+You will score a prompt, reflect on failures, keep only improvements and check held-out accuracy. Then accept every proposal and see what breaks.
+
+</TryIt>
+
+## Common mistakes
+
+- **Optimizing on the test set.** *Symptom:* inflated results. *Fix:* separate training, validation and held-out sets.
+- **Weak evaluators.** *Symptom:* optimizers exploit the metric. *Fix:* trusted, calibrated graders (18.1).
+- **Auto-deploying changes.** *Symptom:* unreviewed behavior in production. *Fix:* route optimized changes through release gates.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Optimizing a complaints classifier", problem: "A bank’s complaint-routing prompt was tuned by hand for months.", solution: "An optimizer proposed changes against a labeled set; compliance reviewed the winning prompt before release.", risk: "Optimized prompts can become long and opaque; require readable rules."},
+  ]}
+  healthcare={[
+    {title: "Learning from escalations", problem: "A patient-portal agent escalated many questions it could answer.", solution: "Escalated cases became training tasks; reflective optimization improved instructions, and clinicians reviewed the change.", risk: "Never optimize toward fewer escalations alone; safety metrics must hold."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Hand tuning", "Automated prompt optimization", "Fine-tuning / RL"]}
+  rows={[
+    {aspect: "Cost", values: ["People’s time", "Compute on evals", "Training compute and data"]},
+    {aspect: "Speed", values: ["Slow", "Hours", "Days to weeks"], decisive: true},
+    {aspect: "Changes", values: ["Prompts", "Prompts, examples", "Weights"]},
+    {aspect: "Main risk", values: ["Inconsistency", "Over-fitting the evaluator", "Forgetting, cost"], decisive: true},
+  ]}
+  caption="Optimize prompts first; train weights when prompts plateau."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.4"
+  questions={[
+    {q: "What does GEPA use to propose changes?", options: ["Random noise", "Natural-language reflection on trajectories", "User votes", "Nothing"], answer: 1, why: "Reflective prompt evolution."},
+    {q: "What keeps self-improvement honest?", options: ["More compute", "A trusted evaluator and held-out tests", "Longer prompts", "Bigger models"], answer: 1, why: "Evaluator first."},
+    {q: "In the notebook, what happened to the shortcut rule?", options: ["Kept", "Rejected every round", "Crashed", "Improved accuracy"], answer: 1, why: "It scored 37%."},
+    {q: "Why keep a Pareto front of candidates?", options: ["To save memory", "To preserve prompts that are best on different tasks", "For billing", "No reason"], answer: 1, why: "Avoids local optima."},
+    {q: "Should optimized prompts auto-deploy?", options: ["Yes", "No: they go through release gates and review", "Only on Fridays", "Only for small models"], answer: 1, why: "15.1."},
+  ]}
+/>
+
+## Key takeaways
+
+- Optimize against evals.
+- Trusted evaluator, held-out test.
+- Changes still go through review.
+
+**Next:** [17.5 Agent Economies & Multi-Agent Marketplaces](./17-5-agent-economies-and-multi-agent-marketplaces.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> DSPy, GEPA and skill libraries</summary>
+
+### Tools
+
+DSPy treats prompts as parameters optimized against a metric; GEPA (Genetic-Pareto) adds natural-language reflection and a Pareto set of candidates, and was accepted as an oral paper at ICLR 2026, reporting gains over GRPO with up to 35 times fewer rollouts and over the MIPROv2 optimizer. Integrations exist for DSPy, MCP and evaluation frameworks.
+
+### Skill libraries
+
+Agents can save successful procedures as reusable skills (code or instructions) and retrieve them later; treat new skills like code changes, with tests and review.
+
+### Governance
+
+Version every optimized artifact; record the eval set and score that justified it; monitor post-release (15.3).
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+**Sources:** [GEPA paper](https://arxiv.org/abs/2507.19457) · [GEPA at ICLR 2026](https://proceedings.iclr.cc/paper_files/paper/2026/hash/0e9e708b6f48e14fd0ac29e167413f76-Abstract-Conference.html)
+
+</details>

@@ -1,0 +1,173 @@
+---
+title: "Simulation & Evaluation Environments for Agents"
+sidebar_label: "17.8 Simulation & Eval Environments"
+sidebar_position: 8
+phase: 17
+chapter: "17.8"
+prerequisites: ["18.1", "15.2"]
+tags: ["simulation", "environments", "benchmarks", "reinforcement-learning"]
+lms_summary: "Environments for testing and training agents: the reset-step-reward interface, sandboxed replicas of enterprise systems, simulated users, benchmark suites, variance across seeds, contamination, and using environments for reinforcement learning."
+lms_interactive: "phase-17-frontier-topics.html#39"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#39"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "15.2 Testing pyramid", to: "/docs/enterprise-agentops-governance/15-2-evaluating-agentic-systems-the-multi-layered-testing-pyramid"}]}
+  objectives={[
+    "Build an environment with reset, step and reward",
+    "Measure performance across seeds with spread",
+    "Detect contamination with fresh test pools",
+    "Plan an enterprise sandbox environment",
+  ]}
+/>
+
+## In one minute
+
+- An **environment** lets an agent act and get feedback safely: **reset** to a start state, **step** with an action, receive a **reward** and a new observation.
+- Agents are noisy: evaluate on **many seeded episodes** and report spread, not one run.
+- Public tasks leak into training; keep **private, fresh** test pools, and use environments for training as well as testing.
+
+## Why it matters
+
+Banks and hospitals cannot let agents learn on production systems. Sandboxed replicas with simulated users and data let teams test, compare and even train agents with no risk to customers or patients.
+
+## The idea in plain words
+
+### The interface
+
+| Method | Returns |
+| --- | --- |
+| `reset(seed)` | Initial observation; fixed seed for reproducibility |
+| `step(action)` | Observation, reward, done |
+
+### Kinds of environment
+
+| Kind | Example |
+| --- | --- |
+| Benchmark suites | Software, web, desktop and tool-use benchmarks |
+| Enterprise sandboxes | Replica CRM, claims or EHR systems with synthetic data |
+| Simulated users | Personas with goals (15.2) |
+| Training gyms | Environments for reinforcement learning on agent tasks |
+
+### Good practice
+
+Many seeds; report mean and spread; private and refreshed test pools; realistic rewards (including cost per step); version environments like code.
+
+Step through an evaluation.
+
+<FlowDiagram
+  title="Evaluating an agent in an environment"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'e', label: 'Environment', sub: 'sandbox replica', x: 100, y: 130, w: 160, kind: 'data'},
+    {id: 'r', label: 'reset(seed)', x: 290, y: 50, w: 130, kind: 'process'},
+    {id: 'a', label: 'Agent', x: 290, y: 210, w: 110, kind: 'model'},
+    {id: 's', label: 'step → reward', x: 470, y: 130, w: 150, kind: 'process'},
+    {id: 'm', label: 'Many seeds', sub: 'mean ± spread', x: 680, y: 130, w: 160, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'e', to: 'r'}, {from: 'r', to: 'a'}, {from: 'a', to: 's'}, {from: 's', to: 'a', dashed: true}, {from: 's', to: 'm'},
+  ]}
+  steps={[
+    {title: 'Sandbox', text: 'A replica of the real system with synthetic data.', nodes: ['e']},
+    {title: 'Reset with a seed', text: 'Every episode starts from a known, reproducible state.', nodes: ['r'], edges: ['e>r']},
+    {title: 'Act and score', text: 'The agent steps until done and earns a reward.', nodes: ['a', 's'], edges: ['r>a', 'a>s', 's>a']},
+    {title: 'Aggregate', text: 'Run many seeds; report mean and spread.', nodes: ['m'], edges: ['s>m']},
+  ]}
+/>
+
+## Worked example: variance and leakage
+
+The same agent, evaluated 10 times:
+
+| Episodes per evaluation | Mean | Range across evaluations |
+| --- | --- | --- |
+| 5 | 0.96 | 0.80–1.00 |
+| 20 | 0.94 | 0.80–1.00 |
+| 200 | 0.95 | **0.93–0.97** |
+
+A memorizing agent that saw the 20 public seeds in training scores **1.00** on them and **0.50** on fresh seeds.
+
+<TryIt notebook="notebooks/phase-17/17-8-agent-environment-and-variance.ipynb" minutes={15} title="Build an agent environment and measure variance">
+
+You will write a reset-step-reward environment, evaluate across seeds and expose a memorizing agent. Then add a per-step cost.
+
+</TryIt>
+
+## Common mistakes
+
+- **Single-run comparisons.** *Symptom:* noise mistaken for progress. *Fix:* many seeds, report spread.
+- **Public tasks only.** *Symptom:* contaminated scores. *Fix:* private, refreshed pools.
+- **Unrealistic rewards.** *Symptom:* agents optimized for the wrong thing. *Fix:* include cost, safety and correctness.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A replica claims system", problem: "A bank wanted to test claims agents without touching production.", solution: "A sandbox replica with synthetic policies and customers lets agents run thousands of seeded episodes before release.", risk: "Synthetic data must reflect real edge cases, or the sandbox flatters agents."},
+  ]}
+  healthcare={[
+    {title: "Simulated EHR", problem: "Clinical agents could not be tested on real records.", solution: "A simulated EHR with synthetic patients and FHIR-style interfaces supports evaluation and red teaming.", risk: "Validate against de-identified real workflows before go-live."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Public benchmark", "Enterprise sandbox", "Production (online eval)"]}
+  rows={[
+    {aspect: "Realism", values: ["Low to medium", "High", "Highest"], decisive: true},
+    {aspect: "Risk", values: ["None", "None", "Real impact"]},
+    {aspect: "Contamination risk", values: ["High", "Low if private", "None"], decisive: true},
+  ]}
+  caption="Use all three: benchmarks to compare, sandboxes to test, production to confirm."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.8"
+  questions={[
+    {q: "What does reset(seed) give?", options: ["A reward", "A reproducible starting state", "A model", "A log"], answer: 1, why: "Same seed, same start."},
+    {q: "Why many episodes?", options: ["Cost", "Agents are noisy; single runs mislead", "Tradition", "Licensing"], answer: 1, why: "Report spread."},
+    {q: "In the notebook, what range did 200-episode evaluations show?", options: ["0.80–1.00", "0.93–0.97", "0.50–1.00", "1.00 only"], answer: 1, why: "Much tighter."},
+    {q: "How did the memorizing agent do on fresh seeds?", options: ["1.00", "0.95", "0.50", "0.00"], answer: 2, why: "Memory, not skill."},
+    {q: "What should rewards include?", options: ["Only success", "Correctness, cost and safety", "Only speed", "Nothing"], answer: 1, why: "Realistic."},
+  ]}
+/>
+
+## Key takeaways
+
+- reset, step, reward.
+- Many seeds, report spread.
+- Private, fresh pools; realistic rewards.
+
+**Next:** [17.9 Emerging Standards & the Road Ahead (Living Page)](./17-9-emerging-standards-and-the-road-ahead-living-page.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> environment design and training use</summary>
+
+### Design
+
+Deterministic replay of external calls; clear episode termination; logging of full trajectories; versioned task pools; difficulty tiers.
+
+### Training use
+
+The same environments can train agents with reinforcement learning on graded trajectories (13.8, 17.6). Keep training and evaluation pools separate, and evaluate trained agents on fresh tasks.
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+</details>

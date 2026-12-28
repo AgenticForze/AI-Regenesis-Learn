@@ -1,0 +1,168 @@
+---
+title: "Agent Economies & Multi-Agent Marketplaces"
+sidebar_label: "17.5 Agent Economies"
+sidebar_position: 5
+phase: 17
+chapter: "17.5"
+prerequisites: ["12.7", "11.1"]
+tags: ["agent-economies", "marketplaces", "payments", "ap2", "reputation"]
+lms_summary: "Agents that buy, sell and hire other agents: marketplaces and discovery, reputation, agent payments and commerce protocols (AP2, ACP, UCP and others), signed mandates that limit spending, and the risks for banks as both providers and gatekeepers."
+lms_interactive: "phase-17-frontier-topics.html#24"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#24"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "12.7 A2A", to: "/docs/agentic-frameworks-protocols-deep-dive/12-7-agent-to-agent-a2a-protocols-and-interoperability-standards"}, {label: "11.1 Why multi-agent", to: "/docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism"}]}
+  objectives={[
+    "Describe how agents discover, choose and pay each other",
+    "Explain reputation in an agent marketplace",
+    "Explain signed payment mandates",
+    "Identify the risk and opportunity for banks",
+  ]}
+/>
+
+## In one minute
+
+- Agents increasingly **hire other agents** and **buy on behalf of people**, using discovery (A2A cards), reputation and payment protocols.
+- Payment protocols such as **AP2** use cryptographically signed **mandates**: proof of what the user authorized, with limits.
+- For banks, agent commerce raises questions of authorization, fraud, liability and identity, and new products to serve agents.
+
+## Why it matters
+
+When a customer’s agent books, buys and pays, the bank must decide whether to trust the instruction. Card networks, payment providers and banks are building the rails now; understanding mandates and reputation is part of preparing for that traffic.
+
+## The idea in plain words
+
+### The pieces
+
+| Piece | Role | Examples |
+| --- | --- | --- |
+| Discovery | Find agents and capabilities | A2A agent cards, registries |
+| Reputation | Choose reliable providers | Ratings, verified outcomes |
+| Commerce | Checkout between agents and merchants | OpenAI and Stripe’s ACP; Google’s UCP |
+| Payments | Authorize and settle | AP2 mandates; card-network agent programs; x402 for crypto |
+| Identity | Know which agent and which person | Signed cards, agent identities (15.5) |
+
+### Mandates
+
+A mandate records, and signs, what the user allowed: maximum amount, merchant categories, expiry. Merchants and banks verify it before accepting a payment.
+
+Step through a purchase.
+
+<FlowDiagram
+  title="An agent purchase with a mandate"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'User', sub: 'sets limits', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 'm', label: 'Mandate', sub: 'signed', x: 250, y: 130, w: 120, kind: 'risk'},
+    {id: 'b', label: 'Buyer agent', x: 410, y: 130, w: 130, kind: 'model'},
+    {id: 's', label: 'Provider agents', sub: 'bid, reputation', x: 600, y: 50, w: 170, kind: 'model'},
+    {id: 'p', label: 'Payment check', sub: 'verify mandate', x: 600, y: 210, w: 160, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'u', to: 'm'}, {from: 'm', to: 'b'}, {from: 'b', to: 's'}, {from: 's', to: 'p'}, {from: 'b', to: 'p'},
+  ]}
+  steps={[
+    {title: 'User authorizes', text: 'The user sets limits; they are signed into a mandate.', nodes: ['u', 'm'], edges: ['u>m']},
+    {title: 'Choose a provider', text: 'The buyer agent compares bids and reputation.', nodes: ['b', 's'], edges: ['m>b', 'b>s']},
+    {title: 'Verify before paying', text: 'The payment is checked against the mandate’s limits and signature.', nodes: ['p'], edges: ['s>p', 'b>p']},
+  ]}
+/>
+
+## Worked example: a KYC marketplace and a mandate
+
+Three KYC provider agents (fast, careful, cheap) bid for 600 checks; reputation updates after each result. Reputation fell for the unreliable cheap provider (0.57) and rose for the careful one (0.89); routine work went mostly to the fast provider, while a **high-value** check goes to the careful one.
+
+| Payment request | Result |
+| --- | --- |
+| 0.90 for a KYC check | PAY |
+| 120 for a KYC check | REJECT: over limit 50 |
+| 5 for travel | REJECT: not authorized |
+| 2 after expiry | REJECT: expired |
+| Mandate edited to 5,000 | REJECT: tampered |
+
+<TryIt notebook="notebooks/phase-17/17-5-agent-marketplace-and-mandates.ipynb" minutes={15} title="An agent marketplace with mandates">
+
+You will run a marketplace with reputation and verify payments against a signed mandate. Then switch off exploration.
+
+</TryIt>
+
+## Common mistakes
+
+- **Agents with open-ended spending.** *Symptom:* unauthorized purchases. *Fix:* signed mandates with limits and expiry.
+- **Price-only selection.** *Symptom:* unreliable providers win. *Fix:* weigh reputation and task value.
+- **No exploration.** *Symptom:* good providers never get tried. *Fix:* sample alternatives occasionally.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Accepting agent-initiated payments", problem: "A bank saw growing payment traffic initiated by customers’ AI agents.", solution: "It verifies mandates, applies agent-specific fraud rules and shows customers what their agents spent.", risk: "Liability rules for agent-initiated payments are still forming."},
+  ]}
+  healthcare={[
+    {title: "Supply purchasing agents", problem: "A hospital network’s purchasing agent bought from approved suppliers.", solution: "Mandates restrict categories and amounts; anything outside goes to a buyer for approval.", risk: "Clinical supplies need quality and recall checks beyond price."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["AP2", "ACP", "UCP"]}
+  rows={[
+    {aspect: "Focus", values: ["Authorizing agent payments (mandates)", "Merchant checkout", "Full commerce journey"], decisive: true},
+    {aspect: "Backers", values: ["Google; donated to FIDO Alliance (2026)", "OpenAI and Stripe", "Google"]},
+    {aspect: "Relation", values: ["Extends A2A", "Merchant integration", "Orchestrates discovery to checkout"]},
+  ]}
+  caption="The protocols are largely complementary layers."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.5"
+  questions={[
+    {q: "What does a payment mandate record?", options: ["A password", "What the user authorized, with limits", "The model", "A receipt only"], answer: 1, why: "Signed."},
+    {q: "Why use reputation?", options: ["Lower prices", "To steer work toward reliable providers", "Faster networks", "Compliance only"], answer: 1, why: "Reliability."},
+    {q: "In the notebook, why was the 120 payment rejected?", options: ["Expired", "Over the 50 limit", "Tampered", "Wrong category"], answer: 1, why: "Limit."},
+    {q: "Who governs AP2 after April 2026?", options: ["Google alone", "The FIDO Alliance", "OpenAI", "Nobody"], answer: 1, why: "Donated for neutral governance."},
+    {q: "Which protocol focuses on merchant checkout?", options: ["AP2", "ACP", "MCP", "OTel"], answer: 1, why: "OpenAI and Stripe."},
+  ]}
+/>
+
+## Key takeaways
+
+- Discovery, reputation, payment, identity.
+- Mandates limit spending.
+- Banks are both rails and gatekeepers.
+
+**Next:** [17.6 Reasoning Models & Test-Time Compute](./17-6-reasoning-models-and-test-time-compute-impact-on-agent-design.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> protocol timeline and open questions</summary>
+
+### Timeline
+
+Google announced AP2 in September 2025 as an extension of A2A, with dozens of payments and technology partners; Google’s Universal Commerce Protocol (UCP) followed in January 2026; in April 2026 Google donated AP2 to the FIDO Alliance. OpenAI and Stripe’s Agentic Commerce Protocol (ACP) covers merchant checkout; Coinbase’s x402 covers crypto payments; card networks run their own agent programs. Cloud platforms added agent payment features (for example, AgentCore payments on AWS in August 2026).
+
+### Open questions
+
+Liability when an agent errs; dispute and chargeback rules; strong customer authentication for agent payments; and how to tell an authorized agent from a malicious one.
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+**Sources:** [AP2 announcement](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol/?hl=en) · [AP2 donated to the FIDO Alliance](https://blog.google/products-and-platforms/platforms/google-pay/agent-payments-protocol-fido-alliance/) · [AP2 and UCP compared (Spark)](https://www.spark.money/research/google-ap2-agent-payment-protocol)
+
+</details>

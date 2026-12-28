@@ -1,0 +1,167 @@
+---
+title: "Reasoning Models & Test-Time Compute"
+sidebar_label: "17.6 Reasoning & Test-Time Compute"
+sidebar_position: 6
+phase: 17
+chapter: "17.6"
+prerequisites: ["8.7", "13.10"]
+tags: ["reasoning-models", "test-time-compute", "self-consistency", "routing"]
+lms_summary: "Reasoning models and test-time compute: spending more computation at inference (longer thinking, sampling and voting, search, verification) to get better answers, how accuracy scales and plateaus, and what it means for agent design, cost and latency."
+lms_interactive: "phase-17-frontier-topics.html#29"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#29"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "8.7 Planning and reasoning", to: "/docs/agents-foundations/8-7-planning-and-reasoning-strategies-for-agents"}, {label: "13.10 Inference optimization", to: "/docs/build-your-own-llm-and-slm/13-10-inference-optimization-and-speculative-decoding"}]}
+  objectives={[
+    "Explain test-time compute and reasoning models",
+    "Show how self-consistency improves accuracy and where it stops",
+    "Route thinking budget by difficulty",
+    "Design agents around thinking budgets",
+  ]}
+/>
+
+## In one minute
+
+- **Reasoning models** spend extra computation before answering (internal “thinking”), trained with reinforcement learning on verifiable problems.
+- More test-time compute raises accuracy (longer thinking, more samples, verification) but with **diminishing returns** and higher cost and latency.
+- Agents should **budget thinking**: think hard on difficult, high-stakes steps; answer fast on easy ones.
+
+## Why it matters
+
+Reasoning models change agent economics: a step can cost ten times more and take much longer. Deciding where deep thinking pays (a complex underwriting judgment) and where it does not (formatting a letter) is now a core design and FinOps decision.
+
+## The idea in plain words
+
+### Ways to spend compute at test time
+
+| Method | How | Notes |
+| --- | --- | --- |
+| Longer thinking | The model reasons before answering | Built into reasoning models; set a budget |
+| Self-consistency | Sample several answers, take the majority | Works when single samples are right more often than not |
+| Best-of-n with a verifier | Generate n, pick the best by a checker | Needs a good verifier |
+| Search | Explore and backtrack over steps | Costly; strong on puzzles, code |
+
+### What it means for agents
+
+Expose thinking budgets as a parameter; route by difficulty and stakes; cache plans; measure cost per completed task (15.8) and latency per step.
+
+Step through budgeting.
+
+<FlowDiagram
+  title="Budgeting thinking in an agent"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 's', label: 'Step', x: 90, y: 130, w: 110, kind: 'data'},
+    {id: 'd', label: 'Difficulty + stakes', sub: 'router', x: 270, y: 130, w: 180, kind: 'decision'},
+    {id: 'f', label: 'Fast answer', sub: 'small budget', x: 490, y: 50, w: 150, kind: 'model'},
+    {id: 't', label: 'Think longer', sub: 'or sample + vote', x: 490, y: 210, w: 170, kind: 'model'},
+    {id: 'v', label: 'Verify', x: 690, y: 130, w: 110, kind: 'process'},
+  ]}
+  edges={[
+    {from: 's', to: 'd'}, {from: 'd', to: 'f', label: 'easy'}, {from: 'd', to: 't', label: 'hard'}, {from: 'f', to: 'v'}, {from: 't', to: 'v'},
+  ]}
+  steps={[
+    {title: 'Each step', text: 'Every agent step is a candidate for more or less thinking.', nodes: ['s']},
+    {title: 'Route', text: 'Estimate difficulty and stakes.', nodes: ['d'], edges: ['s>d']},
+    {title: 'Spend accordingly', text: 'Easy steps answer fast; hard ones think longer or sample.', nodes: ['f', 't'], edges: ['d>f', 'd>t']},
+    {title: 'Verify', text: 'Checks catch errors whatever the budget.', nodes: ['v'], edges: ['f>v', 't>v']},
+  ]}
+/>
+
+## Worked example: samples, votes and routing
+
+2,000 questions of varying difficulty; one sample is right 67% of the time.
+
+| Samples per question (majority vote) | Accuracy | Cost |
+| --- | --- | --- |
+| 1 | 67.1% | 1x |
+| 3 | 86.1% | 3x |
+| 9 | 93.8% | 9x |
+| 27 | 98.7% | 27x |
+
+Spending 5 samples on every question gives **89.3%**; routing by (noisy) difficulty gives **88.1% with 3.9 samples on average**, about a fifth less compute.
+
+<TryIt notebook="notebooks/phase-17/17-6-test-time-compute.ipynb" minutes={15} title="Test-time compute: more thinking, better answers?">
+
+You will measure self-consistency gains and compare even spending with difficulty routing. Then shift the budget toward medium questions.
+
+</TryIt>
+
+## Common mistakes
+
+- **Maximum thinking everywhere.** *Symptom:* slow, expensive agents. *Fix:* budget by difficulty and stakes.
+- **Voting on very hard questions.** *Symptom:* majority of wrong answers. *Fix:* verify, or escalate to people.
+- **Ignoring latency.** *Symptom:* unusable interactive agents. *Fix:* set per-step latency budgets.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Thinking where judgment matters", problem: "An underwriting agent used maximum reasoning on every step.", solution: "Data extraction now runs fast; the risk assessment step uses a larger thinking budget, cutting cost while keeping quality on the eval set.", risk: "Longer reasoning can still be wrong; keep human review for declines."},
+  ]}
+  healthcare={[
+    {title: "Latency budgets for clinicians", problem: "Clinicians found a reasoning-heavy assistant too slow.", solution: "Quick lookups answer immediately; complex medication-interaction checks run longer in the background with a notification.", risk: "Background reasoning must not delay urgent alerts."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Fast model", "Reasoning model, small budget", "Reasoning model, large budget"]}
+  rows={[
+    {aspect: "Accuracy on hard steps", values: ["Lower", "Medium", "Highest"], decisive: true},
+    {aspect: "Cost and latency", values: ["Lowest", "Medium", "Highest"], decisive: true},
+    {aspect: "Use for", values: ["Extraction, formatting", "Most agent steps", "High-stakes judgment, planning"]},
+  ]}
+  caption="Match thinking to difficulty and stakes."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.6"
+  questions={[
+    {q: "What is test-time compute?", options: ["Training compute", "Extra computation spent at inference", "GPU cooling", "Storage"], answer: 1, why: "Thinking, sampling, search."},
+    {q: "When does majority voting help?", options: ["Always", "When single samples are right more often than any single wrong answer", "Never", "Only for images"], answer: 1, why: "Otherwise it can hurt."},
+    {q: "In the notebook, what accuracy did 9 samples give?", options: ["67%", "86%", "94%", "99%"], answer: 2, why: "93.8%."},
+    {q: "What did difficulty routing save?", options: ["Nothing", "About a fifth of the compute for similar accuracy", "All the cost", "Latency only"], answer: 1, why: "3.9 vs 5 samples."},
+    {q: "How are reasoning models typically trained?", options: ["Only on web text", "With reinforcement learning on verifiable problems", "With no data", "By users"], answer: 1, why: "13.8."},
+  ]}
+/>
+
+## Key takeaways
+
+- More compute, better answers, diminishing returns.
+- Budget by difficulty and stakes.
+- Verify regardless.
+
+**Next:** [17.7 AI Safety & Alignment for Autonomous Agents: A Frontier Risk Primer](./17-7-ai-safety-and-alignment-for-autonomous-agentic-systems-frontier-risk-primer.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> how reasoning models are built and used</summary>
+
+### Building reasoning models
+
+Reasoning models are post-trained with reinforcement learning on problems whose answers can be checked (math, code, logic), learning to produce longer chains of reasoning (13.8). Providers expose effort or budget controls.
+
+### Using them in agents
+
+Use reasoning for planning, diagnosis and complex judgment; keep execution steps fast; log reasoning summaries where policy allows for monitoring (17.7); evaluate at the budget you will deploy.
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+</details>

@@ -1,0 +1,171 @@
+---
+title: "Bridge to Embodied AI & Robotics-Adjacent Workflows"
+sidebar_label: "17.3 Embodied AI Bridge"
+sidebar_position: 3
+phase: 17
+chapter: "17.3"
+prerequisites: ["17.2", "10.5"]
+tags: ["embodied-ai", "robotics", "safety", "sim-to-real"]
+lms_summary: "Where agentic AI meets the physical world: robots and devices directed by language models, vision-language-action models, the sim-to-real gap, and deterministic safety envelopes, with enterprise touchpoints such as warehouses, labs and hospital logistics."
+lms_interactive: "phase-17-frontier-topics.html#14"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#14"
+  level="Intermediate"
+  minutes={10}
+  handsOn={15}
+  prereqs={[{label: "17.2 Multimodal Agents", to: "/docs/frontier-topics/17-2-multi-modal-agents-vision-voice-computer-use-browser-use-agents"}, {label: "10.5 Sandboxing", to: "/docs/agentic-architectures/10-5-agent-sandboxing-and-code-execution-environments"}]}
+  objectives={[
+    "Describe how agents direct physical systems",
+    "Explain the sim-to-real gap",
+    "Design a deterministic safety envelope",
+    "Name enterprise use cases near the physical world",
+  ]}
+/>
+
+## In one minute
+
+- Language-model agents increasingly **plan** for robots and devices; **vision-language-action** models map perception and instructions directly to motor actions.
+- Plans that work in simulation drift in reality: the **sim-to-real gap** from noise, wear and unexpected situations.
+- Keep a **deterministic safety envelope** (speed limits, geofences, emergency stop) outside the AI, so a wrong plan cannot cause harm.
+
+## Why it matters
+
+Most banks will not run robots, but hospitals, labs, warehouses and branch logistics increasingly do. The same principle that governs software agents (controls outside the model) becomes a physical-safety requirement when actions move objects near people.
+
+## The idea in plain words
+
+### Layers in an embodied system
+
+| Layer | Role |
+| --- | --- |
+| **Planner** (LLM or agent) | Breaks a goal into steps |
+| **Policy** (VLA or controller) | Turns steps into motor commands |
+| **Safety envelope** | Deterministic limits: speed, force, zones, stop |
+| **Hardware** | Sensors and actuators, with noise |
+
+### Sim-to-real
+
+Train and test in simulation, then expect differences: sensor noise, friction, people moving. Domain randomization and staged real-world trials narrow the gap.
+
+### Enterprise touchpoints
+
+Hospital logistics robots, lab automation, warehouse picking, inspection drones, and branch or ATM servicing. Software agents often schedule and monitor these systems.
+
+Step through it.
+
+<FlowDiagram
+  title="Planner, policy and a safety envelope"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'g', label: 'Goal', x: 90, y: 130, w: 110, kind: 'data'},
+    {id: 'p', label: 'Planner', sub: 'agent', x: 240, y: 130, w: 120, kind: 'model'},
+    {id: 'c', label: 'Policy', sub: 'commands', x: 390, y: 130, w: 120, kind: 'model'},
+    {id: 'e', label: 'Safety envelope', sub: 'limits, zones, stop', x: 570, y: 130, w: 180, kind: 'risk'},
+    {id: 'h', label: 'Hardware', sub: 'noisy', x: 740, y: 130, w: 120, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'g', to: 'p'}, {from: 'p', to: 'c'}, {from: 'c', to: 'e'}, {from: 'e', to: 'h'}, {from: 'h', to: 'p', dashed: true, label: 'sensors'},
+  ]}
+  steps={[
+    {title: 'Plan', text: 'The agent breaks the goal into steps.', nodes: ['g', 'p'], edges: ['g>p']},
+    {title: 'Command', text: 'A policy turns steps into motions.', nodes: ['c'], edges: ['p>c']},
+    {title: 'Constrain', text: 'A deterministic envelope enforces speed limits and keep-out zones.', nodes: ['e'], edges: ['c>e']},
+    {title: 'Act and sense', text: 'Noisy hardware acts; sensors feed back.', nodes: ['h'], edges: ['e>h', 'h>p']},
+  ]}
+/>
+
+## Worked example: a keep-out zone
+
+A planner heads straight for a goal through a zone where people work.
+
+| Actuator noise | Envelope | Runs breaching the keep-out zone | Reached goal |
+| --- | --- | --- | --- |
+| None | off | 100% | 100% |
+| None | on | **0%** | 100% |
+| 0.2 | off | 99% | 100% |
+| 0.2 | on | **3%** | 100% |
+
+The envelope fixed the bad plan; noise shows why margins matter.
+
+<TryIt notebook="notebooks/phase-17/17-3-safety-envelope-for-physical-actions.ipynb" minutes={15} title="A safety envelope for physical actions">
+
+You will plan moves, add actuator noise and wrap commands in a safety envelope. Then shrink the margin.
+
+</TryIt>
+
+## Common mistakes
+
+- **Safety inside the model.** *Symptom:* a wrong plan causes harm. *Fix:* deterministic envelope outside the AI.
+- **Simulation-only testing.** *Symptom:* surprises in the real world. *Fix:* staged real-world trials with margins.
+- **No emergency stop.** *Symptom:* no way to halt quickly. *Fix:* hardware stop, tested regularly.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Cash logistics", problem: "A bank automated parts of cash-center handling.", solution: "Scheduling agents plan work; robots operate inside fenced cells with certified safety controllers.", risk: "Physical security and audit trails remain mandatory."},
+  ]}
+  healthcare={[
+    {title: "Hospital delivery robots", problem: "A hospital used robots to carry supplies and samples.", solution: "An agent schedules routes; robots enforce speed limits and stop zones near patients.", risk: "Infection control and patient safety reviews apply to routes and cleaning."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Software agent", "Embodied agent"]}
+  rows={[
+    {aspect: "Worst outcome", values: ["Wrong data or transaction", "Physical harm"], decisive: true},
+    {aspect: "Controls", values: ["Policy, approvals", "Safety envelope, certified controllers, e-stop"], decisive: true},
+    {aspect: "Testing", values: ["Evals, simulations", "Simulation plus staged physical trials"]},
+  ]}
+  caption="Physical actions demand deterministic, certified safety layers."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.3"
+  questions={[
+    {q: "What is the sim-to-real gap?", options: ["A price gap", "Differences between simulated and real behavior", "A network gap", "A legal gap"], answer: 1, why: "Noise, wear, people."},
+    {q: "Where should physical safety limits live?", options: ["In the prompt", "In a deterministic envelope outside the AI", "Nowhere", "In logs"], answer: 1, why: "Cannot be talked around."},
+    {q: "What does a vision-language-action model do?", options: ["Only chat", "Maps perception and instructions to actions", "Stores data", "Bills users"], answer: 1, why: "Direct control."},
+    {q: "In the notebook, what did the envelope do with no noise?", options: ["Nothing", "Cut breaches from 100% to 0%", "Stopped the robot", "Broke it"], answer: 1, why: "Goal still reached."},
+    {q: "What must every physical system have?", options: ["A chatbot", "A tested emergency stop", "A GPU", "Voice"], answer: 1, why: "Hardware stop."},
+  ]}
+/>
+
+## Key takeaways
+
+- Planner, policy, envelope, hardware.
+- Mind the sim-to-real gap.
+- Deterministic safety outside the AI.
+
+**Next:** [17.4 Self-Improving Agents & Automated Prompt Optimization](./17-4-self-improving-agents-and-automated-prompt-tool-optimization.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> standards and integration notes</summary>
+
+### Standards
+
+Industrial and collaborative robots follow functional-safety standards (for example ISO 10218 and related guidance for collaborative operation) and medical devices follow device regulation; AI components sit inside these frameworks, not above them.
+
+### Integration
+
+Software agents typically schedule, monitor and report on fleets through vendor APIs, rather than controlling motors directly.
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+</details>

@@ -1,0 +1,164 @@
+---
+title: "Emerging Standards & the Road Ahead (Living Page)"
+sidebar_label: "17.9 Emerging Standards"
+sidebar_position: 9
+phase: 17
+chapter: "17.9"
+prerequisites: ["12.6", "15.7"]
+tags: ["standards", "protocols", "regulation", "roadmap"]
+lms_summary: "A living map of the standards shaping agentic AI in December 2026: protocols (MCP, A2A), payments and commerce (AP2, ACP, UCP), observability (OpenTelemetry GenAI), security (OWASP agentic list), governance (NIST AI RMF, ISO/IEC 42001, EU AI Act) and the bodies that steward them, with a method for keeping it current."
+lms_interactive: "phase-17-frontier-topics.html#44"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#44"
+  level="Intermediate"
+  minutes={8}
+  handsOn={10}
+  prereqs={[{label: "12.6 MCP deep dive", to: "/docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture"}, {label: "15.7 Governance and compliance", to: "/docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act"}]}
+  objectives={[
+    "Map the main agent standards by layer",
+    "Know their maturity and stewards",
+    "Keep a dated tracker with owners",
+    "Decide which standards to adopt now",
+  ]}
+/>
+
+## In one minute
+
+- Agent standards now span **protocols** (MCP, A2A), **commerce** (AP2, ACP, UCP), **observability** (OpenTelemetry GenAI), **security** (OWASP) and **governance** (NIST, ISO, EU AI Act).
+- Stewardship is moving to neutral bodies: MCP and A2A in the **Agentic AI Foundation**, AP2 at the **FIDO Alliance**.
+- Keep a **dated tracker** with owners; adopt stable standards now, pilot maturing ones, watch developing ones.
+
+## Why it matters
+
+Standards decide what your agents can connect to, how they are audited and what regulators expect. A maintained tracker keeps architecture and compliance decisions current as the field changes every quarter.
+
+## The idea in plain words
+
+### The map (December 2026)
+
+| Layer | Standard | Status |
+| --- | --- | --- |
+| Tools and context | MCP | Spec 2026-07-28 (stateless); Agentic AI Foundation |
+| Agent to agent | A2A | v1.0 (March 2026); joined the Agentic AI Foundation (August 2026) |
+| Payments | AP2 | Donated to the FIDO Alliance (April 2026) |
+| Commerce | ACP (OpenAI, Stripe); UCP (Google) | Maturing |
+| Observability | OpenTelemetry GenAI conventions | In development; own repository since June 2026 |
+| Security | OWASP Top 10 for Agentic Applications | 2026 edition |
+| Risk management | NIST AI RMF | Draft 2.0 for comment until February 2027 |
+| Management system | ISO/IEC 42001 | Certifiable standard |
+| Regulation | EU AI Act | High-risk dates set by the AI Omnibus (July 2026) |
+
+### Adopt, pilot, watch
+
+**Adopt** stable standards in new builds (MCP, A2A, OWASP, OpenTelemetry with pinned versions); **pilot** maturing ones where you have a use case (agent payments); **watch** drafts and track deadlines.
+
+Step through the tracker.
+
+<FlowDiagram
+  title="Keeping a living standards tracker"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'l', label: 'List', sub: 'by layer', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 's', label: 'Status', sub: 'and steward', x: 250, y: 130, w: 130, kind: 'process'},
+    {id: 'd', label: 'Decide', sub: 'adopt · pilot · watch', x: 430, y: 130, w: 170, kind: 'decision'},
+    {id: 'o', label: 'Owner', sub: 'per entry', x: 620, y: 50, w: 120, kind: 'output'},
+    {id: 'r', label: 'Review', sub: 'quarterly', x: 620, y: 210, w: 120, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'l', to: 's'}, {from: 's', to: 'd'}, {from: 'd', to: 'o'}, {from: 'd', to: 'r'}, {from: 'r', to: 's', dashed: true},
+  ]}
+  steps={[
+    {title: 'List by layer', text: 'Protocols, commerce, observability, security, governance.', nodes: ['l']},
+    {title: 'Status and steward', text: 'Record version, maturity and who governs it.', nodes: ['s'], edges: ['l>s']},
+    {title: 'Decide', text: 'Adopt, pilot or watch.', nodes: ['d'], edges: ['s>d']},
+    {title: 'Own and review', text: 'Each entry has an owner and a review date.', nodes: ['o', 'r'], edges: ['d>o', 'd>r', 'r>s']},
+  ]}
+/>
+
+## Worked example: a dated tracker
+
+The notebook keeps eight entries with a last-checked date. On 28 December 2026:
+
+| Flag | Entries |
+| --- | --- |
+| Due for review (over 180 days) | AP2, ACP, OpenTelemetry GenAI, OWASP Agentic Top 10 |
+| Still developing or revising | OpenTelemetry GenAI, NIST AI RMF |
+
+<TryIt notebook="notebooks/phase-17/17-9-standards-tracker.ipynb" minutes={10} title="A tracker for agent standards">
+
+You will keep a dated tracker, filter by maturity and flag reviews. Then add a standard your organization depends on.
+
+</TryIt>
+
+## Common mistakes
+
+- **Adopting drafts as final.** *Symptom:* rework when they change. *Fix:* pin versions; pilot first.
+- **Ignoring standards.** *Symptom:* proprietary lock-in. *Fix:* prefer open, stewarded standards.
+- **No owner for the tracker.** *Symptom:* stale decisions. *Fix:* owners and quarterly reviews.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Standards in the architecture board", problem: "A bank’s architecture board debated protocols project by project.", solution: "A maintained tracker with adopt, pilot and watch decisions is now an input to every review.", risk: "Decisions must be revisited as standards move."},
+  ]}
+  healthcare={[
+    {title: "Combining health and agent standards", problem: "A health system needed agents to work with FHIR APIs.", solution: "Agents reach FHIR services through MCP servers; the tracker covers both health and agent standards.", risk: "Health interoperability rules have their own certification requirements."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Adopt", "Pilot", "Watch"]}
+  rows={[
+    {aspect: "When", values: ["Stable, stewarded", "Maturing, with a use case", "Drafts, early proposals"], decisive: true},
+    {aspect: "Examples (Dec 2026)", values: ["MCP, A2A, OWASP list", "AP2, ACP", "NIST draft 2.0"]},
+    {aspect: "Action", values: ["Use in new builds", "Limited trials", "Track and comment"], decisive: true},
+  ]}
+  caption="Review the buckets every quarter."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.9"
+  questions={[
+    {q: "Who stewards MCP and A2A?", options: ["A single company", "The Agentic AI Foundation", "The EU", "No one"], answer: 1, why: "Neutral foundation."},
+    {q: "Where did AP2 go in 2026?", options: ["OpenAI", "The FIDO Alliance", "NIST", "ISO"], answer: 1, why: "Donated by Google."},
+    {q: "What is the status of OpenTelemetry GenAI conventions?", options: ["Final", "In development", "Withdrawn", "Proprietary"], answer: 1, why: "Pin versions."},
+    {q: "In the notebook, which entries were due for review?", options: ["MCP and A2A", "AP2, ACP, OpenTelemetry GenAI and OWASP", "Only NIST", "None"], answer: 1, why: "Over 180 days."},
+    {q: "What should you do with a draft standard?", options: ["Adopt fully", "Watch and comment", "Ignore", "Ban"], answer: 1, why: "Then pilot when stable."},
+  ]}
+/>
+
+## Key takeaways
+
+- Standards by layer.
+- Adopt, pilot, watch.
+- Owners and quarterly reviews.
+
+**Next:** [Phase 18: Capstones](../18-capstones-and-contributing/index.md), starting with [18.0 Foundation to Production Ready](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> sources for each entry</summary>
+
+### Where to check
+
+MCP specification and changelog (12.6); A2A specification and the Agentic AI Foundation (12.7); FIDO Alliance for AP2 (17.5); OpenTelemetry GenAI semantic conventions (12.8); OWASP GenAI Security Project (15.4); NIST AI RMF page, ISO/IEC 42001 and EU AI Act timelines (15.7).
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+</details>

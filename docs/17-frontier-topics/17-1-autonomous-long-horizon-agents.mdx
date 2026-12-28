@@ -1,0 +1,177 @@
+---
+title: "Autonomous, Long-Horizon Agents"
+sidebar_label: "17.1 Long-Horizon Agents"
+sidebar_position: 1
+phase: 17
+chapter: "17.1"
+prerequisites: ["8.3", "10.8"]
+tags: ["long-horizon", "autonomy", "time-horizon", "reliability"]
+lms_summary: "Agents that work for hours or days: how capability is measured as a time horizon, why reliability compounds over many steps, and the engineering that makes long tasks feasible (checkpoints, verification, memory, budgets and human check-ins)."
+lms_interactive: "phase-17-frontier-topics.html#4"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-17-frontier-topics.html#4"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "8.3 The agent loop", to: "/docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond"}, {label: "10.8 Autonomy levels", to: "/docs/agentic-architectures/10-8-agent-autonomy-levels-l0-l5-framework-compared"}]}
+  objectives={[
+    "Explain the 50% time-horizon measure and its trend",
+    "Compute how per-step reliability compounds",
+    "Design checkpoints, verification and recovery for long tasks",
+    "Decide where long-horizon agents fit in a regulated business",
+  ]}
+/>
+
+## In one minute
+
+- Agent capability is increasingly measured by **time horizon**: the length of task (in human working time) an agent completes with 50% success.
+- METR reported in November 2026 that this horizon has been **doubling roughly every 3.6 months** on its combined task suites.
+- Long tasks magnify small error rates, so they need **checkpoints, verification, memory and budgets**, and people at the right points.
+
+## Why it matters
+
+Long-horizon agents promise work like reconciling a quarter’s accounts or assembling a prior-authorization case end to end. In banks and hospitals, the question is not only whether they can, but how to keep hours of autonomous work verifiable, recoverable and auditable.
+
+## The idea in plain words
+
+### Measuring time horizon
+
+Give agents tasks that take humans minutes to days; fit success against log task length; the **50% time horizon** is where predicted success is one half. METR introduced the measure in 2025 (then a doubling time of about seven months since 2019) and updated it in 2026 with harder suites.
+
+### Why long tasks are hard
+
+| Reason | Effect |
+| --- | --- |
+| Compounding errors | 99% per step → 5% success over 300 steps |
+| Context limits | Early details drop out of working memory |
+| Weak feedback | Judgment tasks lack quick, clear signals |
+| Cost | Long runs consume large budgets |
+
+### Engineering for length
+
+**Checkpoints** with verification and retry; **external memory** (notes, task state) rather than relying on context; **budgets** on steps, time and money; **milestone check-ins** with people; durable execution (12.8) so runs survive restarts.
+
+Step through a long task.
+
+<FlowDiagram
+  title="A long task with checkpoints"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'p', label: 'Plan', sub: 'milestones', x: 90, y: 130, w: 120, kind: 'process'},
+    {id: 's1', label: 'Stage 1', sub: 'work', x: 240, y: 130, w: 110, kind: 'model'},
+    {id: 'v1', label: 'Verify', sub: 'checkpoint', x: 390, y: 130, w: 120, kind: 'decision'},
+    {id: 's2', label: 'Stage 2', sub: 'work', x: 540, y: 130, w: 110, kind: 'model'},
+    {id: 'h', label: 'Check-in', sub: 'person', x: 690, y: 60, w: 120, kind: 'risk'},
+    {id: 'm', label: 'Memory', sub: 'task state', x: 540, y: 220, w: 140, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'p', to: 's1'}, {from: 's1', to: 'v1'}, {from: 'v1', to: 's1', dashed: true, label: 'retry'}, {from: 'v1', to: 's2'}, {from: 's2', to: 'h'}, {from: 's2', to: 'm', dashed: true},
+  ]}
+  steps={[
+    {title: 'Plan milestones', text: 'Break the task into verifiable stages.', nodes: ['p']},
+    {title: 'Work, then verify', text: 'Each stage ends with a check; failures retry from the checkpoint.', nodes: ['s1', 'v1'], edges: ['p>s1', 's1>v1', 'v1>s1']},
+    {title: 'Keep state outside', text: 'Task state and notes live in memory, not just context.', nodes: ['s2', 'm'], edges: ['v1>s2', 's2>m']},
+    {title: 'Check in', text: 'People review at milestones that matter.', nodes: ['h'], edges: ['s2>h']},
+  ]}
+/>
+
+## Worked example: horizon, compounding and checkpoints
+
+A simulated agent with a true 4-hour horizon: the fit estimates **3.9 hours**; success is 96% on 15-minute tasks, 49% on 4-hour tasks and 16% on 16-hour tasks.
+
+| Per-step success | 100 steps | 300 steps | 1,000 steps |
+| --- | --- | --- | --- |
+| 99% | 37% | 5% | 0% |
+| 99.5% | 61% | 22% | 1% |
+| 99.9% | 90% | 74% | 37% |
+
+At 99.5% per step, 300-step tasks complete **21%** of the time; with a checkpoint every 50 steps and two retries, **94%**.
+
+<TryIt notebook="notebooks/phase-17/17-1-time-horizons-and-reliability.ipynb" minutes={15} title="Time horizons, compounding errors and checkpoints">
+
+You will fit a time horizon, compute compounding reliability and add checkpoints with retries. Then raise the horizon and re-fit.
+
+</TryIt>
+
+## Common mistakes
+
+- **Treating the horizon as a guarantee.** *Symptom:* tasks fail half the time at the horizon. *Fix:* plan for the success rate you need, not 50%.
+- **All state in the context window.** *Symptom:* long runs forget early facts. *Fix:* external task state and notes.
+- **No checkpoints.** *Symptom:* one late error wastes hours. *Fix:* verify and checkpoint each stage.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Month-end reconciliation", problem: "A finance team wanted an agent to reconcile thousands of accounts over days.", solution: "The agent works account by account with checkpoints, logs exceptions to a queue and pauses for a controller at material differences.", risk: "A silent error early can propagate; reconcile totals at each stage."},
+  ]}
+  healthcare={[
+    {title: "Assembling a prior-authorization case", problem: "Building a full case took staff hours across systems.", solution: "A long-running agent gathers records over a day, verifying each document, and hands a complete packet to a nurse for review.", risk: "Patient data must not linger in agent memory beyond the task."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Short tasks", "Long-horizon tasks"]}
+  rows={[
+    {aspect: "Success driver", values: ["Single-step quality", "Reliability and recovery"], decisive: true},
+    {aspect: "Key engineering", values: ["Prompt, tools", "Checkpoints, memory, budgets, durability"], decisive: true},
+    {aspect: "Human role", values: ["Review output", "Check in at milestones"]},
+  ]}
+  caption="Length changes what matters: from answer quality to reliability and recovery."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="17.1"
+  questions={[
+    {q: "What is the 50% time horizon?", options: ["Model release date", "Task length an agent completes with 50% success", "Context window", "Battery life"], answer: 1, why: "Measured in human working time."},
+    {q: "What doubling time did METR report in November 2026?", options: ["About 3.6 months", "About 7 years", "About 1 week", "No trend"], answer: 0, why: "On its combined suites."},
+    {q: "With 99% per-step success, about how often does a 300-step task succeed?", options: ["95%", "50%", "5%", "0%"], answer: 2, why: "0.99^300."},
+    {q: "In the notebook, what did checkpoints with retries achieve on 300-step tasks?", options: ["21%", "50%", "94%", "100%"], answer: 2, why: "Up from 21%."},
+    {q: "Where should long-task state live?", options: ["Only in context", "In external memory and task state", "Nowhere", "In logs only"], answer: 1, why: "Context forgets."},
+  ]}
+/>
+
+## Key takeaways
+
+- Time horizon measures capability.
+- Reliability compounds.
+- Checkpoint, remember, budget, check in.
+
+**Next:** [17.2 Multimodal Agents: Vision, Voice, Computer Use & Browser Use](./17-2-multi-modal-agents-vision-voice-computer-use-browser-use-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> the METR measure, its limits and design patterns</summary>
+
+### The measure
+
+METR’s 2025 paper found frontier agents’ 50% time horizon doubling about every seven months since 2019 (about 50 minutes for frontier models then). Its November 2026 update added a harder suite (including judgment-heavy tasks without clear feedback) and reported a doubling time of roughly 3.6 months on the combined suites, with agents still showing weaker judgment than human experts where feedback is unclear.
+
+### Limits
+
+The tasks are mostly software, research and reasoning; real business tasks differ in messiness and feedback. A 50% horizon says little about the 99% reliability regulated work needs.
+
+### Patterns
+
+Plan-and-execute with milestones (8.7); verifier steps; durable workflows (12.2, 12.8); budget guards (10.9); escalation to people at material decisions (10.6).
+
+This is a frontier topic: results and products change month to month. Treat figures as a December 2026 snapshot.
+
+**Sources:** [METR Q4 2026 capability update](https://metr.org/blog/2026-11-20-q4-2026-capability-update/) · [Measuring AI ability to complete long tasks](https://arxiv.org/html/2503.14499v1) · [MIT Technology Review on the update](https://www.technologyreview.com/2026/11/20/1149399/the-most-misunderstood-graph-in-AI-just-got-a-major-update/)
+
+</details>
