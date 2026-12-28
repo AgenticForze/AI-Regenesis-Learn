@@ -1,0 +1,170 @@
+---
+title: "Identity, Access & Permissions for Agents"
+sidebar_label: "15.5 Identity & Access"
+sidebar_position: 5
+phase: 15
+chapter: "15.5"
+prerequisites: ["15.4", "14.1"]
+tags: ["identity", "oauth", "least-privilege", "delegation", "access"]
+lms_summary: "Identity and access for agents: agent identities, acting on behalf of a user versus acting autonomously, scoped short-lived tokens, token exchange for downstream services, least privilege, just-in-time access, and auditing who did what."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#24"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#24"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "15.4 Security for Agentic AI", to: "/docs/enterprise-agentops-governance/15-4-security-for-agentic-ai"}, {label: "14.1 Why platforms matter", to: "/docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai"}]}
+  objectives={[
+    "Give agents their own identities",
+    "Issue scoped, short-lived on-behalf-of tokens",
+    "Narrow scopes with token exchange",
+    "Audit user and agent together",
+  ]}
+/>
+
+## In one minute
+
+- Every agent needs its **own identity**; shared service accounts hide who acted.
+- When acting **for a user**, the agent gets a token that records both (**sub** = user, **act** = agent), with only the scopes the task needs, for minutes.
+- For downstream services, **exchange** the token for a narrower one; scopes can shrink, never grow.
+
+## Why it matters
+
+Regulators and auditors ask: who approved this payment, which agent executed it, and with what authority? Without agent identities and delegated, scoped tokens, there is no good answer, and a compromised agent can do anything its shared account can.
+
+## The idea in plain words
+
+### Two ways agents act
+
+| Mode | Identity | Example |
+| --- | --- | --- |
+| **On behalf of a user** | User + agent in one token | Assistant reads *my* claims |
+| **Autonomously** | Agent’s own identity and permissions | Nightly reconciliation agent |
+
+### Principles
+
+| Principle | In practice |
+| --- | --- |
+| Own identity per agent | Registered in the identity provider (for example, Entra Agent ID, AgentCore Identity) |
+| Least privilege | Only the scopes the task needs |
+| Short-lived | Minutes, not days |
+| Audience-bound | Token valid for one service |
+| Exchange to narrow | Downstream tokens with fewer scopes |
+| Just-in-time | Elevated rights granted per task, with approval |
+| Audit | Log user, agent, scope and decision for every call |
+
+Step through a delegated call.
+
+<FlowDiagram
+  title="A delegated call with token exchange"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'User ana', sub: 'signs in', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 'i', label: 'Identity provider', x: 270, y: 50, w: 170, kind: 'process'},
+    {id: 'a', label: 'Agent', sub: 'token: sub=ana, act=agent', x: 300, y: 200, w: 220, kind: 'model'},
+    {id: 'c', label: 'Claims API', sub: 'claims.read/write', x: 560, y: 200, w: 170, kind: 'output'},
+    {id: 'x', label: 'Exchange', sub: 'narrower token', x: 560, y: 60, w: 150, kind: 'risk'},
+    {id: 'p', label: 'Payments API', sub: 'payments.read only', x: 750, y: 130, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'u', to: 'i'}, {from: 'i', to: 'a'}, {from: 'a', to: 'c'}, {from: 'a', to: 'x'}, {from: 'x', to: 'p'},
+  ]}
+  steps={[
+    {title: 'User signs in', text: 'The identity provider authenticates ana.', nodes: ['u', 'i'], edges: ['u>i']},
+    {title: 'Scoped token', text: 'The agent gets a short-lived token for ana with claims scopes only.', nodes: ['a'], edges: ['i>a']},
+    {title: 'Use it', text: 'The claims API checks audience, scope and expiry.', nodes: ['c'], edges: ['a>c']},
+    {title: 'Exchange to narrow', text: 'For payments, a new token with read-only scope and a shorter life.', nodes: ['x', 'p'], edges: ['a>x', 'x>p']},
+  ]}
+/>
+
+## Worked example: tokens that say no
+
+| Request | Result |
+| --- | --- |
+| claims.read on claims-api | ALLOW for ana via claims-agent |
+| payments.read on claims-api | DENY: scope not granted |
+| Exchanged token, payments.read on payments-api | ALLOW |
+| Exchanged token, payments.write | DENY: scope not granted (cannot widen) |
+| Original token sent to payments-api | DENY: wrong audience |
+| Expired token | DENY: expired |
+
+<TryIt notebook="notebooks/phase-15/15-5-delegated-tokens-and-least-privilege.ipynb" minutes={15} title="Delegated tokens and least privilege">
+
+You will issue on-behalf-of tokens, exchange them for narrower ones and test expiry and audience. Then add an amount limit claim.
+
+</TryIt>
+
+## Common mistakes
+
+- **Shared service accounts.** *Symptom:* no attribution; broad blast radius. *Fix:* one identity per agent.
+- **Long-lived broad tokens.** *Symptom:* stolen tokens do maximum damage. *Fix:* short-lived, scoped, audience-bound tokens.
+- **Passing the user’s token everywhere.** *Symptom:* every service gets full user rights. *Fix:* exchange for narrower downstream tokens.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Audit trail for payments", problem: "Auditors required evidence of who authorized each agent-initiated payment.", solution: "Each call logs user, agent, scope and approval ID; payment tokens are minutes long and limited by amount.", risk: "Logs must be tamper-evident and retained per policy."},
+  ]}
+  healthcare={[
+    {title: "Break-glass access", problem: "Clinicians sometimes need emergency access to records outside their care team.", solution: "The agent can request just-in-time elevated access with a reason; it is logged and reviewed afterward.", risk: "Agents must never grant themselves elevation."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Shared account", "Agent identity, broad rights", "Agent identity, delegated and scoped"]}
+  rows={[
+    {aspect: "Attribution", values: ["None", "Agent only", "User and agent"], decisive: true},
+    {aspect: "Blast radius", values: ["Very large", "Large", "Small"], decisive: true},
+    {aspect: "Audit quality", values: ["Poor", "Partial", "Strong"]},
+  ]}
+  caption="Delegated, scoped, short-lived tokens are the target state."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.5"
+  questions={[
+    {q: "What does the act claim record?", options: ["The user", "The agent acting for the user", "The expiry", "The scope"], answer: 1, why: "sub is the user."},
+    {q: "What can token exchange do to scopes?", options: ["Widen them", "Narrow them", "Remove expiry", "Nothing"], answer: 1, why: "Never widen."},
+    {q: "Why audience-bound tokens?", options: ["Speed", "A token for one service cannot be replayed to another", "Smaller tokens", "Required by DNS"], answer: 1, why: "Containment."},
+    {q: "In the notebook, why was the original token refused by payments-api?", options: ["Expired", "Wrong audience", "Bad signature", "Wrong user"], answer: 1, why: "Issued for claims-api."},
+    {q: "What is just-in-time access?", options: ["Permanent admin", "Elevated rights per task, with approval", "No access", "Shared passwords"], answer: 1, why: "Time-limited."},
+  ]}
+/>
+
+## Key takeaways
+
+- Own identity per agent.
+- Delegated, scoped, short-lived.
+- Exchange to narrow; audit both.
+
+**Next:** [15.6 LLM Gateway & Router Patterns](./15-6-llm-gateway-and-router-patterns.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> standards and platform support</summary>
+
+### Standards
+
+OAuth 2.0 token exchange (RFC 8693) supports delegation with an actor claim; OAuth 2.1 and OpenID Connect underpin most agent authorization; MCP’s authorization specification builds on them (12.6). NIST’s NCCoE released a concept paper in February 2026 on software and AI agent identity and authorization.
+
+### Platform support
+
+Microsoft Entra Agent ID, AgentCore Identity on AWS and Agent Identity on Google Cloud provide agent identities and delegated flows (14.2–14.4); Oracle enforces end-user rules in the database (14.5).
+
+</details>

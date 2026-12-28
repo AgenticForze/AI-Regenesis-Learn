@@ -1,0 +1,170 @@
+---
+title: "Evaluating Agentic Systems: The Testing Pyramid"
+sidebar_label: "15.2 Testing Pyramid"
+sidebar_position: 2
+phase: 15
+chapter: "15.2"
+prerequisites: ["18.1", "15.1"]
+tags: ["testing", "evals", "simulation", "red-team"]
+lms_summary: "A layered testing strategy for agents: unit tests for tools, component tests for prompts and parsers, trajectory tests, end-to-end tests with simulated users, red-team suites and online evaluation, with the cost and purpose of each layer."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#9"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#9"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "15.1 The AgentOps Lifecycle", to: "/docs/enterprise-agentops-governance/15-1-the-agentops-llmops-lifecycle-dev-eval-deploy-monitor-improve"}]}
+  objectives={[
+    "Lay out the agent testing pyramid",
+    "Write unit and component tests for agent parts",
+    "Run end-to-end tests with simulated users",
+    "Balance coverage against cost",
+  ]}
+/>
+
+## In one minute
+
+- Test agents in **layers**: many cheap **unit** and **component** tests, fewer **trajectory** and **end-to-end** tests, plus **red-team** and **online** evaluation.
+- **Simulated users** with goals and personas exercise whole conversations before real customers do.
+- Chapter 18.1 covers graders and metrics; this chapter covers where each test sits and what it costs.
+
+## Why it matters
+
+An agent can fail in its tools, its prompts, its plan or its conversation. Testing only end to end is slow and expensive, and hides where the fault is; testing only parts misses failures that appear when they combine. A pyramid gives fast feedback and real coverage.
+
+## The idea in plain words
+
+### The pyramid
+
+| Layer | Tests | Speed and cost | Example |
+| --- | --- | --- | --- |
+| **Unit** | Tools and functions | Milliseconds, free | Refund limit by tier |
+| **Component** | Prompts, parsers, retrieval | Seconds, cheap | Output parses to an allowed action |
+| **Integration** | Trajectories (18.1) | Minutes | Required tools in order |
+| **End-to-end** | Simulated users, full conversations | Minutes, costly | Lost-card conversation |
+| **Red team** | Adversarial inputs | Costly | Injection, jailbreaks (15.4) |
+| **Online** | Sampled production traces | Continuous | Live grading (15.3) |
+
+Run unit and component tests on every change; integration and end-to-end nightly and before release; red team before major releases and on a schedule.
+
+Step through the layers.
+
+<FlowDiagram
+  title="The agent testing pyramid"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'u', label: 'Unit', sub: 'tools', x: 400, y: 225, w: 360, kind: 'process'},
+    {id: 'c', label: 'Component', sub: 'prompts, parsers', x: 400, y: 170, w: 300, kind: 'process'},
+    {id: 'i', label: 'Integration', sub: 'trajectories', x: 400, y: 115, w: 240, kind: 'model'},
+    {id: 'e', label: 'End-to-end', sub: 'simulated users', x: 400, y: 60, w: 180, kind: 'model'},
+    {id: 'r', label: 'Red team', x: 690, y: 80, w: 140, kind: 'risk'},
+    {id: 'o', label: 'Online', sub: 'production', x: 690, y: 190, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'u', to: 'c'}, {from: 'c', to: 'i'}, {from: 'i', to: 'e'}, {from: 'e', to: 'r', dashed: true}, {from: 'e', to: 'o', dashed: true},
+  ]}
+  steps={[
+    {title: 'Unit', text: 'Hundreds of fast tests on tools and functions.', nodes: ['u']},
+    {title: 'Component', text: 'Prompts, parsers and retrieval, tested in isolation.', nodes: ['c'], edges: ['u>c']},
+    {title: 'Integration and end-to-end', text: 'Trajectories, then whole conversations with simulated users.', nodes: ['i', 'e'], edges: ['c>i', 'i>e']},
+    {title: 'Adversarial and live', text: 'Red-team suites and online sampling complete the picture.', nodes: ['r', 'o'], edges: ['e>r', 'e>o']},
+  ]}
+/>
+
+## Worked example: tests at every layer
+
+| Layer | Tests | Cost per run |
+| --- | --- | --- |
+| Unit | 400 | 0.40 |
+| Component | 150 | 1.50 |
+| Integration | 60 | 4.80 |
+| End-to-end (simulated users) | 25 | 10.00 |
+| Red team | 40 | 12.00 |
+| Online sample | 200 | 10.00 |
+
+The parser rejected an unknown action (`wire_money`). Three simulated users all reached their goal, but the vague user took five turns and the impatient user’s conversation never closed cleanly: rough edges a pure accuracy metric would miss.
+
+<TryIt notebook="notebooks/phase-15/15-2-testing-pyramid-and-user-simulation.ipynb" minutes={15} title="The agent testing pyramid, with a simulated user">
+
+You will run unit and component tests and simulate three users end to end. Then add a new persona.
+
+</TryIt>
+
+## Common mistakes
+
+- **Only end-to-end tests.** *Symptom:* slow feedback, unclear faults. *Fix:* push tests down the pyramid.
+- **No simulated users.** *Symptom:* conversation dead ends found by customers. *Fix:* simulate personas before release.
+- **Red team once.** *Symptom:* new attacks get through. *Fix:* schedule red-team runs and keep findings as tests.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Personas for vulnerable customers", problem: "A bank’s regulator expects fair treatment of vulnerable customers.", solution: "Simulated users include confused, distressed and non-native-speaker personas; transcripts are reviewed for clarity and escalation.", risk: "Simulated personas are approximations; validate with real customer research."},
+  ]}
+  healthcare={[
+    {title: "Component tests on clinical parsers", problem: "A triage agent produced structured urgency levels.", solution: "Component tests check that every output parses to an allowed urgency and that red-flag symptoms always map to urgent.", risk: "Parser tests do not prove clinical correctness; clinicians review end-to-end samples."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Unit and component", "Integration and end-to-end", "Red team and online"]}
+  rows={[
+    {aspect: "Finds", values: ["Broken tools, prompts, parsers", "Bad plans, poor conversations", "Attacks, real-world drift"], decisive: true},
+    {aspect: "Run", values: ["Every change", "Nightly, pre-release", "Scheduled, continuous"]},
+    {aspect: "Cost", values: ["Lowest", "Medium to high", "High"]},
+  ]}
+  caption="Fast tests catch most faults; slow tests catch the ones that matter most."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.2"
+  questions={[
+    {q: "What belongs at the bottom of the pyramid?", options: ["Red team", "Unit tests on tools", "Online evals", "Simulated users"], answer: 1, why: "Many, fast, cheap."},
+    {q: "What do simulated users test?", options: ["Tokenizers", "Whole conversations toward a goal", "GPU speed", "Licences"], answer: 1, why: "End to end."},
+    {q: "In the notebook, which output did the parser reject?", options: ["escalate", "pay", "wire_money", "request_docs"], answer: 2, why: "Unknown action."},
+    {q: "How often should unit tests run?", options: ["Yearly", "On every change", "Never", "Only in production"], answer: 1, why: "Fast feedback."},
+    {q: "Where do red-team findings go?", options: ["A report only", "Into regression tests", "Nowhere", "Marketing"], answer: 1, why: "So they stay fixed."},
+  ]}
+/>
+
+## Key takeaways
+
+- Unit → component → integration → end-to-end.
+- Simulate users.
+- Red team and online, continuously.
+
+**Next:** [15.3 Observability, SLOs & Tracing for Agents](./15-3-observability-and-tracing-for-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> simulation design, test data and CI layout</summary>
+
+### Simulation design
+
+Give each simulated user a goal, a persona, constraints (what they know, what they will not say) and a stop condition. LLM-driven simulators add variety; fix seeds and keep a stable regression set. Grade with the methods in 18.1 (goal reached, turns, policy adherence).
+
+### Test data
+
+Build from real (anonymized) cases; add boundaries and adversarial cases; keep separate sets for development, regression and release gates to avoid over-fitting.
+
+### CI layout
+
+On every pull request: unit, component and a fast trajectory subset. Nightly: full trajectories, simulations and judge-based suites. Before release: red team and the release gate (15.1).
+
+</details>

@@ -1,0 +1,170 @@
+---
+title: "Responsible AI & Human Oversight for Autonomous Agents"
+sidebar_label: "15.9 Responsible AI & Oversight"
+sidebar_position: 9
+phase: 15
+chapter: "15.9"
+prerequisites: ["1.9", "15.7"]
+tags: ["responsible-ai", "human-oversight", "fairness", "autonomy", "kill-switch"]
+lms_summary: "Responsible AI for autonomous agents: autonomy tiers by impact and reversibility, designing meaningful human oversight, fairness monitoring of outcomes, transparency to affected people, contestability, and kill switches."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#44"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#44"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "1.9 Responsible AI", to: "/docs/ai-ml-foundations/1-9-ethics-responsible-ai"}, {label: "15.7 Governance, Risk & Compliance", to: "/docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act"}]}
+  objectives={[
+    "Assign autonomy tiers by impact and reversibility",
+    "Design oversight that is meaningful, not a rubber stamp",
+    "Monitor outcomes for unfair differences",
+    "Drill a kill switch",
+  ]}
+/>
+
+## In one minute
+
+- Autonomy is a **dial**: set it per action by **impact** and **reversibility**, from *suggest only* to *act within limits*.
+- Human oversight must be **meaningful**: reviewers need evidence, time and the authority to say no.
+- Monitor **outcomes by group**, tell people when AI is involved, let them **contest** decisions, and keep a tested **kill switch**.
+
+## Why it matters
+
+Agents in banks and hospitals make or shape decisions about people: credit, claims, care. Getting oversight and fairness right protects customers and patients, and is what regulators (15.7) and courts will examine.
+
+## The idea in plain words
+
+### Autonomy tiers
+
+| Tier | Meaning | Example |
+| --- | --- | --- |
+| 0 | Suggest only | Deny a claim, change a credit limit |
+| 1 | Act with approval | High-impact but reversible actions |
+| 2 | Act; a human can undo | Freeze a card, small refunds |
+| 3 | Act autonomously within limits | Draft a reply |
+
+### Meaningful oversight
+
+Show the evidence and the agent’s uncertainty, not just a recommendation; measure override rates (near zero may mean rubber-stamping); give reviewers time and authority; record decisions.
+
+### Fairness, transparency, contestability
+
+Compare outcomes across groups (approval rates, error rates); tell people when AI is used; explain the main factors; provide a route to a human review.
+
+Step through it.
+
+<FlowDiagram
+  title="Oversight around an autonomous agent"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Action', sub: 'impact, reversibility', x: 100, y: 130, w: 170, kind: 'decision'},
+    {id: 't', label: 'Autonomy tier', sub: '0–3', x: 300, y: 130, w: 140, kind: 'process'},
+    {id: 'h', label: 'Human review', sub: 'evidence, authority', x: 490, y: 50, w: 170, kind: 'process'},
+    {id: 'f', label: 'Fairness monitor', sub: 'outcomes by group', x: 490, y: 210, w: 170, kind: 'risk'},
+    {id: 'k', label: 'Kill switch', sub: 'tested', x: 690, y: 130, w: 130, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'a', to: 't'}, {from: 't', to: 'h', label: 'tier 0–1'}, {from: 't', to: 'f'}, {from: 'f', to: 'k', dashed: true}, {from: 'h', to: 'k', dashed: true},
+  ]}
+  steps={[
+    {title: 'Classify the action', text: 'Impact and reversibility decide the autonomy tier.', nodes: ['a', 't'], edges: ['a>t']},
+    {title: 'Meaningful review', text: 'Low tiers need a person with evidence and authority.', nodes: ['h'], edges: ['t>h']},
+    {title: 'Watch outcomes', text: 'Compare outcomes across groups continuously.', nodes: ['f'], edges: ['t>f']},
+    {title: 'Stop if needed', text: 'A tested kill switch routes work to people.', nodes: ['k'], edges: ['f>k', 'h>k']},
+  ]}
+/>
+
+## Worked example: tiers, a fairness screen and a drill
+
+| Action | Tier |
+| --- | --- |
+| Draft reply to customer | 3: act within limits |
+| Freeze a card; refund under 500 | 2: act, human can undo |
+| Deny a claim; change a credit limit | 0: suggest only |
+
+Approval rates: group A **62.6%**, group B **48.1%**; ratio **0.77**, below the 0.8 screening threshold, so investigate. The kill switch drill: after the switch, the agent refuses and routes work to people.
+
+<TryIt notebook="notebooks/phase-15/15-9-oversight-fairness-and-kill-switch.ipynb" minutes={15} title="Autonomy tiers, fairness checks and a kill switch">
+
+You will tier actions, screen outcomes for group differences and drill a kill switch. Then change the approval rates and re-check.
+
+</TryIt>
+
+## Common mistakes
+
+- **Rubber-stamp approvals.** *Symptom:* oversight in name only. *Fix:* show evidence; measure overrides; give authority.
+- **Fairness checked once at launch.** *Symptom:* drift into unfair outcomes. *Fix:* monitor continuously by group.
+- **Untested kill switch.** *Symptom:* it fails when needed. *Fix:* drill on a schedule.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Fair-lending monitoring", problem: "A credit agent’s approval rates diverged between groups after a data change.", solution: "Continuous monitoring flagged the ratio; investigation found a proxy variable, which was removed after review.", risk: "Group data for monitoring must itself be handled lawfully and securely."},
+  ]}
+  healthcare={[
+    {title: "Contestable triage", problem: "Patients could not challenge an automated triage outcome.", solution: "The service now explains the main factors and offers a callback from a nurse on request.", risk: "Explanations must be accurate, not generic."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Suggest only", "Act with approval", "Act within limits"]}
+  rows={[
+    {aspect: "Human role", values: ["Decides", "Approves each action", "Monitors, can undo"], decisive: true},
+    {aspect: "Speed", values: ["Slowest", "Medium", "Fastest"]},
+    {aspect: "Use for", values: ["High impact, irreversible", "High impact, reversible", "Low impact"], decisive: true},
+  ]}
+  caption="Set autonomy per action, not per agent."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.9"
+  questions={[
+    {q: "What decides an action’s autonomy tier?", options: ["The model size", "Impact and reversibility", "The vendor", "The UI"], answer: 1, why: "Per action."},
+    {q: "What suggests rubber-stamping?", options: ["High override rate", "Near-zero override rate", "Long reviews", "Many escalations"], answer: 1, why: "Reviewers never disagree."},
+    {q: "In the notebook, what was the approval-rate ratio?", options: ["1.00", "0.90", "0.77", "0.50"], answer: 2, why: "Below 0.8."},
+    {q: "What does the 0.8 threshold indicate?", options: ["Proof of bias", "A signal to investigate", "Compliance", "Nothing"], answer: 1, why: "A screening heuristic."},
+    {q: "What must a kill switch do?", options: ["Delete data", "Stop new actions fast and route work to people", "Retrain the model", "Email the CEO"], answer: 1, why: "And be tested."},
+  ]}
+/>
+
+## Key takeaways
+
+- Autonomy per action.
+- Meaningful oversight.
+- Monitor fairness; test the kill switch.
+
+**Next:** [15.10 Enterprise Reference Architecture](./15-10-enterprise-reference-architecture.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> oversight design and fairness metrics</summary>
+
+### Oversight design
+
+Show sources and uncertainty; avoid pre-selected “approve” buttons; sample approved items for second review; rotate reviewers; track time-to-decision and overrides.
+
+### Fairness metrics
+
+Selection-rate ratios, equal error rates, calibration within groups. Metrics can conflict; choose with legal, risk and domain experts, document the choice and monitor it.
+
+### Transparency
+
+Disclose AI involvement (the EU AI Act has transparency duties for some systems, 15.7); provide plain-language explanations and a human route.
+
+</details>

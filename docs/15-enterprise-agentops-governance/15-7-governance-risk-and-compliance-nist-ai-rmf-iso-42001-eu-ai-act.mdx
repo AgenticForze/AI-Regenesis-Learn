@@ -1,0 +1,174 @@
+---
+title: "Governance, Risk & Compliance: NIST AI RMF, ISO 42001, EU AI Act"
+sidebar_label: "15.7 Governance, Risk & Compliance"
+sidebar_position: 7
+phase: 15
+chapter: "15.7"
+prerequisites: ["1.9", "15.4"]
+tags: ["governance", "nist-ai-rmf", "iso-42001", "eu-ai-act", "compliance"]
+lms_summary: "AI governance for agents: an AI inventory and risk tiering, the NIST AI Risk Management Framework (and its 2026 draft revision), ISO/IEC 42001 management systems, the EU AI Act timeline after the 2026 AI Omnibus, sector rules for finance and health, and one control set mapped to all of them."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#34"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#34"
+  level="Advanced"
+  minutes={15}
+  handsOn={15}
+  prereqs={[{label: "1.9 Responsible AI", to: "/docs/ai-ml-foundations/1-9-ethics-responsible-ai"}, {label: "15.4 Security for Agentic AI", to: "/docs/enterprise-agentops-governance/15-4-security-for-agentic-ai"}]}
+  objectives={[
+    "Tier AI use cases by risk",
+    "Explain NIST AI RMF, ISO/IEC 42001 and the EU AI Act",
+    "Map one control set to all three",
+    "Know which EU obligations apply when",
+  ]}
+/>
+
+## In one minute
+
+- Start with an **inventory** of every AI system and agent, with owners and **risk tiers**.
+- **NIST AI RMF** (voluntary, Govern-Map-Measure-Manage), **ISO/IEC 42001** (a certifiable management system) and the **EU AI Act** (law, risk-based) overlap heavily.
+- Build **one control set** and map it to each. Under the 2026 AI Omnibus, EU high-risk obligations apply from **2 December 2027** (Annex III) and **2 August 2028** (Annex I).
+
+## Why it matters
+
+Banks and health systems already answer to regulators; AI adds new expectations on risk management, documentation, oversight and transparency. Running three parallel compliance programs wastes effort; one well-mapped control set satisfies all of them and survives audits.
+
+## The idea in plain words
+
+### Three frameworks
+
+| | NIST AI RMF | ISO/IEC 42001 | EU AI Act |
+| --- | --- | --- | --- |
+| **Type** | Voluntary framework | Certifiable management-system standard | Regulation |
+| **Structure** | Govern, Map, Measure, Manage | Clauses 4–10 + Annex A controls | Risk tiers: prohibited, high-risk, transparency, minimal |
+| **Agentic additions** | Community agentic profiles; 2026 draft revision | Applied via your controls | Applies by use case, not technology |
+
+### Tiering (EU-style screen)
+
+High-risk uses in Annex III include creditworthiness assessment and access to essential services such as insurance and health; customer-facing chatbots and synthetic media carry transparency duties. Legal review makes the final call.
+
+### Sector rules
+
+Finance: model-risk guidance (for example SR 11-7 in the US), operational-resilience rules (for example DORA in the EU). Health: privacy law (for example HIPAA), medical-device rules for clinical software.
+
+Step through governance.
+
+<FlowDiagram
+  title="One governance system"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'i', label: 'Inventory', sub: 'every agent, owner', x: 90, y: 130, w: 150, kind: 'data'},
+    {id: 't', label: 'Tier', sub: 'risk screen', x: 260, y: 130, w: 120, kind: 'decision'},
+    {id: 'c', label: 'Controls', sub: 'one set', x: 430, y: 130, w: 130, kind: 'process'},
+    {id: 'n', label: 'NIST AI RMF', x: 640, y: 40, w: 150, kind: 'output'},
+    {id: 's', label: 'ISO/IEC 42001', x: 640, y: 130, w: 150, kind: 'output'},
+    {id: 'e', label: 'EU AI Act', x: 640, y: 220, w: 140, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'i', to: 't'}, {from: 't', to: 'c'}, {from: 'c', to: 'n'}, {from: 'c', to: 's'}, {from: 'c', to: 'e'},
+  ]}
+  steps={[
+    {title: 'Inventory', text: 'You cannot govern what you have not listed.', nodes: ['i']},
+    {title: 'Tier', text: 'Screen each use case for risk; legal confirms.', nodes: ['t'], edges: ['i>t']},
+    {title: 'One control set', text: 'Controls scaled to the tier: risk assessment, data, testing, oversight, logging.', nodes: ['c'], edges: ['t>c']},
+    {title: 'Map, do not duplicate', text: 'The same controls evidence all three frameworks.', nodes: ['n', 's', 'e'], edges: ['c>n', 'c>s', 'c>e']},
+  ]}
+/>
+
+## Worked example: tiers, a crosswalk and a timeline
+
+| Use case | Tier |
+| --- | --- |
+| Credit-limit recommendation | HIGH (likely Annex III) |
+| Claims fraud triage | HIGH (likely Annex III) |
+| Customer-service chatbot | LIMITED (transparency) |
+| Marketing image generator | LIMITED (transparency) |
+| Internal policy search | MINIMAL |
+
+Eight controls map to all three frameworks (for example, *human oversight design* → NIST MANAGE, ISO 42001 A.9, AI Act Art. 14). As of 28 December 2026, Annex III high-risk obligations apply in **339 days**.
+
+<TryIt notebook="notebooks/phase-15/15-7-risk-tiering-and-control-crosswalk.ipynb" minutes={15} title="Risk tiering and a control crosswalk">
+
+You will tier five use cases, map controls across three frameworks and list EU milestones. Then tier a use case of your own.
+
+</TryIt>
+
+## Common mistakes
+
+- **No inventory.** *Symptom:* unknown agents, unmanaged risk. *Fix:* inventory first, with owners.
+- **Three parallel programs.** *Symptom:* duplicated effort and gaps. *Fix:* one control set, mapped.
+- **Assuming delays mean nothing to do.** *Symptom:* a rush in 2027. *Fix:* build controls now; they are good practice anyway.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Credit decisions under two regimes", problem: "A bank uses an agent to recommend credit-limit changes in the EU and US.", solution: "It is tiered high-risk; controls cover data governance, testing per segment, human oversight and logging, mapped to the AI Act and model-risk guidance.", risk: "Explanations to customers must reflect the actual factors used."},
+  ]}
+  healthcare={[
+    {title: "Clinical software boundaries", problem: "A hospital’s triage agent might qualify as medical-device software.", solution: "Regulatory review decides; until then, it runs as decision support with clinician sign-off and documented limits.", risk: "Classification under device rules can bring AI Act obligations under Annex I."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["NIST AI RMF", "ISO/IEC 42001", "EU AI Act"]}
+  rows={[
+    {aspect: "Binding?", values: ["No (voluntary)", "No, but certifiable", "Yes (EU law)"], decisive: true},
+    {aspect: "Focus", values: ["Risk practices", "Management system", "Obligations by risk tier"]},
+    {aspect: "Evidence", values: ["Profiles, playbook actions", "Audits, certification", "Technical documentation, conformity"], decisive: true},
+  ]}
+  caption="One control set can evidence all three."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.7"
+  questions={[
+    {q: "What comes first in AI governance?", options: ["Certification", "An inventory with owners", "A policy poster", "Model training"], answer: 1, why: "Know what you have."},
+    {q: "Which is a certifiable standard?", options: ["NIST AI RMF", "ISO/IEC 42001", "EU AI Act", "OWASP Top 10"], answer: 1, why: "Management system."},
+    {q: "When do EU Annex III high-risk obligations apply after the AI Omnibus?", options: ["2 August 2026", "2 December 2027", "2 August 2028", "Never"], answer: 1, why: "Annex I is 2 August 2028."},
+    {q: "In the notebook, how is credit-limit recommendation tiered?", options: ["Minimal", "Limited", "High", "Prohibited"], answer: 2, why: "Likely Annex III."},
+    {q: "Why map one control set?", options: ["To avoid duplicate programs and gaps", "It is required", "Cheaper models", "Faster GPUs"], answer: 0, why: "Evidence once."},
+  ]}
+/>
+
+## Key takeaways
+
+- Inventory and tier.
+- One control set, mapped.
+- Know the EU dates.
+
+**Next:** [15.8 Cost Management & FinOps for Agents](./15-8-cost-management-and-finops-for-agentic-systems.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> framework updates, the AI Omnibus and sector notes</summary>
+
+### NIST
+
+The AI RMF 1.0 (January 2023) and its Generative AI Profile (NIST AI 600-1, July 2024) remain the U.S. reference. In 2026 NIST announced a revision; in December 2026 it released a draft 2.0 for public comment through 8 February 2027, designed to be backward compatible with 1.0. Community groups (for example, the Cloud Security Alliance and UC Berkeley) have published agentic profiles. NIST also publishes an AI RMF to ISO/IEC 42001 crosswalk.
+
+### The EU AI Act after the AI Omnibus
+
+The AI Omnibus (Regulation 2026/1744 of 8 July 2026) postponed high-risk obligations: Annex III systems from 2 December 2027 and Annex I (regulated products) from 2 August 2028. Prohibitions have applied since 2 February 2025 and general-purpose AI obligations since 2 August 2025; most other provisions, including transparency under Article 50, from 2 August 2026, with synthetic-content marking from 2 December 2026, when a new prohibition on AI-generated child sexual abuse material and non-consensual intimate imagery also applies.
+
+### Sector notes
+
+Finance: model-risk management, fair lending, consumer-duty and operational-resilience rules. Health: privacy and security rules, medical-device regulation, clinical-safety standards. Always confirm with your legal and compliance teams; this chapter is not legal advice.
+
+**Sources:** [FPF: AI Act timeline after the Omnibus](https://fpf.org/blog/the-ai-act-implementation-timeline-what-changes-under-the-ai-omnibus) · [Gibson Dunn on the Omnibus agreement](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement) · [NIST AI RMF](https://www.nist.gov/itl/ai-risk-management-framework) · [ZwillGen on the NIST draft revision](https://www.zwillgen.com/artificial-intelligence/with-super-intelligence-comes-super-responsibility-nist-updated-risk-management-framework/)
+
+</details>

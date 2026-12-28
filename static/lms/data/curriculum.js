@@ -1555,29 +1555,45 @@ export const PHASES = [
   "chapters": [
    {
     "id": "15.1",
-    "title": "The AgentOps/LLMOps Lifecycle: Dev → Eval → Deploy → Monitor → Improve",
+    "title": "The AgentOps Lifecycle: Dev → Eval → Deploy → Monitor → Improve",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-1-the-agentops-llmops-lifecycle-dev-eval-deploy-monitor-improve",
+    "summary": "The AgentOps lifecycle for production agents: versioning everything that changes behavior, offline gates, staged rollout with canaries and automatic rollback, monitoring, incident response, and feeding production failures back into development.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#4"
    },
    {
     "id": "15.2",
-    "title": "Evaluating Agentic Systems — The Multi-Layered Testing Pyramid",
+    "title": "Evaluating Agentic Systems: The Testing Pyramid",
     "tags": [
      "v3/v4"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-2-evaluating-agentic-systems-the-multi-layered-testing-pyramid",
+    "summary": "A layered testing strategy for agents: unit tests for tools, component tests for prompts and parsers, trajectory tests, end-to-end tests with simulated users, red-team suites and online evaluation, with the cost and purpose of each layer.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#9"
    },
    {
     "id": "15.3",
-    "title": "Observability & Tracing for Agents",
+    "title": "Observability, SLOs & Tracing for Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-3-observability-and-tracing-for-agents",
+    "summary": "Operating agents with observability: what to trace, service-level indicators and objectives for agents, error budgets and burn-rate alerts, input and output drift detection, dashboards, and privacy in traces.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#14"
    },
    {
     "id": "15.4",
     "title": "Security for Agentic AI",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-4-security-for-agentic-ai",
+    "summary": "Securing agents with the OWASP Top 10 for Agentic Applications (2026): goal hijack, tool misuse, identity abuse, supply chain, code execution, memory poisoning, inter-agent communication, cascading failures, human-trust exploitation and rogue agents, with threat modeling and red teaming.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#19"
    },
    {
     "id": "15.5",
@@ -1585,7 +1601,11 @@ export const PHASES = [
     "tags": [
      "v3"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-5-identity-access-and-permissions-for-agents",
+    "summary": "Identity and access for agents: agent identities, acting on behalf of a user versus acting autonomously, scoped short-lived tokens, token exchange for downstream services, least privilege, just-in-time access, and auditing who did what.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#24"
    },
    {
     "id": "15.6",
@@ -1593,39 +1613,63 @@ export const PHASES = [
     "tags": [
      "v3"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-6-llm-gateway-and-router-patterns",
+    "summary": "The LLM gateway pattern: one entry point for model traffic that authenticates teams, routes by task and data sensitivity, enforces budgets and rate limits, redacts personal data, caches, falls back across providers and logs everything.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#29"
    },
    {
     "id": "15.7",
     "title": "Governance, Risk & Compliance: NIST AI RMF, ISO 42001, EU AI Act",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act",
+    "summary": "AI governance for agents: an AI inventory and risk tiering, the NIST AI Risk Management Framework (and its 2026 draft revision), ISO/IEC 42001 management systems, the EU AI Act timeline after the 2026 AI Omnibus, sector rules for finance and health, and one control set mapped to all of them.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#34"
    },
    {
     "id": "15.8",
-    "title": "Cost Management & FinOps for Agentic Systems",
+    "title": "Cost Management & FinOps for Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-8-cost-management-and-finops-for-agentic-systems",
+    "summary": "Managing agent costs: cost per completed task as the unit metric, why input tokens dominate agent runs, the main levers (routing, prompt caching, context trimming, retrieval of passages, smaller models for checks), budgets, showback and checking quality after every saving.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#39"
    },
    {
     "id": "15.9",
     "title": "Responsible AI & Human Oversight for Autonomous Agents",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-9-responsible-ai-and-human-oversight-for-autonomous-agents",
+    "summary": "Responsible AI for autonomous agents: autonomy tiers by impact and reversibility, designing meaningful human oversight, fairness monitoring of outcomes, transparency to affected people, contestability, and kill switches.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#44"
    },
    {
     "id": "15.10",
     "title": "Enterprise Reference Architecture",
     "tags": [],
-    "hours": 4
+    "hours": 4,
+    "url": "../docs/enterprise-agentops-governance/15-10-enterprise-reference-architecture",
+    "summary": "An enterprise reference architecture for agents: channels, agent runtime, model and MCP gateways, retrieval and memory, identity, policy, observability, evaluation, registry and governance, with conformance rules checked automatically.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#49"
    },
    {
     "id": "15.11",
-    "title": "AI Product Strategy: Business Case, ROI Modeling & Build-Measure-Learn",
+    "title": "AI Product Strategy: Business Case, ROI & Build-Measure-Learn",
     "tags": [
      "v5"
     ],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/enterprise-agentops-governance/15-11-ai-product-strategy-business-case-roi-modeling-and-build-measure-learn",
+    "summary": "Treating agents as products: framing outcomes, building a business case with adoption curves and sensitivity analysis, defining success metrics, running pilots and A/B tests, and updating the case with evidence in a build-measure-learn loop.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-15-enterprise-agentops-governance.html#54"
    }
   ]
  },

@@ -1,0 +1,172 @@
+---
+title: "Cost Management & FinOps for Agents"
+sidebar_label: "15.8 FinOps for Agents"
+sidebar_position: 8
+phase: 15
+chapter: "15.8"
+prerequisites: ["10.9", "15.6"]
+tags: ["finops", "cost", "tokens", "unit-economics"]
+lms_summary: "Managing agent costs: cost per completed task as the unit metric, why input tokens dominate agent runs, the main levers (routing, prompt caching, context trimming, retrieval of passages, smaller models for checks), budgets, showback and checking quality after every saving."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#39"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#39"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "10.9 Cost and reliability", to: "/docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents"}, {label: "15.6 LLM Gateway & Router Patterns", to: "/docs/enterprise-agentops-governance/15-6-llm-gateway-and-router-patterns"}]}
+  objectives={[
+    "Measure cost per completed task",
+    "Find the cost drivers in an agent run",
+    "Apply and measure cost levers",
+    "Keep quality constant while cutting cost",
+  ]}
+/>
+
+## In one minute
+
+- The unit metric is **cost per completed task**, not per call: failures and retries count.
+- In agent runs, **input tokens** usually dominate, because every step re-sends a growing context.
+- Levers: **route** to smaller models, **cache** stable prefixes, **trim** tool outputs, **retrieve passages** not documents, and **check quality** after each change.
+
+## Why it matters
+
+Agent costs can grow tenfold when a pilot scales or a loop retries. Finance partners need predictable unit costs; engineering needs to know which lever saves most without breaking quality.
+
+## The idea in plain words
+
+### Where the money goes
+
+| Driver | Why it grows |
+| --- | --- |
+| Context growth | Each step re-sends history, documents and tool results |
+| Retries and loops | Failed steps repeat |
+| Large models everywhere | Even for simple steps |
+| Verbose tool outputs | Whole documents instead of passages |
+| Low success rate | Cost per *completed* task rises |
+
+### Levers
+
+| Lever | Typical effect |
+| --- | --- |
+| Route simple steps to small models | Large savings on planning and checks |
+| Prompt caching | Cheaper repeated prefixes |
+| Trim tool outputs, retrieve passages | Fewer input tokens per step |
+| Step and token budgets | Caps runaway loops |
+| Showback by team and use case | Owners see and act on costs |
+
+Step through an optimization.
+
+<FlowDiagram
+  title="Cutting the cost of an agent run"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'r', label: 'Agent run', sub: '5 steps', x: 90, y: 130, w: 130, kind: 'model'},
+    {id: 'm', label: 'Measure', sub: 'tokens per step', x: 260, y: 130, w: 150, kind: 'data'},
+    {id: 'd', label: 'Drivers', sub: 'context growth', x: 440, y: 130, w: 150, kind: 'risk'},
+    {id: 'l', label: 'Levers', sub: 'route, cache, trim', x: 620, y: 60, w: 170, kind: 'process'},
+    {id: 'q', label: 'Same evals', sub: 'quality held?', x: 620, y: 210, w: 150, kind: 'decision'},
+  ]}
+  edges={[
+    {from: 'r', to: 'm'}, {from: 'm', to: 'd'}, {from: 'd', to: 'l'}, {from: 'l', to: 'q'}, {from: 'q', to: 'r', dashed: true},
+  ]}
+  steps={[
+    {title: 'Measure per step', text: 'Record input, output and cached tokens for every step.', nodes: ['r', 'm'], edges: ['r>m']},
+    {title: 'Find the drivers', text: 'Growing context usually dominates.', nodes: ['d'], edges: ['m>d']},
+    {title: 'Pull the levers', text: 'Route, cache, trim and retrieve passages.', nodes: ['l'], edges: ['d>l']},
+    {title: 'Check quality', text: 'Re-run evals; a cheaper agent that fails more is not cheaper.', nodes: ['q'], edges: ['l>q', 'q>r']},
+  ]}
+/>
+
+## Worked example: a 0.54 task cut to about 0.10
+
+| Step | Input tokens | Cost |
+| --- | --- | --- |
+| plan | 6,000 | 0.024 |
+| search tool result | 14,000 | 0.047 |
+| read 3 documents | 38,000 | 0.123 |
+| draft answer | 41,000 | 0.137 |
+| self-check | 42,000 | 0.129 |
+
+Per run **0.459**; per completed task at 85% success **0.540**. With small models for planning and checks, caching, trimmed tool outputs and passage retrieval: **0.087 per run (81% less)**. At a million tasks a month, about 540,000 falls to about 102,000.
+
+<TryIt notebook="notebooks/phase-15/15-8-agent-finops.ipynb" minutes={15} title="FinOps for agents: unit cost and levers">
+
+You will cost each step of an agent run, apply levers and scale to monthly volumes. Then lower the success rate and check the unit cost again.
+
+</TryIt>
+
+## Common mistakes
+
+- **Cost per call, not per task.** *Symptom:* retries and failures hidden. *Fix:* measure cost per completed task.
+- **Cutting cost without evals.** *Symptom:* cheaper but worse. *Fix:* re-run evals after each lever.
+- **No budgets or owners.** *Symptom:* surprise bills. *Fix:* showback per team and use case, with alerts.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Showback by product line", problem: "A bank’s AI costs were one opaque line item.", solution: "Gateway logs attribute cost per use case; product owners see cost per completed task monthly and pick levers.", risk: "Allocating shared platform costs fairly needs an agreed method."},
+  ]}
+  healthcare={[
+    {title: "Budgets that degrade gracefully", problem: "A hospital capped a documentation agent’s monthly spend.", solution: "Near the cap, the agent switches to shorter summaries on a smaller model rather than stopping.", risk: "Degraded modes must be evaluated too."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Lever", "Saves on", "Risk"]}
+  rows={[
+    {aspect: "Smaller model for simple steps", values: ["Price per token", "Quality on hard cases"], decisive: true},
+    {aspect: "Prompt caching", values: ["Repeated prefixes", "Stale cached context"]},
+    {aspect: "Trim and retrieve passages", values: ["Input tokens", "Missing evidence"], decisive: true},
+    {aspect: "Step budgets", values: ["Runaway loops", "Unfinished tasks"]},
+  ]}
+  caption="Combine levers; measure quality each time."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.8"
+  questions={[
+    {q: "What is the unit metric for agent cost?", options: ["Cost per call", "Cost per completed task", "Cost per GPU", "Cost per user"], answer: 1, why: "Includes failures."},
+    {q: "What usually dominates agent cost?", options: ["Output tokens", "Input tokens from growing context", "Embeddings", "Storage"], answer: 1, why: "Re-sent context."},
+    {q: "In the notebook, how much did the levers save per run?", options: ["10%", "33%", "81%", "99%"], answer: 2, why: "0.459 → 0.087."},
+    {q: "Why re-run evals after cutting costs?", options: ["Tradition", "A cheaper agent that fails more costs more per completed task", "Regulators", "No reason"], answer: 1, why: "Quality first."},
+    {q: "What gives owners visibility?", options: ["Showback by team and use case", "Annual reports", "Nothing", "Vendor invoices only"], answer: 0, why: "Via the gateway."},
+  ]}
+/>
+
+## Key takeaways
+
+- Cost per completed task.
+- Input tokens dominate.
+- Route, cache, trim, then check quality.
+
+**Next:** [15.9 Responsible AI & Human Oversight for Autonomous Agents](./15-9-responsible-ai-and-human-oversight-for-autonomous-agents.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> pricing models and forecasting</summary>
+
+### Pricing models
+
+Pay-per-token APIs (often with cheaper cached-input rates and batch discounts), provisioned throughput, and self-hosted GPUs (13.10). Compare at your real volume and utilization, including idle capacity.
+
+### Forecasting
+
+Forecast from tasks per month × steps per task × tokens per step × price, with adoption ramps (15.11). Re-forecast after each release; agent changes often shift token counts.
+
+</details>

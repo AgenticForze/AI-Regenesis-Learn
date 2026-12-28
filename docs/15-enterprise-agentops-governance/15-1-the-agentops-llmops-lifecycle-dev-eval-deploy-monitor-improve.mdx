@@ -1,0 +1,168 @@
+---
+title: "The AgentOps Lifecycle: Dev → Eval → Deploy → Monitor → Improve"
+sidebar_label: "15.1 AgentOps Lifecycle"
+sidebar_position: 1
+phase: 15
+chapter: "15.1"
+prerequisites: ["18.1", "12.8"]
+tags: ["agentops", "llmops", "release", "canary", "lifecycle"]
+lms_summary: "The AgentOps lifecycle for production agents: versioning everything that changes behavior, offline gates, staged rollout with canaries and automatic rollback, monitoring, incident response, and feeding production failures back into development."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#4"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#4"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "12.8 Tool ecosystem", to: "/docs/agentic-frameworks-protocols-deep-dive/12-8-the-wider-tool-ecosystem-vector-stores-orchestration-observability"}]}
+  objectives={[
+    "Name what must be versioned in an agent release",
+    "Design offline gates and a canary rollout",
+    "Roll back automatically on live signals",
+    "Close the loop from incidents to evals",
+  ]}
+/>
+
+## In one minute
+
+- **AgentOps** is DevOps for agents: dev → eval → deploy → monitor → improve, in a loop.
+- A release is any change to **model, prompt, tools, retrieval index or policy**. Version all of them together.
+- Ship through **offline gates**, then a **canary** with automatic **rollback**; every production failure becomes a new eval task.
+
+## Why it matters
+
+Agents change behavior when anything around them changes, including a provider’s silent model update. Banks and hospitals need to know exactly which version made each decision, ship changes safely, and undo them fast. AgentOps makes that routine.
+
+## The idea in plain words
+
+### The lifecycle
+
+| Stage | Activities | Covered in |
+| --- | --- | --- |
+| **Develop** | Prompts, tools, retrieval, workflows | Phases 5–12 |
+| **Evaluate** | Offline suites, red team, gates | 15.2, 18.1 |
+| **Deploy** | Versioned releases, canaries, feature flags | this chapter |
+| **Monitor** | Traces, SLOs, drift, cost | 15.3, 15.8 |
+| **Improve** | Incidents → eval tasks → fixes | 18.1 |
+
+### What a release contains
+
+Model and version; system prompt and skills; tool versions (MCP servers); retrieval index snapshot; policies and guardrail configuration; agent code. Pin model versions where providers allow it.
+
+### Rollout
+
+Offline gates first; then a small share of traffic (a canary) compared against the current version on live signals (escalations, errors, cost, user feedback); expand or roll back automatically.
+
+Step through a release.
+
+<FlowDiagram
+  title="A release through the AgentOps loop"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'd', label: 'Develop', sub: 'versioned change', x: 90, y: 130, w: 140, kind: 'process'},
+    {id: 'e', label: 'Offline gates', sub: 'evals, red team', x: 270, y: 130, w: 160, kind: 'decision'},
+    {id: 'c', label: 'Canary', sub: '5% traffic', x: 450, y: 130, w: 130, kind: 'model'},
+    {id: 'f', label: 'Full rollout', x: 630, y: 50, w: 140, kind: 'output'},
+    {id: 'r', label: 'Rollback', sub: 'automatic', x: 630, y: 210, w: 130, kind: 'risk'},
+    {id: 'm', label: 'Monitor + improve', sub: 'new eval tasks', x: 760, y: 130, w: 120, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'd', to: 'e'}, {from: 'e', to: 'c', label: 'pass'}, {from: 'c', to: 'f', label: 'healthy'}, {from: 'c', to: 'r', label: 'worse'}, {from: 'r', to: 'm', dashed: true}, {from: 'm', to: 'd', dashed: true},
+  ]}
+  steps={[
+    {title: 'Version the change', text: 'Model, prompt, tools, index and policy together.', nodes: ['d']},
+    {title: 'Gate offline', text: 'Regression, capability, safety, latency and cost bars.', nodes: ['e'], edges: ['d>e']},
+    {title: 'Canary', text: 'Compare live signals with the current version on a small share of traffic.', nodes: ['c'], edges: ['e>c']},
+    {title: 'Expand or roll back', text: 'Healthy canaries expand; worse ones roll back, and the failures become eval tasks.', nodes: ['f', 'r', 'm'], edges: ['c>f', 'c>r', 'r>m', 'm>d']},
+  ]}
+/>
+
+## Worked example: a release that passed offline and failed live
+
+Release 2.4.0 passed every offline gate (regression pass^3 0.97, injection tests 100%, p95 4.1 s, cost 0.042). At 5% traffic, its escalation rate was **13.2%** against the baseline’s **7.5%**, so the canary rule (worse by more than 25%) triggered an automatic **rollback** at step 1.
+
+Production found what the test set missed; those escalated cases become new eval tasks.
+
+<TryIt notebook="notebooks/phase-15/15-1-release-pipeline-and-canary.ipynb" minutes={15} title="A release pipeline with gates and a canary">
+
+You will version a release, pass offline gates and run a canary with automatic rollback. Then make the candidate healthier and add a cost signal.
+
+</TryIt>
+
+## Common mistakes
+
+- **Versioning only code.** *Symptom:* nobody knows which prompt or index made a decision. *Fix:* version model, prompt, tools, index and policy together.
+- **Big-bang releases.** *Symptom:* every user hits the regression. *Fix:* canary and expand gradually.
+- **Unpinned provider models.** *Symptom:* silent behavior changes. *Fix:* pin versions; re-run evals on provider updates.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Model updates under change control", problem: "A bank’s provider released a new model version that changed answer formats.", solution: "Because versions were pinned, the bank evaluated the update offline, canaried it on 5% of traffic and promoted it a week later.", risk: "Unpinned “latest” endpoints bypass change control entirely."},
+  ]}
+  healthcare={[
+    {title: "Rollback in minutes", problem: "A discharge-summary agent began omitting medication changes after an index update.", solution: "Escalation monitoring caught it on the canary; the release rolled back automatically and the cases were added to the eval suite.", risk: "Rollback must include the index snapshot, not just the code."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Classic DevOps", "MLOps", "AgentOps"]}
+  rows={[
+    {aspect: "What changes", values: ["Code", "Code, data, model", "Code, model, prompts, tools, index, policy"], decisive: true},
+    {aspect: "Tests", values: ["Unit, integration", "Metrics on held-out data", "Trajectories, simulations, red team"]},
+    {aspect: "Live signals", values: ["Errors, latency", "Drift, accuracy", "Escalations, tool errors, cost, feedback"], decisive: true},
+  ]}
+  caption="AgentOps adds prompts, tools and policies to what must be versioned and watched."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.1"
+  questions={[
+    {q: "Which is part of an agent release?", options: ["Only code", "Model, prompt, tools, index and policy", "Only the model", "Only the UI"], answer: 1, why: "All change behavior."},
+    {q: "What is a canary?", options: ["A bird", "A small share of traffic on the new version", "A test set", "A log"], answer: 1, why: "Compared with the baseline."},
+    {q: "In the notebook, why was 2.4.0 rolled back?", options: ["Failed offline gates", "Live escalations rose sharply on the canary", "Cost", "Latency"], answer: 1, why: "13.2% vs 7.5%."},
+    {q: "Why pin provider model versions?", options: ["Cheaper", "To avoid silent behavior changes", "Faster", "Required by law"], answer: 1, why: "Change control."},
+    {q: "What happens to production failures?", options: ["Ignored", "They become new eval tasks", "Deleted", "Published"], answer: 1, why: "Close the loop."},
+  ]}
+/>
+
+## Key takeaways
+
+- Version everything that changes behavior.
+- Gate offline, canary live, roll back automatically.
+- Failures feed evals.
+
+**Next:** [15.2 Evaluating Agentic Systems: The Testing Pyramid](./15-2-evaluating-agentic-systems-the-multi-layered-testing-pyramid.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> release engineering, incidents and ownership</summary>
+
+### Release engineering
+
+Keep agent definitions (prompts, skills, tool lists, policies) in version control; build immutable release bundles; use feature flags for risky capabilities; use shadow mode (run the new version silently alongside) before canaries for high-risk agents.
+
+### Incident response
+
+Define severity levels for agent incidents (wrong advice, unauthorized action, data exposure); keep a kill switch (15.9); run blameless reviews; add every incident’s cases to regression suites.
+
+### Ownership
+
+Each agent has a product owner, an engineering owner and a risk owner; on-call covers agents like any other production service.
+
+</details>

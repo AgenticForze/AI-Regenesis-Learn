@@ -1,0 +1,173 @@
+---
+title: "AI Product Strategy: Business Case, ROI & Build-Measure-Learn"
+sidebar_label: "15.11 AI Product Strategy"
+sidebar_position: 11
+phase: 15
+chapter: "15.11"
+prerequisites: ["18.2", "15.8"]
+tags: ["product-strategy", "business-case", "roi", "experimentation"]
+lms_summary: "Treating agents as products: framing outcomes, building a business case with adoption curves and sensitivity analysis, defining success metrics, running pilots and A/B tests, and updating the case with evidence in a build-measure-learn loop."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#54"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#54"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.2 Forward Deployed Engineer", to: "/docs/capstones-and-contributing/18-2-the-forward-deployed-engineer"}, {label: "15.8 Cost Management & FinOps for Agents", to: "/docs/enterprise-agentops-governance/15-8-cost-management-and-finops-for-agentic-systems"}]}
+  objectives={[
+    "Build a three-year business case with adoption ramps",
+    "Find which assumptions matter most",
+    "Read out an experiment with a confidence interval",
+    "Update the plan from evidence",
+  ]}
+/>
+
+## In one minute
+
+- Start from a business **outcome** (minutes saved, losses avoided, revenue), not a model.
+- Model value over time with **adoption**; test **sensitivity**: adoption and time saved usually matter more than model cost.
+- Measure in a **pilot or A/B test**, then update the case: **build, measure, learn**.
+
+## Why it matters
+
+Many AI programs stall because their business cases were never tested. A case that is measured early and updated honestly earns continued funding, or stops a weak project before it costs more.
+
+## The idea in plain words
+
+### The business case
+
+| Element | Example |
+| --- | --- |
+| Outcome | Minutes saved per claim handled |
+| Volume | 60,000 tasks a month |
+| Adoption | Ramps to 70% over 9 months |
+| Value | Tasks × adoption × minutes saved × loaded cost |
+| Costs | Build, run (tokens, platform), people |
+| Risks | Adoption, quality, regulation |
+
+### Metrics
+
+**North-star** (the outcome), **guardrail** metrics (quality, complaints, safety), **adoption** (active users, share of tasks) and **unit cost** (15.8).
+
+### Build, measure, learn
+
+Pilot with a control group; compute the effect with a confidence interval; update the business case; decide to scale, change or stop.
+
+Step through the loop.
+
+<FlowDiagram
+  title="Build, measure, learn"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'h', label: 'Hypothesis', sub: 'outcome, value', x: 90, y: 130, w: 140, kind: 'decision'},
+    {id: 'c', label: 'Business case', sub: 'with sensitivity', x: 270, y: 130, w: 160, kind: 'data'},
+    {id: 'p', label: 'Pilot / A-B', sub: 'control group', x: 450, y: 130, w: 150, kind: 'model'},
+    {id: 'm', label: 'Measured effect', sub: 'with CI', x: 640, y: 60, w: 150, kind: 'output'},
+    {id: 'u', label: 'Update case', sub: 'scale, change, stop', x: 640, y: 210, w: 170, kind: 'process'},
+  ]}
+  edges={[
+    {from: 'h', to: 'c'}, {from: 'c', to: 'p'}, {from: 'p', to: 'm'}, {from: 'm', to: 'u'}, {from: 'u', to: 'h', dashed: true},
+  ]}
+  steps={[
+    {title: 'Hypothesis', text: 'State the outcome and how it creates value.', nodes: ['h']},
+    {title: 'Business case', text: 'Model value and cost; find the assumptions that matter.', nodes: ['c'], edges: ['h>c']},
+    {title: 'Measure', text: 'Pilot with a control group; compute the effect and its uncertainty.', nodes: ['p', 'm'], edges: ['c>p', 'p>m']},
+    {title: 'Learn', text: 'Update the case and decide.', nodes: ['u'], edges: ['m>u', 'u>h']},
+  ]}
+/>
+
+## Worked example: a case meets a pilot
+
+| Scenario | 3-year NPV |
+| --- | --- |
+| Base (70% adoption, 6 minutes saved) | 6.23m |
+| Adoption 40% | 3.21m |
+| 3 minutes saved | 2.70m |
+| Both pessimistic | 1.19m |
+
+The pilot (400 vs 400 handled cases) measured **1.37 minutes** saved (95% CI 0.80 to 1.93, z = 4.8): real, but far below the six minutes assumed. The case must be updated before scaling.
+
+<TryIt notebook="notebooks/phase-15/15-11-business-case-and-experiment.ipynb" minutes={15} title="A business case and an experiment readout">
+
+You will model NPV with adoption ramps, run a sensitivity analysis and read out an A/B test. Then re-run the case with the measured effect.
+
+</TryIt>
+
+## Common mistakes
+
+- **Starting from the technology.** *Symptom:* solutions looking for problems. *Fix:* start from an outcome and its owner.
+- **Untested assumptions.** *Symptom:* cases that collapse at scale. *Fix:* measure early with control groups.
+- **Only the north-star metric.** *Symptom:* gains that hide quality problems. *Fix:* add guardrail metrics.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "An honest pilot readout", problem: "A bank’s assistant was expected to save six minutes per call.", solution: "An A/B pilot measured under two minutes; the team refocused it on after-call work, where savings were larger, before scaling.", risk: "Novelty effects can inflate early pilot results; measure for several weeks."},
+  ]}
+  healthcare={[
+    {title: "Guardrail metrics", problem: "A documentation agent saved clinicians time.", solution: "Guardrail metrics (note accuracy, corrections, patient complaints) were tracked alongside time saved and set the scaling bar.", risk: "Time savings that move work to other staff are not savings."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Business case only", "Pilot without control", "Controlled experiment"]}
+  rows={[
+    {aspect: "Evidence", values: ["Assumptions", "Before/after, confounded", "Causal effect with uncertainty"], decisive: true},
+    {aspect: "Speed", values: ["Fast", "Medium", "Slower"]},
+    {aspect: "Decision quality", values: ["Low", "Medium", "High"], decisive: true},
+  ]}
+  caption="Fund the experiment before funding the rollout."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.11"
+  questions={[
+    {q: "What should a business case start from?", options: ["A model", "A business outcome", "A vendor", "A slide"], answer: 1, why: "Outcome first."},
+    {q: "Which assumptions usually matter most?", options: ["Model price", "Adoption and time saved", "Font", "Region"], answer: 1, why: "Sensitivity analysis."},
+    {q: "In the notebook, what did the pilot measure?", options: ["6 minutes", "3 minutes", "About 1.4 minutes", "Nothing"], answer: 2, why: "1.37, CI 0.80–1.93."},
+    {q: "Why use a control group?", options: ["Cheaper", "To separate the agent’s effect from other changes", "Faster", "Required by law"], answer: 1, why: "Causal evidence."},
+    {q: "What are guardrail metrics?", options: ["Speed limits", "Quality and safety measures tracked alongside the outcome", "Firewall rules", "Budgets"], answer: 1, why: "Prevent hidden harm."},
+  ]}
+/>
+
+## Key takeaways
+
+- Outcome first.
+- Sensitivity shows what matters.
+- Measure, then update the case.
+
+**Next:** [Phase 16: Domain Deep Dives](../16-domain-deep-dives/index.md), or [18.2 The Forward Deployed Engineer](../18-capstones-and-contributing/18-2-the-forward-deployed-engineer.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> metric design, experiment pitfalls and portfolio management</summary>
+
+### Metric design
+
+Define metrics before the pilot; agree the minimum effect worth scaling; pick the unit of randomization (agent, team, customer) to avoid contamination.
+
+### Experiment pitfalls
+
+Novelty effects, too-short tests, peeking at results, small samples, and spill-over between groups.
+
+### Portfolio management
+
+Manage AI use cases as a portfolio: a few scaled products, several pilots, many cheap experiments; review quarterly with evidence, and stop weak projects quickly. Forward deployed engineers (18.2) often run the measure-and-learn loop inside customers.
+
+</details>

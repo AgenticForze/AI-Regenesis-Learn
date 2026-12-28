@@ -1,0 +1,175 @@
+---
+title: "Observability, SLOs & Tracing for Agents"
+sidebar_label: "15.3 Observability & SLOs"
+sidebar_position: 3
+phase: 15
+chapter: "15.3"
+prerequisites: ["12.8", "15.1"]
+tags: ["observability", "slo", "alerts", "drift", "tracing"]
+lms_summary: "Operating agents with observability: what to trace, service-level indicators and objectives for agents, error budgets and burn-rate alerts, input and output drift detection, dashboards, and privacy in traces."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#14"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#14"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "12.8 Tool ecosystem", to: "/docs/agentic-frameworks-protocols-deep-dive/12-8-the-wider-tool-ecosystem-vector-stores-orchestration-observability"}, {label: "15.1 The AgentOps Lifecycle", to: "/docs/enterprise-agentops-governance/15-1-the-agentops-llmops-lifecycle-dev-eval-deploy-monitor-improve"}]}
+  objectives={[
+    "Choose indicators and objectives for an agent",
+    "Alert on error-budget burn rate",
+    "Detect input drift",
+    "Keep traces privacy-safe",
+  ]}
+/>
+
+## In one minute
+
+- Trace every run (12.8), then turn traces into **indicators**: task success, latency, cost per task, escalation rate.
+- Set **objectives** (SLOs) and an **error budget**; alert when the budget burns too fast, not on every blip.
+- Watch **drift** in inputs and outputs: new topics or behavior often show up before failures do.
+
+## Why it matters
+
+Agents degrade quietly: a provider update, a stale index or new customer questions. Operations teams in banks and hospitals need early, actionable signals with clear thresholds, not dashboards nobody reads.
+
+## The idea in plain words
+
+### Indicators for agents
+
+| Indicator | Example objective |
+| --- | --- |
+| Task success (graded or proxy) | 99% of tasks succeed |
+| Latency | p95 under 6 seconds |
+| Cost per completed task | under 0.05 |
+| Escalation to humans | under 8% |
+| Tool error rate | under 1% |
+| Safety events | zero unapproved actions |
+
+### Error budgets and burn rate
+
+A 99% objective allows 1% failures per period. The **burn rate** is how fast you are using that allowance; a burn rate of several times normal pages on-call.
+
+### Drift
+
+Compare current input topics, lengths and languages with a baseline (for example, with a population stability index); compare output patterns too.
+
+Step through monitoring.
+
+<FlowDiagram
+  title="From traces to action"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 't', label: 'Traces', sub: 'every run', x: 90, y: 130, w: 130, kind: 'data'},
+    {id: 's', label: 'Indicators', sub: 'success, latency, cost', x: 280, y: 130, w: 190, kind: 'process'},
+    {id: 'o', label: 'SLOs + budget', x: 480, y: 60, w: 150, kind: 'decision'},
+    {id: 'd', label: 'Drift', sub: 'inputs, outputs', x: 480, y: 210, w: 140, kind: 'risk'},
+    {id: 'a', label: 'Alert', sub: 'burn rate', x: 680, y: 60, w: 120, kind: 'output'},
+    {id: 'i', label: 'Investigate', sub: 'evals, index, prompts', x: 680, y: 210, w: 180, kind: 'process'},
+  ]}
+  edges={[
+    {from: 't', to: 's'}, {from: 's', to: 'o'}, {from: 's', to: 'd'}, {from: 'o', to: 'a'}, {from: 'd', to: 'i'},
+  ]}
+  steps={[
+    {title: 'Trace', text: 'Every run produces spans with outcome, latency and cost.', nodes: ['t']},
+    {title: 'Indicators', text: 'Aggregate traces into indicators per day and per segment.', nodes: ['s'], edges: ['t>s']},
+    {title: 'Objectives', text: 'Compare with SLOs; page on fast budget burn.', nodes: ['o', 'a'], edges: ['s>o', 'o>a']},
+    {title: 'Drift', text: 'New inputs or behaviors trigger investigation.', nodes: ['d', 'i'], edges: ['s>d', 'd>i']},
+  ]}
+/>
+
+## Worked example: an upstream change on day 20
+
+15,000 simulated traces over 30 days; something changed on day 20.
+
+| Day | Success | p95 latency |
+| --- | --- | --- |
+| 5 | 99.0% | 5.1 s |
+| 19 | 97.6% | 5.4 s |
+| 20 | **93.2%** | **6.7 s** |
+
+The burn rate reached **6.8x** on day 20 and paged on-call. Input drift was obvious too: a new “crypto” topic went from 0% to 39.8% of requests (population stability index 3.50).
+
+<TryIt notebook="notebooks/phase-15/15-3-slos-alerts-and-drift.ipynb" minutes={15} title="SLOs, alerts and drift from agent traces">
+
+You will compute indicators from traces, alert on error-budget burn and detect input drift. Then add a cost objective.
+
+</TryIt>
+
+## Common mistakes
+
+- **Alerting on every error.** *Symptom:* alert fatigue. *Fix:* alert on burn rate against an objective.
+- **Only technical indicators.** *Symptom:* quality failures go unseen. *Fix:* include graded success and escalations.
+- **Raw prompts in traces.** *Symptom:* personal data exposure. *Fix:* redact or sample content; restrict access.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "A new fraud topic", problem: "A bank’s service agent began receiving questions about a new scam.", solution: "Drift detection flagged the new topic; the team added help articles to the index and eval tasks before failures rose.", risk: "Drift alerts need owners, or they are ignored."},
+  ]}
+  healthcare={[
+    {title: "Latency objectives for clinicians", problem: "Clinicians abandoned a documentation agent when it was slow.", solution: "A p95 latency objective with burn-rate alerts kept it usable; regressions were caught within hours.", risk: "Average latency hides the slow tail clinicians feel."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Threshold alerts", "Burn-rate alerts", "Drift alerts"]}
+  rows={[
+    {aspect: "Fires on", values: ["Any breach", "Fast use of error budget", "Changed inputs or outputs"], decisive: true},
+    {aspect: "Noise", values: ["High", "Low", "Medium"]},
+    {aspect: "Catches", values: ["Outages", "Real user impact", "Problems before failures"], decisive: true},
+  ]}
+  caption="Use burn-rate alerts for paging and drift alerts for investigation."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.3"
+  questions={[
+    {q: "What is an error budget?", options: ["Money for errors", "The allowed failure share under an objective", "A log size", "A model setting"], answer: 1, why: "For example 1% at 99%."},
+    {q: "Why alert on burn rate?", options: ["It is free", "It reflects real user impact with less noise", "It is required", "It is faster"], answer: 1, why: "Fewer false pages."},
+    {q: "In the notebook, what burn rate paged on-call?", options: ["1.0x", "2.4x", "6.8x", "0.8x"], answer: 2, why: "Day 20."},
+    {q: "What did drift detection find?", options: ["Nothing", "A new crypto topic", "Lower costs", "Faster latency"], answer: 1, why: "0% to 39.8%."},
+    {q: "How should traces handle personal data?", options: ["Store everything", "Redact or sample content and restrict access", "Email them", "Publish them"], answer: 1, why: "Privacy."},
+  ]}
+/>
+
+## Key takeaways
+
+- Traces → indicators → objectives.
+- Page on burn rate.
+- Watch drift; protect privacy.
+
+**Next:** [15.4 Security for Agentic AI](./15-4-security-for-agentic-ai.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> indicator design, dashboards and privacy</summary>
+
+### Indicator design
+
+Measure per segment (product, language, channel), not only overall. Proxy success with escalations, user corrections and abandonment when graded success is unavailable, and calibrate proxies against graded samples.
+
+### Dashboards
+
+One page per agent: objectives and budget, cost per task, escalations, tool errors, safety events, drift, and the current release version.
+
+### Privacy
+
+Capture content only where policy allows; redact at the collector; separate access for content and metrics; set retention by data class.
+
+</details>

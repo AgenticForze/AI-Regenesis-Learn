@@ -1,0 +1,166 @@
+---
+title: "Enterprise Reference Architecture"
+sidebar_label: "15.10 Reference Architecture"
+sidebar_position: 10
+phase: 15
+chapter: "15.10"
+prerequisites: ["15.1", "14.1"]
+tags: ["architecture", "reference-architecture", "platform", "governance"]
+lms_summary: "An enterprise reference architecture for agents: channels, agent runtime, model and MCP gateways, retrieval and memory, identity, policy, observability, evaluation, registry and governance, with conformance rules checked automatically."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#49"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#49"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "15.1 The AgentOps Lifecycle", to: "/docs/enterprise-agentops-governance/15-1-the-agentops-llmops-lifecycle-dev-eval-deploy-monitor-improve"}, {label: "14.1 Why platforms matter", to: "/docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai"}]}
+  objectives={[
+    "Draw the layers of an enterprise agent architecture",
+    "State the rules every agent must meet",
+    "Check agents against the rules automatically",
+    "Place Phase 12–15 components in one picture",
+  ]}
+/>
+
+## In one minute
+
+- One **reference architecture** for all agents: channels → agent runtime → model and tool **gateways** → data, with **identity**, **policy**, **observability** and **evaluation** across all of them.
+- Every agent is described in a **registry** and must meet **conformance rules**: owner, own identity, gateways, evals, traces, kill switch, approval for high-risk actions.
+- Check conformance **in CI**, so non-conforming agents cannot ship.
+
+## Why it matters
+
+Without a shared architecture, every team invents its own controls and auditors face dozens of designs. A reference architecture with automatic checks lets teams move fast inside safe boundaries.
+
+## The idea in plain words
+
+### The layers
+
+| Layer | Components | Chapters |
+| --- | --- | --- |
+| **Channels** | Web, apps, contact center, employee tools | 14.4 |
+| **Agent runtime** | Frameworks and managed runtimes | 12, 14 |
+| **Gateways** | LLM gateway, MCP/tool gateway, A2A | 15.6, 12.6, 12.7 |
+| **Knowledge and memory** | Retrieval, memory, systems of record | 6, 14.5 |
+| **Identity and policy** | Agent identities, delegated tokens, policies | 15.5, 14.3 |
+| **Observability and evaluation** | OpenTelemetry, SLOs, eval suites | 15.3, 18.1 |
+| **Governance** | Registry, risk tiers, approvals, kill switch | 15.7, 15.9 |
+
+### Conformance rules (examples)
+
+Has an owner; own identity; tools via the tool gateway; models via the LLM gateway; an eval suite; traces exported; a kill switch; human approval for high-risk actions.
+
+Step through the architecture.
+
+<FlowDiagram
+  title="Enterprise agent reference architecture"
+  width={820}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Channels', x: 90, y: 130, w: 120, kind: 'data'},
+    {id: 'r', label: 'Agent runtime', x: 260, y: 130, w: 150, kind: 'model'},
+    {id: 'g1', label: 'LLM gateway', x: 450, y: 50, w: 140, kind: 'process'},
+    {id: 'g2', label: 'Tool gateway', sub: 'MCP, A2A', x: 450, y: 210, w: 150, kind: 'process'},
+    {id: 'd', label: 'Models + data', sub: 'systems of record', x: 650, y: 130, w: 170, kind: 'data'},
+    {id: 'x', label: 'Identity · policy · traces · evals', x: 450, y: 130, w: 260, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'c', to: 'r'}, {from: 'r', to: 'g1'}, {from: 'r', to: 'g2'}, {from: 'g1', to: 'd'}, {from: 'g2', to: 'd'}, {from: 'r', to: 'x', dashed: true},
+  ]}
+  steps={[
+    {title: 'Channels to runtime', text: 'Every channel reaches agents through one runtime layer.', nodes: ['c', 'r'], edges: ['c>r']},
+    {title: 'Two gateways', text: 'All model traffic and all tool traffic pass through gateways.', nodes: ['g1', 'g2'], edges: ['r>g1', 'r>g2']},
+    {title: 'Cross-cutting controls', text: 'Identity, policy, tracing and evaluation apply everywhere.', nodes: ['x'], edges: ['r>x']},
+    {title: 'Data stays governed', text: 'Models and systems of record sit behind the gateways.', nodes: ['d'], edges: ['g1>d', 'g2>d']},
+  ]}
+/>
+
+## Worked example: a conformance report
+
+| Agent | Result |
+| --- | --- |
+| claims-agent | CONFORMS |
+| policy-search | CONFORMS |
+| growth-bot | NON-CONFORMING: no owner, shared identity, no tool gateway, direct model API, no evals, no traces, no kill switch |
+
+Run as a CI check against the agent registry, `growth-bot` cannot ship until it is fixed.
+
+<TryIt notebook="notebooks/phase-15/15-10-architecture-conformance-check.ipynb" minutes={10} title="Check agents against the reference architecture">
+
+You will describe agents as data and check them against conformance rules. Then add a model-card rule and fix the failing agent.
+
+</TryIt>
+
+## Common mistakes
+
+- **An architecture on slides only.** *Symptom:* teams ignore it. *Fix:* encode rules and check them in CI.
+- **Too many mandatory components.** *Symptom:* teams route around it. *Fix:* mandate the controls, offer paved roads.
+- **No registry.** *Symptom:* unknown agents. *Fix:* register every agent with metadata.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Paved road for agents", problem: "A bank had six teams building agents differently.", solution: "A paved-road template (runtime, gateways, tracing, eval harness) plus CI conformance checks cut review time from months to weeks.", risk: "Exceptions need a documented process, or the road is bypassed."},
+  ]}
+  healthcare={[
+    {title: "One architecture across clouds", problem: "A health system ran agents on two clouds.", solution: "The reference architecture defines the controls; each cloud implements them with its own services (14.7).", risk: "Equivalent controls must be verified, not assumed."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["No reference architecture", "Slides only", "Encoded and checked"]}
+  rows={[
+    {aspect: "Consistency", values: ["Low", "Medium", "High"], decisive: true},
+    {aspect: "Audit effort", values: ["High", "High", "Lower"]},
+    {aspect: "Team speed", values: ["Fast then slow", "Slow reviews", "Fast within guardrails"], decisive: true},
+  ]}
+  caption="Encode the architecture as rules and paved roads."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.10"
+  questions={[
+    {q: "What do all model calls pass through?", options: ["Email", "The LLM gateway", "A spreadsheet", "Nothing"], answer: 1, why: "15.6."},
+    {q: "Where should conformance be checked?", options: ["Annually", "In CI against the registry", "By memory", "Never"], answer: 1, why: "Automatic."},
+    {q: "In the notebook, which agent failed?", options: ["claims-agent", "policy-search", "growth-bot", "None"], answer: 2, why: "Seven rules failed."},
+    {q: "What is a paved road?", options: ["A highway", "A ready template that meets the rules", "A vendor", "A model"], answer: 1, why: "Makes compliance easy."},
+    {q: "What applies across all layers?", options: ["Marketing", "Identity, policy, traces and evals", "GPUs", "Tokenizers"], answer: 1, why: "Cross-cutting."},
+  ]}
+/>
+
+## Key takeaways
+
+- One architecture, two gateways.
+- Cross-cutting controls.
+- Rules checked in CI.
+
+**Next:** [15.11 AI Product Strategy: Business Case, ROI & Build-Measure-Learn](./15-11-ai-product-strategy-business-case-roi-modeling-and-build-measure-learn.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> registry fields and paved roads</summary>
+
+### Registry fields
+
+Name, owner(s), purpose, risk tier, identity, models, tools, data classes, autonomy tiers per action, eval suite and last results, release version, kill-switch status, model and system cards.
+
+### Paved roads
+
+Provide templates for common agent types (retrieval assistant, workflow agent, multi-agent case handler) with gateways, tracing and evals wired in; teams customize business logic only.
+
+</details>

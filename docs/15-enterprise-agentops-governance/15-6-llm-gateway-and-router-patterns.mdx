@@ -1,0 +1,167 @@
+---
+title: "LLM Gateway & Router Patterns"
+sidebar_label: "15.6 LLM Gateway & Router"
+sidebar_position: 6
+phase: 15
+chapter: "15.6"
+prerequisites: ["14.8", "10.9"]
+tags: ["llm-gateway", "routing", "budgets", "fallback", "caching"]
+lms_summary: "The LLM gateway pattern: one entry point for model traffic that authenticates teams, routes by task and data sensitivity, enforces budgets and rate limits, redacts personal data, caches, falls back across providers and logs everything."
+lms_interactive: "phase-15-enterprise-agentops-governance.html#29"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-15-enterprise-agentops-governance.html#29"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "14.8 Portability", to: "/docs/hyperscaler-platforms/14-8-multi-cloud-and-portability-considerations-for-agentic-ai"}, {label: "10.9 Cost and reliability", to: "/docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents"}]}
+  objectives={[
+    "Explain what an LLM gateway centralizes",
+    "Route by task, sensitivity and cost",
+    "Enforce budgets, redaction and residency",
+    "Fall back and cache safely",
+  ]}
+/>
+
+## In one minute
+
+- An **LLM gateway** sits between applications and model providers: one place for keys, policies, routing and logs.
+- It **routes** by task (small model for classification, large for reasoning) and by **sensitivity** (EU data stays on EU endpoints).
+- It enforces **budgets**, **redacts** personal data, **caches** repeats and **falls back** when a provider fails.
+
+## Why it matters
+
+Without a gateway, every team holds its own API keys, picks its own models and logs nothing consistently. Regulated firms need one control point to enforce residency, redaction, spending limits and audit, and to switch providers quickly.
+
+## The idea in plain words
+
+### What a gateway centralizes
+
+| Function | Example |
+| --- | --- |
+| **Authentication** | Teams use gateway keys; provider keys stay in one vault |
+| **Routing** | Task → model; sensitive data → in-region models |
+| **Budgets and limits** | Per-team monthly budgets and rate limits |
+| **Redaction** | Mask emails, card numbers before they leave |
+| **Caching** | Exact or semantic caches for repeated requests |
+| **Fallback** | Another model or provider when one fails |
+| **Logging** | Tokens, cost, latency per team and use case |
+
+MCP gateways (12.6, 14.2) do the same for tool traffic.
+
+Step through a request.
+
+<FlowDiagram
+  title="A request through an LLM gateway"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'App / agent', sub: 'team key', x: 90, y: 130, w: 140, kind: 'model'},
+    {id: 'r', label: 'Redact + cache', x: 270, y: 130, w: 150, kind: 'process'},
+    {id: 'p', label: 'Route + budget', sub: 'task, region', x: 450, y: 130, w: 160, kind: 'decision'},
+    {id: 'm1', label: 'Model A', sub: 'EU', x: 650, y: 50, w: 120, kind: 'model'},
+    {id: 'm2', label: 'Model B', sub: 'fallback', x: 650, y: 210, w: 130, kind: 'model'},
+  ]}
+  edges={[
+    {from: 'a', to: 'r'}, {from: 'r', to: 'p', label: 'miss'}, {from: 'p', to: 'm1'}, {from: 'p', to: 'm2', dashed: true, label: 'if A fails'},
+  ]}
+  steps={[
+    {title: 'One entry point', text: 'Applications call the gateway, never providers directly.', nodes: ['a']},
+    {title: 'Protect and reuse', text: 'Personal data is masked; repeated requests hit the cache.', nodes: ['r'], edges: ['a>r']},
+    {title: 'Decide', text: 'Choose a model by task and data residency, within the team’s budget.', nodes: ['p'], edges: ['r>p']},
+    {title: 'Serve or fall back', text: 'If the chosen model fails, an allowed alternative serves.', nodes: ['m1', 'm2'], edges: ['p>m1', 'p>m2']},
+  ]}
+/>
+
+## Worked example: 3,000 requests through a gateway
+
+| Outcome | Count |
+| --- | --- |
+| Cache hits | 1,409 |
+| Small model | 855 |
+| Large EU model | 384 |
+| Blocked by budget (marketing) | 325 |
+| Provider failures, fell back | 30 |
+| Large US model (non-sensitive only) | 5 |
+
+Sensitive claims traffic never left the EU, and marketing stopped at its 0.50 budget instead of overspending. A card number and email were redacted before any model saw them.
+
+<TryIt notebook="notebooks/phase-15/15-6-llm-gateway-router.ipynb" minutes={15} title="An LLM gateway with routing, budgets and fallback">
+
+You will route requests, enforce residency and budgets, redact data, cache and fall back. Then add a high-stakes rule.
+
+</TryIt>
+
+## Common mistakes
+
+- **Provider keys in every app.** *Symptom:* leaked keys and no control. *Fix:* one gateway; keys in a vault.
+- **Fallback that ignores residency.** *Symptom:* sensitive data leaves the region. *Fix:* filter fallbacks by policy first.
+- **Caching personalized answers.** *Symptom:* one user sees another’s answer. *Fix:* scope caches by user and data class.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Spending control across teams", problem: "A bank’s AI spend tripled in a quarter with no owner per cost.", solution: "A gateway assigns budgets per team and use case, with alerts and hard stops, and reports cost per task.", risk: "Hard stops on customer-facing agents need graceful degradation, not errors."},
+  ]}
+  healthcare={[
+    {title: "Redaction before any provider", problem: "A hospital allowed only de-identified text to reach some providers.", solution: "The gateway redacts identifiers and routes anything unredactable to an in-house model.", risk: "Pattern-based redaction misses free-text identifiers; combine methods."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Direct provider calls", "LLM gateway"]}
+  rows={[
+    {aspect: "Key management", values: ["Scattered", "Central"], decisive: true},
+    {aspect: "Residency and redaction", values: ["Per app, inconsistent", "Enforced centrally"], decisive: true},
+    {aspect: "Switching providers", values: ["Change every app", "Change routing"]},
+    {aspect: "Cost visibility", values: ["Partial", "Per team, per task"]},
+  ]}
+  caption="One gateway for models, one for tools."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="15.6"
+  questions={[
+    {q: "What does an LLM gateway centralize?", options: ["UI design", "Keys, routing, budgets, redaction, logging", "Training", "Tokenizers"], answer: 1, why: "One control point."},
+    {q: "How should fallbacks respect residency?", options: ["Ignore it", "Only fall back to models allowed for that data", "Always use the US", "Disable fallback"], answer: 1, why: "Policy first."},
+    {q: "In the notebook, what stopped marketing?", options: ["Cache", "Its budget", "Redaction", "Region"], answer: 1, why: "0.50 limit."},
+    {q: "Why scope caches?", options: ["Speed", "So users never see each other’s answers", "Cost", "Licences"], answer: 1, why: "Privacy."},
+    {q: "What is the tool-traffic equivalent?", options: ["DNS", "An MCP gateway", "A CDN", "A VPN"], answer: 1, why: "12.6."},
+  ]}
+/>
+
+## Key takeaways
+
+- One gateway for model traffic.
+- Route, budget, redact, cache, fall back.
+- Policy before fallback.
+
+**Next:** [15.7 Governance, Risk & Compliance: NIST AI RMF, ISO 42001, EU AI Act](./15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act.mdx).
+
+<details>
+<summary><strong>Go deeper:</strong> gateway features and build vs buy</summary>
+
+### Features
+
+Semantic caching; prompt-template management; per-request metadata (use case, data class) to drive policy; OpenTelemetry export; streaming support; content safety screening; A/B routing for model evaluation.
+
+### Build or buy
+
+Cloud platforms offer gateways and routers (for example, model routers in Microsoft Foundry and gateways on other clouds); open-source and commercial gateways run across providers. Choose one that supports your residency, logging and identity requirements, and keep its configuration in version control.
+
+</details>
