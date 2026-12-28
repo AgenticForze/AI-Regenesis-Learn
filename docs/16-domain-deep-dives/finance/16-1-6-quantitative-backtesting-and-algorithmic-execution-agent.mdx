@@ -1,0 +1,171 @@
+---
+title: "Quantitative Backtesting & Algorithmic Execution Agent"
+sidebar_label: "16.1.6 Quant & Execution"
+sidebar_position: 6
+phase: 16
+chapter: "16.1.6"
+prerequisites: ["16.1.1", "10.7"]
+tags: ["finance", "quant", "backtesting", "execution", "pre-trade-risk"]
+lms_summary: "Agents can speed up quant research and propose trades, but backtests are easy to fool and markets punish errors in milliseconds. This chapter covers honest backtesting and deterministic pre-trade controls around execution agents."
+lms_interactive: "phase-16-domain-deep-dives.html#29"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#29"
+  level="Advanced"
+  minutes={14}
+  handsOn={15}
+  prereqs={[{label: "16.1.1 Financial Services Regulatory Landscape for Agentic AI", to: "/docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai"}, {label: "10.7 Guardrails", to: "/docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents"}]}
+  objectives={[
+    "Recognize look-ahead bias, overfitting and ignored costs",
+    "Design an agent-assisted research workflow",
+    "Place deterministic pre-trade risk checks around agents",
+    "Describe kill switches and market-access controls",
+  ]}
+/>
+
+## In one minute
+
+- Agents can write research code fast, which makes **bad backtests** fast too: look-ahead bias, survivorship bias, overfitting and ignored costs.
+- Any agent that proposes orders sits behind **deterministic pre-trade checks**: limits, restricted lists, volume caps and kill switches.
+- Market-access rules require these controls to be under the firm’s direct control; the model is never the last line of defense.
+
+## Why it matters
+
+An overfit strategy loses money slowly; a broken execution loop can lose it in minutes. Quant teams that use agents need stronger research hygiene and harder controls, not weaker ones.
+
+## The idea in plain words
+
+### Backtest hygiene
+
+| Trap | What happens | Guard |
+| --- | --- | --- |
+| Look-ahead | Uses tomorrow’s data today | Point-in-time data; shift signals |
+| Survivorship | Only today’s survivors tested | Full historical universe |
+| Overfitting | Many tries, one lucky winner | Holdout periods; count trials |
+| Costs ignored | Paper profits, real losses | Fees, spread, impact |
+
+### Agents in research
+
+Agents write and run research code, but every result passes a **review checklist** and an out-of-sample test before a human approves it.
+
+### Execution
+
+Agents may propose or schedule orders; **pre-trade checks** approve, resize or reject them; kill switches stop everything. Limits live outside the model.
+
+Step through an order.
+
+<FlowDiagram
+  title="Agent-proposed orders behind controls"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'i', label: 'Idea', sub: 'research agent', x: 80, y: 130, w: 120, kind: 'model'},
+    {id: 'b', label: 'Backtest', sub: 'honest', x: 240, y: 130, w: 110, kind: 'process'},
+    {id: 'h', label: 'Approve', sub: 'person', x: 390, y: 130, w: 100, kind: 'risk'},
+    {id: 'o', label: 'Order', sub: 'proposed', x: 530, y: 130, w: 110, kind: 'model'},
+    {id: 'c', label: 'Pre-trade', sub: 'limits', x: 680, y: 130, w: 120, kind: 'decision'},
+    {id: 'k', label: 'Kill switch', sub: 'always on', x: 680, y: 220, w: 130, kind: 'risk'},
+    {id: 'm', label: 'Market', x: 680, y: 45, w: 100, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'i', to: 'b'}, {from: 'b', to: 'h'}, {from: 'h', to: 'o'}, {from: 'o', to: 'c'}, {from: 'c', to: 'm'}, {from: 'k', to: 'c', dashed: true},
+  ]}
+  steps={[
+    {title: 'Research', text: 'An agent drafts and tests an idea.', nodes: ['i', 'b'], edges: ['i>b']},
+    {title: 'Approve', text: 'A person approves the strategy after out-of-sample tests.', nodes: ['h'], edges: ['b>h']},
+    {title: 'Propose orders', text: 'The execution agent proposes orders.', nodes: ['o'], edges: ['h>o']},
+    {title: 'Check, then trade', text: 'Deterministic checks decide; a kill switch stands by.', nodes: ['c', 'k', 'm'], edges: ['o>c', 'c>m', 'k>c']},
+  ]}
+/>
+
+## Worked example: a bug that looks like genius
+
+On 2,000 days of random-walk prices, a 20-day momentum strategy with 5 bps costs returns **−56%** (Sharpe −0.45). A look-ahead bug that uses tomorrow’s return returns **+1,588%** with a Sharpe of **21**. Suspiciously good results are bugs until proven otherwise.
+
+Pre-trade checks: a 500k ACME order is **accepted**; 1.5m is **rejected** (position limit); 600k of BETA is **resized** (over 10% of daily volume); XYZ is **rejected** (restricted list).
+
+<TryIt notebook="notebooks/phase-16/16-1-6-backtest-and-pre-trade-checks.ipynb" minutes={15} title="Backtesting honestly, then pre-trade checks">
+
+You will backtest momentum, see how look-ahead bias inflates results and run proposed orders through pre-trade checks. Then raise costs.
+
+</TryIt>
+
+## Common mistakes
+
+- **Believing a high Sharpe.** *Symptom:* a look-ahead bug goes live. *Fix:* shift signals, use point-in-time data, test out of sample.
+- **Limits inside prompts.** *Symptom:* the model can talk itself past them. *Fix:* deterministic pre-trade checks outside the model.
+- **No kill switch.** *Symptom:* a runaway loop trades until someone notices. *Fix:* automatic and manual kill switches.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Research acceleration", problem: "Quants spent days on data plumbing.", solution: "An agent writes data pipelines and first-cut backtests; a checklist catches common traps before review.", risk: "Track how many variants were tried."},
+    {title: "Execution scheduling", problem: "Traders split large orders manually.", solution: "An agent proposes child orders; pre-trade checks and volume caps decide what goes out.", risk: "Market-access controls must be firm-controlled."},
+  ]}
+  telecom={[
+    {title: "Capacity trading", problem: "An operator traded spare capacity with partners.", solution: "The same proposal-then-limits pattern governs automated deals.", risk: "Contract limits are the guardrail."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Agent in research", "Agent in execution"]}
+  rows={[
+    {aspect: "Main risk", values: ["False discoveries", "Fast financial loss"], decisive: true},
+    {aspect: "Key control", values: ["Hygiene checklist, holdouts, human approval", "Pre-trade checks, kill switch"], decisive: true},
+    {aspect: "Speed of harm", values: ["Slow", "Milliseconds to minutes"]},
+  ]}
+  caption="Research needs rigor; execution needs hard limits outside the model."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.1.6"
+  questions={[
+    {q: "What is look-ahead bias?", options: ["Using future information in a backtest", "Trading early", "A fee", "A chart"], answer: 0, why: "A bug."},
+    {q: "Where should trading limits live?", options: ["In the prompt", "In deterministic pre-trade checks outside the model", "In a spreadsheet", "Nowhere"], answer: 1, why: "Model is not the last line."},
+    {q: "In the notebook, what Sharpe did the look-ahead bug show?", options: ["About 21", "About 1", "About −0.45", "Zero"], answer: 0, why: "Too good to be true."},
+    {q: "What does a 10% of ADV rule do?", options: ["Raises fees", "Limits orders relative to average daily volume", "Picks stocks", "Sets prices"], answer: 1, why: "Market impact."},
+    {q: "Why count backtest trials?", options: ["Billing", "Many tries inflate the best result by chance", "Speed", "Compliance only"], answer: 1, why: "Overfitting."},
+  ]}
+/>
+
+## Key takeaways
+
+- Suspicious backtests are bugs.
+- Limits outside the model.
+- Always a kill switch.
+
+**Next:** [16.2.1 Healthcare Regulatory Landscape: HIPAA, FDA SaMD & Clinical Safety](/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety).
+
+<details>
+<summary><strong>Go deeper:</strong> market-access rules and research governance</summary>
+
+### Market access
+
+In the US, SEC Rule 15c3-5 requires broker-dealers with market access to have pre-trade risk controls under their direct control; the EU’s MiFID II RTS 6 sets similar algorithmic trading controls, including kill functionality and testing.
+
+### Research governance
+
+Keep a research log of every variant tried; use walk-forward tests and deflated Sharpe ratios; require code review for agent-written research code.
+
+### Models
+
+Pricing and risk models remain within model risk management (SR 26-2); trading algorithms follow change control and testing before deployment.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

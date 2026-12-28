@@ -1,0 +1,167 @@
+---
+title: "Clinical-Trial-Matching Agent"
+sidebar_label: "16.2.5 Trial Matching"
+sidebar_position: 5
+phase: 16
+chapter: "16.2.5"
+prerequisites: ["16.2.1", "6.4"]
+tags: ["healthcare", "clinical-trials", "eligibility", "matching"]
+lms_summary: "A trial-matching agent turns free-text eligibility criteria into checks, screens patients against them and explains which criteria each patient misses, so coordinators can confirm matches faster."
+lms_interactive: "phase-16-domain-deep-dives.html#54"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#54"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.2.1 Healthcare Regulatory Landscape", to: "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety"}, {label: "6.4 RAG architecture", to: "/docs/rag-knowledge-systems/6-4-rag-architecture-deep-dive"}]}
+  objectives={[
+    "Convert eligibility criteria into structured checks",
+    "Screen patients and explain misses",
+    "Measure agreement with coordinator review",
+    "Handle consent and privacy in recruitment",
+  ]}
+/>
+
+## In one minute
+
+- Many trials struggle to **recruit enough patients** on time; screening charts by hand is slow.
+- An agent parses criteria into **checks**, screens records and lists the **criteria each patient misses**.
+- Coordinators and investigators **confirm eligibility**; outreach follows consent and IRB-approved processes.
+
+## Why it matters
+
+Slow recruitment delays new treatments. Explained matches let coordinators spend their time on likely candidates and on fixing missing data rather than rereading charts.
+
+## The idea in plain words
+
+### Criteria to checks
+
+Free-text criteria (“HbA1c between 7.0% and 10.5% within 90 days”) become structured checks with a source field and a recency window. Coordinators review the parsed checks once per trial.
+
+### Screening with explanations
+
+| Output | Why it helps |
+| --- | --- |
+| Eligible, with evidence | Fast confirmation |
+| Not eligible: criterion X | Rules out quickly |
+| Unknown: data missing | Order a test or check notes |
+
+### Privacy
+
+Screening for recruitment uses PHI under specific HIPAA provisions or waivers; contact goes through the care team.
+
+Step through a screen.
+
+<FlowDiagram
+  title="Explained trial matching"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Criteria', sub: 'free text', x: 80, y: 130, w: 110, kind: 'input'},
+    {id: 'p', label: 'Parse', sub: 'checks', x: 230, y: 130, w: 100, kind: 'model'},
+    {id: 'r', label: 'Review', sub: 'coordinator', x: 370, y: 60, w: 120, kind: 'risk'},
+    {id: 's', label: 'Screen', sub: 'patient records', x: 370, y: 200, w: 140, kind: 'data'},
+    {id: 'x', label: 'Explain', sub: 'met, missed, unknown', x: 560, y: 130, w: 170, kind: 'process'},
+    {id: 'k', label: 'Confirm', sub: 'investigator', x: 730, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'c', to: 'p'}, {from: 'p', to: 'r'}, {from: 'r', to: 's'}, {from: 's', to: 'x'}, {from: 'x', to: 'k'},
+  ]}
+  steps={[
+    {title: 'Parse criteria', text: 'Free text becomes structured checks.', nodes: ['c', 'p'], edges: ['c>p']},
+    {title: 'Review checks', text: 'A coordinator approves the parsed checks once.', nodes: ['r'], edges: ['p>r']},
+    {title: 'Screen', text: 'Run checks over records.', nodes: ['s'], edges: ['r>s']},
+    {title: 'Explain and confirm', text: 'Missed criteria listed; people confirm.', nodes: ['x', 'k'], edges: ['s>x', 'x>k']},
+  ]}
+/>
+
+## Worked example: five patients, one trial
+
+For a type 2 diabetes cardiovascular trial with five criteria, P1 and P5 are **eligible**. P2 misses **HbA1c 7.0–10.5** (11.2), P3 misses **eGFR ≥ 45** (40) and P4 misses **no insulin use**. The agent agrees with coordinator review on **5 of 5**, and each miss says exactly what to check.
+
+<TryIt notebook="notebooks/phase-16/16-2-5-trial-matching.ipynb" minutes={10} title="Match patients to a trial and explain why">
+
+You will encode eligibility criteria as checks, screen patients and list missed criteria. Then add a criterion and a patient field.
+
+</TryIt>
+
+## Common mistakes
+
+- **Unreviewed parsing.** *Symptom:* a misread criterion screens everyone wrongly. *Fix:* coordinator reviews parsed checks.
+- **Ignoring data recency.** *Symptom:* old labs make wrong matches. *Fix:* recency windows per criterion.
+- **Contacting patients directly.** *Symptom:* consent and trust problems. *Fix:* outreach through the care team, IRB-approved.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: "Oncology trial recruitment", problem: "A cancer center screened hundreds of charts per trial.", solution: "The agent pre-screens and ranks; coordinators review the top candidates with explanations.", risk: "Biomarker data may be in PDFs."},
+    {title: "Sponsor feasibility", problem: "Sponsors needed patient counts per site.", solution: "Aggregate, de-identified counts from screening estimate feasibility.", risk: "No PHI leaves the site."},
+  ]}
+  finance={[
+    {title: "Product eligibility", problem: "Banks check customers against product criteria.", solution: "Same parse-check-explain pattern for eligibility with reasons.", risk: "Fair lending rules apply."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Manual chart review", "Explained matching"]}
+  rows={[
+    {aspect: "Speed", values: ["Slow, per chart", "Fast pre-screen"], decisive: true},
+    {aspect: "Explanations", values: ["In the reviewer’s head", "Missed criteria listed"], decisive: true},
+    {aspect: "Final decision", values: ["Investigator", "Investigator"]},
+  ]}
+  caption="Explained matching speeds screening and keeps decisions with investigators."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.2.5"
+  questions={[
+    {q: "What slows trial recruitment?", options: ["Too many patients", "Manual screening of records against criteria", "Weather", "Fees"], answer: 1, why: "Agents help here."},
+    {q: "Why list missed criteria?", options: ["Length", "Coordinators can rule out or fix data gaps quickly", "Marketing", "Billing"], answer: 1, why: "Explanations."},
+    {q: "Who confirms eligibility?", options: ["The agent", "Coordinators and investigators", "Sponsors", "Patients"], answer: 1, why: "People."},
+    {q: "In the notebook, why was P3 not eligible?", options: ["Age", "eGFR below 45", "Insulin", "HbA1c"], answer: 1, why: "eGFR 40."},
+    {q: "How should patients be contacted?", options: ["Directly by the agent", "Through the care team under approved processes", "Never", "By sponsor ads only"], answer: 1, why: "Consent and IRB."},
+  ]}
+/>
+
+## Key takeaways
+
+- Parse once, review once.
+- Explain every miss.
+- People confirm and contact.
+
+**Next:** [16.3.1 Network Operations & AIOps Agent](/docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> parsing approaches and regulation</summary>
+
+### Parsing
+
+LLMs can convert criteria into structured logic (for example, OMOP concept sets with value and time windows). Evaluate parsing against hand-coded criteria for a sample of trials; ClinicalTrials.gov provides criteria text at scale.
+
+### Regulation
+
+Screening and recruitment follow HIPAA (authorizations, waivers or preparatory-to-research provisions), IRB oversight and, in the EU, the Clinical Trials Regulation and GDPR.
+
+### Fairness
+
+Check whether automated screening under-identifies groups because of missing data or coding differences, and act to broaden recruitment.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

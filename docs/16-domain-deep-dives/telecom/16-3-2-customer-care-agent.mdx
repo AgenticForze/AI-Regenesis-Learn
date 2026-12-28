@@ -1,0 +1,166 @@
+---
+title: "Customer-Care Agent"
+sidebar_label: "16.3.2 Customer Care"
+sidebar_position: 2
+phase: 16
+chapter: "16.3.2"
+prerequisites: ["10.6", "15.5"]
+tags: ["telecom", "customer-care", "containment", "escalation"]
+lms_summary: "Telecom care agents explain bills, add services and diagnose outages through account and network APIs, verify identity before changes and escalate high-risk requests such as SIM swaps to people."
+lms_interactive: "phase-16-domain-deep-dives.html#64"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#64"
+  level="Intermediate"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "10.6 Human-in-the-loop", to: "/docs/agentic-architectures/10-6-human-in-the-loop-patterns"}, {label: "15.5 Identity and permissions", to: "/docs/enterprise-agentops-governance/15-5-identity-access-and-permissions-for-agents"}]}
+  objectives={[
+    "Route requests by intent",
+    "Perform account actions through APIs with verification",
+    "Decide which requests always go to people",
+    "Measure containment together with satisfaction",
+  ]}
+/>
+
+## In one minute
+
+- Most telecom contacts are routine: **bills, add-ons, outages, plan changes**. Agents can resolve them through account and network APIs.
+- **Verify identity** before changes; keep **SIM swaps, cancellations and vulnerable customers** with trained people.
+- Measure **containment and satisfaction together**; containment alone rewards trapping customers.
+
+## Why it matters
+
+Operators handle millions of contacts a month. Agents that actually resolve routine requests cut cost and wait times, while bad ones push frustrated customers to churn and expose them to fraud.
+
+## The idea in plain words
+
+### Routing and actions
+
+Classify intent; for each intent, call the right tools (billing, product catalog, order, network status) with the customer’s verified identity; confirm changes in plain language.
+
+### Always-human list
+
+| Request | Why |
+| --- | --- |
+| SIM swap or port-out | Common fraud route for account takeover |
+| Cancellation | Retention and consent |
+| Vulnerable customers | Duty of care |
+| Unclear intent after two tries | Avoid loops |
+
+### Network-aware answers
+
+For “my internet is down”, check outage data first; a confirmed outage gets an honest estimate rather than troubleshooting scripts.
+
+Step through a contact.
+
+<FlowDiagram
+  title="A care contact"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Customer', sub: 'chat or voice', x: 80, y: 130, w: 120, kind: 'input'},
+    {id: 'i', label: 'Intent', sub: 'classify', x: 230, y: 130, w: 100, kind: 'model'},
+    {id: 'v', label: 'Verify', sub: 'identity', x: 370, y: 130, w: 100, kind: 'risk'},
+    {id: 'h', label: 'High risk?', x: 510, y: 130, w: 110, kind: 'decision'},
+    {id: 't', label: 'Tools', sub: 'billing, orders, network', x: 680, y: 60, w: 170, kind: 'process'},
+    {id: 'p', label: 'Person', sub: 'specialist', x: 680, y: 200, w: 110, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'c', to: 'i'}, {from: 'i', to: 'v'}, {from: 'v', to: 'h'}, {from: 'h', to: 't', label: 'no'}, {from: 'h', to: 'p', label: 'yes'},
+  ]}
+  steps={[
+    {title: 'Understand', text: 'Classify what the customer wants.', nodes: ['c', 'i'], edges: ['c>i']},
+    {title: 'Verify', text: 'Confirm identity before any change.', nodes: ['v'], edges: ['i>v']},
+    {title: 'Check the list', text: 'SIM swaps, cancellations and unclear cases go to people.', nodes: ['h', 'p'], edges: ['v>h', 'h>p']},
+    {title: 'Act through tools', text: 'Billing, orders and network status APIs.', nodes: ['t'], edges: ['h>t']},
+  ]}
+/>
+
+## Worked example: 5,000 simulated contacts
+
+Across 5,000 simulated contacts, the agent resolves **63%**, asks for verification in about 2% and escalates the rest: SIM swaps (always), cancellations (retention specialists) and unclear requests. Confirming outages from network data before troubleshooting would raise both resolution and satisfaction.
+
+<TryIt notebook="notebooks/phase-16/16-3-2-care-agent-containment.ipynb" minutes={10} title="A customer-care agent: route, act, escalate">
+
+You will route simulated contacts by intent, act or escalate and measure containment. Then make outage handling depend on network data.
+
+</TryIt>
+
+## Common mistakes
+
+- **Optimizing containment alone.** *Symptom:* customers trapped in loops, churn rises. *Fix:* measure satisfaction and repeat contacts too.
+- **Agent-performed SIM swaps.** *Symptom:* account takeover fraud. *Fix:* strong verification by trained staff.
+- **Ignoring network status.** *Symptom:* scripts for problems that are outages. *Fix:* check outages first.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Bill explanation", problem: "Bill-shock calls spiked after roaming.", solution: "The agent reads the bill and explains charges line by line, offering roaming add-ons.", risk: "Credits above a limit need approval."},
+    {title: "Outage handling", problem: "Call volumes spiked during outages.", solution: "The agent confirms the outage from network data and gives updates proactively.", risk: "Do not promise restoration times you cannot meet."},
+  ]}
+  finance={[
+    {title: "Card servicing", problem: "Banks handle card freezes and disputes.", solution: "Same verify-then-act pattern; high-risk changes go to people.", risk: "Fraud teams own disputes."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Scripted bot", "Tool-using care agent"]}
+  rows={[
+    {aspect: "Resolves", values: ["FAQ answers", "Account actions through APIs"], decisive: true},
+    {aspect: "Risk handling", values: ["Rarely", "Verification and always-human list"], decisive: true},
+    {aspect: "Network awareness", values: ["None", "Outage and usage data"]},
+  ]}
+  caption="Tools and guardrails make care agents useful and safe."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.2"
+  questions={[
+    {q: "What must happen before an account change?", options: ["Nothing", "Identity verification", "A survey", "An outage check"], answer: 1, why: "Verify first."},
+    {q: "Why do SIM swaps go to people?", options: ["They are slow", "They are a common route for account takeover fraud", "Agents cannot type", "Billing"], answer: 1, why: "Fraud risk."},
+    {q: "Why measure satisfaction with containment?", options: ["For fun", "Containment alone can reward trapping customers", "Regulators forbid containment", "Cost"], answer: 1, why: "Balance."},
+    {q: "In the notebook, what was containment?", options: ["About 63%", "About 10%", "100%", "0%"], answer: 0, why: "The rest escalated or verified."},
+    {q: "What should the agent check first for “internet down”?", options: ["The customer’s router color", "Outage data", "Their bill", "Nothing"], answer: 1, why: "Network-aware."},
+  ]}
+/>
+
+## Key takeaways
+
+- Verify, then act.
+- Keep an always-human list.
+- Measure satisfaction with containment.
+
+**Next:** [16.3.3 Churn-Prevention Agent](/docs/domain-deep-dives/telecom/16-3-3-churn-prevention-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> voice, vulnerable customers and measurement</summary>
+
+### Voice
+
+Voice agents need low latency and clear handoff with context, so customers never repeat themselves. Disclose that the customer is talking to AI (EU AI Act Art. 50 from August 2026).
+
+### Vulnerable customers
+
+Signals such as distress, bereavement or financial hardship route to trained staff. Regulators in several markets expect fair treatment of vulnerable customers.
+
+### Measurement
+
+Track resolution (no repeat contact in 7 days), satisfaction, escalation quality and fraud incidents, by intent.
+
+</details>

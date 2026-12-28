@@ -1,0 +1,165 @@
+---
+title: "Research Copilot Agent"
+sidebar_label: "16.1.2 Research Copilot"
+sidebar_position: 2
+phase: 16
+chapter: "16.1.2"
+prerequisites: ["6.4", "16.1.1"]
+tags: ["finance", "research", "rag", "citations", "grounding"]
+lms_summary: "A research copilot for analysts reads filings, transcripts and research, answers with citations, and checks every number against its source before an analyst sees it."
+lms_interactive: "phase-16-domain-deep-dives.html#9"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#9"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "6.4 RAG architecture", to: "/docs/rag-knowledge-systems/6-4-rag-architecture-deep-dive"}, {label: "16.1.1 Financial Services Regulatory Landscape for Agentic AI", to: "/docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai"}]}
+  objectives={[
+    "Design retrieval over filings and transcripts",
+    "Require citations and check numbers against sources",
+    "Handle material non-public information and research rules",
+    "Measure copilot quality with analyst-graded evals",
+  ]}
+/>
+
+## In one minute
+
+- A research copilot answers analyst questions from **filings, transcripts and internal research**, always with citations.
+- The killer failure is a **wrong number that looks right**. Every figure must trace to the cited source, checked by code.
+- Information barriers matter: the copilot must respect **MNPI walls** and entitlements, and outputs used externally follow research rules.
+
+## Why it matters
+
+Analysts spend much of their time finding and reconciling numbers. A copilot that gets them faster saves hours, but one wrong figure in a client note costs more than all the time saved.
+
+## The idea in plain words
+
+### The pipeline
+
+Retrieve from licensed sources with entitlement filters; generate an answer as **claims with citations**; verify each claim (numbers, dates, names) against the cited passage; send failures back to the model or flag them to the analyst.
+
+### What makes finance different
+
+| Issue | Response |
+| --- | --- |
+| Numbers dominate | Structured extraction plus number verification |
+| MNPI and walls | Entitlements at retrieval, by user and deal team |
+| Point in time | Answer as of a date; avoid look-ahead in backtests (16.1.6) |
+| Licensing | Respect data vendor terms for storage and display |
+| Research rules | Analyst remains author; supervisory review for published work |
+
+Step through a question.
+
+<FlowDiagram
+  title="A research copilot with verification"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'q', label: 'Question', sub: 'analyst', x: 80, y: 130, w: 110, kind: 'input'},
+    {id: 'e', label: 'Entitle', sub: 'walls, licenses', x: 230, y: 130, w: 130, kind: 'risk'},
+    {id: 'r', label: 'Retrieve', sub: 'filings, calls', x: 390, y: 130, w: 130, kind: 'data'},
+    {id: 'g', label: 'Draft', sub: 'claims + citations', x: 550, y: 130, w: 150, kind: 'model'},
+    {id: 'v', label: 'Verify', sub: 'numbers vs source', x: 550, y: 220, w: 160, kind: 'decision'},
+    {id: 'o', label: 'Answer', sub: 'to analyst', x: 720, y: 130, w: 110, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'q', to: 'e'}, {from: 'e', to: 'r'}, {from: 'r', to: 'g'}, {from: 'g', to: 'v'}, {from: 'v', to: 'g', dashed: true, label: 'fix'}, {from: 'v', to: 'o'},
+  ]}
+  steps={[
+    {title: 'Check entitlements', text: 'Retrieve only what this analyst may see.', nodes: ['q', 'e'], edges: ['q>e']},
+    {title: 'Retrieve sources', text: 'Filings, transcripts, research, as of a date.', nodes: ['r'], edges: ['e>r']},
+    {title: 'Draft with citations', text: 'Each claim names its source passage.', nodes: ['g'], edges: ['r>g']},
+    {title: 'Verify, then answer', text: 'Unsupported figures go back or are flagged.', nodes: ['v', 'o'], edges: ['g>v', 'v>g', 'v>o']},
+  ]}
+/>
+
+## Worked example: catching a wrong figure
+
+Asked for ACME’s revenue, margin and net debt, the draft makes three claims. Revenue (12.4 billion) and margin (18.2%) match the 10-K passage. The draft says net debt **fell to 2.4 billion**; the cited page says **3.1 billion**. The number check fails that claim and shows the analyst the source sentence.
+
+<TryIt notebook="notebooks/phase-16/16-1-2-research-copilot-grounding.ipynb" minutes={10} title="A research copilot that checks its numbers">
+
+You will retrieve passages from synthetic filings, draft claims with citations and check every number. Then add a guidance claim and check it.
+
+</TryIt>
+
+## Common mistakes
+
+- **Trusting fluent answers.** *Symptom:* a wrong figure reaches a client note. *Fix:* verify numbers against cited passages in code.
+- **Ignoring walls.** *Symptom:* MNPI leaks across teams. *Fix:* entitlements at retrieval time.
+- **No as-of date.** *Symptom:* answers mix old and new data. *Fix:* stamp every answer with its data date.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Earnings-season prep", problem: "Analysts had hours to digest dozens of reports.", solution: "The copilot drafts variance tables with citations; analysts review flagged figures first.", risk: "Vendor data licenses may limit storage."},
+    {title: "Credit research", problem: "Credit analysts compared covenants across indentures.", solution: "Retrieval over indentures extracts covenant terms with page citations.", risk: "Legal wording needs exact quotes, not paraphrase."},
+  ]}
+  healthcare={[
+    {title: "Literature copilot", problem: "Medical affairs teams answer clinician questions from studies.", solution: "The same claim-and-verify pattern checks dosages and outcomes against papers.", risk: "Off-label claims follow promotional rules."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Generic chat", "Research copilot"]}
+  rows={[
+    {aspect: "Sources", values: ["Model memory", "Licensed filings and research, entitled"], decisive: true},
+    {aspect: "Numbers", values: ["Unchecked", "Verified against citations"], decisive: true},
+    {aspect: "Audit", values: ["None", "Claims, sources and checks logged"]},
+  ]}
+  caption="Citations plus verification turn a chatbot into a research tool."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.1.2"
+  questions={[
+    {q: "What is the most damaging copilot failure in research?", options: ["Slow answers", "A wrong number that looks right", "Short answers", "Formatting"], answer: 1, why: "It reaches clients."},
+    {q: "How are figures checked?", options: ["By trust", "Against the cited passage, in code", "By another model only", "Not at all"], answer: 1, why: "Deterministic check."},
+    {q: "What enforces MNPI walls?", options: ["Prompts", "Entitlements at retrieval", "Disclaimers", "Nothing"], answer: 1, why: "Before the model sees data."},
+    {q: "In the notebook, which claim failed?", options: ["Revenue", "Margin", "Net debt", "All"], answer: 2, why: "Source said 3.1 billion."},
+    {q: "Who authors published research?", options: ["The copilot", "The analyst, with supervisory review", "The vendor", "Nobody"], answer: 1, why: "Rules apply to people."},
+  ]}
+/>
+
+## Key takeaways
+
+- Cite every claim.
+- Verify numbers in code.
+- Entitle at retrieval.
+
+**Next:** [16.1.3 Underwriting Agent](/docs/domain-deep-dives/finance/16-1-3-underwriting-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> extraction, evaluation and research rules</summary>
+
+### Structured extraction
+
+For financial statements, extract tables (XBRL where available) into structured data and answer numeric questions with code, not free text. Use retrieval for narrative context.
+
+### Evaluation
+
+Build a golden set of analyst questions with known answers and sources (18.1). Track citation precision, numeric accuracy and the rate of flagged claims; review a sample weekly.
+
+### Rules
+
+Published research is subject to conduct and supervisory rules (in the US, FINRA rules on research reports and communications). The analyst remains responsible; log the copilot’s contribution.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

@@ -1,0 +1,162 @@
+---
+title: "Field-Service Dispatch Agent"
+sidebar_label: "16.3.4 Field Dispatch"
+sidebar_position: 4
+phase: 16
+chapter: "16.3.4"
+prerequisites: ["10.6", "16.3.1"]
+tags: ["telecom", "field-service", "dispatch", "optimization"]
+lms_summary: "Field-service agents assign jobs to technicians by skill, location and SLA, explain the plan in plain language and let dispatchers override, combining optimizers with local knowledge."
+lms_interactive: "phase-16-domain-deep-dives.html#74"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#74"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "10.6 Human-in-the-loop", to: "/docs/agentic-architectures/10-6-human-in-the-loop-patterns"}, {label: "16.3.1 Network Operations & AIOps Agent", to: "/docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent"}]}
+  objectives={[
+    "Formulate dispatch as an assignment problem",
+    "Compare simple ordering rules by SLA misses and travel",
+    "Combine an optimizer with an explaining agent",
+    "Design dispatcher overrides and feedback",
+  ]}
+/>
+
+## In one minute
+
+- Dispatch assigns jobs to technicians with the right **skills**, close enough to meet the **SLA**, with as little **travel** as possible.
+- Optimizers solve the math; an agent **explains** plans, handles changes (sick technician, urgent outage) and talks to customers.
+- Dispatchers **override** with local knowledge, and overrides become feedback.
+
+## Why it matters
+
+Truck rolls are one of an operator’s biggest operating costs, and missed appointments drive complaints. Better assignment saves money and keeps promises.
+
+## The idea in plain words
+
+### The problem
+
+Jobs have a skill, location, duration and SLA; technicians have skills, locations and schedules. Assign and sequence to minimize SLA misses and travel.
+
+### Who does what
+
+| Part | Tool |
+| --- | --- |
+| Assignment and routing | Optimizer (heuristics or solvers) |
+| Explanations and changes | LLM agent calling the optimizer as a tool |
+| Customer updates | Agent messages with arrival windows |
+| Judgment | Dispatcher overrides |
+
+### Avoid truck rolls
+
+Before dispatch, run remote diagnostics (16.3.1); many issues can be fixed without a visit.
+
+Step through a morning.
+
+<FlowDiagram
+  title="Dispatch with an optimizer and an agent"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'j', label: 'Jobs', sub: 'skill, SLA', x: 80, y: 130, w: 100, kind: 'input'},
+    {id: 'r', label: 'Remote fix?', sub: 'diagnostics', x: 220, y: 130, w: 130, kind: 'decision'},
+    {id: 'o', label: 'Optimizer', sub: 'assign, route', x: 390, y: 130, w: 130, kind: 'process'},
+    {id: 'a', label: 'Agent', sub: 'explain, adapt', x: 560, y: 130, w: 120, kind: 'model'},
+    {id: 'd', label: 'Dispatcher', sub: 'override', x: 720, y: 60, w: 120, kind: 'risk'},
+    {id: 'c', label: 'Customer', sub: 'arrival window', x: 720, y: 200, w: 130, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'j', to: 'r'}, {from: 'r', to: 'o', label: 'no'}, {from: 'o', to: 'a'}, {from: 'a', to: 'd'}, {from: 'a', to: 'c'}, {from: 'd', to: 'o', dashed: true},
+  ]}
+  steps={[
+    {title: 'Try remote first', text: 'Diagnostics may avoid a visit.', nodes: ['j', 'r'], edges: ['j>r']},
+    {title: 'Optimize', text: 'Assign by skill, distance and SLA.', nodes: ['o'], edges: ['r>o']},
+    {title: 'Explain and adapt', text: 'The agent explains the plan and replans on changes.', nodes: ['a'], edges: ['o>a']},
+    {title: 'Override and inform', text: 'Dispatchers adjust; customers get windows.', nodes: ['d', 'c'], edges: ['a>d', 'a>c', 'd>o']},
+  ]}
+/>
+
+## Worked example: ordering by SLA
+
+Eighteen jobs, six technicians with two skills each. First come, first served leaves **6 SLA misses** and 394 km of travel. Serving the **tightest SLA first** removes all misses at 424 km. A real optimizer would also cut travel; the agent’s job is to explain trade-offs like this to the dispatcher.
+
+<TryIt notebook="notebooks/phase-16/16-3-4-field-dispatch.ipynb" minutes={15} title="Field dispatch: assign jobs by skill, distance and SLA">
+
+You will assign jobs greedily and by SLA order and count misses and travel. Then add a technician with all skills.
+
+</TryIt>
+
+## Common mistakes
+
+- **Letting an LLM do the math.** *Symptom:* plausible but poor schedules. *Fix:* optimizer as a tool; the agent explains.
+- **Ignoring overrides.** *Symptom:* dispatchers stop trusting the system. *Fix:* capture overrides as feedback.
+- **Dispatching fixable issues.** *Symptom:* wasted truck rolls. *Fix:* remote diagnostics first.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Fiber installs", problem: "Installs missed windows when jobs overran.", solution: "The agent replans the day when a job overruns and messages affected customers.", risk: "Permits and access constraints."},
+    {title: "Storm restoration", problem: "Outages after storms swamped crews.", solution: "Priority by customers affected and critical sites (hospitals) first.", risk: "Safety rules for crews."},
+  ]}
+  healthcare={[
+    {title: "Home-health visits", problem: "Nurses visit patients at home.", solution: "Same skill-location-window assignment with clinical priority.", risk: "Patient preferences and continuity of care."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Manual dispatch", "Optimizer + agent + dispatcher"]}
+  rows={[
+    {aspect: "SLA misses", values: ["Higher", "Lower"], decisive: true},
+    {aspect: "Explanations", values: ["In the dispatcher’s head", "Plain-language plan"]},
+    {aspect: "Local knowledge", values: ["Yes", "Yes, via overrides"], decisive: true},
+  ]}
+  caption="Optimizers compute, agents explain and dispatchers decide."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.4"
+  questions={[
+    {q: "What does dispatch optimize?", options: ["Colors", "SLA misses and travel given skills", "Marketing", "Billing"], answer: 1, why: "Assignment."},
+    {q: "What should do the scheduling math?", options: ["An LLM alone", "An optimizer called as a tool", "Guessing", "Customers"], answer: 1, why: "Agent explains."},
+    {q: "In the notebook, what did SLA ordering achieve?", options: ["More misses", "Zero misses with a bit more travel", "Less travel and more misses", "No change"], answer: 1, why: "6 to 0."},
+    {q: "Why capture overrides?", options: ["Blame", "They teach the system local knowledge", "Billing", "Legal"], answer: 1, why: "Feedback."},
+    {q: "What comes before dispatch?", options: ["Nothing", "Remote diagnostics", "Invoicing", "Marketing"], answer: 1, why: "Avoid truck rolls."},
+  ]}
+/>
+
+## Key takeaways
+
+- Optimize with a solver.
+- Explain with an agent.
+- Learn from overrides.
+
+**Next:** [16.3.5 TM Forum Open API & CAMARA Integration](/docs/domain-deep-dives/telecom/16-3-5-tm-forum-open-api-integration).
+
+<details>
+<summary><strong>Go deeper:</strong> solvers and measurement</summary>
+
+### Solvers
+
+Vehicle routing with time windows is NP-hard; production systems use heuristics and solvers such as OR-Tools. The agent calls them as tools and translates constraints from natural language (“Maria can’t climb today”).
+
+### Measurement
+
+Track first-time fix rate, SLA attainment, travel per job, truck rolls avoided by remote fixes, and override rates by dispatcher.
+
+</details>

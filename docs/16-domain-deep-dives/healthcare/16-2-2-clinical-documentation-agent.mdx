@@ -1,0 +1,163 @@
+---
+title: "Clinical Documentation Agent"
+sidebar_label: "16.2.2 Clinical Documentation"
+sidebar_position: 2
+phase: 16
+chapter: "16.2.2"
+prerequisites: ["16.2.1", "18.1"]
+tags: ["healthcare", "ambient-scribe", "documentation", "faithfulness"]
+lms_summary: "Ambient scribes turn a visit conversation into a draft note. The danger is content nobody said. This chapter covers capture, drafting, faithfulness checks against the transcript and clinician sign-off."
+lms_interactive: "phase-16-domain-deep-dives.html#39"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#39"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.2.1 Healthcare Regulatory Landscape", to: "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety"}, {label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}]}
+  objectives={[
+    "Describe the ambient documentation pipeline",
+    "Check a draft note for unsupported medications and findings",
+    "Design clinician review that catches errors",
+    "Measure scribe quality",
+  ]}
+/>
+
+## In one minute
+
+- Ambient scribes **listen, transcribe and draft** a structured note (for example SOAP) for the clinician to edit and sign.
+- The main risk is **unsupported content**: an invented medication, dose or finding. Check every clinical entity in the note against the transcript.
+- Patients should know the visit is recorded; the clinician is the author and **signs** the note.
+
+## Why it matters
+
+Documentation burden is a major driver of clinician burnout, and ambient scribes are one of the fastest-adopted AI tools in health systems. A single invented order in a signed note, though, is a patient-safety event.
+
+## The idea in plain words
+
+### The pipeline
+
+Consent, then audio capture; speech-to-text with speaker labels; draft a note in the clinic’s template; extract clinical entities (medications, doses, vitals, diagnoses); check each against the transcript; highlight unsupported items; clinician edits and signs.
+
+### What to check
+
+| Entity | Check |
+| --- | --- |
+| Medications | Mentioned in transcript; action (start, stop, continue) matches |
+| Doses | Number and unit match |
+| Vitals and labs | Values appear in transcript or chart |
+| Diagnoses | Supported by discussion; not upcoded |
+
+Step through a visit.
+
+<FlowDiagram
+  title="Ambient documentation with checks"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Visit audio', sub: 'with consent', x: 80, y: 130, w: 130, kind: 'input'},
+    {id: 't', label: 'Transcript', sub: 'speakers', x: 240, y: 130, w: 120, kind: 'process'},
+    {id: 'n', label: 'Draft note', sub: 'SOAP', x: 390, y: 130, w: 110, kind: 'model'},
+    {id: 'c', label: 'Faithfulness', sub: 'entities vs transcript', x: 560, y: 130, w: 170, kind: 'decision'},
+    {id: 's', label: 'Clinician', sub: 'edits, signs', x: 730, y: 130, w: 120, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'a', to: 't'}, {from: 't', to: 'n'}, {from: 'n', to: 'c'}, {from: 'c', to: 's'}, {from: 't', to: 'c', dashed: true},
+  ]}
+  steps={[
+    {title: 'Capture with consent', text: 'The patient knows the visit is recorded.', nodes: ['a']},
+    {title: 'Transcribe and draft', text: 'Speaker-labeled transcript, then a structured note.', nodes: ['t', 'n'], edges: ['a>t', 't>n']},
+    {title: 'Check faithfulness', text: 'Every medication, dose and value must appear in the transcript.', nodes: ['c'], edges: ['n>c', 't>c']},
+    {title: 'Sign', text: 'Flags shown first; the clinician signs.', nodes: ['s'], edges: ['c>s']},
+  ]}
+/>
+
+## Worked example: an invented statin
+
+The visit discussed switching lisinopril to losartan 50 mg and continuing aspirin 81 mg. The draft plan also says **start atorvastatin 20 mg**, which nobody mentioned. The check passes lisinopril, losartan, aspirin and the blood pressure (132/84) and **flags atorvastatin** for the clinician to confirm or delete.
+
+<TryIt notebook="notebooks/phase-16/16-2-2-scribe-faithfulness-check.ipynb" minutes={10} title="An ambient scribe with a faithfulness check">
+
+You will check a draft note’s medications and vitals against the visit transcript. Then add a dose check.
+
+</TryIt>
+
+## Common mistakes
+
+- **Signing without reading.** *Symptom:* invented content enters the record. *Fix:* flags first; sample audits of signed notes.
+- **No consent process.** *Symptom:* patient trust and legal issues. *Fix:* clear notice and opt-out.
+- **Only measuring time saved.** *Symptom:* errors go unmeasured. *Fix:* track edit rates and flagged-item rates.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: "Primary-care scribe rollout", problem: "Clinicians spent evenings on notes.", solution: "Ambient drafts with entity checks; clinicians review flags first.", risk: "Accents and noise reduce accuracy; monitor by clinic."},
+    {title: "Discharge summaries", problem: "Summaries were late and incomplete.", solution: "The agent drafts from the chart with citations to source notes.", risk: "Medication lists must reconcile exactly."},
+  ]}
+  finance={[
+    {title: "Adviser meeting notes", problem: "Advisers must record client meetings.", solution: "Same capture-draft-check pattern for suitability notes.", risk: "Recordkeeping rules apply."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Unchecked scribe", "Scribe with faithfulness check"]}
+  rows={[
+    {aspect: "Invented content", values: ["Reaches the note silently", "Highlighted for the clinician"], decisive: true},
+    {aspect: "Clinician time", values: ["Low until an error", "Slightly more, focused on flags"]},
+    {aspect: "Audit", values: ["Hard", "Entities and checks logged"]},
+  ]}
+  caption="A cheap check turns silent errors into visible flags."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.2.2"
+  questions={[
+    {q: "What is the main safety risk of ambient scribes?", options: ["Slow typing", "Unsupported content such as invented medications", "Too many notes", "Cost"], answer: 1, why: "Faithfulness."},
+    {q: "Who is the author of the note?", options: ["The scribe", "The clinician who signs it", "The vendor", "The patient"], answer: 1, why: "Signature."},
+    {q: "In the notebook, what was flagged?", options: ["Aspirin", "Losartan", "Atorvastatin", "Blood pressure"], answer: 2, why: "Not in transcript."},
+    {q: "What should patients be told?", options: ["Nothing", "That the visit is recorded, with a choice", "Only after", "The vendor name only"], answer: 1, why: "Consent."},
+    {q: "Which metric reveals quality issues?", options: ["Minutes saved only", "Edit rates and flagged-item rates", "Number of logins", "Audio length"], answer: 1, why: "Measure errors."},
+  ]}
+/>
+
+## Key takeaways
+
+- Check every entity.
+- Flags first, then sign.
+- Measure errors, not just time.
+
+**Next:** [16.2.3 Prior-Authorization Agent](/docs/domain-deep-dives/healthcare/16-2-3-prior-authorization-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> evaluation, coding and regulation</summary>
+
+### Evaluation
+
+Score drafts against clinician-edited finals: omission rate, hallucination rate by entity type, and severity. Review a random sample of signed notes, not only flagged ones (18.1).
+
+### Coding
+
+Notes drive billing codes; avoid upcoding by tying diagnoses and complexity to documented discussion.
+
+### Regulation
+
+Documentation support is generally treated as administrative rather than a device, but features that suggest diagnoses or treatment may meet the device definition (16.2.1). PHI handling follows HIPAA with a BAA for the vendor.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

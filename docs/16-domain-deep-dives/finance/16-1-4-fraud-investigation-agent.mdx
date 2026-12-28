@@ -1,0 +1,163 @@
+---
+title: "Fraud-Investigation Agent"
+sidebar_label: "16.1.4 Fraud Investigation"
+sidebar_position: 4
+phase: 16
+chapter: "16.1.4"
+prerequisites: ["6.6", "10.6"]
+tags: ["finance", "fraud", "aml", "graph", "investigation"]
+lms_summary: "A fraud-investigation agent links accounts through shared devices, IPs and payees, gathers evidence across systems and drafts a case narrative that cites every fact, while investigators decide and file reports."
+lms_interactive: "phase-16-domain-deep-dives.html#19"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#19"
+  level="Advanced"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "6.6 Knowledge graphs", to: "/docs/rag-knowledge-systems/6-6-knowledge-graphs-and-llms"}, {label: "10.6 Human-in-the-loop", to: "/docs/agentic-architectures/10-6-human-in-the-loop-patterns"}]}
+  objectives={[
+    "Link entities into a network from shared attributes",
+    "Assemble evidence across systems",
+    "Draft case narratives where every sentence cites evidence",
+    "Keep decisions and filings with investigators",
+  ]}
+/>
+
+## In one minute
+
+- Fraud and AML alerts pile up; most investigator time goes to **gathering evidence**, not judging it.
+- An agent can **link accounts** (shared devices, IPs, payees), pull transactions and **draft the case narrative** with citations.
+- Investigators **decide**, take account actions and file reports such as SARs; the agent never tips off or acts on accounts.
+
+## Why it matters
+
+Banks spend heavily on alert review, and most alerts are false positives. Cutting the evidence-gathering time per alert lets the same team clear backlogs and focus on real fraud rings.
+
+## The idea in plain words
+
+### The investigation loop
+
+Start from an alert; expand the **entity graph** (accounts, devices, IPs, payees, people); pull activity for the linked entities; summarize patterns; draft a narrative where each statement points to evidence; queue for the investigator.
+
+### Guardrails
+
+| Risk | Control |
+| --- | --- |
+| Tipping off | No customer contact; no account actions by the agent |
+| Hallucinated facts | Every narrative sentence cites an evidence item |
+| Over-linking | Show link types and strength; investigators prune |
+| Privacy | Access limited to the case; logged |
+
+Step through an alert.
+
+<FlowDiagram
+  title="Fraud investigation"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'al', label: 'Alert', sub: 'transaction', x: 80, y: 130, w: 100, kind: 'input'},
+    {id: 'g', label: 'Link', sub: 'entity graph', x: 220, y: 130, w: 120, kind: 'data'},
+    {id: 'ev', label: 'Evidence', sub: 'across systems', x: 380, y: 130, w: 140, kind: 'process'},
+    {id: 'n', label: 'Narrative', sub: 'cites evidence', x: 550, y: 130, w: 140, kind: 'model'},
+    {id: 'i', label: 'Investigator', sub: 'decides, files', x: 720, y: 130, w: 130, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'al', to: 'g'}, {from: 'g', to: 'ev'}, {from: 'ev', to: 'n'}, {from: 'n', to: 'i'}, {from: 'i', to: 'g', dashed: true, label: 'prune'},
+  ]}
+  steps={[
+    {title: 'Start from the alert', text: 'One suspicious transfer.', nodes: ['al']},
+    {title: 'Expand the graph', text: 'Shared devices, IPs and payees link accounts.', nodes: ['g'], edges: ['al>g']},
+    {title: 'Gather evidence', text: 'Activity for linked entities, from each system.', nodes: ['ev'], edges: ['g>ev']},
+    {title: 'Draft and hand over', text: 'A cited narrative; the investigator decides.', nodes: ['n', 'i'], edges: ['ev>n', 'n>i', 'i>g']},
+  ]}
+/>
+
+## Worked example: finding the ring
+
+Starting from acc1, shared device **D9** links acc2 and acc3, payee **P77** links acc3 and acc4, and IP **10.0.0.8** links acc1 and acc4: a four-account ring. The draft narrative lists three numbered evidence items and recommends escalation, with **no action taken by the agent**.
+
+<TryIt notebook="notebooks/phase-16/16-1-4-fraud-investigation-links.ipynb" minutes={15} title="Fraud investigation: links, evidence and a case narrative">
+
+You will link accounts through shared attributes, list the evidence and draft a cited case narrative. Then add a link and watch the ring grow.
+
+</TryIt>
+
+## Common mistakes
+
+- **Letting the agent freeze accounts.** *Symptom:* errors hurt customers and may tip off. *Fix:* actions stay with investigators.
+- **Narratives without citations.** *Symptom:* reports contain unsupported claims. *Fix:* every sentence cites evidence.
+- **Linking on weak attributes.** *Symptom:* innocent customers swept in (shared Wi-Fi). *Fix:* weight links and let investigators prune.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Authorized push-payment fraud", problem: "Victims were tricked into sending money to mule accounts.", solution: "The agent maps mule networks from payee and device links and drafts cases for the fraud team.", risk: "Speed matters: funds move within minutes."},
+    {title: "AML alert triage", problem: "Thousands of monitoring alerts a month.", solution: "The agent assembles evidence and drafts dispositions; investigators approve or escalate.", risk: "BSA model validation expectations apply."},
+  ]}
+  telecom={[
+    {title: "SIM-swap fraud", problem: "Account takeovers followed SIM swaps.", solution: "Banks check CAMARA SIM-swap APIs (16.3.5) before high-risk payments; linked cases go to investigators.", risk: "Coverage varies by operator."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Manual investigation", "Agent-assisted"]}
+  rows={[
+    {aspect: "Evidence gathering", values: ["Hours across systems", "Minutes, automated"], decisive: true},
+    {aspect: "Decision", values: ["Investigator", "Investigator"], decisive: true},
+    {aspect: "Narrative", values: ["Written from scratch", "Drafted with citations, edited"]},
+  ]}
+  caption="The agent speeds evidence work; judgment and filings stay human."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.1.4"
+  questions={[
+    {q: "Where does most investigator time go?", options: ["Deciding", "Gathering evidence", "Filing", "Meetings"], answer: 1, why: "The agent targets this."},
+    {q: "What links accounts in the graph?", options: ["Names only", "Shared devices, IPs, payees and similar attributes", "Balances", "Branches"], answer: 1, why: "Entity resolution."},
+    {q: "Who files suspicious activity reports?", options: ["The agent", "Investigators", "Customers", "Vendors"], answer: 1, why: "Human responsibility."},
+    {q: "Why must narratives cite evidence?", options: ["Style", "To prevent unsupported claims", "Length", "Speed"], answer: 1, why: "Reports must be accurate."},
+    {q: "In the notebook, how many accounts were in the ring?", options: ["2", "4", "6", "1"], answer: 1, why: "acc1 to acc4."},
+  ]}
+/>
+
+## Key takeaways
+
+- Graph first, then evidence.
+- Cite every sentence.
+- Investigators decide and file.
+
+**Next:** [16.1.5 Compliance-Monitoring Agent](/docs/domain-deep-dives/finance/16-1-5-compliance-monitoring-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> graphs, scoring and regulatory duties</summary>
+
+### Graphs
+
+Entity resolution and graph analytics (6.6) find rings that row-by-row rules miss. Store link provenance so investigators see why two entities connect.
+
+### Scoring and prioritization
+
+Rank cases by risk and value at stake; measure the agent by time-to-disposition and the share of escalations that investigators confirm.
+
+### Duties
+
+Suspicious activity reporting, confidentiality (no tipping off) and record retention apply regardless of tooling. AML/BSA models fall under model risk management (SR 26-2 replaced SR 21-8 as well).
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

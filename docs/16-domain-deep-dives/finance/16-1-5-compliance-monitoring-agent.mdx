@@ -1,0 +1,169 @@
+---
+title: "Compliance-Monitoring Agent"
+sidebar_label: "16.1.5 Compliance Monitoring"
+sidebar_position: 5
+phase: 16
+chapter: "16.1.5"
+prerequisites: ["16.1.1", "18.1"]
+tags: ["finance", "surveillance", "compliance", "communications"]
+lms_summary: "A compliance-monitoring agent reviews communications and activity for conduct risks (off-channel moves, promissory language, concealment, pressure), measured by precision and recall, with reviewers deciding."
+lms_interactive: "phase-16-domain-deep-dives.html#24"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#24"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.1.1 Financial Services Regulatory Landscape for Agentic AI", to: "/docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai"}, {label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}]}
+  objectives={[
+    "Describe common communications-surveillance risks",
+    "Combine rules and models for detection",
+    "Measure precision and recall against labeled data",
+    "Design a prioritized reviewer queue",
+  ]}
+/>
+
+## In one minute
+
+- Firms must supervise employee communications; regulators have fined firms heavily for **off-channel messaging** (WhatsApp, Signal).
+- Rules catch exact phrases but miss paraphrases; models catch more but need **precision and recall** measured on labeled data.
+- The agent **prioritizes** and explains; compliance reviewers decide and escalate.
+
+## Why it matters
+
+Surveillance teams drown in false positives from keyword lexicons. Better triage means real misconduct gets found sooner and reviewers spend time on what matters.
+
+## The idea in plain words
+
+### Risk categories
+
+| Category | Example |
+| --- | --- |
+| Off-channel | Moving a client conversation to personal messaging |
+| Promissory | Guaranteeing returns |
+| Concealment | Asking to delete messages |
+| Pressure | Urging a customer not to think |
+| Market abuse | Sharing inside information |
+
+### Rules plus models
+
+Start with precise rules; add a classifier for paraphrases; an LLM explains why a message was flagged and groups related messages into a case.
+
+### Measure
+
+Label a sample; report **precision** (flags that are real) and **recall** (real issues flagged). Track both by channel and language.
+
+Step through a message.
+
+<FlowDiagram
+  title="Communications surveillance"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'm', label: 'Messages', sub: 'all channels', x: 80, y: 130, w: 120, kind: 'input'},
+    {id: 'r', label: 'Rules', sub: 'precise', x: 240, y: 60, w: 100, kind: 'process'},
+    {id: 'c', label: 'Classifier', sub: 'paraphrases', x: 240, y: 200, w: 120, kind: 'model'},
+    {id: 'p', label: 'Prioritize', sub: 'and explain', x: 420, y: 130, w: 130, kind: 'decision'},
+    {id: 'q', label: 'Reviewer', sub: 'decides', x: 600, y: 130, w: 110, kind: 'risk'},
+    {id: 'l', label: 'Labels', sub: 'improve', x: 740, y: 130, w: 100, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'm', to: 'r'}, {from: 'm', to: 'c'}, {from: 'r', to: 'p'}, {from: 'c', to: 'p'}, {from: 'p', to: 'q'}, {from: 'q', to: 'l'}, {from: 'l', to: 'c', dashed: true},
+  ]}
+  steps={[
+    {title: 'Capture all channels', text: 'Including approved messaging apps.', nodes: ['m']},
+    {title: 'Detect', text: 'Rules for precision, a classifier for paraphrase.', nodes: ['r', 'c'], edges: ['m>r', 'm>c']},
+    {title: 'Prioritize', text: 'Score, group and explain.', nodes: ['p'], edges: ['r>p', 'c>p']},
+    {title: 'Review and learn', text: 'Decisions become labels.', nodes: ['q', 'l'], edges: ['p>q', 'q>l', 'l>c']},
+  ]}
+/>
+
+## Worked example: rules on nine messages
+
+Four rules flag five of nine messages: two off-channel requests, a guaranteed return, a request to delete a chat and a pressure tactic. All five are real issues (**precision 100%**), and no labeled issue is missed (**recall 100%**) on this tiny set. “Returns are not guaranteed” and “guaranteed parking” are correctly left alone by the narrow pattern, but “ping me on my other number” would slip past every rule.
+
+<TryIt notebook="notebooks/phase-16/16-1-5-communications-surveillance.ipynb" minutes={10} title="Communications surveillance with a review queue">
+
+You will flag messages with rules and measure precision and recall. Then add a paraphrase and write a rule that catches it without false positives.
+
+</TryIt>
+
+## Common mistakes
+
+- **Broad keyword lists.** *Symptom:* reviewers drown in false positives. *Fix:* precise rules plus a classifier, measured.
+- **Reporting only precision.** *Symptom:* missed misconduct is invisible. *Fix:* measure recall on labeled samples.
+- **Ignoring languages and slang.** *Symptom:* gaps in multilingual teams. *Fix:* evaluate by language and channel.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Off-channel monitoring", problem: "A broker-dealer needed to show supervision of messaging.", solution: "The agent flags requests to move off approved channels and groups them by employee.", risk: "Capture must include approved apps."},
+    {title: "Marketing review", problem: "Advisers’ social posts needed review.", solution: "The agent checks posts against marketing rules and flags performance claims.", risk: "Final approval by a principal."},
+  ]}
+  healthcare={[
+    {title: "Promotional compliance", problem: "Pharma reps’ messages to clinicians needed review.", solution: "Same rules-plus-model triage for off-label claims.", risk: "Different rules, same pattern."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Lexicon only", "Rules + model + reviewer"]}
+  rows={[
+    {aspect: "False positives", values: ["Very high", "Lower, prioritized"], decisive: true},
+    {aspect: "Paraphrases", values: ["Missed", "Caught by classifier"], decisive: true},
+    {aspect: "Measurement", values: ["Rare", "Precision and recall tracked"]},
+  ]}
+  caption="Layered detection with measured quality beats long keyword lists."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.1.5"
+  questions={[
+    {q: "What has drawn large fines in communications compliance?", options: ["Long emails", "Off-channel messaging", "Typos", "Emoji"], answer: 1, why: "Unapproved apps."},
+    {q: "What does recall measure?", options: ["Share of flags that are real", "Share of real issues that are flagged", "Speed", "Cost"], answer: 1, why: "Misses matter."},
+    {q: "Why add a classifier to rules?", options: ["Rules are illegal", "To catch paraphrases", "To remove reviewers", "Cost"], answer: 1, why: "Rules miss variants."},
+    {q: "Who decides on flagged messages?", options: ["The agent", "Compliance reviewers", "The employee", "Nobody"], answer: 1, why: "Human judgment."},
+    {q: "In the notebook, why was “returns are not guaranteed” not flagged?", options: ["Luck", "The pattern required promissory wording", "It was deleted", "No rules ran"], answer: 1, why: "Narrow pattern."},
+  ]}
+/>
+
+## Key takeaways
+
+- Layer rules, models and people.
+- Measure precision and recall.
+- Prioritize and explain.
+
+**Next:** [16.1.6 Quantitative Backtesting & Algorithmic Execution Agent](/docs/domain-deep-dives/finance/16-1-6-quantitative-backtesting-and-algorithmic-execution-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> recordkeeping, evaluation and model risk</summary>
+
+### Recordkeeping
+
+US broker-dealers must preserve business communications (SEC Rule 17a-4) and supervise them (FINRA Rule 3110). Surveillance starts with complete capture.
+
+### Evaluation
+
+Seed tests with synthetic misconduct, measure recall regularly and review a random sample of unflagged messages (18.1).
+
+### Model risk
+
+Surveillance models belong in the model inventory; changes to lexicons and classifiers go through change control and validation.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

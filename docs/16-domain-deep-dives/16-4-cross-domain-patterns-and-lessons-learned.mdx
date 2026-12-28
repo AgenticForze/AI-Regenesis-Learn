@@ -1,0 +1,172 @@
+---
+title: "Cross-Domain Patterns & Lessons Learned"
+sidebar_label: "16.4 Cross-Domain Patterns"
+sidebar_position: 3
+phase: 16
+chapter: "16.4"
+prerequisites: ["16.1.1", "16.2.1", "16.3.1"]
+tags: ["cross-domain", "patterns", "lessons", "platform"]
+lms_summary: "The 15 domain agents in this phase share a small set of patterns: evidence trails, human review, deterministic limits, standard APIs, monitors and grounded citations. Build them once as platform capabilities and let domain teams focus on domain logic."
+lms_interactive: "phase-16-domain-deep-dives.html#89"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#89"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.1.1 Financial Services Regulatory Landscape for Agentic AI", to: "/docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai"}, {label: "16.2.1 Healthcare Regulatory Landscape", to: "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety"}, {label: "16.3.1 Network Operations & AIOps Agent", to: "/docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent"}]}
+  objectives={[
+    "Identify patterns that recur across finance, healthcare and telecom",
+    "Decide which to build once as platform capabilities",
+    "Apply lessons learned from regulated deployments",
+    "Plan the next domain agent faster",
+  ]}
+/>
+
+## In one minute
+
+- Across 15 agents in three industries, **evidence trails** appear in all 15 and **human review** in 12.
+- Deterministic limits, standard APIs and fairness or safety monitors appear in **every domain**; grounded citations matter wherever agents read documents.
+- Build these **once**, as shared platform services (15.10), so each new domain agent is mostly domain logic.
+
+## Why it matters
+
+Teams that build each agent from scratch rebuild logging, review queues and guardrails every time. Teams that recognize the patterns ship the second and third agents in a fraction of the time, with better controls.
+
+## The idea in plain words
+
+### The patterns
+
+| Pattern | Finance | Healthcare | Telecom |
+| --- | --- | --- | --- |
+| Evidence trail | Case narratives, model records | Signed notes, packets | Audit of API calls |
+| Human review | Declines, filings | Signing, denials | Medium-risk actions |
+| Deterministic limits | Pre-trade checks | Criteria checks | Risk gates, caps |
+| Standard APIs | Data feeds, CAMARA | FHIR | TMF, CAMARA |
+| Monitors | Fairness | Safety, faithfulness | Satisfaction, SLA |
+| Grounded citations | Research, investigations | Notes, packets, trials | Less common |
+
+### Lessons learned
+
+1. **Agents prepare; accountable people decide** where decisions affect people’s money, health or safety.
+2. **Put limits outside the model.**
+3. **Measure the error you fear** (wrong numbers, invented medications, starved slices), not only time saved.
+4. **Map rules by activity** and reuse controls.
+5. **Start narrow** and widen autonomy as evidence builds.
+
+Step through the platform.
+
+<FlowDiagram
+  title="Shared platform, domain agents"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'f', label: 'Finance', sub: 'agents', x: 90, y: 50, w: 110, kind: 'model'},
+    {id: 'h', label: 'Healthcare', sub: 'agents', x: 90, y: 130, w: 120, kind: 'model'},
+    {id: 't', label: 'Telecom', sub: 'agents', x: 90, y: 210, w: 110, kind: 'model'},
+    {id: 'pl', label: 'Platform', sub: 'shared services', x: 330, y: 130, w: 140, kind: 'process'},
+    {id: 'ev', label: 'Evidence', sub: 'logs, trails', x: 560, y: 40, w: 120, kind: 'data'},
+    {id: 'hr', label: 'Review', sub: 'queues', x: 560, y: 105, w: 110, kind: 'risk'},
+    {id: 'li', label: 'Limits', sub: 'policy engine', x: 560, y: 170, w: 130, kind: 'decision'},
+    {id: 'mo', label: 'Monitors', sub: 'quality, fairness', x: 560, y: 235, w: 150, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'f', to: 'pl'}, {from: 'h', to: 'pl'}, {from: 't', to: 'pl'}, {from: 'pl', to: 'ev'}, {from: 'pl', to: 'hr'}, {from: 'pl', to: 'li'}, {from: 'pl', to: 'mo'},
+  ]}
+  steps={[
+    {title: 'Domain agents', text: 'Each industry builds its own logic.', nodes: ['f', 'h', 't']},
+    {title: 'One platform', text: 'They share common services.', nodes: ['pl'], edges: ['f>pl', 'h>pl', 't>pl']},
+    {title: 'Evidence and review', text: 'Trails and review queues, built once.', nodes: ['ev', 'hr'], edges: ['pl>ev', 'pl>hr']},
+    {title: 'Limits and monitors', text: 'Policy and quality monitoring, built once.', nodes: ['li', 'mo'], edges: ['pl>li', 'pl>mo']},
+  ]}
+/>
+
+## Worked example: counting the patterns
+
+Tagging the 15 agents in this phase by pattern: **evidence trail 15**, **human review 12**, **deterministic limits 8**, **standard APIs 7**, and grounded citations, monitors and forecast-then-act **5 each**. Five patterns appear in all three domains: deterministic limits, human review, evidence trail, standard APIs and fairness or safety monitors.
+
+<TryIt notebook="notebooks/phase-16/16-4-cross-domain-patterns.ipynb" minutes={10} title="Patterns that repeat across finance, healthcare and telecom">
+
+You will tag the phase’s agents by pattern and find the ones every domain shares. Then add a pattern of your own.
+
+</TryIt>
+
+## Common mistakes
+
+- **Rebuilding controls per agent.** *Symptom:* slow delivery and inconsistent audits. *Fix:* shared platform services.
+- **Copying a domain’s rules to another.** *Symptom:* wrong obligations. *Fix:* reuse patterns, re-map rules per domain.
+- **Starting with full autonomy.** *Symptom:* early failures end the program. *Fix:* start narrow, widen with evidence.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Second agent in a bank", problem: "After a research copilot, the bank built a surveillance agent.", solution: "It reused the logging, review queue and evaluation harness, cutting build time sharply.", risk: "Different model risk tier, different validation."},
+  ]}
+  healthcare={[
+    {title: "Health system AI platform", problem: "Scribe, prior-auth and coordination agents shared PHI controls.", solution: "One BAA-covered gateway, one audit store and one review tool.", risk: "Each still needs its own safety case."},
+  ]}
+  telecom={[
+    {title: "Operator agent platform", problem: "Care, AIOps and dispatch agents used TMF tools.", solution: "A shared MCP tool registry with scoped credentials and audit.", risk: "Tool versions must be managed centrally."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Agent by agent", "Platform plus domain logic"]}
+  rows={[
+    {aspect: "Time to second agent", values: ["Same as the first", "Much shorter"], decisive: true},
+    {aspect: "Audit consistency", values: ["Varies", "One standard"], decisive: true},
+    {aspect: "Domain fit", values: ["High", "High, with shared controls"]},
+  ]}
+  caption="Patterns repeat; build them once."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.4"
+  questions={[
+    {q: "Which pattern appeared in all 15 agents?", options: ["Forecasting", "Evidence trail", "Uplift", "Voice"], answer: 1, why: "15 of 15."},
+    {q: "Where should limits live?", options: ["In prompts", "Outside the model, in deterministic checks", "In marketing", "Nowhere"], answer: 1, why: "A lesson in every domain."},
+    {q: "What should be built once?", options: ["Domain logic", "Shared services such as logging, review queues, limits and monitors", "Every prompt", "Nothing"], answer: 1, why: "Platform."},
+    {q: "What does “measure the error you fear” mean?", options: ["Ignore errors", "Track the specific harmful failures, not just time saved", "Measure speed only", "Count users"], answer: 1, why: "Wrong numbers, invented meds."},
+    {q: "Why re-map rules per domain?", options: ["Fun", "Obligations differ by activity and industry", "They never differ", "Cost"], answer: 1, why: "Patterns transfer; rules do not."},
+  ]}
+/>
+
+## Key takeaways
+
+- Patterns repeat across industries.
+- Build controls once.
+- Agents prepare; people decide.
+
+**Next:** [Phase 17: Frontier Topics](/docs/frontier-topics), starting with [17.1 Autonomous, Long-Horizon Agents](/docs/frontier-topics/17-1-autonomous-long-horizon-agents).
+
+<details>
+<summary><strong>Go deeper:</strong> turning patterns into a platform</summary>
+
+### Platform services
+
+Map each pattern to a service in the reference architecture (15.10): evidence trail (tracing and audit store, 15.3), human review (review queues with SLAs, 10.6), limits (policy engine, 15.5), monitors (evaluation and drift, 18.1), standard APIs (MCP tool registry, 12.6).
+
+### Roadmap
+
+Start with one high-value, narrow agent per domain; extract shared services as you build the second; measure delivery time and control coverage.
+
+### Capstones
+
+Phase 18 turns these patterns into capstone projects you can build end to end.
+
+</details>

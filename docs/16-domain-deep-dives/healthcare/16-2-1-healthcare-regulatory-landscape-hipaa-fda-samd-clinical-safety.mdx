@@ -1,0 +1,171 @@
+---
+title: "Healthcare Regulatory Landscape: HIPAA, FDA SaMD & Clinical Safety"
+sidebar_label: "16.2.1 Health Regulation"
+sidebar_position: 1
+phase: 16
+chapter: "16.2.1"
+prerequisites: ["15.7", "15.9"]
+tags: ["healthcare", "hipaa", "fda", "samd", "clinical-safety", "cds"]
+lms_summary: "The rules that shape agentic AI in healthcare: HIPAA privacy and security, FDA regulation of AI-enabled device software (and when clinical decision support is not a device), CMS interoperability rules, the EU AI Act and MDR, and clinical safety practice."
+lms_interactive: "phase-16-domain-deep-dives.html#34"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#34"
+  level="Advanced"
+  minutes={14}
+  handsOn={10}
+  prereqs={[{label: "15.7 Governance and compliance", to: "/docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act"}, {label: "15.9 Oversight", to: "/docs/enterprise-agentops-governance/15-9-responsible-ai-and-human-oversight-for-autonomous-agents"}]}
+  objectives={[
+    "Explain how HIPAA applies to agents handling health data",
+    "Screen a software function against the four non-device CDS criteria",
+    "Describe FDA’s PCCP approach for updating AI-enabled devices",
+    "Set up clinical safety governance for an agent",
+  ]}
+/>
+
+## In one minute
+
+- **HIPAA** governs protected health information: minimum necessary access, business associate agreements with vendors, security safeguards and de-identification.
+- FDA regulates software that is a **device**. Clinical decision support is excluded only if it meets **four criteria**; FDA updated that guidance in **January 2026**, and over 1,600 AI-enabled devices are authorized.
+- A **predetermined change control plan (PCCP)** lets a cleared AI device change in planned ways. Clinical safety cases document hazards and mitigations.
+
+## Why it matters
+
+Healthcare agents can save clinicians hours, but they touch the most sensitive data and can affect patient safety. Knowing early whether a function is a regulated device, and how PHI flows, decides the whole project plan.
+
+## The idea in plain words
+
+### Three questions for every agent
+
+1. **Does it touch PHI?** Then HIPAA applies: business associate agreements with AI vendors, minimum necessary access, audit logs, encryption, breach procedures.
+2. **Is it a device?** Software that diagnoses, treats or analyzes medical images or signals is usually a device; CDS that supports a clinician who can review the basis may not be.
+3. **What could hurt a patient?** A clinical safety case lists hazards, controls and residual risk, signed by a clinical safety officer.
+
+### The regimes
+
+| Regime | Scope |
+| --- | --- |
+| HIPAA (US) | PHI privacy, security, breach notification |
+| FDA device rules | AI-enabled device software; PCCP for planned updates |
+| CMS-0057-F | Prior-authorization APIs and decision timelines for payers |
+| EU AI Act + MDR | AI in medical devices is high-risk (Annex I, from August 2028) |
+| GDPR | Health data is special-category data |
+
+Step through a function.
+
+<FlowDiagram
+  title="Three questions before building"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'f', label: 'Function', sub: 'what it does', x: 80, y: 130, w: 120, kind: 'input'},
+    {id: 'p', label: 'PHI?', sub: 'HIPAA', x: 240, y: 60, w: 110, kind: 'decision'},
+    {id: 'd', label: 'Device?', sub: 'four CDS criteria', x: 240, y: 200, w: 150, kind: 'decision'},
+    {id: 's', label: 'Safety case', sub: 'hazards', x: 430, y: 130, w: 130, kind: 'risk'},
+    {id: 'c', label: 'Controls', sub: 'BAA, access, review', x: 600, y: 130, w: 150, kind: 'process'},
+    {id: 'g', label: 'Go-live', sub: 'monitored', x: 750, y: 130, w: 100, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'f', to: 'p'}, {from: 'f', to: 'd'}, {from: 'p', to: 's'}, {from: 'd', to: 's'}, {from: 's', to: 'c'}, {from: 'c', to: 'g'},
+  ]}
+  steps={[
+    {title: 'Describe the function', text: 'What it reads and what it outputs.', nodes: ['f']},
+    {title: 'PHI and device questions', text: 'HIPAA scope; the four non-device CDS criteria.', nodes: ['p', 'd'], edges: ['f>p', 'f>d']},
+    {title: 'Safety case', text: 'List hazards and mitigations.', nodes: ['s'], edges: ['p>s', 'd>s']},
+    {title: 'Controls, then go-live', text: 'Agreements, access, clinician review, monitoring.', nodes: ['c', 'g'], edges: ['s>c', 'c>g']},
+  ]}
+/>
+
+## Worked example: de-identify and screen
+
+Pattern-based redaction turns a note into “Pt [NAME], DOB [DATE], MRN [ID], seen [DATE] at [ADDRESS]. Phone [PHONE]. A1c 8.1, start metformin.” The clinical content survives; identifiers are gone.
+
+A function that summarizes labs for a clinician passes all four CDS criteria (likely non-device). One that **analyzes ECG signals** and hides its basis fails criteria 1 and 4: it **may be a device** and needs regulatory review.
+
+<TryIt notebook="notebooks/phase-16/16-2-1-deidentify-and-cds-check.ipynb" minutes={10} title="De-identification and a decision-support screen">
+
+You will redact identifiers from a note and screen two functions against the four CDS criteria. Then add an email pattern.
+
+</TryIt>
+
+## Common mistakes
+
+- **Sending PHI to a model without a BAA.** *Symptom:* a HIPAA violation. *Fix:* business associate agreements and approved endpoints.
+- **Assuming “it is just a summary”.** *Symptom:* a regulated device ships unreviewed. *Fix:* screen against the CDS criteria early.
+- **Regex-only de-identification.** *Symptom:* names in free text leak. *Fix:* trained detectors plus review, or expert determination.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: "Hospital AI governance", problem: "A health system had dozens of AI pilots.", solution: "Each pilot answered the three questions at intake; device candidates went to regulatory affairs.", risk: "Vendor tools also need BAAs."},
+    {title: "Device maker adding AI", problem: "A monitor vendor added an arrhythmia model.", solution: "It filed with a PCCP describing planned retraining and validation.", risk: "Changes outside the PCCP need a new submission."},
+  ]}
+  finance={[
+    {title: "Health insurer claims AI", problem: "An insurer used AI to review claims.", solution: "HIPAA applies to the insurer as a covered entity; review by clinicians for denials.", risk: "Some states restrict AI-only denials."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Non-device CDS", "AI-enabled device"]}
+  rows={[
+    {aspect: "Analyzes images or signals", values: ["No", "Often"], decisive: true},
+    {aspect: "Clinician can review basis", values: ["Yes", "Not necessarily"], decisive: true},
+    {aspect: "FDA submission", values: ["Not required", "Required; PCCP for planned changes"], decisive: true},
+  ]}
+  caption="The four CDS criteria decide whether FDA device rules apply."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.2.1"
+  questions={[
+    {q: "What must be in place before sending PHI to an AI vendor?", options: ["A press release", "A business associate agreement", "A patent", "Nothing"], answer: 1, why: "HIPAA."},
+    {q: "Which feature usually makes software a device?", options: ["Showing a calendar", "Analyzing medical images or signals", "Sending reminders", "Billing"], answer: 1, why: "Criterion 1."},
+    {q: "What does a PCCP allow?", options: ["Unlimited changes", "Planned modifications to a cleared AI device without new submissions", "Avoiding FDA", "Marketing"], answer: 1, why: "Within the plan."},
+    {q: "When did FDA update its CDS guidance?", options: ["January 2026", "2011", "Never", "2030"], answer: 0, why: "Revised final guidance."},
+    {q: "Why is regex de-identification not enough?", options: ["It is slow", "Free-text identifiers are missed", "It is illegal", "It deletes data"], answer: 1, why: "Add detectors and review."},
+  ]}
+/>
+
+## Key takeaways
+
+- Ask PHI, device, safety.
+- Screen CDS criteria early.
+- Safety case before go-live.
+
+**Next:** [16.2.2 Clinical Documentation Agent](/docs/domain-deep-dives/healthcare/16-2-2-clinical-documentation-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> HIPAA details, FDA guidance and safety cases</summary>
+
+### HIPAA
+
+De-identification uses Safe Harbor (remove 18 identifier types) or expert determination. Covered entities and business associates must apply the Security Rule’s administrative, physical and technical safeguards; HHS proposed updates to the Security Rule in 2025.
+
+### FDA
+
+FDA finalized PCCP guidance for AI-enabled device software functions (December 2024, updated August 2025) and has a draft lifecycle guidance for AI-enabled devices. The January 2026 CDS guidance relaxed the stance on single recommendations but does not squarely address AI. FDA maintains a public list of authorized AI-enabled devices.
+
+### Clinical safety
+
+Clinical risk management (for example NHS DCB0129/DCB0160 in England) asks for a hazard log, safety case and named clinical safety officer; similar practice works anywhere.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+**Sources:** [FDA: AI-enabled medical devices](https://www.fda.gov/medical-devices/digital-health-center-excellence/artificial-intelligence-enabled-medical-devices) · [FDA PCCP guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/marketing-submission-recommendations-predetermined-change-control-plan-artificial) · [Covington on the 2026 CDS guidance](https://www.cov.com/en/news-and-insights/insights/2026/01/5-key-takeaways-from-fdas-revised-clinical-decision-support-cds-software-guidance)
+
+</details>

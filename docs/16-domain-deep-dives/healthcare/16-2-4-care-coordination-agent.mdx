@@ -1,0 +1,167 @@
+---
+title: "Care-Coordination Agent"
+sidebar_label: "16.2.4 Care Coordination"
+sidebar_position: 4
+phase: 16
+chapter: "16.2.4"
+prerequisites: ["16.2.1", "11.8"]
+tags: ["healthcare", "care-coordination", "transitions-of-care", "readmissions"]
+lms_summary: "Care coordination agents turn care plans into tasks with owners and dates, watch them across teams after discharge, and escalate gaps by risk, so fewer patients fall through the cracks."
+lms_interactive: "phase-16-domain-deep-dives.html#49"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#49"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.2.1 Healthcare Regulatory Landscape", to: "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety"}, {label: "11.8 Multi-agent blueprints", to: "/docs/multi-agent-systems/11-8-multi-agent-reference-architecture-blueprints"}]}
+  objectives={[
+    "Turn a discharge plan into owned, dated tasks",
+    "Detect overdue and unowned tasks",
+    "Escalate by clinical risk",
+    "Coordinate across organizations safely",
+  ]}
+/>
+
+## In one minute
+
+- After discharge, care spans **many teams**: specialists, labs, pharmacy, home health, primary care.
+- Most gaps are **tasks nobody owns** or that slip past due. An agent watching the plan catches them.
+- The agent **reminds and escalates**; care managers and clinicians do the clinical work.
+
+## Why it matters
+
+Missed follow-ups after discharge drive avoidable readmissions and harm. Coordinating across systems is tedious and constant, which is exactly where an always-on agent helps.
+
+## The idea in plain words
+
+### From plan to tasks
+
+Parse discharge instructions into tasks (visit, lab, call, medication change), each with an owner, due date and risk. Watch for completion signals from schedules, lab results and calls.
+
+### Rules for escalation
+
+| Condition | Action |
+| --- | --- |
+| High-risk task overdue or unowned | Escalate to care manager now |
+| Medium-risk overdue | Remind owner, then escalate |
+| Completed | Close and log |
+
+### Across organizations
+
+Use standard exchange (FHIR, Direct messaging, health information exchanges), share minimum necessary data and log every message.
+
+Step through a discharge.
+
+<FlowDiagram
+  title="Watching a care plan"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'p', label: 'Discharge', sub: 'plan', x: 80, y: 130, w: 110, kind: 'input'},
+    {id: 't', label: 'Tasks', sub: 'owner, due, risk', x: 240, y: 130, w: 140, kind: 'process'},
+    {id: 'w', label: 'Watch', sub: 'signals', x: 410, y: 130, w: 110, kind: 'data'},
+    {id: 'g', label: 'Gap?', sub: 'overdue, unowned', x: 560, y: 130, w: 140, kind: 'decision'},
+    {id: 'e', label: 'Escalate', sub: 'care manager', x: 720, y: 60, w: 130, kind: 'risk'},
+    {id: 'r', label: 'Remind', sub: 'owner', x: 720, y: 200, w: 110, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'p', to: 't'}, {from: 't', to: 'w'}, {from: 'w', to: 'g'}, {from: 'g', to: 'e', label: 'high'}, {from: 'g', to: 'r', label: 'medium'},
+  ]}
+  steps={[
+    {title: 'Make tasks', text: 'Each instruction gets an owner, date and risk.', nodes: ['p', 't'], edges: ['p>t']},
+    {title: 'Watch signals', text: 'Schedules, results and calls mark completion.', nodes: ['w'], edges: ['t>w']},
+    {title: 'Find gaps', text: 'Overdue or unowned tasks.', nodes: ['g'], edges: ['w>g']},
+    {title: 'Act by risk', text: 'High risk escalates; medium gets a reminder.', nodes: ['e', 'r'], edges: ['g>e', 'g>r']},
+  ]}
+/>
+
+## Worked example: two gaps after discharge
+
+Of five post-discharge tasks, the agent finds two gaps on 28 December: a **repeat potassium lab** two days overdue with **no owner** (high risk, escalated to the care manager now) and a **medication reconciliation call** one day overdue (medium risk, owner reminded).
+
+<TryIt notebook="notebooks/phase-16/16-2-4-care-coordination-gaps.ipynb" minutes={10} title="Care coordination: find the gaps after discharge">
+
+You will turn discharge instructions into tasks and detect overdue or unowned ones. Then add an unowned wound check.
+
+</TryIt>
+
+## Common mistakes
+
+- **Tasks without owners.** *Symptom:* everyone assumes someone else has it. *Fix:* every task gets an owner at creation.
+- **Alerting everyone about everything.** *Symptom:* alert fatigue. *Fix:* escalate by risk.
+- **Sharing full records across organizations.** *Symptom:* privacy risk. *Fix:* minimum necessary data, logged.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: "Heart-failure transitions", problem: "Readmissions within 30 days were high.", solution: "The agent tracks follow-up visits, labs and weight checks and escalates missed ones.", risk: "Data from outside clinics may arrive late."},
+    {title: "Oncology navigation", problem: "Patients juggled many appointments.", solution: "The agent coordinates scans, infusions and visits and flags conflicts.", risk: "Patient preferences must drive scheduling."},
+  ]}
+  telecom={[
+    {title: "Fiber installation", problem: "Installs need several teams in order.", solution: "Same owned-task watching for permits, crews and activation.", risk: "Lower stakes, same pattern."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Manual coordination", "Agent-watched plan"]}
+  rows={[
+    {aspect: "Unowned tasks", values: ["Found late or never", "Found immediately"], decisive: true},
+    {aspect: "Escalation", values: ["Ad hoc", "By risk, consistent"]},
+    {aspect: "Clinical work", values: ["People", "People"], decisive: true},
+  ]}
+  caption="The agent watches; people care."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.2.4"
+  questions={[
+    {q: "What causes most post-discharge gaps?", options: ["Bad medicine", "Tasks nobody owns or that slip past due", "Weather", "Billing"], answer: 1, why: "Ownership."},
+    {q: "What happens to a high-risk overdue task?", options: ["Nothing", "Escalate to the care manager now", "Delete it", "Wait a week"], answer: 1, why: "By risk."},
+    {q: "How should data be shared across organizations?", options: ["Full record", "Minimum necessary, via standard exchange, logged", "By email attachments", "Not at all"], answer: 1, why: "HIPAA principle."},
+    {q: "In the notebook, which task was escalated?", options: ["Cardiology visit", "Repeat potassium lab", "Discharge summary", "Home-health call"], answer: 1, why: "Overdue, no owner."},
+    {q: "Who does the clinical work?", options: ["The agent", "Clinicians and care managers", "The patient alone", "IT"], answer: 1, why: "Agent coordinates."},
+  ]}
+/>
+
+## Key takeaways
+
+- Every task has an owner.
+- Escalate by risk.
+- Share the minimum, log everything.
+
+**Next:** [16.2.5 Clinical-Trial-Matching Agent](/docs/domain-deep-dives/healthcare/16-2-5-clinical-trial-matching-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> multi-agent coordination and measurement</summary>
+
+### Multi-agent designs
+
+A coordinator agent can work with scheduling, pharmacy and outreach agents (11.8), each with narrow permissions. Keep one source of truth for the care plan.
+
+### Measurement
+
+Track time-to-completion for high-risk tasks, the share of tasks with owners, readmissions and patient-reported experience. Compare with matched controls before claiming impact (15.11).
+
+### Patient contact
+
+Outreach to patients by text or voice needs consent and plain language, and escalation to a person when symptoms are reported.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+</details>

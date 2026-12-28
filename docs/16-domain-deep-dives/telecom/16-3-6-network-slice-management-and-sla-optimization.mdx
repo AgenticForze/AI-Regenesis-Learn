@@ -1,0 +1,165 @@
+---
+title: "Network Slice Management & SLA Optimization"
+sidebar_label: "16.3.6 Slices & SLAs"
+sidebar_position: 6
+phase: 16
+chapter: "16.3.6"
+prerequisites: ["16.3.1", "10.7"]
+tags: ["telecom", "5g", "network-slicing", "sla", "intent"]
+lms_summary: "Network slices give customers dedicated virtual networks with SLAs. An agent forecasts SLA breaches, adds capacity early within guardrails that protect other slices, and escalates when limits are reached."
+lms_interactive: "phase-16-domain-deep-dives.html#84"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#84"
+  level="Advanced"
+  minutes={14}
+  handsOn={15}
+  prereqs={[{label: "16.3.1 Network Operations & AIOps Agent", to: "/docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent"}, {label: "10.7 Guardrails", to: "/docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents"}]}
+  objectives={[
+    "Explain network slices and slice SLAs",
+    "Forecast a breach before it happens",
+    "Act within guardrails that protect shared capacity",
+    "Escalate and report when limits are hit",
+  ]}
+/>
+
+## In one minute
+
+- 5G **network slicing** runs several virtual networks on shared infrastructure, each with its own **SLA** (latency, throughput, reliability).
+- An agent watches slice metrics, **forecasts breaches** and **reallocates capacity** before customers notice.
+- **Guardrails** cap how much it can borrow from shared pools; at the cap it **escalates** rather than starving other slices.
+
+## Why it matters
+
+Slices are how operators sell guaranteed performance to enterprises, broadcasters and emergency services. SLA breaches cost penalties and trust; over-provisioning costs money. Intent-driven agents manage the balance.
+
+## The idea in plain words
+
+### Intent and SLA
+
+A customer intent (“broadcast-quality uplink at the stadium, latency under 20 ms”) becomes a slice with targets. The agent translates the intent into resource settings.
+
+### Forecast, then act
+
+| Step | Detail |
+| --- | --- |
+| Monitor | Latency, load, packet loss per slice |
+| Forecast | Short-term trend, minutes ahead |
+| Act | Add capacity from a shared pool |
+| Guardrail | Max borrowing; protected slices untouched |
+| Escalate | At the cap, notify operator and customer |
+
+Queues mean latency rises sharply as load nears capacity, so acting early matters.
+
+Step through an event.
+
+<FlowDiagram
+  title="Guarding a slice SLA"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'i', label: 'Intent', sub: 'latency < 20 ms', x: 80, y: 130, w: 120, kind: 'input'},
+    {id: 'm', label: 'Monitor', sub: 'slice metrics', x: 240, y: 130, w: 120, kind: 'data'},
+    {id: 'f', label: 'Forecast', sub: '10 min ahead', x: 400, y: 130, w: 120, kind: 'model'},
+    {id: 'g', label: 'Within cap?', x: 560, y: 130, w: 110, kind: 'decision'},
+    {id: 'a', label: 'Add capacity', sub: 'shared pool', x: 720, y: 60, w: 130, kind: 'process'},
+    {id: 'e', label: 'Escalate', sub: 'operator', x: 720, y: 200, w: 110, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'i', to: 'm'}, {from: 'm', to: 'f'}, {from: 'f', to: 'g'}, {from: 'g', to: 'a', label: 'yes'}, {from: 'g', to: 'e', label: 'no'}, {from: 'a', to: 'm', dashed: true},
+  ]}
+  steps={[
+    {title: 'Set the intent', text: 'The SLA target for this slice.', nodes: ['i']},
+    {title: 'Monitor and forecast', text: 'Predict latency minutes ahead.', nodes: ['m', 'f'], edges: ['i>m', 'm>f']},
+    {title: 'Act within limits', text: 'Borrow capacity up to the cap.', nodes: ['g', 'a'], edges: ['f>g', 'g>a', 'a>m']},
+    {title: 'Escalate at the cap', text: 'Tell people instead of starving other slices.', nodes: ['e'], edges: ['g>e']},
+  ]}
+/>
+
+## Worked example: a stadium event
+
+Over 120 minutes of rising demand, without the agent the slice spends **98 minutes** over its 20 ms SLA. Forecasting ten minutes ahead and adding capacity in 5% steps cuts that to **43 minutes**. The agent reaches its **+30% borrowing cap** at minute 34; the remaining breaches are where it must escalate to the operator.
+
+<TryIt notebook="notebooks/phase-16/16-3-6-slice-sla-guard.ipynb" minutes={15} title="Network slices: predict SLA breaches and act within limits">
+
+You will monitor a slice, forecast breaches and add capacity within a cap. Then lower the cap and decide what to tell the operator.
+
+</TryIt>
+
+## Common mistakes
+
+- **Reacting after breaches.** *Symptom:* latency spikes before capacity arrives. *Fix:* forecast and act early.
+- **Unlimited borrowing.** *Symptom:* one slice starves others. *Fix:* caps and protected slices.
+- **Silent failure at the cap.** *Symptom:* customers find out first. *Fix:* escalate and report.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Live broadcast slice", problem: "Broadcasters needed guaranteed uplink at events.", solution: "The agent pre-scales before kick-off from ticket data and forecasts during the event.", risk: "Emergency-service slices are never borrowed from."},
+    {title: "Enterprise campus", problem: "A factory needed low-latency robotics traffic.", solution: "Intent-based slice with automated scaling and monthly SLA reports.", risk: "Penalty clauses need accurate measurement."},
+  ]}
+  healthcare={[
+    {title: "Ambulance connectivity", problem: "Paramedics streamed video to hospitals.", solution: "A priority slice with protected capacity and strict guardrails.", risk: "Life-critical: highest protection, no borrowing from it."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Static provisioning", "Forecast-and-act agent"]}
+  rows={[
+    {aspect: "Breach minutes (notebook)", values: ["98 of 120", "43 of 120"], decisive: true},
+    {aspect: "Cost", values: ["Over-provision or breach", "Capacity when needed"]},
+    {aspect: "Protection of others", values: ["Fixed", "Caps and protected slices"], decisive: true},
+  ]}
+  caption="Forecasting plus guardrails beats both over-provisioning and reacting."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.6"
+  questions={[
+    {q: "What is a network slice?", options: ["A billing plan", "A virtual network with its own SLA on shared infrastructure", "A phone", "A cable"], answer: 1, why: "5G."},
+    {q: "Why act before the breach?", options: ["Cost", "Latency rises sharply near capacity", "Billing", "Regulation"], answer: 1, why: "Queues."},
+    {q: "What protects other slices?", options: ["Hope", "Borrowing caps and protected slices", "More marketing", "Nothing"], answer: 1, why: "Guardrails."},
+    {q: "What happens at the cap?", options: ["Take more", "Escalate to the operator", "Shut down", "Nothing"], answer: 1, why: "People decide."},
+    {q: "In the notebook, breach minutes fell from 98 to?", options: ["0", "43", "90", "120"], answer: 1, why: "With the agent."},
+  ]}
+/>
+
+## Key takeaways
+
+- Forecast, then act.
+- Cap borrowing.
+- Escalate at the limit.
+
+**Next:** [16.4 Cross-Domain Patterns & Lessons Learned](/docs/domain-deep-dives/16-4-cross-domain-patterns-and-lessons-learned).
+
+<details>
+<summary><strong>Go deeper:</strong> slicing standards and intent</summary>
+
+### Standards
+
+3GPP defines network slicing and slice management; TM Forum intent management APIs and the Autonomous Networks framework describe intent-driven operations. GSMA’s generic slice template (GST) lists slice attributes customers can request.
+
+### Measurement
+
+SLA reports need trusted measurement at the right points; agree methodology with customers before penalties apply.
+
+### Safety
+
+Slices for emergency services and critical infrastructure get the strictest guardrails; changes there should require human approval.
+
+</details>

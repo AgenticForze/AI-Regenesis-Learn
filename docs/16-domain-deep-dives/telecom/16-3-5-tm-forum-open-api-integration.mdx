@@ -1,0 +1,170 @@
+---
+title: "TM Forum Open API & CAMARA Integration"
+sidebar_label: "16.3.5 TM Forum & CAMARA"
+sidebar_position: 5
+phase: 16
+chapter: "16.3.5"
+prerequisites: ["12.6", "15.5"]
+tags: ["telecom", "tm-forum", "open-apis", "camara", "mcp"]
+lms_summary: "TM Forum Open APIs (product catalog, ordering, trouble tickets, service orders) and CAMARA network APIs (such as SIM swap) give agents standard, vendor-neutral tools; wrapped as MCP tools, every call gets identity and an audit trail."
+lms_interactive: "phase-16-domain-deep-dives.html#79"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#79"
+  level="Advanced"
+  minutes={14}
+  handsOn={15}
+  prereqs={[{label: "12.6 MCP deep dive", to: "/docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture"}, {label: "15.5 Identity and permissions", to: "/docs/enterprise-agentops-governance/15-5-identity-access-and-permissions-for-agents"}]}
+  objectives={[
+    "Name core TM Forum Open APIs and what they do",
+    "Wrap standard APIs as agent tools with audit logging",
+    "Use CAMARA network APIs such as SIM swap for fraud checks",
+    "Explain why standards make agents portable",
+  ]}
+/>
+
+## In one minute
+
+- **TM Forum Open APIs** standardize BSS/OSS operations: product catalog (TMF620), product ordering (TMF622), trouble tickets (TMF621), service ordering (TMF641) and many more.
+- **CAMARA** (a Linux Foundation project with GSMA support) standardizes **network APIs** exposed to developers, such as SIM swap, number verification and quality on demand.
+- Wrapping these as **MCP tools** (12.6) gives agents portable tools with identity, permissions and audit logs.
+
+## Why it matters
+
+Telecom stacks are multi-vendor and complex. Agents that speak standard APIs work across vendors and operators, and standard network APIs let banks and others use operator signals against fraud.
+
+## The idea in plain words
+
+### TM Forum Open APIs
+
+| API | What it does |
+| --- | --- |
+| TMF620 Product Catalog | List offerings and prices |
+| TMF622 Product Ordering | Create and track orders |
+| TMF621 Trouble Ticket | Open and update tickets |
+| TMF641 Service Ordering | Turn orders into service changes |
+| TMF639 Resource Inventory | What equipment exists where |
+
+They sit within TM Forum’s Open Digital Architecture (ODA), whose components expose these APIs.
+
+### CAMARA
+
+Network capabilities as simple APIs: **SIM Swap** (was the SIM changed recently?), **Number Verification**, **Device Location** (with consent) and **Quality on Demand**.
+
+### As agent tools
+
+Each API becomes a tool with a schema, scoped credentials (15.5) and an audit record per call.
+
+Step through an order.
+
+<FlowDiagram
+  title="Standard APIs as agent tools"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'ag', label: 'Agent', sub: 'care or sales', x: 80, y: 130, w: 110, kind: 'model'},
+    {id: 'm', label: 'MCP tools', sub: 'scoped', x: 230, y: 130, w: 110, kind: 'process'},
+    {id: 's', label: 'SIM swap', sub: 'CAMARA', x: 400, y: 50, w: 120, kind: 'risk'},
+    {id: 'c', label: 'Catalog', sub: 'TMF620', x: 400, y: 130, w: 110, kind: 'data'},
+    {id: 'o', label: 'Order', sub: 'TMF622', x: 400, y: 210, w: 110, kind: 'data'},
+    {id: 'so', label: 'Service order', sub: 'TMF641', x: 580, y: 210, w: 140, kind: 'process'},
+    {id: 'au', label: 'Audit', sub: 'every call', x: 580, y: 90, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'ag', to: 'm'}, {from: 'm', to: 's'}, {from: 'm', to: 'c'}, {from: 'm', to: 'o'}, {from: 'o', to: 'so'}, {from: 'm', to: 'au', dashed: true},
+  ]}
+  steps={[
+    {title: 'Agent calls tools', text: 'Standard APIs wrapped as MCP tools.', nodes: ['ag', 'm'], edges: ['ag>m']},
+    {title: 'Check risk', text: 'SIM-swap check before high-value changes.', nodes: ['s'], edges: ['m>s']},
+    {title: 'Order', text: 'Catalog lookup, then a product order.', nodes: ['c', 'o', 'so'], edges: ['m>c', 'm>o', 'o>so']},
+    {title: 'Audit', text: 'Each call logged with identity and arguments.', nodes: ['au'], edges: ['m>au']},
+  ]}
+/>
+
+## Worked example: an order with a fraud check
+
+The agent lists offerings (TMF620), then checks SIM swap for two customers. **+15550001** had a swap 6 hours ago, so the high-value change is **blocked and routed to the fraud team**. **+15550002** has no recent swap, so the fiber order is created (TMF622, state acknowledged) and a trouble ticket is opened (TMF621). All five calls appear in the audit log.
+
+<TryIt notebook="notebooks/phase-16/16-3-5-tmf-and-camara-tools.ipynb" minutes={15} title="TM Forum Open APIs and CAMARA as agent tools">
+
+You will wrap TM Forum-style APIs and a CAMARA-style SIM-swap check as audited tools and run an order. Then add a service-order tool.
+
+</TryIt>
+
+## Common mistakes
+
+- **Custom APIs per vendor.** *Symptom:* agents break when vendors change. *Fix:* standard Open APIs and ODA components.
+- **Broad credentials.** *Symptom:* an agent can change any account. *Fix:* scoped tools and per-call identity.
+- **Skipping network signals.** *Symptom:* account takeovers succeed. *Fix:* SIM-swap checks before risky actions.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Multi-vendor BSS", problem: "An operator ran two billing stacks after a merger.", solution: "Agents use TMF APIs so the same tools work on both.", risk: "Implementations vary in conformance."},
+    {title: "Enterprise self-service", problem: "Business customers wanted bandwidth on demand.", solution: "Agents order capacity via TMF641 and Quality on Demand.", risk: "Pricing approval for large changes."},
+  ]}
+  finance={[
+    {title: "Bank fraud check", problem: "A bank saw account takeovers after SIM swaps.", solution: "Before high-value transfers it calls CAMARA SIM Swap through operator aggregators.", risk: "Coverage differs by country and operator."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Proprietary integrations", "Open APIs as tools"]}
+  rows={[
+    {aspect: "Portability", values: ["Per vendor", "Across vendors and operators"], decisive: true},
+    {aspect: "Agent tooling", values: ["Custom per system", "Reusable schemas"]},
+    {aspect: "Security", values: ["Varies", "Scoped, audited per call"], decisive: true},
+  ]}
+  caption="Standards make agents portable and auditable."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.5"
+  questions={[
+    {q: "What does TMF622 do?", options: ["Catalog", "Product ordering", "Tickets", "Inventory"], answer: 1, why: "Orders."},
+    {q: "What is CAMARA?", options: ["A billing system", "An open project standardizing network APIs such as SIM swap", "A phone brand", "A TM Forum API number"], answer: 1, why: "Linux Foundation and GSMA."},
+    {q: "Why check SIM swap before a risky change?", options: ["Billing", "A recent swap is a strong account-takeover signal", "Speed", "Marketing"], answer: 1, why: "Fraud."},
+    {q: "What does wrapping APIs as MCP tools add?", options: ["Nothing", "Schemas, scoped identity and audit per call", "Lower prices", "Faster networks"], answer: 1, why: "12.6."},
+    {q: "In the notebook, why was +15550001 blocked?", options: ["No credit", "Recent SIM swap", "Wrong product", "Outage"], answer: 1, why: "6 hours ago."},
+  ]}
+/>
+
+## Key takeaways
+
+- Speak standard APIs.
+- Check network signals.
+- Audit every call.
+
+**Next:** [16.3.6 Network Slice Management & SLA Optimization](/docs/domain-deep-dives/telecom/16-3-6-network-slice-management-and-sla-optimization).
+
+<details>
+<summary><strong>Go deeper:</strong> ODA, conformance and network API ecosystems</summary>
+
+### ODA
+
+TM Forum’s Open Digital Architecture defines components (for example, product catalog management) that expose Open APIs. Agentic work at TM Forum in 2026 grounds autonomy scenarios in ODA components and APIs, and addresses agent interaction security.
+
+### Conformance
+
+Vendors certify API conformance; test the versions you use and pin them in tool schemas.
+
+### Network APIs
+
+CAMARA APIs reach developers through operators and aggregators (for example, GSMA Open Gateway). Use them with consent and data-minimization; location APIs need explicit user consent.
+
+</details>

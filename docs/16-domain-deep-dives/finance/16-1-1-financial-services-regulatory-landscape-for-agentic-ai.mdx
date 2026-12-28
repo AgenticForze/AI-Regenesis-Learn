@@ -1,0 +1,176 @@
+---
+title: "Financial Services Regulatory Landscape for Agentic AI"
+sidebar_label: "16.1.1 Finance Regulation"
+sidebar_position: 1
+phase: 16
+chapter: "16.1.1"
+prerequisites: ["15.7", "15.9"]
+tags: ["finance", "model-risk", "sr-26-2", "mas", "eu-ai-act", "dora"]
+lms_summary: "The rules that shape agentic AI in banks, insurers and asset managers in 2026: US model risk guidance (SR 26-2, which replaced SR 11-7), fair lending and conduct rules, the EU AI Act and DORA, and Singapore’s new MAS AI risk guidelines, mapped to one set of controls."
+lms_interactive: "phase-16-domain-deep-dives.html#4"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#4"
+  level="Advanced"
+  minutes={14}
+  handsOn={10}
+  prereqs={[{label: "15.7 Governance and compliance", to: "/docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act"}, {label: "15.9 Oversight", to: "/docs/enterprise-agentops-governance/15-9-responsible-ai-and-human-oversight-for-autonomous-agents"}]}
+  objectives={[
+    "Name the main regimes for financial AI in the US, EU and Singapore",
+    "Explain what changed when SR 26-2 replaced SR 11-7",
+    "Map an agent’s activities to the obligations that apply",
+    "Build one control set that serves several regimes",
+  ]}
+/>
+
+## In one minute
+
+- In April 2026 US bank regulators replaced **SR 11-7** with **SR 26-2**, a shorter, risk-based model risk guidance. Generative and agentic AI are **outside its formal scope** and are expected to follow each bank’s own governance while an AI-specific request for information is prepared.
+- Singapore’s **MAS** issued final **Guidelines on AI Risk Management** in October 2026, covering generative AI and AI agents, with a 12-month transition.
+- In the EU, **credit scoring is high-risk** under the AI Act (obligations now from December 2027), and **DORA** governs ICT and third-party risk. One control set can serve all of them.
+
+## Why it matters
+
+Finance has more AI rules than almost any industry, and they overlap. Teams that map obligations once, by what the agent does, ship faster and pass audits; teams that treat each regulation as a separate project drown in paperwork.
+
+## The idea in plain words
+
+### Start from what the agent does
+
+Obligations follow **activities**, not technology: deciding on credit, giving advice, monitoring transactions, talking to customers, relying on a vendor model. Describe the agent by its activities, then map.
+
+### The main regimes (December 2026)
+
+| Regime | Who | What it asks |
+| --- | --- | --- |
+| SR 26-2 / OCC 2026-13 | US banks | Risk-based model inventory, validation, monitoring; GenAI and agents via your own governance for now |
+| Fair lending (ECOA, Reg B) | US lenders | Specific reasons for adverse action; no prohibited bases or proxies |
+| SEC / FINRA | US broker-dealers, advisers | Supervision, recordkeeping, conflicts, marketing rules |
+| EU AI Act | EU market | Credit scoring and life/health insurance pricing are high-risk; transparency for chatbots |
+| DORA | EU financial entities | ICT risk, resilience testing, third-party oversight |
+| MAS AI guidelines | Singapore FIs | Inventory, risk materiality, lifecycle controls, board oversight, third-party AI |
+
+### One control set
+
+Inventory and tiering, independent validation, explainable decisions, fairness testing, disclosures, human review, vendor management, logging and monitoring. Each control cites the regimes it serves (15.7).
+
+Step through the mapping.
+
+<FlowDiagram
+  title="From agent activities to controls"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Agent', sub: 'activities', x: 80, y: 130, w: 110, kind: 'model'},
+    {id: 'm', label: 'Map', sub: 'regimes', x: 230, y: 130, w: 110, kind: 'process'},
+    {id: 'us', label: 'US', sub: 'SR 26-2, fair lending', x: 400, y: 50, w: 170, kind: 'risk'},
+    {id: 'eu', label: 'EU', sub: 'AI Act, DORA', x: 400, y: 130, w: 170, kind: 'risk'},
+    {id: 'sg', label: 'Singapore', sub: 'MAS AI guidelines', x: 400, y: 210, w: 170, kind: 'risk'},
+    {id: 'c', label: 'Controls', sub: 'one set', x: 600, y: 130, w: 120, kind: 'data'},
+    {id: 'ev', label: 'Evidence', sub: 'for audit', x: 730, y: 130, w: 100, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'a', to: 'm'}, {from: 'm', to: 'us'}, {from: 'm', to: 'eu'}, {from: 'm', to: 'sg'}, {from: 'us', to: 'c'}, {from: 'eu', to: 'c'}, {from: 'sg', to: 'c'}, {from: 'c', to: 'ev'},
+  ]}
+  steps={[
+    {title: 'Describe activities', text: 'Credit decision? Advice? Customer chat? Vendor model?', nodes: ['a']},
+    {title: 'Map to regimes', text: 'Each activity triggers obligations by jurisdiction.', nodes: ['m', 'us', 'eu', 'sg'], edges: ['a>m', 'm>us', 'm>eu', 'm>sg']},
+    {title: 'Build one control set', text: 'Each control cites every regime it satisfies.', nodes: ['c'], edges: ['us>c', 'eu>c', 'sg>c']},
+    {title: 'Keep evidence', text: 'Validation reports, tests and logs answer every examiner.', nodes: ['ev'], edges: ['c>ev']},
+  ]}
+/>
+
+## Worked example: mapping a credit assistant
+
+A small-business credit assistant operating in the US, EU and Singapore, using a vendor model, maps to **seven obligations**: SR 26-2 model risk, fair lending adverse-action reasons, EU AI Act high-risk (credit), EU Art. 50 disclosure, DORA third-party risk, MAS AI guidelines, and third-party accountability.
+
+Those collapse into **nine controls** (inventory, validation, reasons, fairness tests, disclosure, human review of declines, vendor due diligence, logging, monitoring). Turning on AML monitoring or investment advice adds two more regimes and their controls.
+
+<TryIt notebook="notebooks/phase-16/16-1-1-finance-obligation-mapper.ipynb" minutes={10} title="Map an agent to its obligations">
+
+You will describe an agent by its activities, map it to US, EU and Singapore obligations and print a control checklist. Then switch on AML and advice and see what is added.
+
+</TryIt>
+
+## Common mistakes
+
+- **Treating GenAI as out of scope because SR 26-2 says so.** *Symptom:* agents run with no validation or inventory. *Fix:* SR 26-2 expects your own governance to cover them; MAS covers them explicitly.
+- **One project per regulation.** *Symptom:* duplicate evidence and conflicting controls. *Fix:* one control set mapped to many regimes.
+- **Mapping by technology.** *Symptom:* the same model gets different treatment in different uses. *Fix:* map by activity and decision impact.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Regional bank’s AI inventory", problem: "A bank had dozens of AI tools and no single list.", solution: "It inventoried every model and agent, tiered them by impact, complexity and reliance (the MAS materiality factors), and focused validation on the top tier.", risk: "Shadow AI in spreadsheets and SaaS tools escapes inventories."},
+    {title: "Insurer entering the EU", problem: "A US insurer launched AI pricing for EU life products.", solution: "It treated pricing as high-risk under the AI Act, added risk management, data governance and human oversight, and reused its US validation evidence.", risk: "Dates moved in 2026 (AI Omnibus); track the current timeline."},
+  ]}
+  telecom={[
+    {title: "Telco launching a payments service", problem: "A mobile operator added lending for handsets.", solution: "Credit decisions brought it into fair lending and consumer credit rules, so it borrowed the bank control set.", risk: "Non-banks are often surprised which rules apply."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["SR 11-7 (2011)", "SR 26-2 (2026)"]}
+  rows={[
+    {aspect: "Approach", values: ["Detailed, often applied prescriptively", "Principles-based and risk-based"], decisive: true},
+    {aspect: "Tiering", values: ["Allowed, little room in practice", "Emphasized: effort matches model risk"]},
+    {aspect: "GenAI and agents", values: ["Not addressed", "Out of formal scope; own governance; AI RFI planned"], decisive: true},
+    {aspect: "Also replaced", values: ["—", "SR 21-8 (BSA/AML model risk)"]},
+  ]}
+  caption="SR 26-2 keeps the core ideas of model risk management and gives banks more room to tier."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.1.1"
+  questions={[
+    {q: "What replaced SR 11-7 in April 2026?", options: ["SR 26-2 revised model risk guidance", "The EU AI Act", "DORA", "Nothing"], answer: 0, why: "Issued by the Fed, OCC and FDIC."},
+    {q: "How does SR 26-2 treat generative and agentic AI?", options: ["Bans them", "Outside formal scope; follow your own governance, with an AI RFI planned", "Requires FDA approval", "Exempts them from everything"], answer: 1, why: "Not exempt from risk management."},
+    {q: "What do MAS’s 2026 guidelines cover?", options: ["Only trading", "AI risk management in financial institutions, including GenAI and agents", "Only banks over 1 trillion", "Telecom"], answer: 1, why: "With proportionality."},
+    {q: "Under the EU AI Act, which finance use is high-risk?", options: ["Email drafting", "Creditworthiness assessment", "Meeting summaries", "Code review"], answer: 1, why: "Annex III."},
+    {q: "Why map by activity?", options: ["It is shorter", "Obligations follow what the agent does, not the technology", "Regulators require it", "It avoids audits"], answer: 1, why: "Same model, different uses."},
+  ]}
+/>
+
+## Key takeaways
+
+- Map obligations by activity.
+- SR 26-2 replaced SR 11-7; agents follow your governance.
+- One control set, many regimes.
+
+**Next:** [16.1.2 Research Copilot Agent](/docs/domain-deep-dives/finance/16-1-2-research-copilot-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> SR 26-2, MAS guidelines and the EU timeline</summary>
+
+### SR 26-2
+
+On 17 April 2026 the Federal Reserve, OCC and FDIC issued revised model risk management guidance (Fed SR 26-2, OCC Bulletin 2026-13), superseding SR 11-7 and SR 21-8. It is expected to be most relevant to banks over 30 billion in assets, is principles-based, and states that generative and agentic AI are novel and outside its scope; the agencies plan a request for information on banks’ use of AI, including agentic AI.
+
+### MAS
+
+MAS issued Guidelines on AI Risk Management on 7 October 2026 after a November 2025 consultation. They apply to all financial institutions proportionately: AI inventories, risk materiality assessment (at least impact, complexity and reliance), lifecycle controls and board oversight. Third-party AI does not move accountability away from the institution. They take effect after a 12-month transition.
+
+### EU
+
+The AI Omnibus (2026) moved Annex III high-risk obligations to 2 December 2027. DORA has applied since January 2025.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+**Sources:** [Federal Reserve SR 26-2](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm) · [OCC news release 2026-29](https://www.occ.gov/news-issuances/news-releases/2026/nr-occ-2026-29.html) · [MAS Guidelines on AI Risk Management](https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf) · [Orrick summary of the revised guidance](https://www.orrick.com/de-DE/Insights/2026/04/Agencies-Overhaul-Model-Risk-Management-Guidance-for-Banks-Heres-What-Changed)
+
+</details>

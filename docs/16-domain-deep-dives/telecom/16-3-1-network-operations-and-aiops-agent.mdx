@@ -1,0 +1,168 @@
+---
+title: "Network Operations & AIOps Agent"
+sidebar_label: "16.3.1 AIOps"
+sidebar_position: 1
+phase: 16
+chapter: "16.3.1"
+prerequisites: ["10.8", "15.3"]
+tags: ["telecom", "aiops", "autonomous-networks", "closed-loop", "noc"]
+lms_summary: "Network operations agents correlate alarm storms to root causes using topology, propose fixes from runbooks and close the loop automatically only for low-risk, approved actions, the path operators follow toward TM Forum Level 4 autonomous networks."
+lms_interactive: "phase-16-domain-deep-dives.html#59"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#59"
+  level="Advanced"
+  minutes={14}
+  handsOn={15}
+  prereqs={[{label: "10.8 Autonomy levels", to: "/docs/agentic-architectures/10-8-agent-autonomy-levels-l0-l5-framework-compared"}, {label: "15.3 Observability", to: "/docs/enterprise-agentops-governance/15-3-observability-and-tracing-for-agents"}]}
+  objectives={[
+    "Correlate alarms to root causes with topology",
+    "Decide which fixes may run without a person",
+    "Map actions to autonomy levels",
+    "Measure AIOps by outcomes such as repair time",
+  ]}
+/>
+
+## In one minute
+
+- One failure can trigger **hundreds of alarms**. Topology-aware correlation finds the **root cause** and suppresses the noise.
+- TM Forum’s **Autonomous Networks** framework runs from Level 0 (manual) to Level 5; at **Level 4** networks reason and act on intent with minimal human involvement, in specific domains.
+- Close the loop automatically only for **approved, low-risk runbook actions**; everything else waits for an operator.
+
+## Why it matters
+
+Network operations centers are flooded with alarms, and outages cost revenue and, for emergency services, safety. Agentic AI is the main engine behind operators’ push to Level 4, but only governed closed loops are safe to scale.
+
+## The idea in plain words
+
+### Correlate
+
+Walk the topology: if a parent element (an aggregation switch) alarms and its children (cells) alarm too, the parent is the root-cause candidate. Group, rank and open one ticket instead of many.
+
+### Act, by risk
+
+| Action risk | Example | Autonomy |
+| --- | --- | --- |
+| Low, in runbook | Restart a port | Act, then notify (L4 in that domain) |
+| Medium | Rebalance traffic | Act after operator approval (L3) |
+| High or novel | Reroute a core link | Recommend only (L2) |
+
+### Measure
+
+Mean time to detect and repair, tickets per incident, share of incidents closed automatically and rollback rate.
+
+Step through an alarm storm.
+
+<FlowDiagram
+  title="Alarm storm to closed loop"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'a', label: 'Alarms', sub: 'storm', x: 80, y: 130, w: 100, kind: 'input'},
+    {id: 't', label: 'Topology', sub: 'inventory', x: 220, y: 210, w: 120, kind: 'data'},
+    {id: 'c', label: 'Correlate', sub: 'root cause', x: 220, y: 70, w: 120, kind: 'model'},
+    {id: 'r', label: 'Runbook', sub: 'proposed fix', x: 390, y: 130, w: 130, kind: 'process'},
+    {id: 'k', label: 'Risk gate', sub: 'level', x: 550, y: 130, w: 120, kind: 'decision'},
+    {id: 'x', label: 'Execute', sub: 'and verify', x: 710, y: 60, w: 120, kind: 'output'},
+    {id: 'o', label: 'Operator', sub: 'approve', x: 710, y: 200, w: 120, kind: 'risk'},
+  ]}
+  edges={[
+    {from: 'a', to: 'c'}, {from: 't', to: 'c', dashed: true}, {from: 'c', to: 'r'}, {from: 'r', to: 'k'}, {from: 'k', to: 'x', label: 'low'}, {from: 'k', to: 'o', label: 'other'}, {from: 'o', to: 'x', dashed: true},
+  ]}
+  steps={[
+    {title: 'Correlate', text: 'Topology turns many alarms into one root cause.', nodes: ['a', 't', 'c'], edges: ['a>c', 't>c']},
+    {title: 'Propose', text: 'A runbook action for that root cause.', nodes: ['r'], edges: ['c>r']},
+    {title: 'Gate by risk', text: 'Low-risk approved actions run; others go to an operator.', nodes: ['k', 'o'], edges: ['r>k', 'k>o']},
+    {title: 'Execute and verify', text: 'Check alarms clear; roll back if not.', nodes: ['x'], edges: ['k>x', 'o>x']},
+  ]}
+/>
+
+## Worked example: five alarms, two causes
+
+Five alarms arrive. Topology shows cells 101–103 sit under **agg-sw-3**, which also reports link loss, so one root cause explains four alarms. A **port restart** on agg-sw-3 is low risk and in the runbook, so it runs autonomously (L4). The latency alarm on cell-201 gets **rebalance traffic**, a medium-risk action that waits for operator approval (L3).
+
+<TryIt notebook="notebooks/phase-16/16-3-1-alarm-correlation-closed-loop.ipynb" minutes={15} title="Alarm correlation and a governed closed loop">
+
+You will correlate an alarm storm to root causes using topology and gate each fix by risk. Then add a core router alarm.
+
+</TryIt>
+
+## Common mistakes
+
+- **Automating every fix.** *Symptom:* a bad action spreads an outage. *Fix:* gate by risk; start with low-risk runbooks.
+- **Correlation without topology.** *Symptom:* symptoms treated as causes. *Fix:* keep inventory and topology accurate.
+- **No verification step.** *Symptom:* actions “succeed” while customers stay down. *Fix:* verify recovery and roll back.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Mobile RAN operations", problem: "Thousands of cell alarms daily.", solution: "Correlation groups storms into incidents; low-risk fixes run automatically, others go to the NOC.", risk: "Multi-vendor alarms need normalization."},
+    {title: "Energy saving", problem: "Cells ran at full power overnight.", solution: "An agent switches capacity layers off at low load and back on before demand rises.", risk: "Coverage must not drop for emergency calls."},
+  ]}
+  finance={[
+    {title: "IT incident management", problem: "Bank IT saw alert storms during outages.", solution: "Same topology-aware correlation and risk-gated runbooks for payments infrastructure.", risk: "Change freezes during trading hours."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["L2-L3 operations", "L4 in a domain"]}
+  rows={[
+    {aspect: "Who acts", values: ["Operators, with system suggestions", "System acts on intent; people supervise"], decisive: true},
+    {aspect: "Scope", values: ["Many tasks", "Specific domains and scenarios first"]},
+    {aspect: "Prerequisites", values: ["Monitoring", "Accurate topology, runbooks, verification, rollback"], decisive: true},
+  ]}
+  caption="Level 4 is reached domain by domain, on top of good data and governed actions."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.1"
+  questions={[
+    {q: "Why correlate alarms with topology?", options: ["Fewer screens", "To find the root cause and suppress symptom alarms", "Billing", "Marketing"], answer: 1, why: "Parents explain children."},
+    {q: "What characterizes TM Forum Level 4?", options: ["Fully manual", "Networks reason and act on intent with minimal human involvement, in defined domains", "No monitoring", "Only dashboards"], answer: 1, why: "Level 5 is full autonomy."},
+    {q: "Which action may run without approval?", options: ["Any", "Low-risk, approved runbook actions", "Core reroutes", "None ever"], answer: 1, why: "Risk gate."},
+    {q: "In the notebook, how many alarms did agg-sw-3 explain?", options: ["One", "Four", "Five", "None"], answer: 1, why: "Three cells plus itself."},
+    {q: "What must follow an automated fix?", options: ["Nothing", "Verification and rollback if needed", "A press release", "Billing"], answer: 1, why: "Close the loop."},
+  ]}
+/>
+
+## Key takeaways
+
+- Topology finds root causes.
+- Gate actions by risk.
+- Verify and roll back.
+
+**Next:** [16.3.2 Customer-Care Agent](/docs/domain-deep-dives/telecom/16-3-2-customer-care-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> autonomous networks, intents and measurement</summary>
+
+### Autonomous networks
+
+TM Forum’s framework defines Levels 0–5 and evaluates autonomy per scenario. Catalyst projects in 2026 demonstrated Level 4 use cases with agentic AI (for example, cross-domain fault management), and operators have had specific scenarios validated at Level 4, such as RAN energy efficiency.
+
+### Intent
+
+Intent-based operations express goals (“keep latency under 20 ms for this slice”) rather than steps; agents translate intents into actions (16.3.6).
+
+### Measurement
+
+Report MTTR, incidents auto-resolved, false-action rate and customer minutes lost. NGMN and TM Forum both stress grounding autonomy in standard architecture (ODA) and APIs.
+
+**Sources:** [TM Forum: Level 4 autonomy](https://inform.tmforum.org/research-and-analysis/proofs-of-concept/level-4-autonomy-starts-with-showing-the-value/) · [TM Forum: Agentic NOC Catalyst](https://inform.tmforum.org/research-and-analysis/proofs-of-concept/agentic-noc-ai-native-operations-for-the-autonomous-telco) · [NGMN: Agentic AI for autonomous mobile networks](https://www.ngmn.org/wp-content/uploads/2608_NGMN_Network-Automation-and-Autonomy-Phase-III_v1.0.pdf)
+
+</details>

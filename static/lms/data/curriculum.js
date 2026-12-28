@@ -1693,16 +1693,196 @@ export const PHASES = [
     "hours": 3
    },
    {
+    "id": "16.1.1",
+    "title": "Financial Services Regulatory Landscape for Agentic AI",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai",
+    "summary": "The rules that shape agentic AI in banks, insurers and asset managers in 2026: US model risk guidance (SR 26-2, which replaced SR 11-7), fair lending and conduct rules, the EU AI Act and DORA, and Singapore’s new MAS AI risk guidelines, mapped to one set of controls.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#4"
+   },
+   {
+    "id": "16.1.2",
+    "title": "Research Copilot Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-2-research-copilot-agent",
+    "summary": "A research copilot for analysts reads filings, transcripts and research, answers with citations, and checks every number against its source before an analyst sees it.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#9"
+   },
+   {
+    "id": "16.1.3",
+    "title": "Underwriting Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-3-underwriting-agent",
+    "summary": "An underwriting agent gathers documents, extracts facts and scores applications with transparent factors, produces adverse-action reasons, and sends borderline cases to underwriters, with fairness monitoring throughout.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#14"
+   },
+   {
+    "id": "16.1.4",
+    "title": "Fraud-Investigation Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-4-fraud-investigation-agent",
+    "summary": "A fraud-investigation agent links accounts through shared devices, IPs and payees, gathers evidence across systems and drafts a case narrative that cites every fact, while investigators decide and file reports.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#19"
+   },
+   {
+    "id": "16.1.5",
+    "title": "Compliance-Monitoring Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-5-compliance-monitoring-agent",
+    "summary": "A compliance-monitoring agent reviews communications and activity for conduct risks (off-channel moves, promissory language, concealment, pressure), measured by precision and recall, with reviewers deciding.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#24"
+   },
+   {
+    "id": "16.1.6",
+    "title": "Quantitative Backtesting & Algorithmic Execution Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/finance/16-1-6-quantitative-backtesting-and-algorithmic-execution-agent",
+    "summary": "Agents can speed up quant research and propose trades, but backtests are easy to fool and markets punish errors in milliseconds. This chapter covers honest backtesting and deterministic pre-trade controls around execution agents.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#29"
+   },
+   {
     "id": "16.2",
     "title": "Healthcare: Clinical Safety, PHI Handling & Care-Pathway Agents",
     "tags": [],
     "hours": 3
    },
    {
+    "id": "16.2.1",
+    "title": "Healthcare Regulatory Landscape: HIPAA, FDA SaMD & Clinical Safety",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety",
+    "summary": "The rules that shape agentic AI in healthcare: HIPAA privacy and security, FDA regulation of AI-enabled device software (and when clinical decision support is not a device), CMS interoperability rules, the EU AI Act and MDR, and clinical safety practice.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#34"
+   },
+   {
+    "id": "16.2.2",
+    "title": "Clinical Documentation Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/healthcare/16-2-2-clinical-documentation-agent",
+    "summary": "Ambient scribes turn a visit conversation into a draft note. The danger is content nobody said. This chapter covers capture, drafting, faithfulness checks against the transcript and clinician sign-off.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#39"
+   },
+   {
+    "id": "16.2.3",
+    "title": "Prior-Authorization Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/healthcare/16-2-3-prior-authorization-agent",
+    "summary": "A prior-authorization agent checks a request against a payer’s coverage criteria, assembles the evidence for each criterion, tracks decision deadlines and submits through FHIR APIs, with clinicians confirming medical necessity.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#44"
+   },
+   {
+    "id": "16.2.4",
+    "title": "Care-Coordination Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/healthcare/16-2-4-care-coordination-agent",
+    "summary": "Care coordination agents turn care plans into tasks with owners and dates, watch them across teams after discharge, and escalate gaps by risk, so fewer patients fall through the cracks.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#49"
+   },
+   {
+    "id": "16.2.5",
+    "title": "Clinical-Trial-Matching Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/healthcare/16-2-5-clinical-trial-matching-agent",
+    "summary": "A trial-matching agent turns free-text eligibility criteria into checks, screens patients against them and explains which criteria each patient misses, so coordinators can confirm matches faster.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#54"
+   },
+   {
     "id": "16.3",
     "title": "Telecom: Network Operations, Assurance & Service Agents",
     "tags": [],
     "hours": 3
+   },
+   {
+    "id": "16.3.1",
+    "title": "Network Operations & AIOps Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent",
+    "summary": "Network operations agents correlate alarm storms to root causes using topology, propose fixes from runbooks and close the loop automatically only for low-risk, approved actions, the path operators follow toward TM Forum Level 4 autonomous networks.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#59"
+   },
+   {
+    "id": "16.3.2",
+    "title": "Customer-Care Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-2-customer-care-agent",
+    "summary": "Telecom care agents explain bills, add services and diagnose outages through account and network APIs, verify identity before changes and escalate high-risk requests such as SIM swaps to people.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#64"
+   },
+   {
+    "id": "16.3.3",
+    "title": "Churn-Prevention Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-3-churn-prevention-agent",
+    "summary": "Churn agents decide who gets a retention offer. Ranking by churn risk wastes money on customers who would leave or stay anyway; ranking by uplift, measured with control groups, targets the persuadable.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#69"
+   },
+   {
+    "id": "16.3.4",
+    "title": "Field-Service Dispatch Agent",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-4-field-service-dispatch-agent",
+    "summary": "Field-service agents assign jobs to technicians by skill, location and SLA, explain the plan in plain language and let dispatchers override, combining optimizers with local knowledge.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#74"
+   },
+   {
+    "id": "16.3.5",
+    "title": "TM Forum Open API & CAMARA Integration",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-5-tm-forum-open-api-integration",
+    "summary": "TM Forum Open APIs (product catalog, ordering, trouble tickets, service orders) and CAMARA network APIs (such as SIM swap) give agents standard, vendor-neutral tools; wrapped as MCP tools, every call gets identity and an audit trail.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#79"
+   },
+   {
+    "id": "16.3.6",
+    "title": "Network Slice Management & SLA Optimization",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/telecom/16-3-6-network-slice-management-and-sla-optimization",
+    "summary": "Network slices give customers dedicated virtual networks with SLAs. An agent forecasts SLA breaches, adds capacity early within guardrails that protect other slices, and escalates when limits are reached.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#84"
+   },
+   {
+    "id": "16.4",
+    "title": "Cross-Domain Patterns & Lessons Learned",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/domain-deep-dives/16-4-cross-domain-patterns-and-lessons-learned",
+    "summary": "The 15 domain agents in this phase share a small set of patterns: evidence trails, human review, deterministic limits, standard APIs, monitors and grounded citations. Build them once as platform capabilities and let domain teams focus on domain logic.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-16-domain-deep-dives.html#89"
    }
   ]
  },

@@ -1,0 +1,166 @@
+---
+title: "Churn-Prevention Agent"
+sidebar_label: "16.3.3 Churn Prevention"
+sidebar_position: 3
+phase: 16
+chapter: "16.3.3"
+prerequisites: ["15.11", "15.9"]
+tags: ["telecom", "churn", "uplift", "retention", "experimentation"]
+lms_summary: "Churn agents decide who gets a retention offer. Ranking by churn risk wastes money on customers who would leave or stay anyway; ranking by uplift, measured with control groups, targets the persuadable."
+lms_interactive: "phase-16-domain-deep-dives.html#69"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#69"
+  level="Advanced"
+  minutes={14}
+  handsOn={15}
+  prereqs={[{label: "15.11 Business case and ROI", to: "/docs/enterprise-agentops-governance/15-11-ai-product-strategy-business-case-roi-modeling-and-build-measure-learn"}, {label: "15.9 Oversight", to: "/docs/enterprise-agentops-governance/15-9-responsible-ai-and-human-oversight-for-autonomous-agents"}]}
+  objectives={[
+    "Explain the difference between churn risk and uplift",
+    "Compare targeting strategies by net value",
+    "Design experiments with control groups",
+    "Keep offers fair and explainable",
+  ]}
+/>
+
+## In one minute
+
+- A churn model predicts **who will leave**; a retention campaign needs **who an offer will change**. These are different groups.
+- Uplift modeling estimates the **effect of the offer** per customer, learned from randomized control groups.
+- Agents can personalize offers and timing, within **budget, fairness and consent** rules.
+
+## Why it matters
+
+Retention budgets are large, and much of them is wasted on customers who were never going to leave or will leave regardless. Getting targeting right turns a cost center into measurable value.
+
+## The idea in plain words
+
+### Four kinds of customers
+
+| Type | Without offer | With offer | Worth targeting? |
+| --- | --- | --- | --- |
+| Persuadable | Leaves | Stays | Yes |
+| Sure thing | Stays | Stays | No (wasted cost) |
+| Lost cause | Leaves | Leaves | No |
+| Do not disturb | Stays | Leaves | No (offer triggers churn) |
+
+### Uplift
+
+Randomize offers to a sample, learn the treatment effect by segment and target the highest expected uplift times customer value, minus offer cost.
+
+### The agent’s role
+
+Choose the offer and channel, time the contact, and write the message, within approved offer catalogs and budgets.
+
+Step through a campaign.
+
+<FlowDiagram
+  title="Targeting by uplift"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'c', label: 'Customers', sub: 'base', x: 80, y: 130, w: 110, kind: 'input'},
+    {id: 'x', label: 'Experiment', sub: 'random offers', x: 230, y: 130, w: 130, kind: 'process'},
+    {id: 'u', label: 'Uplift model', sub: 'effect per customer', x: 400, y: 130, w: 160, kind: 'model'},
+    {id: 't', label: 'Target', sub: 'value minus cost', x: 580, y: 130, w: 140, kind: 'decision'},
+    {id: 'o', label: 'Offer', sub: 'agent personalizes', x: 740, y: 60, w: 130, kind: 'output'},
+    {id: 'h', label: 'Holdout', sub: 'measure', x: 740, y: 200, w: 110, kind: 'data'},
+  ]}
+  edges={[
+    {from: 'c', to: 'x'}, {from: 'x', to: 'u'}, {from: 'u', to: 't'}, {from: 't', to: 'o'}, {from: 't', to: 'h'}, {from: 'h', to: 'u', dashed: true},
+  ]}
+  steps={[
+    {title: 'Experiment', text: 'Random offers reveal the true effect.', nodes: ['c', 'x'], edges: ['c>x']},
+    {title: 'Model uplift', text: 'Effect of the offer by customer.', nodes: ['u'], edges: ['x>u']},
+    {title: 'Target', text: 'Highest value-weighted uplift, minus cost.', nodes: ['t'], edges: ['u>t']},
+    {title: 'Offer and measure', text: 'The agent personalizes; holdouts keep measuring.', nodes: ['o', 'h'], edges: ['t>o', 't>h', 'h>u']},
+  ]}
+/>
+
+## Worked example: risk versus uplift
+
+With 20,000 customers, a budget of 2,000 offers, 400 of value per saved customer and 30 per offer: targeting the **top 2,000 by churn risk loses 42,009** (many lost causes), while targeting the **top 2,000 by estimated uplift earns 69,475**.
+
+<TryIt notebook="notebooks/phase-16/16-3-3-churn-uplift-targeting.ipynb" minutes={15} title="Churn prevention: target who an offer will change">
+
+You will compare targeting by churn risk with targeting by uplift and count net value. Then double the offer cost.
+
+</TryIt>
+
+## Common mistakes
+
+- **Targeting by churn risk.** *Symptom:* money spent on lost causes and sure things. *Fix:* target by uplift.
+- **No control group.** *Symptom:* impact claimed but unproven. *Fix:* always keep a holdout.
+- **Offers that trigger churn.** *Symptom:* reminding content customers to shop around. *Fix:* watch for negative uplift segments.
+
+## In your industry
+
+<UseCaseGrid
+  telecom={[
+    {title: "Contract renewal", problem: "Customers coming off contract churned.", solution: "Uplift-targeted offers before renewal dates, with holdouts per segment.", risk: "Offers must comply with consumer rules on fairness."},
+    {title: "Broadband speed issues", problem: "Customers with poor speeds left.", solution: "The agent fixes the network issue first, then offers; fixing beat discounting.", risk: "Root causes beat offers."},
+  ]}
+  finance={[
+    {title: "Deposit retention", problem: "Banks lose deposits when rates rise.", solution: "Uplift targeting for rate offers, with control groups.", risk: "Price discrimination rules."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Rank by churn risk", "Rank by uplift"]}
+  rows={[
+    {aspect: "Targets", values: ["Likely leavers", "Persuadable customers"], decisive: true},
+    {aspect: "Needs", values: ["Historical churn", "Randomized experiments"]},
+    {aspect: "Notebook net value", values: ["−42,009", "+69,475"], decisive: true},
+  ]}
+  caption="Who will leave is not who you can keep."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.3.3"
+  questions={[
+    {q: "What does uplift measure?", options: ["Churn probability", "The effect of an offer on a customer’s behavior", "Revenue", "Network speed"], answer: 1, why: "Treatment effect."},
+    {q: "Why not target the highest churn risk?", options: ["Illegal", "Many will leave regardless, wasting offers", "Too few", "Too slow"], answer: 1, why: "Lost causes."},
+    {q: "How is uplift learned?", options: ["Guessing", "From randomized offers with control groups", "From surveys only", "From prices"], answer: 1, why: "Experiments."},
+    {q: "What is a “do not disturb” customer?", options: ["Never contacted", "Someone an offer makes more likely to leave", "A VIP", "A new customer"], answer: 1, why: "Negative uplift."},
+    {q: "In the notebook, which strategy made money?", options: ["Churn risk", "Uplift", "Both", "Neither"], answer: 1, why: "+69,475."},
+  ]}
+/>
+
+## Key takeaways
+
+- Target the persuadable.
+- Keep holdouts.
+- Fix root causes first.
+
+**Next:** [16.3.4 Field-Service Dispatch Agent](/docs/domain-deep-dives/telecom/16-3-4-field-service-dispatch-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> uplift methods and fairness</summary>
+
+### Methods
+
+Two-model (T-learner), transformed-outcome and causal forests estimate heterogeneous treatment effects; evaluate with Qini or uplift curves on held-out experiments.
+
+### Fairness
+
+Personalized pricing and offers can disadvantage groups; review offer allocation by segment and follow consumer protection rules (15.9).
+
+### Measurement
+
+Report incremental retained revenue against a holdout, not raw retention of contacted customers (15.11).
+
+</details>

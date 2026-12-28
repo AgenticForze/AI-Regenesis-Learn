@@ -1,0 +1,168 @@
+---
+title: "Prior-Authorization Agent"
+sidebar_label: "16.2.3 Prior Authorization"
+sidebar_position: 3
+phase: 16
+chapter: "16.2.3"
+prerequisites: ["16.2.1", "10.6"]
+tags: ["healthcare", "prior-authorization", "fhir", "cms-0057-f"]
+lms_summary: "A prior-authorization agent checks a request against a payer’s coverage criteria, assembles the evidence for each criterion, tracks decision deadlines and submits through FHIR APIs, with clinicians confirming medical necessity."
+lms_interactive: "phase-16-domain-deep-dives.html#44"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-16-domain-deep-dives.html#44"
+  level="Advanced"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "16.2.1 Healthcare Regulatory Landscape", to: "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety"}, {label: "10.6 Human-in-the-loop", to: "/docs/agentic-architectures/10-6-human-in-the-loop-patterns"}]}
+  objectives={[
+    "Explain the prior-authorization workflow and its delays",
+    "Check a request against coverage criteria and gather evidence",
+    "Describe CMS-0057-F timelines and API requirements",
+    "Keep clinical judgment with clinicians on both sides",
+  ]}
+/>
+
+## In one minute
+
+- Prior authorization delays care and costs staff hours; much of it is **finding evidence** that criteria are met.
+- Under **CMS-0057-F**, impacted payers must decide expedited requests within **72 hours** and standard ones within **7 days** (from 2026), and offer a **FHIR Prior Authorization API** from **January 2027**.
+- Provider-side agents assemble packets; payer-side agents can speed approvals, but **denials need clinical review**.
+
+## Why it matters
+
+Prior authorization is one of the most hated processes in US healthcare. Agents that assemble complete, criteria-matched packets cut back-and-forth, and the 2027 API mandate makes end-to-end automation practical.
+
+## The idea in plain words
+
+### The workflow
+
+Determine whether authorization is needed; fetch the payer’s criteria; check each criterion against the chart; gather documents for each; flag gaps; clinician signs; submit (FHIR API or portal); track the deadline and respond to requests for information.
+
+### Two sides
+
+| Side | Agent role | Guardrail |
+| --- | --- | --- |
+| Provider | Assemble packet, track status | Clinician confirms necessity |
+| Payer | Check criteria, auto-approve clear cases | Clinician reviews any denial |
+
+### The 2027 APIs
+
+The rule requires Prior Authorization, Provider Access, Payer-to-Payer and expanded Patient Access APIs built on HL7 FHIR, which agents can call as tools.
+
+Step through a request.
+
+<FlowDiagram
+  title="A prior-authorization packet"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'o', label: 'Order', sub: 'service', x: 80, y: 130, w: 100, kind: 'input'},
+    {id: 'c', label: 'Criteria', sub: 'payer policy', x: 220, y: 130, w: 120, kind: 'data'},
+    {id: 'm', label: 'Match', sub: 'chart evidence', x: 380, y: 130, w: 130, kind: 'model'},
+    {id: 'g', label: 'Gaps?', x: 530, y: 130, w: 90, kind: 'decision'},
+    {id: 'k', label: 'Clinician', sub: 'signs', x: 660, y: 60, w: 110, kind: 'risk'},
+    {id: 's', label: 'Submit', sub: 'FHIR API', x: 660, y: 200, w: 110, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'o', to: 'c'}, {from: 'c', to: 'm'}, {from: 'm', to: 'g'}, {from: 'g', to: 'm', dashed: true, label: 'request docs'}, {from: 'g', to: 'k'}, {from: 'k', to: 's'},
+  ]}
+  steps={[
+    {title: 'Fetch criteria', text: 'Payer policy for this service.', nodes: ['o', 'c'], edges: ['o>c']},
+    {title: 'Match evidence', text: 'Each criterion linked to chart evidence.', nodes: ['m'], edges: ['c>m']},
+    {title: 'Fill gaps', text: 'Missing items are requested before submitting.', nodes: ['g'], edges: ['m>g', 'g>m']},
+    {title: 'Sign and submit', text: 'Clinician confirms; the agent submits and tracks the deadline.', nodes: ['k', 's'], edges: ['g>k', 'k>s']},
+  ]}
+/>
+
+## Worked example: a knee replacement request
+
+For total knee arthroplasty, all four criteria are met with evidence: diagnosis **M17.11**, **14 weeks** of conservative therapy (12 required), imaging showing **severe** narrowing, and BMI **33** (under 40). The packet goes to the clinician for sign-off. Sent on 28 December 2026 at 09:00, an expedited decision is due by **31 December 09:00** and a standard one by **4 January 2027**.
+
+<TryIt notebook="notebooks/phase-16/16-2-3-prior-auth-packet.ipynb" minutes={10} title="Assemble a prior-authorization packet">
+
+You will check a request against coverage criteria, list evidence for each and compute decision deadlines. Then shorten conservative therapy and see what is requested.
+
+</TryIt>
+
+## Common mistakes
+
+- **Submitting incomplete packets.** *Symptom:* requests for information add days. *Fix:* check every criterion before submitting.
+- **Automated denials.** *Symptom:* patient harm and regulatory risk. *Fix:* clinician review for any denial.
+- **Ignoring deadlines.** *Symptom:* missed timelines and escalations. *Fix:* track and alert on decision windows.
+
+## In your industry
+
+<UseCaseGrid
+  healthcare={[
+    {title: "Imaging center", problem: "Staff spent hours per MRI authorization.", solution: "The agent assembles packets from the referral and chart and submits through payer APIs.", risk: "Criteria differ by payer and plan."},
+    {title: "Payer auto-approval", problem: "A health plan had a backlog of straightforward requests.", solution: "Clear cases meeting criteria are approved automatically; others go to nurses and physicians.", risk: "Some states regulate AI use in utilization review."},
+  ]}
+  finance={[
+    {title: "Insurance claims", problem: "Commercial claims needed document checks.", solution: "The same criteria-matching pattern prepares claims for adjusters.", risk: "Denials need human review."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Manual", "Agent-assembled"]}
+  rows={[
+    {aspect: "Packet completeness", values: ["Often missing items", "Each criterion evidenced"], decisive: true},
+    {aspect: "Turnaround", values: ["Days", "Hours, within regulatory windows"]},
+    {aspect: "Clinical judgment", values: ["Clinician", "Clinician"], decisive: true},
+  ]}
+  caption="Agents do the paperwork; clinicians keep the judgment."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="16.2.3"
+  questions={[
+    {q: "What makes prior authorization slow?", options: ["Clinicians", "Finding and sending evidence that criteria are met", "Fax machines only", "Weather"], answer: 1, why: "Evidence work."},
+    {q: "Under CMS-0057-F, what is the standard decision window?", options: ["72 hours", "7 calendar days", "30 days", "1 year"], answer: 1, why: "Expedited is 72 hours."},
+    {q: "When must impacted payers offer the FHIR Prior Authorization API?", options: ["January 2027", "2030", "Already in 2020", "Never"], answer: 0, why: "API compliance dates."},
+    {q: "Who should review a denial?", options: ["The agent", "A clinician", "Billing", "Nobody"], answer: 1, why: "Clinical judgment."},
+    {q: "In the notebook, how many criteria were met?", options: ["All four", "Two", "None", "One"], answer: 0, why: "Packet ready."},
+  ]}
+/>
+
+## Key takeaways
+
+- Evidence per criterion.
+- Track the deadlines.
+- Clinicians decide; denials get review.
+
+**Next:** [16.2.4 Care-Coordination Agent](/docs/domain-deep-dives/healthcare/16-2-4-care-coordination-agent).
+
+<details>
+<summary><strong>Go deeper:</strong> FHIR, Da Vinci and state rules</summary>
+
+### Standards
+
+HL7 Da Vinci implementation guides (Coverage Requirements Discovery, Documentation Templates and Rules, Prior Authorization Support) define how providers discover requirements and submit through FHIR.
+
+### Timelines
+
+CMS-0057-F set operational provisions from 1 January 2026 (decision timeframes, reasons for denial, public metrics) and API requirements generally from 1 January 2027. Exact dates vary by payer type.
+
+### State rules
+
+Several states have passed laws restricting automated denials or requiring physician review in utilization management; check where you operate.
+
+This chapter describes rules as of December 2026 for learning purposes. It is not legal, clinical or investment advice; confirm requirements with your compliance, legal and clinical safety teams.
+
+**Sources:** [CMS-0057-F fact sheet](https://www.cms.gov/newsroom/fact-sheets/cms-interoperability-prior-authorization-final-rule-cms-0057-f) · [CMS-0057-F overview page](https://www.cms.gov/initiatives/burden-reduction/overview/interoperability/policies-regulations/cms-interoperability-prior-authorization-final-rule-cms-0057-f)
+
+</details>
