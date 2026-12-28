@@ -87,7 +87,7 @@
     "url": "../docs/ai-ml-foundations/1-1-what-is-ai",
     "summary": "What AI is, why its definition keeps moving, how six eras and two AI winters got us to today, and why every system you can use today is still narrow AI.",
     "published": true,
-    "presentationUrl": "../slides/1.1-What-Is-AI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#5"
    },
    {
     "id": "1.2",
@@ -97,7 +97,7 @@
     "url": "../docs/ai-ml-foundations/1-2-taxonomy-of-ai",
     "summary": "The five kinds of AI — rule-based, machine learning, deep learning, generative and agentic — what makes each one different, and how real systems stack them together.",
     "published": true,
-    "presentationUrl": "../slides/1.2-Taxonomy-of-AI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#12"
    },
    {
     "id": "1.3",
@@ -107,7 +107,7 @@
     "url": "../docs/ai-ml-foundations/1-3-ml-foundations",
     "summary": "The three ways a machine learns — from labeled examples, from unlabeled data, and from rewards — what feedback each one gets, and when to use which.",
     "published": true,
-    "presentationUrl": "../slides/1.3-ML-Foundations-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#19"
    },
    {
     "id": "1.4",
@@ -117,7 +117,7 @@
     "url": "../docs/ai-ml-foundations/1-4-core-ml-concepts",
     "summary": "Why a model is graded on data it has never seen, how to split data into training, validation and test sets, and how to spot and fix overfitting and underfitting.",
     "published": true,
-    "presentationUrl": "../slides/1.4-Core-ML-Concepts-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#27"
    },
    {
     "id": "1.5",
@@ -127,7 +127,7 @@
     "url": "../docs/ai-ml-foundations/1-5-classical-ml-algorithms",
     "summary": "How the main classical algorithms think — linear and logistic regression, decision trees, ensembles, k-nearest neighbors, SVM and Naive Bayes — and how to pick one for a real problem.",
     "published": true,
-    "presentationUrl": "../slides/1.5-Classical-ML-Algorithms-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#36"
    },
    {
     "id": "1.6",
@@ -137,7 +137,7 @@
     "url": "../docs/ai-ml-foundations/1-6-evaluation-metrics",
     "summary": "How to measure whether a model is any good: the confusion matrix, why accuracy misleads on rare events, precision versus recall, F1, ROC-AUC, and RMSE and MAE for numbers.",
     "published": true,
-    "presentationUrl": "../slides/1.6-Evaluation-Metrics-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#44"
    },
    {
     "id": "1.7",
@@ -147,7 +147,7 @@
     "url": "../docs/ai-ml-foundations/1-7-data-foundations",
     "summary": "Why most ML problems are data problems: how a data pipeline works, how to clean data and build features, the four dimensions of data quality, and how to avoid training-serving skew.",
     "published": true,
-    "presentationUrl": "../slides/1.7-Data-Foundations-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#53"
    },
    {
     "id": "1.8",
@@ -157,7 +157,7 @@
     "url": "../docs/ai-ml-foundations/1-8-math-refresher",
     "summary": "The four kinds of math behind machine learning — linear algebra, probability, statistics and optimization — each explained with a small worked example you can check by hand.",
     "published": true,
-    "presentationUrl": "../slides/1.8-Math-Refresher-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#62"
    },
    {
     "id": "1.9",
@@ -167,7 +167,7 @@
     "url": "../docs/ai-ml-foundations/1-9-ethics-responsible-ai",
     "summary": "Where bias enters an ML system, the main ways to define fairness and why they conflict, how explanations work, and how to audit a model before and after it ships.",
     "published": true,
-    "presentationUrl": "../slides/1.9-Ethics-Responsible-AI-Slides.pptx"
+    "interactiveUrl": "../decks/phase-1-ai-ml-foundations.html#70"
    }
   ]
  },

@@ -401,7 +401,7 @@
         <sc-for list="{{ chap.tags }}" as="t" hint-placeholder-count="1"><span class="tag tag-accent">{{ t }}</span></sc-for>
         <sc-if value="{{ chap.isLive }}" hint-placeholder-val="{{ false }}"><span class="tag tag-accent-2">● Live</span></sc-if>
         <sc-if value="{{ chap.hasPresentation }}" hint-placeholder-val="{{ false }}"><button onClick="{{ chap.downloadPresentation }}" class="tag tag-accent" style="cursor:pointer;border:none">↓ Download concepts presentation</button></sc-if>
-        <sc-if value="{{ chap.hasInteractive }}" hint-placeholder-val="{{ false }}"><button onClick="{{ chap.openInteractive }}" class="tag tag-accent-2" style="cursor:pointer;border:none">▶ Open interactive course ↗</button></sc-if>
+        <sc-if value="{{ chap.hasInteractive }}" hint-placeholder-val="{{ false }}"><button onClick="{{ chap.openInteractive }}" class="tag tag-accent-2" style="cursor:pointer;border:none">▶ Open interactive slides ↗</button></sc-if>
       </div>
       <sc-if value="{{ chap.isShell }}" hint-placeholder-val="{{ true }}">
         <div class="card" style="padding:16px 18px;border-left:2px solid var(--color-accent-600);margin-bottom:22px">

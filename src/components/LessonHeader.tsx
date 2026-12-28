@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import styles from './Lesson.module.css';
 
 interface Prereq {
@@ -15,10 +16,13 @@ interface LessonHeaderProps {
   handsOn?: number;
   prereqs?: Prereq[];
   objectives: string[];
+  /** Site path of this chapter's module in the phase slide deck, e.g. "/decks/phase-1.html#27". */
+  slides?: string;
 }
 
 /** Top-of-chapter card: what this costs the learner and what they'll get from it. */
-export default function LessonHeader({level, minutes, handsOn, prereqs = [], objectives}: LessonHeaderProps): React.JSX.Element {
+export default function LessonHeader({level, minutes, handsOn, prereqs = [], objectives, slides}: LessonHeaderProps): React.JSX.Element {
+  const slidesUrl = useBaseUrl(slides ?? '/');
   return (
     <section className={styles.header} aria-label="About this chapter">
       <div className={styles.meta}>
@@ -34,6 +38,11 @@ export default function LessonHeader({level, minutes, handsOn, prereqs = [], obj
             </React.Fragment>
           ))}
         </span>
+        {slides ? (
+          <a className={styles.slides} href={slidesUrl} target="_blank" rel="noopener noreferrer">
+            ▶ Slides for this chapter
+          </a>
+        ) : null}
       </div>
       <p className={styles.objTitle}>By the end of this chapter you can:</p>
       <ul className={styles.objectives}>

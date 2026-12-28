@@ -25,6 +25,17 @@
   font-size: 0.78rem;
 }
 
+.slides {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #b5abfc;
+  color: #d2cefd !important;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none !important;
+}
+
 .objTitle {
   margin: 0 0 0.35rem;
   font-weight: 600;

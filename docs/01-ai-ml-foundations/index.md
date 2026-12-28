@@ -22,6 +22,12 @@ Every chapter follows the same pattern, so you always know where you are:
 6. **Common mistakes**, **industry cases** and a **five-question quiz**. Score 4 or more to mark the chapter complete in your [Regenesis Learn progress](pathname:///lms/AI-Regenesis-Learn.html).
 7. **Go deeper** (folded): formal definitions, formulas and sources, for when you want more.
 
+## Teaching deck
+
+[**Phase 1 slides: AI & Machine Learning Foundations**](pathname:///decks/phase-1-ai-ml-foundations.html) is one 81-slide interactive deck for the whole phase. It has 11 modules: an introduction, one module per chapter and a wrap-up with a mini project. Each module opens with an overview and closes with the top 5 production anti-patterns. The diagrams animate, and the charts use the numbers from the notebooks.
+
+Use **← →** to move between slides, **M** for the module menu, **N** for presenter notes and **A** to switch animation on or off. Every chapter also has a **Slides for this chapter** button that opens the deck at its module.
+
 ## Chapters
 
 - [1.1 What Is Artificial Intelligence? History, AI Winters, Narrow vs. General AI](./1-1-what-is-ai.mdx)
