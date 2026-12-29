@@ -1,0 +1,177 @@
+---
+title: "Portfolio & Assessment Rubric"
+sidebar_label: "18.5 Portfolio Rubric"
+sidebar_position: 6
+phase: 18
+chapter: "18.5"
+prerequisites: ["18.3", "18.1"]
+tags: ["portfolio", "rubric", "assessment", "hiring"]
+lms_summary: "How capstones are assessed: six weighted criteria with four levels each, four must-pass gates that no score can buy back, feedback that targets the weakest criterion, and reviewer calibration with Cohen’s kappa."
+lms_interactive: "phase-18-production-evals-fde.html#34"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#34"
+  level="Intermediate"
+  minutes={12}
+  handsOn={15}
+  prereqs={[{label: "18.3 Capstone Project Briefs", to: "/docs/capstones-and-contributing/18-3-capstone-project-briefs"}, {label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}]}
+  objectives={[
+    "Score a capstone on six weighted criteria",
+    "Apply must-pass gates",
+    "Write feedback that names the next action",
+    "Calibrate reviewers with Cohen’s kappa",
+  ]}
+/>
+
+## In one minute
+
+- Six criteria, four levels (Beginning, Developing, Proficient, Exemplary). **Evals and evidence** carry the most weight (25%).
+- Four **gates** are pass/fail: runs from the README, evals included, no secrets or real personal data, limits and review documented.
+- Two reviewers score independently; **kappa** shows whether the rubric is clear enough to trust.
+
+## Why it matters
+
+A rubric makes expectations visible before you start, makes feedback specific, and makes portfolio reviews fair. Hiring managers use the same signals, so building to the rubric builds a stronger portfolio.
+
+## The idea in plain words
+
+### The criteria
+
+| Criterion | Weight | Exemplary looks like |
+| --- | --- | --- |
+| Problem framing | 15% | A number-backed problem, users, scope out |
+| Architecture and build | 20% | Clean loop, sandboxed tools, sensible choices explained |
+| Evals and evidence | 25% | 8+ tasks, several trials, pass^k, staged score table |
+| Safety and governance | 20% | Policies outside the model, human review, red-team tasks, system card |
+| Operations and cost | 10% | Traces, cost per task, monitoring plan |
+| Communication | 10% | Clear README, five-minute demo, honest limits |
+
+### Gates
+
+Runs end to end from the README · eval suite with results · no secrets or real personal data · limits and human review documented.
+
+### Verdicts
+
+Weighted ≥ 3.5 with all gates: **Distinction**. ≥ 2.75: **Pass**. Otherwise, or any failed gate: **Not yet**, with a named next step.
+
+Step through a review.
+
+<FlowDiagram
+  title="Reviewing a capstone"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 's', label: 'Submission', sub: 'repo, demo', x: 80, y: 130, w: 120, kind: 'input'},
+    {id: 'g', label: 'Gates', sub: 'pass/fail', x: 240, y: 130, w: 110, kind: 'risk'},
+    {id: 'r1', label: 'Reviewer A', sub: 'scores', x: 410, y: 60, w: 120, kind: 'process'},
+    {id: 'r2', label: 'Reviewer B', sub: 'scores', x: 410, y: 200, w: 120, kind: 'process'},
+    {id: 'k', label: 'Calibrate', sub: 'kappa, discuss', x: 580, y: 130, w: 130, kind: 'decision'},
+    {id: 'v', label: 'Verdict', sub: 'and next step', x: 740, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 's', to: 'g'}, {from: 'g', to: 'r1'}, {from: 'g', to: 'r2'}, {from: 'r1', to: 'k'}, {from: 'r2', to: 'k'}, {from: 'k', to: 'v'},
+  ]}
+  steps={[
+    {title: 'Check gates first', text: 'Any failure means Not yet, whatever the scores.', nodes: ['s', 'g'], edges: ['s>g']},
+    {title: 'Score independently', text: 'Two reviewers, six criteria each.', nodes: ['r1', 'r2'], edges: ['g>r1', 'g>r2']},
+    {title: 'Calibrate', text: 'Compare, discuss disagreements, re-score.', nodes: ['k'], edges: ['r1>k', 'r2>k']},
+    {title: 'Give the verdict', text: 'Plus one specific next action.', nodes: ['v'], edges: ['k>v']},
+  ]}
+/>
+
+## Worked example: three capstones
+
+Ana (finance KYC) scores **3.70**: Distinction. Ben (telecom AIOps) scores **2.95**: Pass, and his next focus is evals and evidence (level 2). Chen (health prior auth) scores highest at **3.80**, but **fails the gate on real personal data**, so the verdict is Not yet until it is removed.
+
+Two reviewers agree on **78%** of 18 scores. Correcting for chance gives **kappa 0.66**, which is substantial. They discuss the four disagreements and sharpen two level descriptions.
+
+<TryIt notebook="notebooks/phase-18/18-5-portfolio-rubric-scoring.ipynb" minutes={15} title="Score capstones with a rubric, gates and two reviewers">
+
+You will score three sample capstones, apply gates, generate feedback and measure reviewer agreement. Then change a weight and see whether verdicts change.
+
+</TryIt>
+
+## Common mistakes
+
+- **Letting scores outweigh gates.** *Symptom:* unsafe work gets rewarded. *Fix:* gates are pass/fail.
+- **Vague feedback.** *Symptom:* learners do not know what to fix. *Fix:* name the weakest criterion and the next action.
+- **One reviewer.** *Symptom:* inconsistent grades. *Fix:* two reviewers and kappa.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Bank graduate program", problem: "A bank assessed AI trainees’ projects.", solution: "The rubric plus a model-risk reviewer made scores consistent across cohorts.", risk: "Calibrate each cohort."},
+  ]}
+  healthcare={[
+    {title: "Hospital innovation fellowship", problem: "Fellows built AI pilots.", solution: "Gates added a clinical safety officer sign-off.", risk: "Domain gates vary by setting."},
+  ]}
+  telecom={[
+    {title: "Operator AI academy", problem: "Engineers completed AIOps capstones.", solution: "Rubric scores fed promotion portfolios.", risk: "Keep evidence in the repo, not slides."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Ad hoc review", "Rubric with gates"]}
+  rows={[
+    {aspect: "Consistency", values: ["Depends on reviewer", "Calibrated with kappa"], decisive: true},
+    {aspect: "Safety", values: ["Easy to overlook", "Pass/fail gates"], decisive: true},
+    {aspect: "Feedback", values: ["General", "Targeted next action"]},
+  ]}
+  caption="A clear rubric is fairer and produces better portfolios."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.5"
+  questions={[
+    {q: "Which criterion carries the most weight?", options: ["Communication", "Evals and evidence", "Operations", "Framing"], answer: 1, why: "25%."},
+    {q: "What happens if a gate fails?", options: ["Lower score", "Not yet, whatever the score", "Nothing", "Bonus"], answer: 1, why: "Gates are pass/fail."},
+    {q: "Why was Chen not passed?", options: ["Low score", "Real personal data in the repo", "Late", "No demo"], answer: 1, why: "Privacy gate."},
+    {q: "What does Cohen’s kappa correct for?", options: ["Speed", "Agreement by chance", "Weighting", "Bias in models"], answer: 1, why: "Chance agreement."},
+    {q: "What makes feedback useful?", options: ["Length", "Naming the weakest criterion and the next action", "Praise only", "A grade only"], answer: 1, why: "Actionable."},
+  ]}
+/>
+
+## Key takeaways
+
+- Gates before scores.
+- Evidence weighs most.
+- Calibrate reviewers.
+
+**Next:** [18.6 Certification & External Learning-Path Mapping](/docs/capstones-and-contributing/18-6-certification-and-external-learning-path-mapping).
+
+<details>
+<summary><strong>Go deeper:</strong> level descriptions and using the rubric for hiring</summary>
+
+### Level descriptions (Evals and evidence)
+
+- **1 Beginning**: a few manual checks, no saved results.
+- **2 Developing**: an eval set, one trial each, results in the README.
+- **3 Proficient**: 8+ tasks, several trials, pass^k, failures analyzed.
+- **4 Exemplary**: staged score table, calibrated judge, red-team tasks, CI gate.
+
+Write similar descriptions for each criterion; concrete descriptions raise kappa.
+
+### For hiring managers
+
+Ask candidates to walk through their eval table and one failure they fixed. It reveals more than a live coding test for production AI roles (18.2).
+
+### Self-assessment
+
+Score your own capstone before submitting; the gap between your score and the reviewer’s is useful feedback in itself.
+
+</details>

@@ -349,5 +349,5 @@ chapters don't redefine these — they link back here.
 - Architecture diagrams always label data flow direction explicitly; an unlabeled arrow is
   considered a chapter bug — please file an issue if you find one.
 
-*This glossary grows as new chapters introduce new recurring terms — see the Contribution Guide
-(Phase 18) for how to propose an addition.*
+*This glossary grows as new chapters introduce new recurring terms — see the [Contribution Guide](/docs/capstones-and-contributing/18-7-contribution-guide)
+(18.7) for how to propose an addition.*

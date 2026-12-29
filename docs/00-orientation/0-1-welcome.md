@@ -13,7 +13,7 @@ finish once — chapters are added and revised on an ongoing basis (see the **Re
 Updated** page), and the site is designed to be read non-linearly.
 
 :::tip[See the whole map first]
-[Foundation to Production Ready: The Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx) summarizes the entire curriculum in one 25-minute chapter, from data and models to RAG, agents and running AI in production. Two companion chapters cover [Evals](../18-capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust.mdx) and [the Forward Deployed Engineer](../18-capstones-and-contributing/18-2-the-forward-deployed-engineer.mdx).
+[Foundation to Production Ready: The Complete Journey](../18-capstones-and-contributing/18-0-foundations-to-production-the-complete-journey.mdx) summarizes the entire curriculum in one 25-minute chapter, from data and models to RAG, agents and running AI in production. Companion chapters cover [Evals](../18-capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust.mdx), [the Forward Deployed Engineer](../18-capstones-and-contributing/18-2-the-forward-deployed-engineer.mdx) and the [capstone briefs](../18-capstones-and-contributing/18-3-capstone-project-briefs.mdx) you finish with.
 :::
 
 ## Two things make this different from a typical tutorial series
@@ -47,5 +47,5 @@ for how to use each part depending on your goal.
 
 New chapters start from a GitHub issue, get written against the shared chapter template, and go
 live the moment they merge — there's no "big launch" being held back. If you find a gap, the
-[Contribution Guide](/docs/capstones-and-contributing) explains how to propose and add
+[Contribution Guide](/docs/capstones-and-contributing/18-7-contribution-guide) explains how to propose and add
 a chapter yourself.

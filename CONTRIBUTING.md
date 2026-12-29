@@ -38,6 +38,8 @@ Use the shared components rather than hand-rolled Markdown for these parts:
 | Compare at a glance | `<ComparisonTable />` |
 | Check your understanding | `<Quiz />` |
 
+Before opening a PR, run the chapter linter from the [18.7 notebook](notebooks/phase-18/18-7-chapter-linter.ipynb) against your file and fix every issue it reports.
+
 ## 3. Open a PR
 
 The [PR template](.github/PULL_REQUEST_TEMPLATE.md) mirrors the Content Standard — fill in every

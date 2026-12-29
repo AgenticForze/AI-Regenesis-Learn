@@ -1,0 +1,176 @@
+---
+title: "Certification & External Learning-Path Mapping"
+sidebar_label: "18.6 Certifications"
+sidebar_position: 7
+phase: 18
+chapter: "18.6"
+prerequisites: ["18.2"]
+tags: ["certification", "learning-path", "aws", "azure", "google-cloud", "career"]
+lms_summary: "How this course maps to current AI certifications from AWS, Microsoft, Google Cloud, Databricks, NVIDIA and IAPP, which ones fit builders, leaders and governance roles, and what retired in 2026."
+lms_interactive: "phase-18-production-evals-fde.html#40"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#40"
+  level="Beginner"
+  minutes={12}
+  handsOn={10}
+  prereqs={[{label: "18.2 The Forward Deployed Engineer", to: "/docs/capstones-and-contributing/18-2-the-forward-deployed-engineer"}]}
+  objectives={[
+    "Name current AI certifications by role and vendor",
+    "Map course phases to exam domains",
+    "Spot retired exams and their replacements",
+    "Plan certifications alongside a capstone",
+  ]}
+/>
+
+## In one minute
+
+- Builders on AWS can aim for the **Generative AI Developer – Professional** exam. On Azure the target is **AI-103**, which replaced AI-102 in June 2026, and on Google Cloud the new **Professional Agentic Architect**.
+- Leaders start with foundational exams (AWS AI Practitioner, Google Generative AI Leader, Microsoft AI-901). Governance roles look at **IAPP AIGP**.
+- Certifications prove **breadth**; your capstone proves you can **build**. Do both.
+
+## Why it matters
+
+Certifications help with hiring filters and give structure to study. But the landscape changed a lot in 2026, with new agent-focused exams and retirements, so a dated map saves time and money.
+
+## The idea in plain words
+
+### The map (December 2026)
+
+| Certification | Role | Course phases |
+| --- | --- | --- |
+| AWS Certified AI Practitioner | Leader | 1, 3–5, 15 |
+| AWS Certified Generative AI Developer – Professional (AIP-C01) | Builder | 5–7, 9–10, 14–15, 18 |
+| Microsoft Azure AI Apps and Agents Developer Associate (AI-103) | Builder | 5–6, 9–11, 14 |
+| Microsoft Azure AI Fundamentals (AI-901) | Leader | 1, 3–4 |
+| Google Cloud Generative AI Leader | Leader | 3–4, 14–15 |
+| Google Cloud Professional ML Engineer | ML | 1–2, 7, 13–14 |
+| Google Cloud Professional Agentic Architect | Builder | 9–12, 14–15 |
+| Databricks Generative AI Engineer Associate | Builder | 5–7, 18 |
+| NVIDIA-Certified Professional: Agentic AI (NCP-AAI) | Builder | 9–12, 15 |
+| IAPP AI Governance Professional (AIGP) | Governance | 15–16 |
+
+### Retired in 2026
+
+Microsoft retired AI-102 (Azure AI Engineer) and AI-900 on 30 June 2026, replacing them with AI-103 and AI-901.
+
+### A sensible order
+
+One foundational exam if you are new, then one builder exam on the cloud you use, alongside your capstone.
+
+Step through planning.
+
+<FlowDiagram
+  title="Planning certifications"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'r', label: 'Role', sub: 'builder, leader, governance', x: 100, y: 130, w: 170, kind: 'input'},
+    {id: 'c', label: 'Cloud', sub: 'AWS, Azure, Google', x: 290, y: 130, w: 140, kind: 'input'},
+    {id: 'm', label: 'Map', sub: 'exam to phases', x: 460, y: 130, w: 120, kind: 'process'},
+    {id: 'x', label: 'Retired?', sub: 'check vendor', x: 620, y: 60, w: 110, kind: 'risk'},
+    {id: 'p', label: 'Plan', sub: 'with capstone', x: 620, y: 200, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'r', to: 'c'}, {from: 'c', to: 'm'}, {from: 'm', to: 'x'}, {from: 'm', to: 'p'}, {from: 'x', to: 'p', dashed: true},
+  ]}
+  steps={[
+    {title: 'Start from your role', text: 'Builder, leader or governance.', nodes: ['r']},
+    {title: 'Pick your cloud', text: 'The platform you use or want to use.', nodes: ['c'], edges: ['r>c']},
+    {title: 'Map to phases', text: 'Which chapters prepare each exam domain.', nodes: ['m'], edges: ['c>m']},
+    {title: 'Check and plan', text: 'Confirm status and pair with your capstone.', nodes: ['x', 'p'], edges: ['m>x', 'm>p', 'x>p']},
+  ]}
+/>
+
+## Worked example: four learner plans
+
+An AWS builder gets the Databricks GenAI Engineer Associate, the **AWS Generative AI Developer – Professional** and **NVIDIA NCP-AAI**. A Microsoft builder gets **AI-103**, plus the vendor-neutral options. A Google leader gets the **Generative AI Leader**. A governance specialist gets **IAPP AIGP**.
+
+The planner flags **AI-102 as retired (30 June 2026 → AI-103)**. Counting phases across active exams, **Phase 15** (AgentOps and governance) prepares for 6 exams and **Phase 14** (platforms) for 5.
+
+<TryIt notebook="notebooks/phase-18/18-6-certification-planner.ipynb" minutes={10} title="Plan certifications from your role and the course">
+
+You will load a dated certification list, filter by role and cloud, flag retirements and see which phases matter most. Then add one you are considering.
+
+</TryIt>
+
+## Common mistakes
+
+- **Studying for a retired exam.** *Symptom:* wasted time and fees. *Fix:* check the vendor page before you start.
+- **Collecting badges without building.** *Symptom:* weak interviews. *Fix:* pair each exam with capstone work.
+- **Ignoring your platform.** *Symptom:* skills that do not transfer to your job. *Fix:* pick the cloud you will use.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Bank AI engineer", problem: "A bank standardized on one cloud.", solution: "Engineers took that cloud’s builder exam; risk staff took AIGP.", risk: "Employer may pay; check policy."},
+  ]}
+  healthcare={[
+    {title: "Health system analytics team", problem: "Analysts moved into GenAI.", solution: "Foundational exam first, then a builder exam alongside the prior-auth capstone.", risk: "Domain rules (HIPAA) are not in vendor exams."},
+  ]}
+  telecom={[
+    {title: "Operator platform team", problem: "Mixed AWS and Google estate.", solution: "One builder exam per platform owner; NVIDIA NCP-AAI for the agent team.", risk: "Renewals every 2–3 years."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Certification", "Capstone"]}
+  rows={[
+    {aspect: "Proves", values: ["Breadth of knowledge", "Ability to build and control a system"], decisive: true},
+    {aspect: "Changes", values: ["Exams retire and renew", "Yours to update"]},
+    {aspect: "Hiring signal", values: ["Passes filters", "Wins interviews"], decisive: true},
+  ]}
+  caption="Certifications open doors; capstones get you through them."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.6"
+  questions={[
+    {q: "Which Microsoft exam replaced AI-102?", options: ["AI-900", "AI-103", "AZ-204", "DP-100"], answer: 1, why: "Azure AI Apps and Agents Developer Associate."},
+    {q: "Which certification targets AI governance roles?", options: ["NCP-AAI", "IAPP AIGP", "AI-901", "MLA-C01"], answer: 1, why: "Governance."},
+    {q: "Which Google certification, announced November 2026, focuses on agents?", options: ["Professional Agentic Architect", "Associate Cloud Engineer", "Data Engineer", "None"], answer: 0, why: "Hybrid exam with labs."},
+    {q: "Why pair certifications with a capstone?", options: ["Required", "Certifications show breadth; capstones show you can build", "Cheaper", "No reason"], answer: 1, why: "Both signals."},
+    {q: "What should you do before booking an exam?", options: ["Nothing", "Check the vendor page for current status and price", "Ask a forum", "Wait a year"], answer: 1, why: "Things change."},
+  ]}
+/>
+
+## Key takeaways
+
+- Pick by role and cloud.
+- Check status before you study.
+- Certify and build.
+
+**Next:** [18.7 Contribution Guide: How New Chapters and Use Cases Get Added](/docs/capstones-and-contributing/18-7-contribution-guide).
+
+<details>
+<summary><strong>Go deeper:</strong> details and sources</summary>
+
+### Notes
+
+- **AWS AIP-C01**: standard version since March 2026 after a beta from November 2025; 180 minutes, 75 questions. AWS also announced retirement of the older Machine Learning – Specialty exam.
+- **Microsoft**: AI-103 focuses on Microsoft Foundry, generative AI apps and production-ready agents; Copilot Studio builders may also look at AB-250.
+- **Google Cloud**: Professional ML Engineer now covers generative AI with Model Garden and the agent builder; Professional Agentic Architect combines a proctored exam and hands-on labs.
+- **Databricks** also launched a Context Engineer Associate beta in 2026.
+- **NVIDIA NCP-AAI**: 120 minutes, about 60–70 questions.
+- **IAPP AIGP**: body of knowledge v2.1 effective 2 February 2026.
+
+Certification names, codes and prices change often. This page reflects December 2026; check each vendor’s page before you book.
+
+**Sources:** [AWS Generative AI Developer – Professional](https://aws.amazon.com/certification/certified-generative-ai-developer-professional/) · [Microsoft retired exams](https://learn.microsoft.com/en-us/credentials/retired-certification-exams) · [Google: Professional Agentic Architect](https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/professional-agentic-architect) · [Google Professional ML Engineer](https://cloud.google.com/learn/certification/machine-learning-engineer) · [Databricks GenAI Engineer Associate](https://www.databricks.com/learn/certification/genai-engineer-associate) · [NVIDIA NCP-AAI](https://www.nvidia.com/en-us/learn/certification/agentic-ai-professional/) · [IAPP AIGP](https://iapp.org/certify/aigp)
+
+</details>

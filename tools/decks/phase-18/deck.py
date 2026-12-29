@@ -15,17 +15,17 @@ for name in ('mods_p18',):
             MODS.extend(getattr(m, key))
 MODS.sort(key=lambda m: m['id'])
 
-GROUPS = [('Start here', 'M00', 'gray'), ('Production ready', 'M01', 'amber'), ('Evals', 'M02', 'teal'),
-          ('Forward deployed engineer', 'M03', 'purple'), ('Wrap-up', 'M04', 'gray')]
+GROUPS = [('Start here', 'M00', 'gray'), ('Production ready, evals', 'M01–M02', 'amber'), ('Forward deployed engineer', 'M03', 'purple'),
+          ('Your capstone', 'M04–M06', 'blue'), ('Beyond the course', 'M07–M08', 'gray'), ('Wrap-up', 'M09', 'gray')]
 
 
 def title_html(i, s, total):
     phases = ''.join(f'<li><span class="pn" style="border-color:{C[c][0]};color:{C[c][0]}">0{k + 1}</span><span>{t}</span><em>{r}</em></li>'
                      for k, (t, r, c) in enumerate(GROUPS))
     return f'''<section class="slide title-slide" data-i="{i}" data-m="0">
-<div class="kicker">REGENESIS LEARN · PHASE 18 · 5 MODULES · {total} SLIDES</div>
-<h1>Production Ready,<br>Evals &amp; FDE</h1>
-<p class="sub">Foundation to production ready → evals you can trust → the forward deployed engineer</p>
+<div class="kicker">REGENESIS LEARN · PHASE 18 · 10 MODULES · {total} SLIDES</div>
+<h1>Production Ready<br>&amp; Capstones</h1>
+<p class="sub">Production ready → evals → forward deployed engineer → capstone → rubric → certifications → contributing</p>
 <div class="tbody"><ol class="phases">{phases}</ol><div class="tviz">{TITLE_VIZ()}</div></div>
 <aside class="notes"><div class="nh">PRESENTER NOTES · 00.0</div><p>{e(s["notes"])}</p></aside></section>'''
 
@@ -193,8 +193,8 @@ def build(out):
                      [('blue', 'Data'), ('teal', 'Process'), ('amber', 'Model'), ('purple', 'Risk'), ('gray', 'Cost')])
     doc = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phase 18 — Production Ready, Evals &amp; the Forward Deployed Engineer · Regenesis Learn</title>
-<meta name="description" content="Interactive teaching deck for Phase 18 of Regenesis Learn: foundation to production ready, evals for LLM apps and agents, and the forward deployed engineer role."><style>{B.CSS}{CSS_EXTRA}</style></head>
+<title>Phase 18 — Production Ready, Evals, FDE &amp; Capstones · Regenesis Learn</title>
+<meta name="description" content="Interactive teaching deck for Phase 18 of Regenesis Learn: foundation to production ready, evals for LLM apps and agents, the forward deployed engineer role, capstone briefs, a build-along, the assessment rubric, certification mapping and the contribution guide."><style>{B.CSS}{CSS_EXTRA}</style></head>
 <body>{B.markers()}
 <script type="application/json" id="modnames">{json.dumps(names)}</script>
 <div id="stage"><div id="progress"></div>

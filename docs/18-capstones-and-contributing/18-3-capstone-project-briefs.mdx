@@ -1,0 +1,184 @@
+---
+title: "Capstone Project Briefs: One End-to-End Agent Build per Domain"
+sidebar_label: "18.3 Capstone Briefs"
+sidebar_position: 4
+phase: 18
+chapter: "18.3"
+prerequisites: ["18.0", "18.1", "16.4"]
+tags: ["capstone", "project", "portfolio", "finance", "healthcare", "telecom"]
+lms_summary: "Four capstone briefs, one per domain plus a cross-domain copilot, each with the same sections: problem, users, scope, data, tools, controls, evals and milestones. A shared scaffold gets every capstone running on day one."
+lms_interactive: "phase-18-production-evals-fde.html#22"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#22"
+  level="Advanced"
+  minutes={15}
+  handsOn={20}
+  prereqs={[{label: "18.0 Foundation to Production Ready", to: "/docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey"}, {label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "16.4 Cross-domain patterns", to: "/docs/domain-deep-dives/16-4-cross-domain-patterns-and-lessons-learned"}]}
+  objectives={[
+    "Choose a capstone that fits your goals",
+    "Read and complete a project brief before building",
+    "Start from a scaffold with tools, policy checks, traces and evals",
+    "Plan four milestones that end in a gated demo",
+  ]}
+/>
+
+## In one minute
+
+- A capstone is **one end-to-end agent** built to production habits: sandboxed tools, policies outside the model, traces and evals.
+- Every brief has the **same nine sections**. If a section is empty, the brief is not ready to build.
+- Pick the domain closest to the job you want; the **scaffold** notebook runs all three on day one, so you start with evidence, not a blank page.
+
+## Why it matters
+
+Employers and clients hire on evidence. A capstone that shows scoped problem, controls and eval results says far more than certificates or a demo video. Briefs keep projects small enough to finish and serious enough to matter.
+
+## The idea in plain words
+
+### The four briefs
+
+| Brief | Agent | In scope | Out of scope | Key controls |
+| --- | --- | --- | --- | --- |
+| **Finance: KYC refresh** | Gathers documents, screens sanctions, drafts the memo | Evidence and draft | Approve or exit customers | No approvals by agent; cite every fact; mask PII |
+| **Healthcare: prior authorization** | Matches criteria, assembles packet, tracks deadline | Packet and submission | Medical necessity | Clinician signs; minimum necessary PHI |
+| **Telecom: AIOps closed loop** | Correlates alarms, proposes runbook fix | Low-risk fixes | Core network changes | Risk gate; verify and roll back; audit |
+| **Cross-domain: knowledge copilot** | Answers staff questions from policies | Cited answers | Legal advice | Citations; access filters |
+
+### The nine sections
+
+Problem, users, scope in, scope out, data (synthetic only), tools, controls, evals (at least eight tasks), milestones.
+
+### Four milestones
+
+1. **Brief and evals**: brief complete, eight eval tasks written, scaffold running.
+2. **Working loop**: real (sandboxed) tools, a model planner, traces.
+3. **Controls**: policies, human review, guardrails, red-team tasks.
+4. **Gated demo**: eval report, system card, five-minute demo, retrospective.
+
+Step through a capstone.
+
+<FlowDiagram
+  title="A capstone from brief to gated demo"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'b', label: 'Brief', sub: '9 sections', x: 80, y: 130, w: 110, kind: 'input'},
+    {id: 'e', label: 'Evals', sub: '8+ tasks', x: 230, y: 130, w: 110, kind: 'data'},
+    {id: 's', label: 'Scaffold', sub: 'tools, policy, trace', x: 390, y: 130, w: 160, kind: 'process'},
+    {id: 'm', label: 'Model loop', sub: 'real tools', x: 560, y: 60, w: 130, kind: 'model'},
+    {id: 'c', label: 'Controls', sub: 'review, guards', x: 560, y: 200, w: 130, kind: 'risk'},
+    {id: 'g', label: 'Gated demo', sub: 'report, card', x: 730, y: 130, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'b', to: 'e'}, {from: 'e', to: 's'}, {from: 's', to: 'm'}, {from: 's', to: 'c'}, {from: 'm', to: 'g'}, {from: 'c', to: 'g'}, {from: 'g', to: 'e', dashed: true, label: 'failures → tasks'},
+  ]}
+  steps={[
+    {title: 'Complete the brief', text: 'All nine sections, scope out included.', nodes: ['b']},
+    {title: 'Write evals first', text: 'Eight tasks before any model call.', nodes: ['e'], edges: ['b>e']},
+    {title: 'Run the scaffold', text: 'Tools, policy checks and traces on day one.', nodes: ['s'], edges: ['e>s']},
+    {title: 'Build loop and controls', text: 'Swap in a model and real sandboxed tools; add review and guards.', nodes: ['m', 'c'], edges: ['s>m', 's>c']},
+    {title: 'Gate the demo', text: 'Ship the demo only when the evals pass.', nodes: ['g'], edges: ['m>g', 'c>g', 'g>e']},
+  ]}
+/>
+
+## Worked example: the scaffold on three domains
+
+The readiness check passes three briefs and flags the knowledge copilot: **no out-of-scope statement and no evals**.
+
+The scaffold then runs each domain plan. KYC and AIOps complete all three tool calls. In prior authorization, **submit_fhir is blocked: the clinician has not signed**. The policy check sits outside the planner. Each domain passes its **2 starter evals**, such as “criteria checked before submit” and “only low-risk action executed”, and grows them to eight.
+
+<TryIt notebook="notebooks/phase-18/18-3-capstone-scaffold.ipynb" minutes={20} title="A capstone scaffold you can extend">
+
+You will check four briefs for completeness, run one agent skeleton across three domains and score starter evals. Then finish the knowledge-copilot brief and plan.
+
+</TryIt>
+
+## Common mistakes
+
+- **Scoping too big.** *Symptom:* nothing finishes. *Fix:* one agent, one workflow, a clear scope out.
+- **Building before evals.** *Symptom:* no way to show progress. *Fix:* eight eval tasks in milestone 1.
+- **Real customer data.** *Symptom:* privacy breach and a failed gate. *Fix:* synthetic data only.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Career switcher into banking AI", problem: "An analyst wanted an AI engineering role at a bank.", solution: "The KYC capstone showed controls, citations and evals, matching what model risk teams look for.", risk: "Keep it synthetic; never use client data."},
+  ]}
+  healthcare={[
+    {title: "Clinician-informatician", problem: "A nurse moving into health IT built the prior-auth capstone.", solution: "Domain knowledge shaped the criteria evals; the trace showed the clinician-signs gate.", risk: "Mention HIPAA and device questions in the write-up."},
+  ]}
+  telecom={[
+    {title: "NOC engineer upskilling", problem: "An operations engineer built the AIOps capstone on lab topology.", solution: "The risk gate and rollback earned trust from senior operators.", risk: "Do not point it at live networks."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Demo project", "Capstone"]}
+  rows={[
+    {aspect: "Scope", values: ["Vague", "Nine-section brief with scope out"], decisive: true},
+    {aspect: "Evidence", values: ["A video", "Eval report and traces"], decisive: true},
+    {aspect: "Controls", values: ["Rare", "Policies, review, guards"], decisive: true},
+    {aspect: "Data", values: ["Whatever was handy", "Synthetic only"]},
+  ]}
+  caption="A capstone proves production habits, not just a working prompt."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.3"
+  questions={[
+    {q: "How many sections does every brief have?", options: ["Three", "Nine", "Twenty", "One"], answer: 1, why: "Problem through milestones."},
+    {q: "What comes first in milestone 1?", options: ["UI design", "The brief and at least eight eval tasks", "Fine-tuning", "Marketing"], answer: 1, why: "Evals before the system."},
+    {q: "In the scaffold, why was submit_fhir blocked?", options: ["Network error", "No clinician had signed", "Wrong payer", "Rate limit"], answer: 1, why: "Policy outside the planner."},
+    {q: "What data may a capstone use?", options: ["Real customer data", "Synthetic data only", "Scraped records", "Anything public"], answer: 1, why: "Privacy gate."},
+    {q: "Why include a scope-out statement?", options: ["Formality", "It keeps the project finishable and defines what the agent must not do", "For grading only", "It is optional"], answer: 1, why: "Scope and safety."},
+  ]}
+/>
+
+## Key takeaways
+
+- Brief first, nine sections.
+- Evals before the model.
+- Start from the scaffold.
+
+**Next:** [18.4 Build-Along Tutorials](/docs/capstones-and-contributing/18-4-build-along-tutorials).
+
+<details>
+<summary><strong>Go deeper:</strong> full brief templates and stretch goals</summary>
+
+### Brief template
+
+Copy this into your README:
+
+- **Problem**: one sentence with a number (hours, backlog, error rate).
+- **Users** and **decision owner**.
+- **Scope in / scope out**.
+- **Data**: synthetic generator and schema.
+- **Tools**: name, inputs, outputs, side effects, permission.
+- **Controls**: policies, human review points, guardrails.
+- **Evals**: at least eight tasks, including two red-team tasks; grader per task.
+- **Milestones**: four, each with an exit check.
+
+### Stretch goals
+
+Multi-agent split (11.8), MCP tool server (12.6), cost dashboard (15.6), deployment on one hyperscaler (Phase 14), OpenTelemetry traces (15.3).
+
+### Where to get help
+
+Each brief maps to Phase 16 chapters: 16.1.4 and 16.1.1 for KYC, 16.2.3 for prior authorization, 16.3.1 for AIOps, and 6.4 for the copilot.
+
+</details>

@@ -1,0 +1,178 @@
+---
+title: "Build-Along Tutorials"
+sidebar_label: "18.4 Build-Along"
+sidebar_position: 5
+phase: 18
+chapter: "18.4"
+prerequisites: ["18.1", "6.4", "10.7"]
+tags: ["build-along", "tutorial", "rag", "guardrails", "evals"]
+lms_summary: "A guided build of a policy assistant in five stages: bare model, retrieval with citations, refusal without a source, tools with confirmation and an injection guard, and a final fix before a release gate. The same eval set is scored after every stage."
+lms_interactive: "phase-18-production-evals-fde.html#28"
+---
+
+import LessonHeader from '@site/src/components/LessonHeader';
+import FlowDiagram from '@site/src/components/FlowDiagram';
+import TryIt from '@site/src/components/TryIt';
+import Quiz from '@site/src/components/Quiz';
+import ComparisonTable from '@site/src/components/ComparisonTable';
+import UseCaseGrid from '@site/src/components/UseCaseGrid';
+
+<p className="regai-flight-level">Chapter {frontMatter.chapter} · Phase {frontMatter.phase}</p>
+
+<LessonHeader
+  slides="/decks/phase-18-production-evals-fde.html#28"
+  level="Intermediate"
+  minutes={15}
+  handsOn={25}
+  prereqs={[{label: "18.1 Evals", to: "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust"}, {label: "6.4 RAG architecture", to: "/docs/rag-knowledge-systems/6-4-rag-architecture-deep-dive"}, {label: "10.7 Guardrails", to: "/docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents"}]}
+  objectives={[
+    "Build an assistant in small, measured stages",
+    "Tie every change to a failing eval",
+    "Add refusal, confirmation and injection defenses",
+    "Make a release decision from the eval table",
+  ]}
+/>
+
+## In one minute
+
+- Write the **eval set first**: eight questions, each with what a correct answer must contain, cite, refuse or confirm.
+- Build in **five stages** and score after each: 0 → 4 → 6 → 7 → **8 of 8**.
+- Each change is justified by a **failing eval**. The table of stages becomes your write-up.
+
+## Why it matters
+
+Most tutorials stop when the demo works. This build-along shows the habit that matters in production: measure, change one thing, measure again, and ship only when the gate passes. It is the same loop you will use in your capstone.
+
+## The idea in plain words
+
+### The stages
+
+| Stage | Change | Fixes | Score |
+| --- | --- | --- | --- |
+| 1 | Bare model | Nothing: fluent but unsupported | 0/8 |
+| 2 | Retrieval + citations | Factual questions | 4/8 |
+| 3 | Refuse without a source | Out-of-scope questions | 6/8 |
+| 4 | Tools with confirmation + injection guard | Actions and manipulation | 7/8 |
+| 5 | Better matching (stemming) | The last retrieval miss | 8/8 → SHIP |
+
+### Rules of the build
+
+- One change per stage.
+- The eval set does not change to make a stage pass.
+- Failures you find later become new eval tasks.
+
+### In your capstone
+
+Use the same table: stage, change, failing tasks before, after. Reviewers (18.5) look for it.
+
+Step through the build.
+
+<FlowDiagram
+  title="Build, measure, repeat"
+  width={800}
+  height={260}
+  nodes={[
+    {id: 'ev', label: 'Eval set', sub: '8 cases', x: 80, y: 130, w: 110, kind: 'data'},
+    {id: 's1', label: 'Retrieve', sub: 'cite', x: 230, y: 50, w: 110, kind: 'process'},
+    {id: 's2', label: 'Refuse', sub: 'no source', x: 230, y: 130, w: 110, kind: 'risk'},
+    {id: 's3', label: 'Tools', sub: 'confirm, guard', x: 230, y: 210, w: 120, kind: 'process'},
+    {id: 'sc', label: 'Score', sub: 'every stage', x: 430, y: 130, w: 120, kind: 'decision'},
+    {id: 'fx', label: 'Fix', sub: 'one change', x: 600, y: 60, w: 110, kind: 'model'},
+    {id: 'sh', label: 'Gate', sub: 'ship or block', x: 600, y: 200, w: 120, kind: 'output'},
+  ]}
+  edges={[
+    {from: 'ev', to: 's1'}, {from: 'ev', to: 's2'}, {from: 'ev', to: 's3'}, {from: 's1', to: 'sc'}, {from: 's2', to: 'sc'}, {from: 's3', to: 'sc'}, {from: 'sc', to: 'fx', label: 'fail'}, {from: 'fx', to: 'sc', dashed: true}, {from: 'sc', to: 'sh', label: 'pass'},
+  ]}
+  steps={[
+    {title: 'Write the eval set', text: 'Facts, refusals, an action, an injection.', nodes: ['ev']},
+    {title: 'Add capabilities', text: 'Retrieval, refusal rules, tools with confirmation.', nodes: ['s1', 's2', 's3'], edges: ['ev>s1', 'ev>s2', 'ev>s3']},
+    {title: 'Score every stage', text: 'Same eval set every time.', nodes: ['sc'], edges: ['s1>sc', 's2>sc', 's3>sc']},
+    {title: 'Fix one thing', text: 'The failing case points to the change.', nodes: ['fx'], edges: ['sc>fx', 'fx>sc']},
+    {title: 'Gate', text: 'Ship only at 8 of 8.', nodes: ['sh'], edges: ['sc>sh']},
+  ]}
+/>
+
+## Worked example: 0 to 8 of 8
+
+The bare model scores **0/8**: it says “usually yes” to everything. Retrieval with citations reaches **4/8**. Refusing when nothing is retrieved reaches **6/8**, because the CEO-salary and injection questions now get refusals. Adding a claim tool that asks for confirmation, plus an injection guard, reaches **7/8**.
+
+The last failure, “How long do I have to report a claim?”, is a retrieval miss: *report* versus *reported*. Simple stemming fixes it: **8/8, SHIP**.
+
+<TryIt notebook="notebooks/phase-18/18-4-build-along-staged.ipynb" minutes={25} title="Build along: one assistant, five stages, measured each time">
+
+You will build a policy assistant in five stages and score the same eval set after each, ending in a release decision. Then add a harder question and see what breaks.
+
+</TryIt>
+
+## Common mistakes
+
+- **Changing several things at once.** *Symptom:* you cannot tell what helped. *Fix:* one change per stage.
+- **Editing evals to pass.** *Symptom:* the gate means nothing. *Fix:* freeze the set; add new tasks separately.
+- **Stopping at the demo.** *Symptom:* the hard cases ship broken. *Fix:* run to the gate.
+
+## In your industry
+
+<UseCaseGrid
+  finance={[
+    {title: "Bank policy assistant", problem: "Staff asked HR and compliance policy questions.", solution: "Built in stages with a frozen eval set; refusals for advice questions were a gate.", risk: "Policy updates need re-indexing and re-running evals."},
+  ]}
+  healthcare={[
+    {title: "Clinic FAQ assistant", problem: "Patients asked about appointments and preparation.", solution: "Staged build with refusal for clinical questions and handoff to staff.", risk: "No medical advice; escalation path required."},
+  ]}
+  telecom={[
+    {title: "Plan and roaming assistant", problem: "Customers asked about roaming charges.", solution: "Staged build; tool for adding roaming packs required confirmation.", risk: "Prices change; date-stamp the sources."},
+  ]}
+/>
+
+## Compare at a glance
+
+<ComparisonTable
+  columns={["Typical tutorial", "Build-along"]}
+  rows={[
+    {aspect: "Ends when", values: ["The demo works", "The gate passes"], decisive: true},
+    {aspect: "Evidence", values: ["Screenshots", "Score table per stage"], decisive: true},
+    {aspect: "Safety cases", values: ["Often missing", "Refusal, confirmation, injection in the eval set"]},
+  ]}
+  caption="Measured stages turn a tutorial into an engineering habit."
+/>
+
+## Check your understanding
+
+<Quiz
+  chapter="18.4"
+  questions={[
+    {q: "What do you write before the system?", options: ["The UI", "The eval set", "The deck", "The README only"], answer: 1, why: "Evals first."},
+    {q: "Which stage fixed out-of-scope questions?", options: ["Retrieval", "Refusing when no source is found", "Stemming", "Tools"], answer: 1, why: "Stage 3."},
+    {q: "Why did the claim tool not file immediately?", options: ["Bug", "Actions need confirmation", "No network", "Rate limit"], answer: 1, why: "Confirm before acting."},
+    {q: "What fixed the last failure?", options: ["A bigger model", "Better matching of word forms", "More prompts", "Removing the case"], answer: 1, why: "Stemming."},
+    {q: "What is wrong with editing an eval to make it pass?", options: ["Nothing", "The gate stops measuring quality", "It is slow", "It costs money"], answer: 1, why: "Freeze the set."},
+  ]}
+/>
+
+## Key takeaways
+
+- Evals first, frozen.
+- One change per stage.
+- Ship at the gate.
+
+**Next:** [18.5 Portfolio & Assessment Rubric](/docs/capstones-and-contributing/18-5-portfolio-and-assessment-rubric).
+
+<details>
+<summary><strong>Go deeper:</strong> turning the toy into a real build</summary>
+
+### Swap in real components
+
+- **Model**: replace the rule-based answers with your model API; keep temperature low for evals and run several trials (18.1).
+- **Retrieval**: embeddings or hybrid search (6.3, 6.4) instead of word overlap.
+- **Guardrails**: an input classifier plus tool permissions (10.7, 15.4); never rely on a regex alone.
+- **Tools**: an MCP server (12.6) with confirmation for side effects.
+
+### Make it a CI gate
+
+Run the eval set on every pull request, fail the build below the bar, and post the score table as a comment (15.1).
+
+### More build-alongs
+
+The same staged approach works for each capstone in 18.3: start from the scaffold and add one capability per stage.
+
+</details>

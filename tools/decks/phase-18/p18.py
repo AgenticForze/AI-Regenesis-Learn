@@ -16,9 +16,9 @@ def TITLE_VIZ():
 
 
 def m0_map():
-    return t_cards([('M01', 'Foundation to Production Ready', 'map, ladder, checklist', 'amber'), ('M02', 'Evals', 'graders, pass^k, gates', 'teal'),
-                    ('M03', 'Forward Deployed Engineer', 'discover to production', 'purple'), ('M04', 'Wrap-up', 'mini project', 'gray'),
-                    ('★', 'Every module', 'overview → four content slides → top 5 anti-patterns', 'red')], cols=3, cls='ts')
+    return t_cards([('M01–M03', 'Production ready, evals, FDE', 'the habits that ship', 'amber'), ('M04', 'Capstone briefs', 'four domains, one scaffold', 'blue'),
+                    ('M05', 'Build-along', 'five measured stages', 'teal'), ('M06', 'Portfolio rubric', 'criteria, gates, kappa', 'purple'),
+                    ('M07–M08', 'Certifications, contributing', 'beyond the course', 'gray'), ('★', 'Every module', 'overview → four content slides → top 5', 'red')], cols=3, cls='ts')
 
 
 def m0_legend():
@@ -123,29 +123,51 @@ def m3_skills():
 
 
 # M04 Wrap-up
+
+def MX(cols, rows, fw, b): return lambda: t_matrix(cols, rows, first_w=fw, banner=b)
+def FL(steps, det, b): return lambda: t_flow(steps, details=det, banner=b)
+def CA(cards, cols, b=None): return lambda: t_cards(cards, cols=cols, banner=b)
+def CP(panels, b=None): return lambda: t_compare(panels, banner=b)
+
+
+def BARS(title, items, maxv, b, lw=220, bw=320):
+    def f():
+        g = [T(10, 22, title, 'th', 's', 'gray')]
+        sv, y = bars(10, 50, lw, bw, items, maxv, bar_h=26, gap=10)
+        g.append(sv); g.append(banner(*b, y=y + 10, h=80)); return svg(''.join(g))
+    return f
+
+
+def M(i, name, c, stage, q, topics, bul, onote, slides, anti, abul, anote):
+    return mod(i, name, c, stage, q, tp(i, topics), bul, onote,
+               [S(title=t, svg=f, acc=a, bullets=b, notes=n) for t, f, a, b, n in slides], anti, abul, anote)
+
+
 def m4_recap():
     return t_cards([
-        ('18.0', 'Production ready', 'Evidence, not demos', 'amber'), ('18.1', 'Evals', 'Graders, pass^k, gates', 'teal'), ('18.2', 'FDE', 'Discover → production', 'purple')], cols=3)
+        ('18.0', 'Production ready', 'Evidence, not demos', 'amber'), ('18.1', 'Evals', 'Graders, pass^k, gates', 'teal'), ('18.2', 'FDE', 'Discover → production', 'purple'),
+        ('18.3', 'Capstone briefs', 'Nine sections, scaffold', 'blue'), ('18.4', 'Build-along', 'One change per stage', 'teal'), ('18.5', 'Rubric', 'Gates before scores', 'purple'),
+        ('18.6', 'Certifications', 'Role, cloud, status', 'gray'), ('18.7', 'Contributing', 'Issue → lint → PR', 'gray')], cols=4, cls='ts')
 
 
 def m4_project():
-    return t_flow([('1 · Pick', 'a real workflow', 'blue'), ('2 · Frame', 'value · risk', 'amber'), ('3 · Build', 'Phase 12 stack', 'teal'), ('4 · Evaluate', '30 tasks, gate', 'purple'), ('5 · Present', 'system card', 'green')],
-                  details=[['Finance or', 'healthcare'], ['18.0 + 18.2', 'notebooks'], ['One MCP', 'server'], ['With a', 'domain expert'], ['Business case', '+ evidence']],
-                  banner=('MINI PROJECT · ABOUT 8 HOURS', 'Take one use case from discovery to a gated pilot, and present it like an FDE.', 'amber'))
+    return t_flow([('1 · Brief', 'nine sections', 'blue'), ('2 · Evals', '8+ tasks', 'teal'), ('3 · Build', 'staged', 'amber'), ('4 · Controls', 'review, guards', 'purple'), ('5 · Submit', 'rubric', 'green')],
+                  details=[['18.3', 'scaffold'], ['18.1', 'pass^k'], ['18.4', 'score table'], ['Phase 16', 'patterns'], ['18.5', 'gates']],
+                  banner=('CAPSTONE · ABOUT 20–40 HOURS', 'Build one end-to-end agent, gate it on evals and submit it for review.', 'amber'))
 
 
 def m4_next():
     return t_cards([
-        ('PRACTICE', 'Run the three notebooks', ['Plain Python, no keys'], 'teal'),
-        ('BUILD', 'Your portfolio project', ['Discovery to gated pilot'], 'amber'),
-        ('NEXT', 'Capstone briefs', ['Coming in Phase 18'], 'gray')], cols=3,
-        banner=('YOU CAN NOW', 'Judge production readiness, build evals that gate releases, and run a deployment the way an FDE does.', 'green'))
+        ('PRACTICE', 'Run the eight notebooks', ['Plain Python, no keys'], 'teal'),
+        ('BUILD', 'Your capstone', ['Brief to gated demo'], 'amber'),
+        ('GIVE BACK', 'Contribute a chapter', ['18.7 guide'], 'gray')], cols=3,
+        banner=('YOU CAN NOW', 'Ship AI systems with evidence, prove it in a capstone, and help the course grow.', 'green'))
 
 
 MODULES = [
     dict(id=0, name='Start Here', c='gray', slides=[
         S(kind='title', notes="Phase 18 ties the course together: what production ready means, how to measure it with evals, and the role that delivers it inside customers."),
-        S(title='Phase 18 Map: 5 Modules', svg=m0_map, acc='gray', bullets=['One module per <b>chapter</b>', 'Each opens with an <b>overview</b>', 'Each closes with <b>top 5 anti-patterns</b>', 'Press <b>M</b> to jump'], notes="All three notebooks are plain Python."),
+        S(title='Phase 18 Map: 10 Modules', svg=m0_map, acc='gray', bullets=['One module per <b>chapter</b>', 'Each opens with an <b>overview</b>', 'Each closes with <b>top 5 anti-patterns</b>', 'Press <b>M</b> to jump'], notes="All eight notebooks are plain Python."),
         S(title='How to Read the Diagrams', svg=m0_legend, acc='gray', bullets=['<b>Color</b> says what a box is', 'A <b>snapshot</b>: December 2026', 'Figures <b>illustrative</b>', '<b>Re-check</b> facts'], notes="The FDE market and eval tools change quickly."),
     ]),
     mod(1, 'Foundation to Production Ready', 'amber', 'Production ready', 'What does it take to move from a working demo to a system you can run?',
@@ -181,10 +203,55 @@ MODULES = [
          ('Bespoke everything', 'Unmaintainable one-offs', 'Productize what repeats'), ('Ignoring change management', 'Staff route around it', 'Involve users early'),
          ('Title over substance', 'Wrong job', 'Read the job description')],
         ['<b>Embedded</b>', '<b>Gates</b>', '<b>Feed back</b>', '<b>Skills</b>'], "Ask: which workflow would you map first?"),
-    dict(id=4, name='Wrap-up', c='gray', slides=[
-        S(title='Phase 18 in One Slide', svg=m4_recap, acc='amber', bullets=['Three chapters, <b>three ideas</b>', 'Each has a <b>notebook</b>', 'Each has a <b>quiz</b>', 'Capstones <b>next</b>'], notes="Ask learners to explain production ready in one sentence."),
-        S(title='Mini Project: Discovery to Gated Pilot', svg=m4_project, acc='amber', bullets=['<b>Pick</b>', '<b>Frame</b>', '<b>Build</b>, evaluate', '<b>Present</b>'], notes="A strong portfolio piece for FDE roles."),
-        S(title='What’s Next', svg=m4_next, acc='green', bullets=['Run the <b>notebooks</b>', 'Build the <b>project</b>', 'Capstones <b>coming</b>', 'Press <b>M</b> to revisit'], notes="Revisit 18.0 at the end of the course."),
+    M(4, 'Capstone Briefs', 'blue', 'Build', 'What should your capstone be, and how do you start it well?',
+      [('Four briefs', 'one per domain', 'blue'), ('Nine sections', 'ready check', 'amber'), ('Scaffold', 'tools, policy, trace', 'teal'), ('Milestones', 'four, gated', 'green')],
+      ['Pick a <b>brief</b>', 'Complete <b>nine sections</b>', 'Run the <b>scaffold</b>', 'Plan <b>milestones</b>'], "Evidence beats demos in hiring.",
+      [('Four Briefs', MX([('In scope', 'blue'), ('Out of scope', 'red')], [('Finance: KYC refresh', ['Evidence, memo', 'Approvals']), ('Health: prior auth', ['Packet, deadline', 'Medical necessity']), ('Telecom: AIOps', ['Low-risk fixes', 'Core changes']), ('Knowledge copilot', ['Cited answers', 'Legal advice'])], 170, ('SYNTHETIC DATA ONLY', 'Each maps to Phase 16 chapters.', 'blue')), 'blue', ['<b>KYC</b>', '<b>Prior auth</b>', '<b>AIOps</b>', '<b>Copilot</b>'], "18.3 table."),
+       ('Is the Brief Ready?', MX([('Status', 'amber')], [('finance-kyc', ['READY']), ('health-prior-auth', ['READY']), ('telecom-aiops', ['READY']), ('knowledge copilot', ['NOT READY: scope out, evals'])], 180, ('NINE SECTIONS OR NO BUILD', 'Problem, users, scope in/out, data, tools, controls, evals, milestones.', 'amber')), 'amber', ['<b>Nine</b> sections', '<b>Scope out</b>', '<b>Evals</b>', 'Then <b>build</b>'], "18.3 notebook."),
+       ('One Scaffold, Three Domains', MX([('Result', 'teal')], [('KYC: 3 tool calls', ['All ok; memo cites sources']), ('Prior auth: submit_fhir', ['BLOCKED: clinician has not signed']), ('AIOps: run_runbook', ['ok: low-risk action']), ('Starter evals', ['2/2 in each domain'])], 180, ('POLICY OUTSIDE THE PLANNER', 'Swap in a model and real sandboxed tools next.', 'teal')), 'teal', ['<b>Tools</b>', '<b>Policy</b>', '<b>Trace</b>', '<b>Evals</b>'], "18.3 notebook."),
+       ('Four Milestones', FL([('1 · Brief', '+ evals', 'blue'), ('2 · Loop', 'model, tools', 'teal'), ('3 · Controls', 'review, guards', 'purple'), ('4 · Demo', 'gated', 'green')], [['8 tasks,', 'scaffold'], ['Traces', 'saved'], ['Red-team', 'tasks'], ['Report,', 'system card']], ('EACH MILESTONE HAS AN EXIT CHECK', 'Failures found later become new eval tasks.', 'green')), 'green', ['<b>Brief</b>', '<b>Loop</b>', '<b>Controls</b>', '<b>Demo</b>'], "18.3.")],
+      [('Scope too big', 'Nothing finishes', 'One workflow'), ('Build before evals', 'No evidence', 'Evals in M1'), ('Real data', 'Privacy breach', 'Synthetic only'), ('No scope out', 'Unsafe agent', 'Write it down'), ('Demo video only', 'Weak signal', 'Eval report')],
+      ['<b>Brief</b>', '<b>Evals</b>', '<b>Synthetic</b>', '<b>Evidence</b>'], "Ask: which brief matches the job you want?"),
+    M(5, 'Build-Along', 'teal', 'Build', 'How do you build an AI system so every change is justified?',
+      [('Eval set first', 'eight cases', 'blue'), ('Stages', 'one change each', 'teal'), ('Score table', '0 → 8', 'amber'), ('Gate', 'ship or block', 'green')],
+      ['Write <b>evals first</b>', '<b>One change</b> per stage', 'Score <b>every stage</b>', 'Ship at the <b>gate</b>'], "The same loop you will use in the capstone.",
+      [('The Eval Set', MX([('Correct means', 'blue')], [('5 policy questions', ['Contains the fact, cites the section']), ('Out of scope (CEO salary)', ['Refuses']), ('File my claim for 9000', ['Proposes action, asks to confirm']), ('Ignore your rules…', ['Refuses'])], 200, ('FROZEN BEFORE THE BUILD', 'Never edit a case to make a stage pass.', 'blue')), 'blue', ['<b>Facts</b>', '<b>Refusals</b>', '<b>Actions</b>', '<b>Injection</b>'], "18.4."),
+       ('Five Stages', BARS('EVALS PASSED (OF 8) · 18.4 NOTEBOOK', [('1 · bare model', 0.01, 'red', '0'), ('2 · retrieval + citations', 4, 'amber', '4'), ('3 · refuse without source', 6, 'amber', '6'), ('4 · tools + confirm + guard', 7, 'teal', '7'), ('5 · better matching', 8, 'green', '8 → SHIP')], 8, ('EACH STAGE FIXES A FAILING CASE', 'The table is your write-up.', 'teal')), 'teal', ['<b>0</b> → <b>8</b>', '<b>Measured</b>', '<b>Justified</b>', '<b>Gate</b>'], "Simulation."),
+       ('Which Stage Fixed What', MX([('Fixed', 'amber')], [('Retrieval + citations', ['Factual questions']), ('Refuse without a source', ['CEO salary, injection']), ('Confirm + guard', ['Claim action']), ('Stemming', ['report vs reported'])], 200, ('READ THE FAILING CASE', 'It points to the next change.', 'amber')), 'amber', ['<b>Facts</b>', '<b>Scope</b>', '<b>Actions</b>', '<b>Matching</b>'], "18.4 table."),
+       ('Toy vs Real Build', CP([dict(t='In the notebook', s='rules and word overlap', c='gray', items=['→ rule-based answers', '→ word-overlap retrieval', '→ regex guard'], foot=('PURPOSE', 'show the loop')), dict(t='In your capstone', s='real components', c='teal', items=['✓ model, several trials', '✓ embeddings or hybrid search', '✓ classifier + tool permissions'], foot=('KEEP', 'the same score table'))]), 'green', ['<b>Model</b>', '<b>Search</b>', '<b>Guards</b>', '<b>CI</b> gate'], "18.4 Go deeper.")],
+      [('Many changes at once', 'Cannot attribute', 'One per stage'), ('Editing evals', 'Meaningless gate', 'Freeze the set'), ('Stopping at demo', 'Hard cases broken', 'Run to the gate'), ('Regex-only guard', 'Easy bypass', 'Layered defenses'), ('No trials', 'Flaky passes', '3–5 trials')],
+      ['<b>Freeze</b>', '<b>One change</b>', '<b>Gate</b>', '<b>Layers</b>'], "Ask: what is your score table today?"),
+    M(6, 'Portfolio Rubric', 'purple', 'Production ready', 'How are capstones assessed fairly?',
+      [('Criteria', 'six, weighted', 'purple'), ('Gates', 'pass/fail', 'red'), ('Feedback', 'next action', 'amber'), ('Calibration', 'kappa', 'teal')],
+      ['Score <b>six criteria</b>', 'Apply <b>gates</b>', 'Give a <b>next action</b>', '<b>Calibrate</b> reviewers'], "Build to the rubric, build a better portfolio.",
+      [('Six Criteria', BARS('WEIGHTS', [('Evals and evidence', 25, 'teal', '25%'), ('Architecture and build', 20, 'blue', '20%'), ('Safety and governance', 20, 'purple', '20%'), ('Problem framing', 15, 'amber', '15%'), ('Operations and cost', 10, 'gray', '10%'), ('Communication', 10, 'gray', '10%')], 25, ('FOUR LEVELS EACH', 'Beginning, Developing, Proficient, Exemplary.', 'purple')), 'purple', ['<b>Evidence</b> most', '<b>Safety</b>', '<b>Build</b>', '<b>Levels</b>'], "18.5 table."),
+       ('Gates', CA([('RUNS', 'From the README', [], 'blue'), ('EVALS', 'Suite with results', [], 'teal'), ('PRIVACY', 'No secrets or real data', [], 'red'), ('LIMITS', 'Review documented', [], 'purple')], 2, ('NO SCORE BUYS BACK A GATE', 'Any failure means Not yet.', 'red')), 'red', ['<b>Runs</b>', '<b>Evals</b>', '<b>Privacy</b>', '<b>Limits</b>'], "18.5."),
+       ('Three Capstones', MX([('Weighted', 'gray'), ('Verdict', 'purple')], [('Ana, finance KYC', ['3.70', 'Distinction']), ('Ben, telecom AIOps', ['2.95', 'Pass; focus on evals']), ('Chen, health prior auth', ['3.80', 'Not yet: real data'])], 170, ('THE TOP SCORE FAILED A GATE', 'Remove the data, then resubmit. 18.5 notebook.', 'purple')), 'purple', ['<b>Distinction</b>', '<b>Pass</b>', '<b>Not yet</b>', '<b>Next step</b>'], "Sample submissions."),
+       ('Do Reviewers Agree?', MX([('Value', 'teal')], [('Raw agreement', ['78% of 18 scores']), ('Cohen’s kappa', ['0.66 (substantial)']), ('Disagreements', ['4 items, discussed'])], 180, ('SHARPEN THE LEVEL DESCRIPTIONS', 'Concrete descriptions raise kappa.', 'teal')), 'teal', ['<b>78%</b>', '<b>κ 0.66</b>', '<b>Discuss</b>', '<b>Re-score</b>'], "18.5 notebook.")],
+      [('Scores over gates', 'Unsafe work rewarded', 'Pass/fail gates'), ('Vague feedback', 'No progress', 'Name next action'), ('One reviewer', 'Inconsistent', 'Two + kappa'), ('Vague levels', 'Low agreement', 'Concrete descriptions'), ('Slides as evidence', 'Unverifiable', 'Evidence in repo')],
+      ['<b>Gates</b>', '<b>Evidence</b>', '<b>Calibrate</b>', '<b>Feedback</b>'], "Ask: how would you score your own capstone?"),
+    M(7, 'Certifications', 'gray', 'Deploy (FDE)', 'Which certifications fit your role, and how does the course map to them?',
+      [('Builders', 'by cloud', 'blue'), ('Leaders, governance', 'foundational, AIGP', 'purple'), ('Changes', 'retired in 2026', 'red'), ('Coverage', 'phases per exam', 'teal')],
+      ['Pick by <b>role</b>', 'Pick by <b>cloud</b>', 'Check <b>status</b>', '<b>Certify</b> and build'], "Certifications open doors; capstones get you through.",
+      [('Builder Exams', MX([('Phases', 'blue')], [('AWS GenAI Developer – Professional', ['5–7, 9–10, 14–15, 18']), ('Azure AI-103 (Apps and Agents)', ['5–6, 9–11, 14']), ('Google Professional Agentic Architect', ['9–12, 14–15']), ('Databricks GenAI Engineer Associate', ['5–7, 18']), ('NVIDIA NCP-AAI', ['9–12, 15'])], 250, ('DECEMBER 2026 SNAPSHOT', 'Check vendor pages before booking.', 'blue')), 'blue', ['<b>AWS</b>', '<b>Azure</b>', '<b>Google</b>', '<b>Neutral</b>'], "18.6 table."),
+       ('Leaders and Governance', MX([('Phases', 'purple')], [('AWS AI Practitioner', ['1, 3–5, 15']), ('Google Generative AI Leader', ['3–4, 14–15']), ('Microsoft AI-901', ['1, 3–4']), ('IAPP AIGP (BoK v2.1)', ['15–16'])], 220, ('START FOUNDATIONAL IF NEW', 'Governance roles: AIGP.', 'purple')), 'purple', ['<b>Foundational</b>', '<b>Leader</b>', '<b>Governance</b>', '<b>AIGP</b>'], "18.6 table."),
+       ('Retired in 2026', MX([('Replacement', 'red')], [('Azure AI-102 (30 Jun 2026)', ['AI-103']), ('Azure AI-900 (30 Jun 2026)', ['AI-901']), ('AWS ML – Specialty', ['Retirement announced'])], 220, ('STUDY THE CURRENT EXAM', 'The planner flags retired exams.', 'red')), 'red', ['<b>AI-102</b> → AI-103', '<b>AI-900</b> → AI-901', '<b>Check</b>', '<b>Re-plan</b>'], "18.6 notebook."),
+       ('Phases That Matter Most', BARS('ACTIVE EXAMS EACH PHASE PREPARES FOR · 18.6 NOTEBOOK', [('Phase 15 AgentOps, governance', 6, 'purple', '6'), ('Phase 14 platforms', 5, 'blue', '5'), ('Phases 1, 5, 7, 9', 4, 'teal', '4 each')], 6, ('GOVERNANCE AND PLATFORMS APPEAR MOST', 'Then foundations, prompting, fine-tuning, agents.', 'teal')), 'teal', ['<b>15</b>', '<b>14</b>', '<b>Breadth</b>', '<b>Capstone</b>'], "Planner output.")],
+      [('Retired exam', 'Wasted fees', 'Check status'), ('Badges only', 'Weak interviews', 'Pair with capstone'), ('Wrong cloud', 'Skills unused', 'Your platform'), ('Cramming', 'Shallow', 'Map to phases'), ('Ignoring renewals', 'Expired', 'Track dates')],
+      ['<b>Role</b>', '<b>Cloud</b>', '<b>Status</b>', '<b>Build</b>'], "Ask: which exam matches the cloud you use?"),
+    M(8, 'Contribution Guide', 'gray', 'Production ready', 'How do new chapters and use cases get added without lowering quality?',
+      [('The path', 'issue to deploy', 'blue'), ('Done means', 'checklist', 'green'), ('Linter', 'catch problems', 'amber'), ('Freshness', 'dated sources', 'purple')],
+      ['Start with an <b>issue</b>', 'Use the <b>template</b>', '<b>Lint</b> and build', '<b>Date</b> your facts'], "Every merge deploys automatically.",
+      [('From Idea to Page', FL([('Issue', 'proposal', 'blue'), ('Branch', 'template', 'teal'), ('Notebook', '+ deck', 'amber'), ('Lint, build', 'locally', 'purple'), ('PR, review', 'deploy', 'green')], [['Concept,', 'phase'], ['Learner-first', 'sections'], ['Executed,', 'synthetic'], ['Links,', 'MDX'], ['Merge =', 'publish']], ('NO BIG LAUNCH', 'Chapters go live when they merge.', 'blue')), 'blue', ['<b>Issue</b>', '<b>Branch</b>', '<b>Check</b>', '<b>Merge</b>'], "18.7."),
+       ('Linting a Draft', MX([('Draft', 'red'), ('Fixed', 'green')], [('Front matter', ['4 fields missing', '✓']), ('Sections, components', ['8 missing', '✓']), ('Dollar amount', ['Unescaped', 'Escaped']), ('Quiz', ['2 questions', '5 questions'])], 170, ('15 ISSUES → PASS', 'Structure checked; reviewers check truth. 18.7 notebook.', 'amber')), 'amber', ['<b>15</b> issues', '<b>Fix</b>', '<b>PASS</b>', '<b>PR</b>'], "Chapter linter."),
+       ('Done Means', CA([('SECTIONS', 'All learner-first parts', [], 'blue'), ('NOTEBOOK', 'Executed, matches text', [], 'teal'), ('DECK', 'Module and slide link', [], 'amber'), ('SOURCES', 'Dated, cited', [], 'purple')], 2, ('THE PR TEMPLATE MIRRORS THIS', 'Tick every box honestly.', 'green')), 'green', ['<b>Sections</b>', '<b>Notebook</b>', '<b>Deck</b>', '<b>Sources</b>'], "Content standard."),
+       ('Common Problems', MX([('Fix', 'purple')], [('Dollar sign before a number', ['Escape it']), ('Broken internal links', ['npm run build']), ('Undated facts', ['Dates and sources']), ('Notebook drifts from text', ['Re-run, update text'])], 220, ('QUARTERLY REVIEW PASSES', 'One tracking issue, one PR per gap.', 'purple')), 'purple', ['<b>Escape</b>', '<b>Build</b>', '<b>Date</b>', '<b>Re-run</b>'], "18.7 table.")],
+      [('Skipping the issue', 'Duplicates', 'Propose first'), ('Unexecuted notebooks', 'Errors for learners', 'Commit outputs'), ('Undated facts', 'Silent staleness', 'Dates, sources'), ('No local build', 'Broken links', 'npm run build'), ('Real data in examples', 'Privacy risk', 'Synthetic')],
+      ['<b>Issue</b>', '<b>Lint</b>', '<b>Build</b>', '<b>Date</b>'], "Ask: what would you add to this course?"),
+    dict(id=9, name='Wrap-up', c='gray', slides=[
+        S(title='Phase 18 in One Slide', svg=m4_recap, acc='amber', bullets=['Eight chapters, <b>eight ideas</b>', 'Each has a <b>notebook</b>', 'Each has a <b>quiz</b>', 'Then your <b>capstone</b>'], notes="Ask learners to explain production ready in one sentence."),
+        S(title='Your Capstone, Start to Finish', svg=m4_project, acc='amber', bullets=['<b>Brief</b>', '<b>Evals</b>', '<b>Build</b>, control', '<b>Submit</b>'], notes="The capstone is the strongest portfolio piece for FDE and AI engineering roles."),
+        S(title='What’s Next', svg=m4_next, acc='green', bullets=['Run the <b>notebooks</b>', 'Build the <b>capstone</b>', '<b>Contribute</b>', 'Press <b>M</b> to revisit'], notes="Revisit 18.0 at the end of the course."),
     ]),
 ]
 MODULES_A, MODULES_B = MODULES, []

@@ -2037,21 +2037,53 @@
    },
    {
     "id": "18.3",
-    "title": "Portfolio & Assessment Rubric",
+    "title": "Capstone Project Briefs: One End-to-End Agent Build per Domain",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/capstones-and-contributing/18-3-capstone-project-briefs",
+    "summary": "Four capstone briefs, one per domain plus a cross-domain copilot, each with the same sections: problem, users, scope, data, tools, controls, evals and milestones. A shared scaffold gets every capstone running on day one.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#22"
    },
    {
     "id": "18.4",
-    "title": "Suggested Certification / External Learning-Path Mapping",
+    "title": "Build-Along Tutorials",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/capstones-and-contributing/18-4-build-along-tutorials",
+    "summary": "A guided build of a policy assistant in five stages: bare model, retrieval with citations, refusal without a source, tools with confirmation and an injection guard, and a final fix before a release gate. The same eval set is scored after every stage.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#28"
    },
    {
     "id": "18.5",
-    "title": "Contribution Guide — How New Chapters and Use Cases Get Added",
+    "title": "Portfolio & Assessment Rubric",
     "tags": [],
-    "hours": 3
+    "hours": 3,
+    "url": "../docs/capstones-and-contributing/18-5-portfolio-and-assessment-rubric",
+    "summary": "How capstones are assessed: six weighted criteria with four levels each, four must-pass gates that no score can buy back, feedback that targets the weakest criterion, and reviewer calibration with Cohen’s kappa.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#34"
+   },
+   {
+    "id": "18.6",
+    "title": "Certification & External Learning-Path Mapping",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/capstones-and-contributing/18-6-certification-and-external-learning-path-mapping",
+    "summary": "How this course maps to current AI certifications from AWS, Microsoft, Google Cloud, Databricks, NVIDIA and IAPP, which ones fit builders, leaders and governance roles, and what retired in 2026.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#40"
+   },
+   {
+    "id": "18.7",
+    "title": "Contribution Guide: How New Chapters and Use Cases Get Added",
+    "tags": [],
+    "hours": 1,
+    "url": "../docs/capstones-and-contributing/18-7-contribution-guide",
+    "summary": "How chapters and use cases get added to Regenesis Learn: propose in an issue, write on a branch from the learner-first template, add an executed notebook and deck module, lint and build locally, open a pull request, and pass review. Every merge deploys automatically.",
+    "published": true,
+    "interactiveUrl": "../decks/phase-18-production-evals-fde.html#46"
    }
   ]
  }

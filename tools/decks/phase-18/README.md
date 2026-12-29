@@ -1,6 +1,6 @@
 # Phase 18 teaching deck generator
 
-Builds `static/decks/phase-18-production-evals-fde.html` (24 slides, 5 modules).
+Builds `static/decks/phase-18-production-evals-fde.html` (54 slides, 10 modules).
 
 ```bash
 cd tools/decks/phase-18 && python3 deck.py ../../../static/decks/phase-18-production-evals-fde.html
