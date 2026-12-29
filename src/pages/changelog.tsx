@@ -1,5 +1,6 @@
 import React from 'react';
 import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
 import PageHeader from '@site/src/components/PageHeader';
 import styles from './changelog.module.css';
 
@@ -11,6 +12,19 @@ interface Entry {
 }
 
 const ENTRIES: Entry[] = [
+  {
+    version: 'v6',
+    date: 'Dec 28, 2026',
+    title: 'Learner-first rebuild, all 18 phases live, and the learner app',
+    points: [
+      'Every chapter in Phases 1 to 18 rebuilt on the learner-first template: one-minute summary, interactive step-through diagram, worked example, executed Colab notebook, common mistakes, industry use cases, comparison table, scored quiz and a folded Go deeper section.',
+      'One interactive teaching deck per phase, opened at the right module from every chapter.',
+      'Phases 13 to 18 written in full: build your own LLM and SLM, hyperscaler platforms, enterprise AgentOps and governance, finance/healthcare/telecom deep dives, frontier topics, and capstones with briefs, a build-along, an assessment rubric, certification mapping and a contribution guide.',
+      'Fast-changing facts refreshed to December 2026 with sources, including SR 26-2 (which replaced SR 11-7), the EU AI Omnibus dates, CMS-0057-F, MCP 2026-07-28 and current AI certifications.',
+      'New learner app: course catalog, My learning dashboard with plans and progress, completion tracking in every chapter and the sidebar, quiz scores, and backup and restore. Progress stays in your browser.',
+      'Site search, a redesigned home page, a privacy note, an installable app manifest and accessibility fixes.',
+    ],
+  },
   {
     version: 'v5',
     date: 'Aug 14, 2026',
@@ -47,7 +61,7 @@ const ENTRIES: Entry[] = [
 
 export default function Changelog(): React.JSX.Element {
   return (
-    <Layout title="Changelog" description="Curriculum revision history — v3, v4, and v5 review passes.">
+    <Layout title="Changelog" description="Curriculum revision history: what changed in each release of Regenesis Learn.">
       <div className={styles.container}>
         <PageHeader
           eyebrow="Changelog"
@@ -74,7 +88,7 @@ export default function Changelog(): React.JSX.Element {
 
         <p className={styles.note}>
           Full gap-to-resolution traceability tables for v3 and v5 live alongside the curriculum
-          plan in the repo. See <a href="/roadmap">the Roadmap</a> for what ships next.
+          plan in the repo. See <Link to="/roadmap">the Roadmap</Link> for what ships next.
         </p>
       </div>
     </Layout>

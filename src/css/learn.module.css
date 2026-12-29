@@ -1,0 +1,88 @@
+/* Shared styles for the learner app pages (home, courses, dashboard). */
+.page { max-width: 1180px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+.pageHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.75rem; }
+.kicker { font: 600 0.78rem/1 var(--ifm-font-family-monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ifm-color-primary); margin: 0 0 0.6rem; }
+.h1 { font-size: clamp(1.9rem, 3.2vw, 2.5rem); letter-spacing: -0.02em; margin: 0 0 0.4rem; }
+.lead { font-size: 1.05rem; opacity: 0.8; margin: 0; max-width: 62ch; }
+.muted { opacity: 0.7; font-size: 0.9rem; }
+
+.card {
+  background: #1d1f2d; border: 1px solid var(--regai-hairline); border-radius: 16px; padding: 1.25rem 1.3rem;
+  display: flex; flex-direction: column; gap: 0.6rem; min-width: 0;
+}
+.cardTitle { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+.big { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 996px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .grid4, .grid3, .grid2 { grid-template-columns: 1fr; } }
+
+.btn, .btnGhost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  padding: 0.62rem 1.1rem; border-radius: 999px; font-weight: 600; font-size: 0.95rem;
+  text-decoration: none !important; cursor: pointer; border: 1px solid transparent; line-height: 1.1;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn { background: var(--ifm-color-primary); color: #161826 !important; border-color: var(--ifm-color-primary); }
+.btn:hover { background: var(--ifm-color-primary-light); }
+.btnGhost { background: transparent; color: var(--regai-ink) !important; border-color: var(--regai-hairline); }
+.btnGhost:hover { border-color: var(--ifm-color-primary); }
+.btn:focus-visible, .btnGhost:focus-visible, .chip:focus-visible { outline: 3px solid var(--ifm-color-primary-lighter); outline-offset: 2px; }
+.btnSmall { padding: 0.42rem 0.8rem; font-size: 0.85rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+.track { height: 8px; border-radius: 999px; background: rgba(233, 233, 237, 0.1); overflow: hidden; }
+.fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9184d9, #b5abfc); transition: width 0.3s ease; }
+.fillDone { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+
+.chip {
+  border: 1px solid var(--regai-hairline); background: transparent; color: var(--regai-ink);
+  padding: 0.42rem 0.85rem; border-radius: 999px; font-size: 0.88rem; cursor: pointer;
+}
+.chipOn { background: rgba(181, 171, 252, 0.16); border-color: var(--ifm-color-primary); color: #e7e5fe; }
+
+.input {
+  width: 100%; max-width: 380px; padding: 0.62rem 0.9rem; border-radius: 999px; font-size: 0.95rem;
+  background: #1d1f2d; color: var(--regai-ink); border: 1px solid var(--regai-hairline);
+}
+.input:focus { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+.select { padding: 0.5rem 0.8rem; border-radius: 10px; background: #1d1f2d; color: var(--regai-ink); border: 1px solid var(--regai-hairline); font-size: 0.92rem; }
+
+.badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: rgba(181, 171, 252, 0.14); color: #d2cefd; }
+.badgeGreen { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+
+.section { margin-top: 2.75rem; }
+.h2 { font-size: 1.35rem; margin: 0 0 1rem; letter-spacing: -0.01em; }
+
+/* Course cards */
+.courseCard { gap: 0.7rem; }
+.courseTop { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.phaseNum { font: 600 0.78rem/1 var(--ifm-font-family-monospace); letter-spacing: 0.06em; color: var(--ifm-color-primary); text-transform: uppercase; }
+.courseTitle { font-size: 1.12rem; margin: 0; line-height: 1.3; }
+.courseTitle a { color: var(--regai-ink); }
+.intro { font-size: 0.92rem; opacity: 0.78; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.83rem; opacity: 0.75; margin: 0; padding: 0; list-style: none; }
+.progressLine { display: flex; justify-content: space-between; font-size: 0.82rem; opacity: 0.85; }
+.chapterList { list-style: none; margin: 0.2rem 0 0; padding: 0.6rem 0 0; border-top: 1px solid var(--regai-hairline); display: flex; flex-direction: column; gap: 0.3rem; }
+.chapterList li { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; font-size: 0.88rem; }
+.chapterList a { color: var(--regai-ink); }
+.check { color: #6ee7b7; font-weight: 700; }
+.dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 1.5px solid rgba(233, 233, 237, 0.35); display: inline-block; }
+.toggle { background: none; border: none; color: var(--ifm-color-primary); padding: 0; cursor: pointer; font-size: 0.88rem; font-weight: 600; align-self: flex-start; }
+
+/* Dashboard */
+.ring { width: 92px; height: 92px; flex: none; }
+.ringRow { display: flex; align-items: center; gap: 1rem; }
+.trackCard { cursor: pointer; text-align: left; color: var(--regai-ink); font: inherit; }
+.trackCardOn { border-color: var(--ifm-color-primary); background: rgba(181, 171, 252, 0.08); }
+.phaseRow { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) auto; gap: 1rem; align-items: center; padding: 0.85rem 0; border-bottom: 1px solid var(--regai-hairline); }
+.phaseRow:last-child { border-bottom: none; }
+.phaseRow h3 { font-size: 1rem; margin: 0 0 0.15rem; }
+.phaseRow h3 a { color: var(--regai-ink); }
+@media (max-width: 760px) { .phaseRow { grid-template-columns: 1fr; gap: 0.5rem; } }
+.empty { text-align: center; padding: 2rem 1rem; border: 1px dashed var(--regai-hairline); border-radius: 16px; }
+.activity { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.92rem; }
+.activity li { display: flex; justify-content: space-between; gap: 1rem; }
+.activity a { color: var(--regai-ink); }

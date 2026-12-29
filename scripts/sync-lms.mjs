@@ -129,3 +129,62 @@ const updatedCurriculum = `${curriculum.slice(0, start)}export const PHASES = ${
 await fs.writeFile(curriculumPath, updatedCurriculum);
 await fs.writeFile(phasesPath, `${phasesJson}\n`);
 console.log(`Synced ${liveChapters.size} published chapter${liveChapters.size === 1 ? '' : 's'} into the LMS catalogue.`);
+
+// ---------------------------------------------------------------------------
+// Learner-app catalogue: an accurate, compact view of every phase and chapter
+// used by the home page, course catalogue and dashboard (src/data/catalog.json).
+// Everything is derived from the docs themselves so it never drifts.
+const catalogPath = path.join(root, 'src', 'data', 'catalog.json');
+const num = (re, src) => { const m = src.match(re); return m ? Number(m[1]) : 0; };
+const str = (re, src) => { const m = src.match(re); return m ? m[1] : undefined; };
+const phaseDirs = (await fs.readdir(docsDir, { withFileTypes: true }))
+  .filter((d) => d.isDirectory() && /^\d{2}-/.test(d.name)).map((d) => d.name).sort();
+const catalog = [];
+for (const dir of phaseDirs) {
+  const phaseNum = Number(dir.slice(0, 2));
+  const slug = dir.replace(/^\d{2}-/, '');
+  let indexSrc = '';
+  for (const n of ['index.md', 'index.mdx']) {
+    try { indexSrc = await fs.readFile(path.join(docsDir, dir, n), 'utf8'); break; } catch { /* try next */ }
+  }
+  const im = frontMatter(indexSrc);
+  const body = indexSrc.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+  const intro = (body.split(/\r?\n\s*\r?\n/).find((b) => b.trim() && !b.trim().startsWith('#') && !b.trim().startsWith('import') && !b.trim().startsWith('<') && !b.trim().startsWith(':::')) || '')
+    .replace(/\r?\n/g, ' ').replace(/\[(.*?)\]\([^)]*\)/g, '$1').replace(/\*\*/g, '').trim();
+  const deck = str(/pathname:\/\/\/(decks\/[^)#\s]+\.html)/, indexSrc);
+  const files = (await walk(path.join(docsDir, dir))).filter((f) => /\.mdx?$/.test(f) && !/index\.mdx?$/.test(f));
+  const chapters = [];
+  for (const file of files) {
+    const src = await fs.readFile(file, 'utf8');
+    const meta = frontMatter(src);
+    if (!meta.chapter || !meta.title) continue;
+    const rel = path.relative(docsDir, file).split(path.sep);
+    rel[0] = rel[0].replace(/^\d{2}-/, '');
+    rel[rel.length - 1] = rel[rel.length - 1].replace(/\.mdx?$/, '');
+    chapters.push({
+      id: String(meta.chapter),
+      title: meta.title.replace(/\\"/g, '"'),
+      url: `/docs/${rel.join('/')}`,
+      summary: (meta.lms_summary || '').replace(/\\"/g, '"'),
+      level: str(/<LessonHeader[\s\S]*?level="([^"]+)"/, src) || '',
+      minutes: num(/<LessonHeader[\s\S]*?minutes=\{(\d+)\}/, src),
+      handsOn: num(/<LessonHeader[\s\S]*?handsOn=\{(\d+)\}/, src),
+      notebook: str(/<TryIt[^>]*notebook="([^"]+)"/, src) || null,
+      quiz: /<Quiz[\s>]/.test(src),
+    });
+  }
+  const parts = (id) => String(id).split('.').map(Number);
+  chapters.sort((a, b) => { const [x, y] = [parts(a.id), parts(b.id)]; for (let i = 0; i < Math.max(x.length, y.length); i += 1) { if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0); } return 0; });
+  const levels = chapters.map((c) => c.level).filter(Boolean);
+  const order = ['Beginner', 'Intermediate', 'Advanced'];
+  const present = order.filter((l) => levels.includes(l));
+  const level = present.length ? (present.length > 1 ? `${present[0]} to ${present[present.length - 1]}` : present[0]) : 'Orientation';
+  const curPhase = phases.find((x) => Number(x.num) === phaseNum) || {};
+  const title = (im.title || curPhase.title || curPhase.name || slug).replace(/^Phase \d+\s*[—-]\s*/, '');
+  const fallbackIntro = (phases.find((x) => Number(x.num) === phaseNum) || {}).intro || '';
+  catalog.push({ num: phaseNum, slug, url: indexSrc ? `/docs/${slug}` : (chapters[0] ? chapters[0].url : `/docs/${slug}`), title, intro: intro || fallbackIntro, deck: deck || null, level, levels: present, chapters });
+}
+await fs.mkdir(path.dirname(catalogPath), { recursive: true });
+await fs.writeFile(catalogPath, `${JSON.stringify(catalog, null, 1)}\n`);
+console.log(`Wrote learner catalogue: ${catalog.length} phases, ${catalog.reduce((n, p) => n + p.chapters.length, 0)} chapters.`);
+

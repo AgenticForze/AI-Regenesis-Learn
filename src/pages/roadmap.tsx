@@ -1,5 +1,6 @@
 import React from 'react';
 import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
 import PageHeader from '@site/src/components/PageHeader';
 import styles from './roadmap.module.css';
 
@@ -13,74 +14,16 @@ interface Milestone {
 }
 
 const MILESTONES: Milestone[] = [
-  {
-    id: 'M0',
-    scope: 'Repo & site scaffold',
-    deliverable:
-      "Docusaurus site live with Phase 0 content (incl. the AI Roles map, 0.3), all 19 phase shells, both chapter templates, CI/CD, and the site's design system.",
-    status: 'shipped',
-  },
-  {
-    id: 'M1',
-    scope: 'Phases 1–2',
-    deliverable: 'AI/ML + Deep Learning foundations fully written to Content Standard.',
-    status: 'in-progress',
-  },
-  {id: 'M2', scope: 'Phases 3–4', deliverable: 'NLP/LLM + Generative AI foundations.', status: 'planned'},
-  {
-    id: 'M3',
-    scope: 'Phase 5',
-    deliverable: 'Prompting, incl. structured-output/constrained-decoding chapter (5.4).',
-    status: 'planned',
-  },
-  {
-    id: 'M4',
-    scope: 'Phase 6',
-    deliverable: 'RAG & Knowledge Systems, incl. semantic caching (6.7) and OKF (6.10).',
-    status: 'planned',
-  },
-  {id: 'M5', scope: 'Phase 7', deliverable: 'Fine-Tuning & Alignment.', status: 'planned'},
-  {
-    id: 'M6',
-    scope: 'Phase 8',
-    deliverable:
-      'Agent Foundations, incl. context-engineering (8.6) and Conversational & Agent UX Design (8.9).',
-    status: 'planned',
-  },
-  {
-    id: 'M7',
-    scope: 'Phases 9–12',
-    deliverable:
-      'Framework landscape survey, Architectures (incl. hybrid orchestration 10.4, sandboxing 10.5), Multi-Agent, deep framework/protocol dives — the flagship agentic core.',
-    status: 'planned',
-  },
-  {
-    id: 'M8',
-    scope: 'Phase 13',
-    deliverable:
-      'Advanced Infrastructure Track (Build-Your-Own-LLM/SLM), incl. synthetic data (13.7) and inference optimization (13.10).',
-    status: 'planned',
-  },
-  {id: 'M9', scope: 'Phase 14', deliverable: 'Hyperscaler platform foundations.', status: 'planned'},
-  {
-    id: 'M10',
-    scope: 'Phase 15',
-    deliverable:
-      'Enterprise AgentOps/Governance, incl. expanded evaluation (15.2), identity/OAuth (15.5), gateway/router (15.6), and AI Product Strategy (15.11).',
-    status: 'planned',
-  },
-  {
-    id: 'M11',
-    scope: 'Phase 16',
-    deliverable: 'Finance/Health/Telco domain deep dives, incl. quant backtesting and TM Forum/network-slicing use cases.',
-    status: 'planned',
-  },
-  {
-    id: 'M12',
-    scope: 'Phases 17–18',
-    deliverable: 'Frontier topics + Capstones; open contribution process goes live.',
-    status: 'planned',
-  },
+  {id: 'M0', scope: 'Site and Phase 0', deliverable: 'Site, design system, CI/CD, orientation chapters and the AI roles map.', status: 'shipped'},
+  {id: 'M1', scope: 'Phases 1–4', deliverable: 'AI, machine learning, deep learning, NLP and generative AI foundations, with notebooks and decks.', status: 'shipped'},
+  {id: 'M2', scope: 'Phases 5–7', deliverable: 'Prompt engineering and LLM apps, RAG (with the interactive course), fine-tuning and alignment.', status: 'shipped'},
+  {id: 'M3', scope: 'Phases 8–12', deliverable: 'Agent foundations, frameworks landscape, agentic architectures, multi-agent systems, and the frameworks and protocols deep dive (MCP, A2A).', status: 'shipped'},
+  {id: 'M4', scope: 'Phases 13–15', deliverable: 'Build your own LLM and SLM, hyperscaler platforms, enterprise AgentOps, security and governance.', status: 'shipped'},
+  {id: 'M5', scope: 'Phases 16–18', deliverable: 'Finance, healthcare and telecom deep dives; frontier topics; production readiness, evals, capstones and the contribution guide.', status: 'shipped'},
+  {id: 'M6', scope: 'Learner app', deliverable: 'Course catalog, My learning dashboard, completion tracking, quiz scores, search and backup of progress.', status: 'shipped'},
+  {id: 'M7', scope: 'Q1 2027 review', deliverable: 'Quarterly review of fast-changing chapters: regulations (16.x), platforms (Phase 14), standards (17.9) and certifications (18.6).', status: 'in-progress'},
+  {id: 'M8', scope: 'More practice', deliverable: 'More build-along tutorials, one per capstone brief, and more red-team eval tasks.', status: 'planned'},
+  {id: 'M9', scope: 'Community', deliverable: 'Contributed use cases and chapters through the 18.7 contribution path.', status: 'planned'},
 ];
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -93,13 +36,13 @@ export default function Roadmap(): React.JSX.Element {
   return (
     <Layout
       title="Roadmap"
-      description="Build milestones for the Regenesis Learn curriculum, M0 through M12."
+      description="What has shipped in Regenesis Learn and what comes next."
     >
       <div className={styles.container}>
         <PageHeader
           eyebrow="Build Roadmap"
-          title="Thirteen milestones, shipping incrementally"
-          subtitle="The site is public and growing from M0 onward — not held back for a big launch. Each milestone ships as a deployed increment."
+          title="All 19 phases are live"
+          subtitle="Every phase is written, with notebooks, decks and quizzes. Next comes quarterly review of fast-changing content and more hands-on practice."
         />
 
         <ol className={styles.timeline}>
@@ -107,7 +50,7 @@ export default function Roadmap(): React.JSX.Element {
             <li key={m.id} className={styles.item}>
               <div className={styles.marker}>
                 <span className={`${styles.dot} ${styles[m.status]}`} />
-                {m.id !== 'M12' && <span className={styles.line} />}
+                {m.id !== MILESTONES[MILESTONES.length - 1].id && <span className={styles.line} />}
               </div>
               <div className={styles.content}>
                 <div className={styles.rowHead}>
@@ -124,10 +67,8 @@ export default function Roadmap(): React.JSX.Element {
         </ol>
 
         <p className={styles.note}>
-          Note: M6/M7 are sequential and uninterrupted (no infrastructure detour) — Phase 13 was
-          deliberately moved after the core agentic phases so the main Practitioner flow
-          (Prompting → RAG → Fine-Tuning → Agents) stays unbroken. See{' '}
-          <a href="/changelog">the changelog</a> for the reasoning.
+          Want to help? See the <Link to="/docs/capstones-and-contributing/18-7-contribution-guide">contribution guide</Link>,
+          and <Link to="/changelog">the changelog</Link> for what changed in each release.
         </p>
       </div>
     </Layout>

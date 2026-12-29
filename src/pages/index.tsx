@@ -1,154 +1,240 @@
 import React from 'react';
 import Layout from '@theme/Layout';
-import Heading from '@theme/Heading';
-import AltitudeGauge from '@site/src/components/AltitudeGauge';
-import LearningPathCard from '@site/src/components/LearningPathCard';
-import PrincipleCard from '@site/src/components/PrincipleCard';
-import styles from './index.module.css';
-import phases from '@site/static/lms/data/phases.json';
+import Link from '@docusaurus/Link';
+import {useHistory} from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import {PHASES, ALL_CHAPTERS, TRACKS, TOTAL_MINUTES, NOTEBOOKS, DECKS, CHAPTER_BY_ID, trackChapters, chapterMinutes, hours} from '@site/src/lib/catalog';
+import {useProgress, setPlan} from '@site/src/lib/progress';
+import s from '@site/src/css/learn.module.css';
+import h from './index.module.css';
 
-// Counts come from the LMS catalogue, which `npm run build` regenerates from chapter front matter,
-// so the homepage never drifts from what is actually published.
-const ALL_CHAPTERS = (phases as Array<{chapters: Array<{published?: boolean}>}>).flatMap((p) => p.chapters);
-const STATS = [
-  {value: String(phases.length), label: 'Phases, FL00 → FL18'},
-  {value: String(ALL_CHAPTERS.filter((c) => c.published).length), label: 'Chapters live'},
-  {value: String(ALL_CHAPTERS.length), label: 'Chapters planned'},
-  {value: '3', label: 'Industries: Finance, Health, Telco'},
+const STEPS = [
+  {n: '01', t: 'Read', d: 'Each chapter opens with a one-minute summary and an interactive diagram you can step through, then a worked example.'},
+  {n: '02', t: 'Practice', d: 'Open the chapter’s notebook in Google Colab. It runs in the browser, with no installs, GPU or API key.'},
+  {n: '03', t: 'Present', d: 'Every phase has one interactive slide deck with presenter notes, ready for study groups and team training.'},
+  {n: '04', t: 'Check and track', d: 'Take the scored quiz, mark chapters complete and follow your plan on your dashboard.'},
 ];
 
-const PRINCIPLES = [
-  {
-    number: '01',
-    name: 'Dual-Altitude Explanation',
-    description: 'A plain-language pass and a rigorous deep-dive pass for every concept — read only what your role needs.',
-  },
-  {
-    number: '02',
-    name: 'Comparative Framing',
-    description: "Every concept sits next to the two or three things people confuse it with, and a straight answer on which to use when.",
-  },
-  {
-    number: '03',
-    name: 'Domain-Grounded',
-    description: 'Four worked use cases apiece in Finance, Healthcare, and Telecom — never toy examples.',
-  },
-  {
-    number: '04',
-    name: 'Architecture-First',
-    description: 'Anything with moving parts gets a labeled reference architecture diagram, not just prose.',
-  },
+const GROUPS = [
+  {name: 'Foundations', range: [0, 4], d: 'Machine learning, deep learning, language models and generative AI.'},
+  {name: 'Build with LLMs', range: [5, 7], d: 'Prompting and LLM apps, retrieval (RAG), fine-tuning and alignment.'},
+  {name: 'Agents', range: [8, 12], d: 'Agent foundations, frameworks, architectures, multi-agent systems, MCP and A2A.'},
+  {name: 'Production and enterprise', range: [13, 15], d: 'Your own models, hyperscaler platforms, AgentOps, security and governance.'},
+  {name: 'Domains and frontier', range: [16, 17], d: 'Finance, healthcare and telecom deep dives; where agents are heading.'},
+  {name: 'Capstone', range: [18, 18], d: 'Production readiness, evals, the forward deployed engineer and your capstone.'},
 ];
 
-export default function Home(): JSX.Element {
+const DOMAINS = [
+  {t: 'Financial services', items: ['Research copilot with number checks', 'Underwriting with adverse-action reasons', 'Fraud investigation and surveillance'], to: '/docs/domain-deep-dives/finance'},
+  {t: 'Healthcare', items: ['Ambient scribe with faithfulness checks', 'Prior authorization (CMS-0057-F)', 'Care coordination and trial matching'], to: '/docs/domain-deep-dives/healthcare'},
+  {t: 'Telecom', items: ['AIOps toward autonomous networks', 'TM Forum Open APIs and CAMARA', 'Network slices and SLA guards'], to: '/docs/domain-deep-dives/telecom'},
+];
+
+const FAQ = [
+  ['Is it free?', 'Yes. All chapters, notebooks and decks are free and open source. Content is licensed CC BY-SA 4.0.'],
+  ['Do I need an account?', 'No. Your progress, quiz scores and plan are saved in your browser. You can download a backup from your dashboard and restore it on another device.'],
+  ['What do I need to install?', 'Nothing. Chapters read in the browser and notebooks open in Google Colab with synthetic data, so no GPU or API keys are needed.'],
+  ['Who is it for?', 'Engineers, data scientists, architects and technical leaders, especially in finance, healthcare and telecom, who need AI that holds up in production.'],
+  ['How long does it take?', `The whole program is about ${Math.round(TOTAL_MINUTES / 60)} hours. Most learners follow one track at 3 to 6 hours a week.`],
+  ['Is the content current?', 'Chapters that depend on fast-changing facts (regulations, platforms, certifications) carry dates and sources, and are reviewed quarterly.'],
+];
+
+function HeroPreview() {
+  const p = useProgress();
+  const last = p.last ? CHAPTER_BY_ID.get(p.last.id) : null;
+  const sample = last || CHAPTER_BY_ID.get('6.4')!;
+  const done = ALL_CHAPTERS.filter((c) => p.completed.includes(c.id)).length;
+  return (
+    <div className={h.preview} aria-hidden="true">
+      <div className={h.previewHead}><span className={h.dots}><i /><i /><i /></span><span>{last || done ? 'My learning' : 'My learning · preview'}</span></div>
+      <div className={h.previewBody}>
+        <div className={h.pLabel}>{last ? 'Continue where you left off' : 'Up next'}</div>
+        <div className={h.pTitle}>{sample.id} {sample.title}</div>
+        <div className={h.pMeta}>{chapterMinutes(sample)} min · notebook · quiz · slides</div>
+        <div className={h.pBar}><span style={{width: last ? '62%' : '38%'}} /></div>
+        <div className={h.pGrid}>
+          <div><b>{done || 12}</b><span>chapters done</span></div>
+          <div><b>{Object.keys(p.quiz).length || 9}</b><span>quizzes</span></div>
+          <div><b>{done ? Math.round((100 * done) / ALL_CHAPTERS.length) : 7}%</b><span>overall</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HeroCtas() {
+  const p = useProgress();
+  const returning = p.completed.length > 0 || !!p.last;
+  const last = p.last ? CHAPTER_BY_ID.get(p.last.id) : null;
+  return (
+    <div className={h.ctas}>
+      {returning && last ? <Link className={s.btn} to={last.url}>Continue learning</Link> : <Link className={s.btn} to="/dashboard">Start learning free</Link>}
+      <Link className={s.btnGhost} to="/courses">Browse 19 courses</Link>
+    </div>
+  );
+}
+
+function TrackCards() {
+  const history = useHistory();
+  const dash = useBaseUrl('/dashboard');
+  return (
+    <div className={s.grid3}>
+      {TRACKS.filter((t) => t.id !== 'everything').map((t) => {
+        const ch = trackChapters(t);
+        return (
+          <div key={t.id} className={`${s.card} ${h.trackCard}`}>
+            <h3 className={h.cardH}>{t.name}</h3>
+            <p className={h.cardP}>{t.who}</p>
+            <p className={s.muted} style={{margin: 0}}>Phases {t.phases.filter((x) => x > 0).join(', ')}</p>
+            <p className={s.muted} style={{margin: 0}}>{ch.length} chapters · {hours(ch.reduce((n, c) => n + chapterMinutes(c), 0))}</p>
+            <div style={{marginTop: 'auto', paddingTop: '0.4rem'}}>
+              <button type="button" className={`${s.btnGhost} ${s.btnSmall}`}
+                onClick={() => { setPlan({track: t.id, hoursPerWeek: 4, startedAt: new Date().toISOString()}); history.push(dash); }}>
+                Choose this track
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function Home(): React.JSX.Element {
+  const stats = [
+    [String(PHASES.length), 'phases'],
+    [String(ALL_CHAPTERS.length), 'chapters'],
+    [String(NOTEBOOKS), 'Colab notebooks'],
+    [String(DECKS), 'slide decks'],
+    [`${Math.round(TOTAL_MINUTES / 60)} h`, 'of learning'],
+  ];
   return (
     <Layout
-      title="AI Foundations to Advanced Agentic AI"
-      description="A GitHub-hosted knowledge base teaching AI from first principles to advanced Agentic AI, grounded in Finance, Healthcare, and Telecom use cases."
-    >
-      <header className={styles.hero}>
-        <div className={styles.heroInner}>
-          <p className={styles.eyebrow}>Nineteen phases · FL00 &rarr; FL18</p>
-          <Heading as="h1" className={styles.title}>
-            Every concept, two altitudes.
-          </Heading>
-          <p className={styles.subtitle}>
-            Regenesis Learn teaches AI from first principles through advanced Agentic AI —
-            a plain-language pass and a rigorous deep-dive pass for every concept, grounded
-            in real Financial Services, Healthcare, and Telecom use cases instead of toy examples.
-          </p>
-          <div className={styles.heroCtas}>
-            <a className={styles.ctaPrimary} href="/docs/orientation/0-1-welcome">
-              Start Reading &rarr;
-            </a>
-            <a className={styles.ctaSecondary} href="/docs/orientation/0-3-ai-roles-in-the-market">
-              Find Your Role
-            </a>
+      title="Production AI for regulated industries"
+      description="Free, open AI curriculum from machine learning foundations to production agentic AI, with interactive chapters, Colab notebooks, slide decks and quizzes grounded in finance, healthcare and telecom.">
+      <header className={h.hero}>
+        <div className={h.heroInner}>
+          <div className={h.heroText}>
+            <p className={s.kicker}>Free and open · Learn at your own pace</p>
+            <h1 className={h.title}>Production AI for regulated industries</h1>
+            <p className={h.sub}>
+              Go from machine learning foundations to agentic AI you can ship, with interactive chapters, hands-on notebooks, slide decks and quizzes built around real finance, healthcare and telecom work.
+            </p>
+            <HeroCtas />
+            <p className={h.note}>No account or installs. Your progress saves in your browser.</p>
           </div>
-          <AltitudeGauge />
+          <HeroPreview />
         </div>
       </header>
 
-      <section className={styles.statsBar}>
-        <div className={styles.statsInner}>
-          {STATS.map((s) => (
-            <div key={s.label} className={styles.stat}>
-              <span className={styles.statValue}>{s.value}</span>
-              <span className={styles.statLabel}>{s.label}</span>
-            </div>
-          ))}
-        </div>
+      <section className={h.stats} aria-label="Program at a glance">
+        {stats.map(([v, l]) => <div key={l} className={h.stat}><b>{v}</b><span>{l}</span></div>)}
       </section>
 
-      <main className={styles.main}>
-        <section className={styles.paths}>
-          <p className={styles.sectionEyebrow}>Choose your path</p>
-          <div className={styles.pathGrid}>
-            <LearningPathCard
-              name="Foundations Track"
-              audience="New to AI"
-              route="Phase 0 → 1 → 2 → 3 → 4 → 5 → (RAG or Agents)"
-              href="/docs/orientation/0-2-learning-paths-personas"
-              accent="teal"
-            />
-            <LearningPathCard
-              name="Practitioner / Builder Track"
-              audience="Some ML/GenAI experience"
-              route="Phase 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 (Phase 13 optional)"
-              href="/docs/orientation/0-2-learning-paths-personas"
-              accent="amber"
-            />
-            <LearningPathCard
-              name="Advanced / Architect Track"
-              audience="Already building agentic systems"
-              route="Phase 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17"
-              href="/docs/orientation/0-2-learning-paths-personas"
-              accent="ink"
-            />
+      <main>
+        <section className={h.band}>
+          <div className={h.inner}>
+            <p className={s.kicker}>How it works</p>
+            <h2 className={h.h2}>Every chapter, the same four steps</h2>
+            <div className={s.grid4}>
+              {STEPS.map((x) => (
+                <div key={x.n} className={s.card}>
+                  <span className={h.stepN}>{x.n}</span>
+                  <h3 className={h.cardH}>{x.t}</h3>
+                  <p className={h.cardP}>{x.d}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className={styles.roles}>
-          <div className={styles.rolesCard}>
-            <p className={styles.sectionEyebrow}>New in v5</p>
-            <Heading as="h2">Not sure which path fits your job?</Heading>
-            <p>
-              The AI Roles in the Market chapter maps all fifteen major AI/agentic job roles —
-              from Data Scientist to Multi-Agent Systems Architect to AI Governance Specialist —
-              to the exact phases and chapters that role needs, plus the certifications worth
-              pursuing for it.
-            </p>
-            <a className={styles.rolesLink} href="/docs/orientation/0-3-ai-roles-in-the-market">
-              Open the AI Roles Map &rarr;
-            </a>
+        <section className={h.band}>
+          <div className={h.inner}>
+            <p className={s.kicker}>Learning tracks</p>
+            <h2 className={h.h2}>Pick a path that fits where you are</h2>
+            <TrackCards />
           </div>
         </section>
 
-        <section className={styles.principlesSection}>
-          <p className={styles.sectionEyebrow}>Why it's built this way</p>
-          <div className={styles.principlesGrid}>
-            {PRINCIPLES.map((p) => (
-              <PrincipleCard key={p.number} {...p} />
-            ))}
-          </div>
-          <div className={styles.principlesFooter}>
-            <a href="/about">Read the full design philosophy &rarr;</a>
+        <section className={h.band}>
+          <div className={h.inner}>
+            <p className={s.kicker}>Built for regulated industries</p>
+            <h2 className={h.h2}>Real use cases, real rules</h2>
+            <p className={h.lead}>Every chapter shows how the idea applies in finance, healthcare and telecom. Phase 16 goes deep on the regulations and the agents that matter most in each.</p>
+            <div className={s.grid3}>
+              {DOMAINS.map((d) => (
+                <div key={d.t} className={s.card}>
+                  <h3 className={h.cardH}>{d.t}</h3>
+                  <ul className={h.list}>{d.items.map((i) => <li key={i}>{i}</li>)}</ul>
+                  <Link to={d.to} className={h.more}>Explore {d.t.toLowerCase()} →</Link>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section className={styles.growth}>
-          <div className={styles.growthCard}>
-            <p className={styles.sectionEyebrow}>Continuously growing</p>
-            <Heading as="h2">Content ships incrementally, not in one big launch</Heading>
-            <p>
-              Every merge to <code>main</code> deploys automatically. See what's shipped and
-              what's next on the <a href="/roadmap">Roadmap</a>, or what changed and why in each
-              curriculum revision on the <a href="/changelog">Changelog</a>.
-            </p>
+        <section className={h.band}>
+          <div className={h.inner}>
+            <p className={s.kicker}>The curriculum</p>
+            <h2 className={h.h2}>19 phases, from first principles to your capstone</h2>
+            <div className={s.grid3}>
+              {GROUPS.map((g) => (
+                <div key={g.name} className={s.card}>
+                  <h3 className={h.cardH}>{g.name}</h3>
+                  <p className={h.cardP}>{g.d}</p>
+                  <ul className={h.phaseLinks}>
+                    {PHASES.filter((p) => p.num >= g.range[0] && p.num <= g.range[1]).map((p) => (
+                      <li key={p.num}><Link to={p.url}><span>{p.num}</span>{p.title}</Link></li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <div style={{textAlign: 'center', marginTop: '1.5rem'}}><Link className={s.btnGhost} to="/courses">See all courses</Link></div>
           </div>
+        </section>
+
+        <section className={h.band}>
+          <div className={`${h.inner} ${h.split}`}>
+            <div>
+              <p className={s.kicker}>Finish with proof</p>
+              <h2 className={h.h2}>A capstone you can show</h2>
+              <p className={h.lead}>Build one end-to-end agent with sandboxed tools, policies, traces and evals, then assess it with the published rubric. The certification map shows which exams each phase prepares you for.</p>
+              <div className={h.ctas} style={{justifyContent: 'flex-start'}}>
+                <Link className={s.btn} to="/docs/capstones-and-contributing/18-3-capstone-project-briefs">See capstone briefs</Link>
+                <Link className={s.btnGhost} to="/docs/capstones-and-contributing/18-6-certification-and-external-learning-path-mapping">Certification map</Link>
+              </div>
+            </div>
+            <ol className={h.timeline}>
+              <li><b>Brief</b><span>Nine sections, scope out included</span></li>
+              <li><b>Evals first</b><span>At least eight tasks before the model</span></li>
+              <li><b>Build in stages</b><span>One change per stage, measured</span></li>
+              <li><b>Gated demo</b><span>Eval report, system card, review</span></li>
+            </ol>
+          </div>
+        </section>
+
+        <section className={h.band} aria-labelledby="faq-h">
+          <div className={h.inner} style={{maxWidth: 860}}>
+            <p className={s.kicker}>Questions</p>
+            <h2 className={h.h2} id="faq-h">Frequently asked</h2>
+            <div className={h.faq}>
+              {FAQ.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className={h.final}>
+          <h2 className={h.h2}>Start your first chapter today</h2>
+          <p className={h.lead} style={{margin: '0 auto 1.4rem'}}>Pick a track, set a weekly pace, and learn at your own speed.</p>
+          <HeroCtas />
         </section>
       </main>
     </Layout>
   );
 }
-

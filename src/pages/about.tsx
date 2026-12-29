@@ -1,5 +1,6 @@
 import React from 'react';
 import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
 import PageHeader from '@site/src/components/PageHeader';
 import PrincipleCard from '@site/src/components/PrincipleCard';
 import styles from './about.module.css';
@@ -21,7 +22,7 @@ const PRINCIPLES = [
     number: '03',
     name: 'Domain-Grounded, Not Toy-Grounded',
     description:
-      'Every chapter carries worked use cases from Financial Services and Healthcare, each with the problem, the fix and the risk to watch, plus a worked example with real numbers from its notebook, so learners see the concept solving a problem that looks like their job.',
+      'Every chapter carries worked use cases from finance and healthcare (and telecom in the domain phases), each with the problem, the fix and the risk to watch, plus a worked example with real numbers from its notebook, so learners see the concept solving a problem that looks like their job.',
   },
   {
     number: '04',
@@ -41,7 +42,7 @@ export default function About(): React.JSX.Element {
         <PageHeader
           eyebrow="Design Philosophy"
           title="Why this site is built the way it is"
-          subtitle="Four principles run through all nineteen phases. They're not decoration — every review pass (v3, v4, v5) exists to close gaps against these four things, not to add pages for their own sake."
+          subtitle="Regenesis Learn is a free, open curriculum that takes engineers and leaders from AI foundations to production agentic systems in regulated industries. Four principles run through all nineteen phases."
         />
 
         <div className={styles.grid}>
@@ -59,9 +60,9 @@ export default function About(): React.JSX.Element {
             comparison table, a scored quiz, key takeaways and a folded Go deeper section with the
             full technical depth. Each phase also has one teaching deck that opens at the right
             module from every chapter. See{' '}
-            <a href="/docs/orientation/0-6-content-standard-explained">
+            <Link to="/docs/orientation/0-6-content-standard-explained">
               0.6 The Content Standard, Explained
-            </a>{' '}
+            </Link>{' '}
             for how to use each part.
           </p>
         </section>
@@ -69,22 +70,22 @@ export default function About(): React.JSX.Element {
         <section className={styles.section}>
           <h2>How the site stays honest as it grows</h2>
           <p>
-            This is a continuously growing knowledge base, not a fixed course — new chapters start
-            from a GitHub issue, get written against the shared template, and go live the moment
-            they merge. There's no "big launch" being held back. Periodic judge-LLM review passes
-            (the process behind v3, v4, and v5 of the curriculum) are run quarterly to catch new
-            production patterns before they become content gaps — see the{' '}
-            <a href="/changelog">Changelog</a> for what each pass found and fixed, and the{' '}
-            <a href="/roadmap">Roadmap</a> for what ships next.
+            New chapters start from a GitHub issue, are written against the shared template, pass
+            a linter and a build, and go live the moment they merge. Chapters that depend on facts
+            that change (regulations, platforms, certifications) carry dates and sources and are
+            reviewed quarterly. See the{' '}
+            <Link to="/changelog">Changelog</Link> for what each pass found and fixed, and the{' '}
+            <Link to="/roadmap">Roadmap</Link> for what ships next.
           </p>
         </section>
 
         <section className={styles.section}>
           <h2>Built with</h2>
           <p>
-            Docusaurus 3 (React + MDX) for versioned docs and MDX-embeddable components; Mermaid
-            for architecture diagrams authored as version-controlled text; GitHub Actions for
-            build/deploy on every merge to <code>main</code>. See{' '}
+            Docusaurus 3 (React and MDX) with interactive components for diagrams, quizzes and
+            progress; Jupyter notebooks that open in Google Colab; one generated slide deck per
+            phase; and GitHub Actions to build and deploy on every merge to <code>main</code>. Learner
+            progress is stored only in your browser (see the <Link to="/privacy">privacy note</Link>). See{' '}
             <a href="https://github.com/AgenticForze/AI-Regenesis-Learn">the GitHub repo</a> for the
             full stack and contribution workflow.
           </p>

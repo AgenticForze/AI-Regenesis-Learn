@@ -19,7 +19,7 @@ Every chapter follows the same pattern, so you always know where you are:
 3. **The idea in plain words**, with an **interactive diagram**. Press **Play** or step through with **Next**; on a phone, the diagram zooms to each step.
 4. **Worked example**: real numbers, worked step by step.
 5. **Try it**: a short notebook that runs free in Google Colab. Nothing to install.
-6. **Common mistakes**, **industry cases** and a **five-question quiz**. Score 4 or more to mark the chapter complete in your [Regenesis Learn progress](pathname:///lms/AI-Regenesis-Learn.html).
+6. **Common mistakes**, **industry cases** and a **five-question quiz**. Score 4 or more to mark the chapter complete in your [Regenesis Learn progress](/dashboard).
 7. **Go deeper** (folded): formal definitions, formulas and sources, for when you want more.
 
 ## Teaching deck

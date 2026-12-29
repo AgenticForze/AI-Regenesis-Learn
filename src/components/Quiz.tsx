@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import {setCompleted, notifyProgress} from '@site/src/lib/progress';
 import styles from './Quiz.module.css';
 
 /**
@@ -24,7 +25,6 @@ interface QuizProps {
   passMark?: number;
 }
 
-const LMS_KEY = 'rgl.nocturne.v1';
 const QUIZ_KEY = 'rgl.quiz.v1';
 
 function readJSON(key: string): any {
@@ -43,17 +43,13 @@ function writeJSON(key: string, value: unknown) {
   }
 }
 
-function markComplete(chapter: string, score: number, total: number) {
+function saveScore(chapter: string, score: number, total: number, passed: boolean) {
   const quiz = readJSON(QUIZ_KEY) || {};
   const prev = quiz[chapter];
   quiz[chapter] = {best: Math.max(score, prev?.best ?? 0), total, at: new Date().toISOString()};
   writeJSON(QUIZ_KEY, quiz);
-  const lms = readJSON(LMS_KEY) || {cart: [], progress: [], enrolled: [], hpw: 6, target: 'agent-developer'};
-  const progress: string[] = Array.isArray(lms.progress) ? lms.progress : [];
-  if (!progress.includes(chapter)) {
-    lms.progress = progress.concat([chapter]);
-    writeJSON(LMS_KEY, lms);
-  }
+  if (passed) setCompleted(chapter, true);
+  else notifyProgress();
 }
 
 export default function Quiz({chapter, questions, passMark = 4}: QuizProps): React.JSX.Element {
@@ -72,7 +68,7 @@ export default function Quiz({chapter, questions, passMark = 4}: QuizProps): Rea
 
   useEffect(() => {
     if (done) {
-      if (score >= passMark) markComplete(chapter, score, questions.length);
+      saveScore(chapter, score, questions.length, score >= passMark);
       setBest((b) => Math.max(b ?? 0, score));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

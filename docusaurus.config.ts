@@ -7,7 +7,7 @@ import rehypeKatex from 'rehype-katex';
 const config: Config = {
   stylesheets: [{href: '/AI-Regenesis-Learn/katex/katex.min.css', type: 'text/css'}],
   title: 'Regenesis Learn',
-  tagline: 'Production AI for regulated industries — Finance, Healthcare & Telecom',
+  tagline: 'Production AI for regulated industries: finance, healthcare and telecom',
   favicon: 'img/favicon.ico',
 
   future: {
@@ -20,7 +20,30 @@ const config: Config = {
       onBrokenMarkdownLinks: 'throw',
     },
   },
-  themes: ['@docusaurus/theme-mermaid'],
+  themes: [
+    '@docusaurus/theme-mermaid',
+    [
+      '@easyops-cn/docusaurus-search-local',
+      {
+        hashed: true,
+        indexDocs: true,
+        indexPages: false,
+        indexBlog: false,
+        docsRouteBasePath: '/docs',
+        highlightSearchTermsOnTargetPage: true,
+        searchResultLimits: 8,
+        explicitSearchResultPath: true,
+      },
+    ],
+  ],
+
+  headTags: [
+    {tagName: 'link', attributes: {rel: 'manifest', href: '/AI-Regenesis-Learn/manifest.webmanifest'}},
+    {tagName: 'meta', attributes: {name: 'theme-color', content: '#161826'}},
+    {tagName: 'link', attributes: {rel: 'apple-touch-icon', href: '/AI-Regenesis-Learn/img/icon-192.png'}},
+    {tagName: 'meta', attributes: {name: 'apple-mobile-web-app-capable', content: 'yes'}},
+    {tagName: 'meta', attributes: {name: 'apple-mobile-web-app-title', content: 'Regenesis Learn'}},
+  ],
 
   url: 'https://agenticforze.github.io',
   baseUrl: '/AI-Regenesis-Learn/',
@@ -59,39 +82,38 @@ const config: Config = {
   themeConfig: {
     image: 'img/social-card.jpg',
     colorMode: {
-      defaultMode: 'light',
-      respectPrefersColorScheme: true,
+      defaultMode: 'dark',
+      disableSwitch: true,
+      respectPrefersColorScheme: false,
     },
+    metadata: [
+      {name: 'keywords', content: 'AI course, agentic AI, RAG, LLM, MLOps, AgentOps, AI governance, finance AI, healthcare AI, telecom AI'},
+      {name: 'twitter:card', content: 'summary_large_image'},
+    ],
     navbar: {
       title: 'Regenesis Learn',
       logo: {
-        alt: 'Regenesis Learn — altitude gauge logo',
+        alt: 'Regenesis Learn',
         src: 'img/logo.svg',
       },
       items: [
+        {to: '/courses', label: 'Courses', position: 'left'},
         {
           type: 'docSidebar',
           sidebarId: 'phaseSidebar',
           position: 'left',
           label: 'Curriculum',
         },
-        {
-          to: '/docs/orientation/0-2-learning-paths-personas',
-          label: 'Learning Paths',
-          position: 'left',
-        },
-        {
-          to: '/docs/orientation/0-3-ai-roles-in-the-market',
-          label: 'AI Roles Map',
-          position: 'left',
-        },
-        {to: '/roadmap', label: 'Roadmap', position: 'left'},
-        {to: '/changelog', label: 'Changelog', position: 'left'},
-        {to: '/about', label: 'About', position: 'right'},
+        {to: '/docs/orientation/0-2-learning-paths-personas', label: 'Learning paths', position: 'left'},
+        {to: '/docs/capstones-and-contributing/18-3-capstone-project-briefs', label: 'Capstones', position: 'left'},
+        {type: 'search', position: 'right'},
+        {to: '/dashboard', label: 'My learning', position: 'right', className: 'navbar-cta'},
         {
           href: 'https://github.com/AgenticForze/AI-Regenesis-Learn',
-          label: 'GitHub',
           position: 'right',
+          label: 'GitHub',
+          className: 'header-github-link',
+          'aria-label': 'GitHub repository',
         },
       ],
     },
@@ -99,34 +121,38 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Start Here',
+          title: 'Learn',
           items: [
-            {label: 'Welcome & How to Use This KMS', to: '/docs/orientation/0-1-welcome'},
-            {label: 'Learning Paths & Personas', to: '/docs/orientation/0-2-learning-paths-personas'},
-            {label: 'AI Roles in the Market', to: '/docs/orientation/0-3-ai-roles-in-the-market'},
+            {label: 'Courses', to: '/courses'},
+            {label: 'My learning', to: '/dashboard'},
+            {label: 'Curriculum map', to: '/docs'},
+            {label: 'Learning paths', to: '/docs/orientation/0-2-learning-paths-personas'},
+            {label: 'AI roles map', to: '/docs/orientation/0-3-ai-roles-in-the-market'},
           ],
         },
         {
-          title: 'Flagship Phases',
+          title: 'Popular',
           items: [
-            {label: 'Phase 8 — Agent Foundations', to: '/docs/agents-foundations'},
-            {label: 'Phase 10 — Agentic Architectures', to: '/docs/agentic-architectures'},
-            {label: 'Phase 11 — Multi-Agent Systems', to: '/docs/multi-agent-systems'},
-            {label: 'Phase 6 — RAG Interactive Course', to: '/docs/rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production'},
+            {label: 'RAG and knowledge systems', to: '/docs/rag-knowledge-systems'},
+            {label: 'Agentic architectures', to: '/docs/agentic-architectures'},
+            {label: 'Enterprise AgentOps and governance', to: '/docs/enterprise-agentops-governance'},
+            {label: 'Domain deep dives', to: '/docs/domain-deep-dives'},
+            {label: 'Capstone briefs', to: '/docs/capstones-and-contributing/18-3-capstone-project-briefs'},
           ],
         },
         {
-          title: 'Contribute',
+          title: 'About',
           items: [
-            {label: 'About This Site', to: '/about'},
+            {label: 'About Regenesis Learn', to: '/about'},
             {label: 'Roadmap', to: '/roadmap'},
             {label: 'Changelog', to: '/changelog'},
-            {label: 'Contribution Guide', to: '/docs/capstones-and-contributing'},
+            {label: 'Privacy', to: '/privacy'},
+            {label: 'Contribute', to: '/docs/capstones-and-contributing/18-7-contribution-guide'},
             {label: 'GitHub', href: 'https://github.com/AgenticForze/AI-Regenesis-Learn'},
           ],
         },
       ],
-      copyright: `© ${new Date().getFullYear()} Regenesis Learn. Built with Docusaurus. Content licensed CC BY-SA 4.0.`,
+      copyright: `© ${new Date().getFullYear()} Regenesis Learn · Content licensed CC BY-SA 4.0 · Not legal, clinical or investment advice.`,
     },
     prism: {
       // The site's `--ifm-background-color` is forced dark for both

@@ -1,0 +1,2217 @@
+[
+ {
+  "num": 0,
+  "slug": "orientation",
+  "url": "/docs/orientation/0-1-welcome",
+  "title": "Program Orientation",
+  "intro": "How the program works, which path fits you, and how job titles in the market map onto the nineteen phases.",
+  "deck": null,
+  "level": "Orientation",
+  "levels": [],
+  "chapters": [
+   {
+    "id": "0.1",
+    "title": "Welcome & How to Use This Knowledge Base",
+    "url": "/docs/orientation/0-1-welcome",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   },
+   {
+    "id": "0.2",
+    "title": "Learning Paths & Personas",
+    "url": "/docs/orientation/0-2-learning-paths-personas",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   },
+   {
+    "id": "0.3",
+    "title": "AI Roles in the Market: Definitions, Responsibilities & Your Curriculum Path",
+    "url": "/docs/orientation/0-3-ai-roles-in-the-market",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   },
+   {
+    "id": "0.4",
+    "title": "Prerequisites Self-Assessment",
+    "url": "/docs/orientation/0-4-prerequisites-self-assessment",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   },
+   {
+    "id": "0.5",
+    "title": "Glossary & Notation Conventions",
+    "url": "/docs/orientation/0-5-glossary-notation-conventions",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   },
+   {
+    "id": "0.6",
+    "title": "The Content Standard, Explained to Learners",
+    "url": "/docs/orientation/0-6-content-standard-explained",
+    "summary": "",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   }
+  ]
+ },
+ {
+  "num": 1,
+  "slug": "ai-ml-foundations",
+  "url": "/docs/ai-ml-foundations",
+  "title": "AI & Machine Learning Foundations",
+  "intro": "The building blocks: what AI and machine learning are, how models learn, how to tell whether they work, and how to use them responsibly. No prior ML experience is needed.",
+  "deck": "decks/phase-1-ai-ml-foundations.html",
+  "level": "Beginner",
+  "levels": [
+   "Beginner"
+  ],
+  "chapters": [
+   {
+    "id": "1.1",
+    "title": "What Is Artificial Intelligence? History, AI Winters, Narrow vs. General AI",
+    "url": "/docs/ai-ml-foundations/1-1-what-is-ai",
+    "summary": "What AI is, why its definition keeps moving, how six eras and two AI winters got us to today, and why every system you can use today is still narrow AI.",
+    "level": "Beginner",
+    "minutes": 12,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": true
+   },
+   {
+    "id": "1.2",
+    "title": "A Taxonomy of AI: Rule-Based, Machine Learning, Deep Learning, Generative, and Agentic",
+    "url": "/docs/ai-ml-foundations/1-2-taxonomy-of-ai",
+    "summary": "The five kinds of AI — rule-based, machine learning, deep learning, generative and agentic — what makes each one different, and how real systems stack them together.",
+    "level": "Beginner",
+    "minutes": 14,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-1/1-2-rules-vs-learning.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.3",
+    "title": "Machine Learning Foundations: Supervised, Unsupervised, and Reinforcement Learning",
+    "url": "/docs/ai-ml-foundations/1-3-ml-foundations",
+    "summary": "The three ways a machine learns — from labeled examples, from unlabeled data, and from rewards — what feedback each one gets, and when to use which.",
+    "level": "Beginner",
+    "minutes": 14,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-1/1-3-supervised-vs-unsupervised.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.4",
+    "title": "Core ML Concepts: Features, Train/Validation/Test, Bias-Variance, and Overfitting",
+    "url": "/docs/ai-ml-foundations/1-4-core-ml-concepts",
+    "summary": "Why a model is graded on data it has never seen, how to split data into training, validation and test sets, and how to spot and fix overfitting and underfitting.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-1/1-4-overfitting.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.5",
+    "title": "Classical ML Algorithms Landscape: A Comparison",
+    "url": "/docs/ai-ml-foundations/1-5-classical-ml-algorithms",
+    "summary": "How the main classical algorithms think — linear and logistic regression, decision trees, ensembles, k-nearest neighbors, SVM and Naive Bayes — and how to pick one for a real problem.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-1/1-5-compare-algorithms.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.6",
+    "title": "Evaluation Metrics: Accuracy, Precision/Recall, F1, ROC-AUC, and RMSE",
+    "url": "/docs/ai-ml-foundations/1-6-evaluation-metrics",
+    "summary": "How to measure whether a model is any good: the confusion matrix, why accuracy misleads on rare events, precision versus recall, F1, ROC-AUC, and RMSE and MAE for numbers.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-1/1-6-thresholds-and-metrics.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.7",
+    "title": "Data Foundations: Pipelines, Feature Engineering, and Data Quality",
+    "url": "/docs/ai-ml-foundations/1-7-data-foundations",
+    "summary": "Why most ML problems are data problems: how a data pipeline works, how to clean data and build features, the four dimensions of data quality, and how to avoid training-serving skew.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-1/1-7-clean-and-prepare-data.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.8",
+    "title": "Math Refresher for AI: Linear Algebra, Probability, Statistics, and Optimization",
+    "url": "/docs/ai-ml-foundations/1-8-math-refresher",
+    "summary": "The four kinds of math behind machine learning — linear algebra, probability, statistics and optimization — each explained with a small worked example you can check by hand.",
+    "level": "Beginner",
+    "minutes": 18,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-1/1-8-math-by-hand.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "1.9",
+    "title": "Ethics & Responsible AI Foundations: Bias, Fairness, and Explainability",
+    "url": "/docs/ai-ml-foundations/1-9-ethics-responsible-ai",
+    "summary": "Where bias enters an ML system, the main ways to define fairness and why they conflict, how explanations work, and how to audit a model before and after it ships.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-1/1-9-fairness-check.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 2,
+  "slug": "deep-learning-foundations",
+  "url": "/docs/deep-learning-foundations",
+  "title": "Deep Learning Foundations",
+  "intro": "From the perceptron to the Transformer: neural network mechanics, optimization, and the architectures every modern LLM is built on.",
+  "deck": "decks/phase-2-deep-learning-foundations.html",
+  "level": "Beginner to Intermediate",
+  "levels": [
+   "Beginner",
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "2.1",
+    "title": "Neural Networks 101: From Perceptron to MLP",
+    "url": "/docs/deep-learning-foundations/2-1-neural-networks-101",
+    "summary": "How a neural network works: the perceptron, why one neuron cannot solve XOR, how hidden layers and activation functions bend the decision boundary, and the forward pass worked by hand.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-2/2-1-perceptron-vs-mlp.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.2",
+    "title": "Backpropagation & Optimization: How Networks Actually Learn",
+    "url": "/docs/deep-learning-foundations/2-2-backpropagation-optimization",
+    "summary": "How networks learn: the loss, backpropagation as the chain rule run backwards, one gradient step worked by hand, SGD versus momentum versus Adam, vanishing gradients and learning-rate choices.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-2/2-2-backprop-and-optimizers.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.3",
+    "title": "Convolutional Neural Networks: Architecture & Use Cases",
+    "url": "/docs/deep-learning-foundations/2-3-convolutional-neural-networks",
+    "summary": "How convolutional neural networks see: filters that slide across an image, feature maps, pooling, parameter sharing, the edge-to-object hierarchy, and residual connections.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-2/2-3-cnn-vs-mlp-digits.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.4",
+    "title": "Sequence Models Before Transformers: RNN, LSTM, GRU",
+    "url": "/docs/deep-learning-foundations/2-4-sequence-models-rnn-lstm-gru",
+    "summary": "How networks handle sequences before Transformers: the recurrent hidden state, why plain RNNs forget, how LSTM and GRU gates keep memory alive, and where they still fit.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-2/2-4-rnn-vs-lstm-memory.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.5",
+    "title": "The Transformer Architecture: A Deep Dive",
+    "url": "/docs/deep-learning-foundations/2-5-transformer-architecture",
+    "summary": "How the Transformer works: self-attention as a soft lookup, queries, keys and values, multi-head attention, positional encoding, masking, the encoder and decoder, and the quadratic cost of long inputs.",
+    "level": "Intermediate",
+    "minutes": 18,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-2/2-5-attention-by-hand.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.6",
+    "title": "Transfer Learning & the Pretrain-Then-Adapt Paradigm",
+    "url": "/docs/deep-learning-foundations/2-6-transfer-learning-pretrain-then-adapt",
+    "summary": "Why modern AI starts from pretrained models: feature extraction versus fine-tuning, when each works best, catastrophic forgetting, and the pretrain-then-adapt pattern behind today's vision and language models.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-2/2-6-transfer-learning-digits.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.7",
+    "title": "Deep Learning Frameworks Compared: PyTorch, TensorFlow, and JAX",
+    "url": "/docs/deep-learning-foundations/2-7-deep-learning-frameworks-compared",
+    "summary": "What deep learning frameworks actually do — automatic differentiation, GPU tensors and ready-made layers — and how PyTorch, TensorFlow and JAX differ in style, deployment and speed.",
+    "level": "Beginner",
+    "minutes": 13,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-2/2-7-autodiff-pytorch-and-jax.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "2.8",
+    "title": "Hardware for AI: GPUs, TPUs, and Training vs. Inference Compute Economics",
+    "url": "/docs/deep-learning-foundations/2-8-hardware-for-ai-gpus-tpus-compute-economics",
+    "summary": "Why AI runs on GPUs and TPUs, compute-bound versus memory-bound work, mixed precision and quantization, and how to estimate training and inference cost with simple rules of thumb.",
+    "level": "Beginner",
+    "minutes": 16,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-2/2-8-compute-and-cost.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 3,
+  "slug": "nlp-llm-foundations",
+  "url": "/docs/nlp-llm-foundations",
+  "title": "NLP & Language Model Foundations",
+  "intro": "How raw text becomes tokens, embeddings, and eventually the LLM landscape you're choosing a base model from today.",
+  "deck": "decks/phase-3-nlp-llm-foundations.html",
+  "level": "Beginner to Intermediate",
+  "levels": [
+   "Beginner",
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "3.1",
+    "title": "NLP Fundamentals: Tokenization, Embeddings, Vector Semantics",
+    "url": "/docs/nlp-llm-foundations/3-1-nlp-fundamentals-tokenization-embeddings-vector-semantics",
+    "summary": "How text becomes numbers: tokenization, vocabularies and token IDs, why IDs and one-hot vectors carry no meaning, and how learned embeddings put similar words close together so similarity becomes geometry.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-3/3-1-tokens-and-embeddings.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.2",
+    "title": "From Word2Vec to Contextual Embeddings (BERT-Era Shift)",
+    "url": "/docs/nlp-llm-foundations/3-2-word2vec-to-contextual-embeddings-bert-era-shift",
+    "summary": "How embeddings are trained and why one vector per word was not enough: Word2Vec's predict-the-neighbors trick, the 'bank' problem of static embeddings, and how ELMo and BERT compute a fresh vector for every use of a word.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-3/3-2-static-vs-contextual.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.3",
+    "title": "Language Modeling Objectives: Causal LM vs. Masked LM vs. Seq2Seq",
+    "url": "/docs/nlp-llm-foundations/3-3-language-modeling-objectives-causal-masked-seq2seq",
+    "summary": "The three training objectives behind every language model: causal (predict the next token), masked (fill in the blanks) and sequence-to-sequence (read one text, write another), what each model is allowed to see, and what each ends up good at.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-3/3-3-three-objectives.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.4",
+    "title": "Evolution of LLMs: GPT / BERT / T5 Families, Compared",
+    "url": "/docs/nlp-llm-foundations/3-4-evolution-of-llms-gpt-bert-t5-families-compared",
+    "summary": "The three model families built on the three objectives: decoder-only GPT, encoder-only BERT and encoder-decoder T5/BART, how each evolved, what each can and cannot do, and how to pick one for a task.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-3/3-4-three-families.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.5",
+    "title": "Tokenizers Deep Dive: BPE, WordPiece, SentencePiece",
+    "url": "/docs/nlp-llm-foundations/3-5-tokenizers-deep-dive-bpe-wordpiece-sentencepiece",
+    "summary": "How subword tokenizers build their vocabularies: byte pair encoding, WordPiece and SentencePiece (Unigram), the trade-off between vocabulary size and sequence length, and why rare words and other languages cost more tokens.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-3/3-5-bpe-from-scratch.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.6",
+    "title": "Scaling Laws & Emergent Abilities",
+    "url": "/docs/nlp-llm-foundations/3-6-scaling-laws-emergent-abilities",
+    "summary": "How model quality grows with size, data and compute: Kaplan's power laws, Chinchilla's compute-optimal correction, why many 2026 models train past it, and whether 'emergent abilities' are real or an artifact of how we measure.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-3/3-6-scaling-laws.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "3.7",
+    "title": "The 2026 Model Landscape: Open vs. Closed, Size Classes, Choosing a Base Model",
+    "url": "/docs/nlp-llm-foundations/3-7-2026-model-landscape-open-vs-closed-size-classes-choosing-a-base-model",
+    "summary": "How to choose a base model in 2026: open-weight versus closed API models, what 'open' licenses really allow, frontier, mid-size and small size classes, and a requirements-first process that weighs compliance, quality, cost and team skills together.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-3/3-7-choosing-a-base-model.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 4,
+  "slug": "generative-ai-foundations",
+  "url": "/docs/generative-ai-foundations",
+  "title": "Generative AI Foundations",
+  "intro": "Generative vs. discriminative modeling, decoding strategies, multimodal generation, and the responsible-GenAI baseline every later phase builds on.",
+  "deck": "decks/phase-4-generative-ai-foundations.html",
+  "level": "Beginner to Intermediate",
+  "levels": [
+   "Beginner",
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "4.1",
+    "title": "What Is Generative AI? Generative vs. Discriminative Models",
+    "url": "/docs/generative-ai-foundations/4-1-what-is-generative-ai-generative-vs-discriminative-models",
+    "summary": "What makes a model generative: discriminative models learn to label, generative models learn how the data is spread so they can create new examples; explicit versus implicit density, mode collapse, and the trilemma of quality, diversity and speed.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-4/4-1-generative-vs-discriminative.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.2",
+    "title": "Generative Model Families Compared: LLMs, Diffusion Models, GANs, VAEs",
+    "url": "/docs/generative-ai-foundations/4-2-generative-model-families-compared-llms-diffusion-gans-vaes",
+    "summary": "The four families behind today's generative AI: autoregressive models, GANs, VAEs and diffusion models, how each one generates, and how they trade off sample quality, diversity and speed.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-4/4-2-four-families-on-a-ring.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.3",
+    "title": "How LLMs Generate Text: Decoding Strategies",
+    "url": "/docs/generative-ai-foundations/4-3-how-llms-generate-text-decoding-strategies",
+    "summary": "How a language model turns next-token probabilities into text: greedy decoding and beam search, temperature, top-k and top-p sampling, why the most likely text is often repetitive, and how speculative decoding speeds generation without changing the output.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-4/4-3-decoding-strategies.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.4",
+    "title": "Multimodal Generative AI: Text-to-Image, Text-to-Video, Speech",
+    "url": "/docs/generative-ai-foundations/4-4-multimodal-generative-ai-text-to-image-text-to-video-speech",
+    "summary": "How generative AI goes beyond text: text-to-image diffusion with cross-attention and classifier-free guidance, text-to-video as diffusion over space and time, and token-based speech generation, plus the new risks each brings.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-4/4-4-guided-diffusion.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.5",
+    "title": "Context Windows, Memory Limits & Cost/Latency Trade-offs",
+    "url": "/docs/generative-ai-foundations/4-5-context-windows-memory-limits-cost-latency-tradeoffs",
+    "summary": "What a context window is and what long context really costs: quadratic attention in prefill, the KV cache in decode, grouped-query attention and FlashAttention, information lost in the middle, and why retrieval often beats stuffing everything in.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-4/4-5-context-cost.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.6",
+    "title": "Hallucination: Causes, Types, and Mitigation Strategies (Primer)",
+    "url": "/docs/generative-ai-foundations/4-6-hallucination-causes-types-mitigation-strategies-primer",
+    "summary": "Why language models state false things with confidence: intrinsic versus extrinsic hallucination, the statistical floor from rare facts, how right-or-wrong grading rewards guessing, and how self-consistency, grounding and verification reduce the risk.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-4/4-6-hallucination.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "4.7",
+    "title": "Responsible GenAI: Content Safety, Watermarking, Provenance",
+    "url": "/docs/generative-ai-foundations/4-7-responsible-genai-content-safety-watermarking-provenance",
+    "summary": "Three layers of responsible generative AI: content safety through red-teaming and moderation classifiers, watermarking that hides a detectable signal in generated content, and provenance records such as C2PA, with what each can and cannot do.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-4/4-7-watermark-and-provenance.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 5,
+  "slug": "prompt-engineering",
+  "url": "/docs/prompt-engineering",
+  "title": "Prompt Engineering & LLM Application Development",
+  "intro": "From zero-shot prompting through schema-enforced structured outputs to your first production LLM app architecture.",
+  "deck": "decks/phase-5-prompt-engineering.html",
+  "level": "Beginner to Advanced",
+  "levels": [
+   "Beginner",
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "5.1",
+    "title": "Prompting Fundamentals: Zero-Shot, Few-Shot, Instruction Following",
+    "url": "/docs/prompt-engineering/5-1-prompting-fundamentals-zero-shot-few-shot-instruction-following",
+    "summary": "How to communicate a task to a language model without changing its weights: zero-shot and few-shot prompting, why instruction tuning made zero-shot work, and how example choice and order bias the answers.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-1-zero-and-few-shot.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.2",
+    "title": "Advanced Prompting Patterns: Chain-of-Thought, Self-Consistency, Tree-of-Thought",
+    "url": "/docs/prompt-engineering/5-2-advanced-prompting-patterns-chain-of-thought-self-consistency-tree-of-thought",
+    "summary": "Prompting patterns for multi-step reasoning: chain-of-thought, zero-shot 'think step by step', self-consistency voting and tree-of-thought search, when each helps, and what it costs.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-5/5-2-reasoning-and-voting.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.3",
+    "title": "Structured Outputs & Tool/Function Calling, the Basics",
+    "url": "/docs/prompt-engineering/5-3-structured-outputs-tool-function-calling-basics",
+    "summary": "How to get machine-readable output and let models use your functions: why prompted JSON fails, native structured outputs, the tool-calling loop where your code runs the function, and why valid output still needs checking.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-3-structured-outputs-and-tools.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.4",
+    "title": "Structured Output Enforcement & Constrained Decoding, Deep Dive",
+    "url": "/docs/prompt-engineering/5-4-structured-output-enforcement-constrained-decoding-deep-dive",
+    "summary": "How constrained decoding guarantees output format: compiling a schema or regular expression into a grammar, masking every disallowed token at each step, the token-boundary and compile-time pitfalls, and why a format guarantee is not a value guarantee.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-4-constrained-decoding.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.5",
+    "title": "System Prompts, Guardrails & Prompt-Injection Defense",
+    "url": "/docs/prompt-engineering/5-5-system-prompts-guardrails-prompt-injection-defense",
+    "summary": "How system prompts set behavior, why prompt injection lets untrusted text act as instructions, how indirect injection hides in documents and web pages, and the layered defenses: instruction hierarchy, detection, separation and least privilege.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-5-prompt-injection.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.6",
+    "title": "Prompt Optimization & Evaluation (Versioning, A/B Testing Prompts)",
+    "url": "/docs/prompt-engineering/5-6-prompt-optimization-evaluation-versioning-ab-testing",
+    "summary": "How to treat prompts like code: versioning, golden test sets, choosing graders including LLM-as-judge and its biases, testing whether a change is real, sizing A/B tests, and automatic prompt optimization.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-6-evaluating-prompts.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.7",
+    "title": "Architecture Patterns for Your First LLM App",
+    "url": "/docs/prompt-engineering/5-7-architecture-patterns-for-your-first-llm-app",
+    "summary": "The layers around a model call in a real LLM application: orchestration, caching, a gateway with fallback, retries, streaming, validation and observability, with the cost and reliability each one buys.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-7-app-architecture.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "5.8",
+    "title": "Prompting vs. Fine-Tuning vs. RAG, A Decision Framework",
+    "url": "/docs/prompt-engineering/5-8-prompting-vs-fine-tuning-vs-rag-decision-framework",
+    "summary": "How to choose between prompting, retrieval-augmented generation and fine-tuning: what problem each solves, why knowledge belongs in retrieval and behavior in fine-tuning, and how cost changes with volume.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-5/5-8-prompt-rag-or-finetune.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 6,
+  "slug": "rag-knowledge-systems",
+  "url": "/docs/rag-knowledge-systems",
+  "title": "Retrieval-Augmented Generation & Knowledge Systems",
+  "intro": "Grounding LLMs in real knowledge: vector search, RAG architecture, GraphRAG, semantic caching, and Google Cloud's Open Knowledge Format.",
+  "deck": "decks/rag-full-course.html",
+  "level": "Beginner to Advanced",
+  "levels": [
+   "Beginner",
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "6.1",
+    "title": "Why RAG? The Limits of Parametric Knowledge",
+    "url": "/docs/rag-knowledge-systems/6-1-why-rag-limits-of-parametric-knowledge",
+    "summary": "Why language models need retrieval: knowledge in the weights is uneven, frozen at training time, untraceable and hard to update, and how retrieval-augmented generation adds a second memory you can update, cite and control.",
+    "level": "Beginner",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-6/6-1-why-rag.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.2",
+    "title": "Embeddings & Vector Search Foundations",
+    "url": "/docs/rag-knowledge-systems/6-2-embeddings-vector-search-foundations",
+    "summary": "How semantic search works: embeddings place similar text close together, similarity measures compare them, and approximate nearest-neighbor indexes such as IVF and HNSW trade a little recall for a lot of speed.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-2-vector-search.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.3",
+    "title": "Vector Databases Compared",
+    "url": "/docs/rag-knowledge-systems/6-3-vector-databases-compared",
+    "summary": "What a vector database adds around an index: updates, metadata filtering, multi-tenancy, hybrid search and operations; how to size memory, when compression costs recall, and how to choose between libraries, extensions and managed services.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-3-vector-db-sizing.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.4",
+    "title": "RAG Architecture Deep Dive",
+    "url": "/docs/rag-knowledge-systems/6-4-rag-architecture-deep-dive",
+    "summary": "The full RAG pipeline: ingestion and parsing, chunking that keeps facts with their conditions, keyword, dense and hybrid retrieval, reranking, and grounded generation with citations.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-4-hybrid-retrieval.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.5",
+    "title": "Advanced RAG Patterns",
+    "url": "/docs/rag-knowledge-systems/6-5-advanced-rag-patterns",
+    "summary": "Patterns that go beyond one search: query rewriting and multi-query fusion, reranking, corrective and self-reflective RAG, hierarchical summaries, GraphRAG and agentic retrieval, and when each is worth its cost.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-5-advanced-rag.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.6",
+    "title": "Knowledge Graphs + LLMs",
+    "url": "/docs/rag-knowledge-systems/6-6-knowledge-graphs-and-llms",
+    "summary": "How knowledge graphs complement retrieval: entities and relationships as explicit structure, multi-hop questions answered by traversal with an auditable path, entity resolution, and using LLMs to build and query graphs.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-6-knowledge-graph.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.7",
+    "title": "Caching Infrastructure for GenAI & Agents",
+    "url": "/docs/rag-knowledge-systems/6-7-caching-infrastructure-for-genai-and-agents",
+    "summary": "Three layers of caching for LLM and RAG systems: provider prompt (prefix) caching, exact-match response caching and semantic caching, how to tune a semantic cache's threshold, and what must never be cached.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-7-semantic-cache.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.8",
+    "title": "Evaluating RAG Systems: Retrieval Metrics, Faithfulness, RAGAS",
+    "url": "/docs/rag-knowledge-systems/6-8-evaluating-rag-systems",
+    "summary": "How to measure a RAG system: retrieval metrics (recall, precision, MRR, nDCG), generation metrics (faithfulness, answer relevance, context precision and recall), frameworks such as RAGAS, and building evaluation sets that catch regressions.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-6/6-8-rag-evaluation.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.9",
+    "title": "RAG Reference Architecture Blueprint",
+    "url": "/docs/rag-knowledge-systems/6-9-rag-reference-architecture-blueprint",
+    "summary": "A production RAG blueprint: ingestion and indexing pipelines, the online query path, evaluation-gated releases, observability, security and governance, with latency and cost budgets for each stage.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-6/6-9-latency-and-cost.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.10",
+    "title": "Open Knowledge Format (OKF): A Portable, Agent-Readable Knowledge Standard",
+    "url": "/docs/rag-knowledge-systems/6-10-open-knowledge-format",
+    "summary": "The Open Knowledge Format: organizational knowledge as a directory of markdown files with YAML front matter and links, why a shared format removes custom connectors, how to validate and filter a bundle before ingestion, and what OKF leaves out.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-6/6-10-okf-ingestion.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "6.11",
+    "title": "Interactive Course: RAG from Zero to Production Architecture",
+    "url": "/docs/rag-knowledge-systems/6-11-interactive-course-rag-zero-to-production",
+    "summary": "A 176-slide interactive course that walks the whole RAG stack in 18 modules, from ingestion to production, security and forward deployed engineering, with a diagram on every slide and the top five production anti-patterns for every module.",
+    "level": "",
+    "minutes": 0,
+    "handsOn": 0,
+    "notebook": null,
+    "quiz": false
+   }
+  ]
+ },
+ {
+  "num": 7,
+  "slug": "finetuning-alignment",
+  "url": "/docs/finetuning-alignment",
+  "title": "Fine-Tuning, Alignment & Model Customization",
+  "intro": "When to fine-tune instead of prompt or retrieve, and how to do it — PEFT, RLHF/DPO, distillation, and deployment.",
+  "deck": "decks/phase-7-finetuning-alignment.html",
+  "level": "Intermediate to Advanced",
+  "levels": [
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "7.1",
+    "title": "When to Fine-Tune vs. Prompt vs. RAG: A Decision Framework",
+    "url": "/docs/finetuning-alignment/7-1-fine-tune-vs-prompt-vs-rag-decision-framework",
+    "summary": "When fine-tuning is the right tool: the knowledge-versus-behavior test, why facts belong in retrieval, what fine-tuning reliably changes, and how volume and prompt length decide whether it pays.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-7/7-1-knowledge-or-behavior.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.2",
+    "title": "Full Fine-Tuning vs. Parameter-Efficient Fine-Tuning, Compared",
+    "url": "/docs/finetuning-alignment/7-2-full-fine-tuning-vs-peft-compared",
+    "summary": "How fine-tuning is done in practice: full fine-tuning versus parameter-efficient methods, how LoRA learns a small low-rank update, QLoRA on quantized models, and serving many adapters on one base model.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-7/7-2-lora-from-scratch.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.3",
+    "title": "Alignment Techniques Deep Dive: Instruction Tuning, RLHF, RLAIF, DPO",
+    "url": "/docs/finetuning-alignment/7-3-alignment-techniques-deep-dive",
+    "summary": "How models are taught to behave as people want: instruction tuning, reinforcement learning from human feedback with a reward model, AI feedback (RLAIF and constitutions), and direct preference optimization that learns from preference pairs without a reward model.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-7/7-3-dpo-toy.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.4",
+    "title": "Domain Adaptation & Continual Pretraining",
+    "url": "/docs/finetuning-alignment/7-4-domain-adaptation-continual-pretraining",
+    "summary": "Adapting a model to a specialist domain or keeping it current: domain-adaptive and task-adaptive pretraining, catastrophic forgetting, replay and other ways to keep old skills, and when retrieval is the cheaper answer.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-7/7-4-forgetting-and-replay.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.5",
+    "title": "Model Compression: Distillation, Quantization, Pruning",
+    "url": "/docs/finetuning-alignment/7-5-model-compression-distillation-quantization-pruning",
+    "summary": "Making models smaller and cheaper to run: quantization to fewer bits, pruning unimportant weights, and distillation into a small student, with where each one breaks and how to combine them.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-7/7-5-compression.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.6",
+    "title": "Evaluating & Benchmarking Fine-Tuned Models",
+    "url": "/docs/finetuning-alignment/7-6-evaluating-benchmarking-fine-tuned-models",
+    "summary": "How to tell whether a fine-tune really improved things: target-task metrics, general-capability and safety regressions, confidence intervals, contamination checks, LLM-as-judge biases and human evaluation.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-7/7-6-evaluating-fine-tunes.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "7.7",
+    "title": "Deployment Considerations for Custom Models",
+    "url": "/docs/finetuning-alignment/7-7-deployment-considerations-for-custom-models",
+    "summary": "Getting a fine-tuned model safely into production: merged models versus many adapters on one base, shadow and canary rollouts, monitoring for drift and regressions, versioning and rollback.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-7/7-7-serving-and-rollout.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 8,
+  "slug": "agents-foundations",
+  "url": "/docs/agents-foundations",
+  "title": "AI Agents: Foundations",
+  "intro": "What an agent actually is, the agent loop, tool use, memory, context engineering, and agent UX — the flagship phase most Practitioners come for.",
+  "deck": "decks/phase-8-agents-foundations.html",
+  "level": "Beginner to Intermediate",
+  "levels": [
+   "Beginner",
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "8.1",
+    "title": "What Is an \"Agent\"? From Classical AI Agents to LLM Agents",
+    "url": "/docs/agents-foundations/8-1-what-is-an-agent-classical-ai-to-llm-agents",
+    "summary": "What an agent is: something that senses an environment and acts on it toward a goal, in a loop. The classical PEAS definition, the agent types from reflex to learning, and what an LLM changes (and does not).",
+    "level": "Beginner",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-8/8-1-reflex-vs-model-based-agent.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.2",
+    "title": "Anatomy of an LLM Agent: Perception, Reasoning, Memory, Action, Tools",
+    "url": "/docs/agents-foundations/8-2-anatomy-of-an-llm-agent-perception-reasoning-memory-action-tools",
+    "summary": "The five parts inside an LLM agent: perception builds the context, reasoning (the LLM) decides, memory keeps what must outlive one call, action turns a decision into a specific call, and tools carry it out.",
+    "level": "Beginner",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-8/8-2-five-parts-agent.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.3",
+    "title": "The Agent Loop: Plan, Act, Observe, Reflect (ReAct and Beyond)",
+    "url": "/docs/agents-foundations/8-3-the-agent-loop-plan-act-observe-reflect-react-and-beyond",
+    "summary": "The agent loop: plan the next step, act, observe the result, and reflect after a failure. How ReAct interleaves reasoning and tool use, why one reasoning pass cannot handle multi-step tasks, and how to stop honestly.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-3-agent-loop.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.4",
+    "title": "Tool Use and Function Calling: A Deep Dive",
+    "url": "/docs/agents-foundations/8-4-tool-use-and-function-calling-deep-dive",
+    "summary": "How agents use tools safely: a tool definition with a name, description and schema; structured calls instead of parsed prose; validation before execution; sending errors back so the model can correct itself; and parallel calls.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-4-validated-tool-calls.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.5",
+    "title": "Memory Systems for Agents: A Comparative Deep Dive",
+    "url": "/docs/agents-foundations/8-5-memory-systems-for-agents-compared",
+    "summary": "How agents remember beyond one context window: working, episodic, semantic and procedural memory; write and retrieval policies; MemGPT and Generative Agents; and how stale or conflicting memories go wrong.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-5-memory-stream.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.6",
+    "title": "Context Engineering for Agents",
+    "url": "/docs/agents-foundations/8-6-context-engineering-for-agents",
+    "summary": "Context engineering: choosing what goes into an agent’s limited context at each step. System prompts at the right altitude, tools as context, just-in-time retrieval, and compaction, notes and sub-agents for long tasks.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-6-context-budget.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.7",
+    "title": "Planning and Reasoning Strategies for Agents: A Comparative Map",
+    "url": "/docs/agents-foundations/8-7-planning-and-reasoning-strategies-for-agents",
+    "summary": "A map of agent planning strategies on two axes: how far ahead the agent commits (step by step vs a full plan) and the shape of reasoning (chain, tree, graph). Plan-and-execute, re-planning and how to choose by cost and reliability.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-7-plan-vs-react.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.8",
+    "title": "Terminology Untangled: Agent vs. Workflow vs. Assistant vs. Copilot vs. Chatbot",
+    "url": "/docs/agents-foundations/8-8-terminology-untangled-agent-workflow-assistant-copilot-chatbot",
+    "summary": "Agent, workflow, assistant, copilot, chatbot: two questions that separate them. Who decides the next step at runtime (code or the model), and how much the system does on its own (answers, suggests, or acts).",
+    "level": "Beginner",
+    "minutes": 10,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-8/8-8-classify-systems.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.9",
+    "title": "Conversational and Agent UX Design",
+    "url": "/docs/agents-foundations/8-9-conversational-and-agent-ux-design",
+    "summary": "Designing how people experience agents: setting expectations before the first message, showing status by how long work takes, confirming only risky actions, handling mistakes, and remembering without surprising the user.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-8/8-9-status-and-confirmation.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "8.10",
+    "title": "Single-Agent Reference Architecture Blueprint",
+    "url": "/docs/agents-foundations/8-10-single-agent-reference-architecture-blueprint",
+    "summary": "The single-agent blueprint: input guardrails, context and memory, a planning loop with validated tools, confirmation for risky actions, output checks, and logging, assembled into one system and traced end to end.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-8/8-10-single-agent-blueprint.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 9,
+  "slug": "agentic-frameworks-landscape",
+  "url": "/docs/agentic-frameworks-landscape",
+  "title": "Agentic Frameworks Landscape",
+  "intro": "A high-level, breadth-first survey of orchestration frameworks, cloud-native agent builders, and the protocol layer, before the site goes deep on frameworks and protocols in Phase 12 and on cloud platforms in Phase 14 and Phase 15.",
+  "deck": "decks/phase-9-agentic-frameworks-landscape.html",
+  "level": "Beginner",
+  "levels": [
+   "Beginner"
+  ],
+  "chapters": [
+   {
+    "id": "9.1",
+    "title": "Why an Ecosystem Landscape Chapter? How to Read This Phase",
+    "url": "/docs/agentic-frameworks-landscape/9-1-why-an-ecosystem-landscape-chapter-how-to-read-this-phase",
+    "summary": "How to read the agent ecosystem: three families (frameworks you import, cloud platforms someone else runs, protocols that let parts talk), what each covers of the single-agent blueprint, and what always stays yours.",
+    "level": "Beginner",
+    "minutes": 8,
+    "handsOn": 8,
+    "notebook": "notebooks/phase-9/9-1-map-your-stack.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.2",
+    "title": "Orchestration Frameworks at a Glance",
+    "url": "/docs/agentic-frameworks-landscape/9-2-orchestration-frameworks-at-a-glance",
+    "summary": "Four orchestration frameworks and the idea behind each: LangGraph’s explicit graph, CrewAI’s role-based crews, Microsoft Agent Framework (successor to AutoGen and Semantic Kernel) and the OpenAI Agents SDK’s few primitives with handoffs.",
+    "level": "Beginner",
+    "minutes": 10,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-9/9-2-three-orchestration-styles.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.3",
+    "title": "Cloud-Native Agent Builders at a Glance",
+    "url": "/docs/agentic-frameworks-landscape/9-3-cloud-native-agent-builders-at-a-glance",
+    "summary": "The three hyperscaler agent platforms: Amazon Bedrock AgentCore, Microsoft Foundry Agent Service and Google’s Gemini Enterprise Agent Platform (formerly Vertex AI). What a managed platform includes and how its costs compare with running a framework yourself.",
+    "level": "Beginner",
+    "minutes": 10,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-9/9-3-managed-vs-self-run-cost.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.4",
+    "title": "Protocol Layer at a Glance: MCP and A2A in One Page",
+    "url": "/docs/agentic-frameworks-landscape/9-4-protocol-layer-at-a-glance-mcp-and-a2a-in-one-page",
+    "summary": "The two agent protocols: MCP connects an AI application to tools and data; A2A connects independently built agents to each other. How each works in outline, and why both now sit under the Agentic AI Foundation.",
+    "level": "Beginner",
+    "minutes": 10,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-9/9-4-mcp-and-a2a-messages.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.5",
+    "title": "Open-Source vs. Managed/Proprietary Frameworks: High-Level Trade-offs",
+    "url": "/docs/agentic-frameworks-landscape/9-5-open-source-vs-managed-proprietary-frameworks-hl-trade-offs",
+    "summary": "Two separate axes for every framework and platform: open or proprietary code, and self-run or managed operations. The trade-offs that follow (cost model, customization ceiling, switching cost) and how an adapter layer reduces lock-in.",
+    "level": "Beginner",
+    "minutes": 10,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-9/9-5-two-axes-switching-cost.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.6",
+    "title": "How to Pick a Starting Framework for Your First Project",
+    "url": "/docs/agentic-frameworks-landscape/9-6-how-to-pick-a-starting-framework-for-your-first-project",
+    "summary": "Four questions to choose a starting framework or platform: which cloud you are committed to, which model vendor you build on, whether the first project needs several agents, and whether you are standardized on Microsoft’s stack.",
+    "level": "Beginner",
+    "minutes": 8,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-9/9-6-pick-a-starting-framework.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "9.7",
+    "title": "Landscape Comparison Table",
+    "url": "/docs/agentic-frameworks-landscape/9-7-landscape-comparison-table",
+    "summary": "One reference table for the whole phase: every framework, platform and protocol named, who governs it, what changed recently, and where the course goes deeper.",
+    "level": "Beginner",
+    "minutes": 6,
+    "handsOn": 8,
+    "notebook": "notebooks/phase-9/9-7-landscape-table.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 10,
+  "slug": "agentic-architectures",
+  "url": "/docs/agentic-architectures",
+  "title": "Agentic AI Architectures & Design Patterns",
+  "intro": "The four core agentic design patterns, hybrid deterministic/non-deterministic orchestration, sandboxing, autonomy levels, and reference architectures.",
+  "deck": "decks/phase-10-agentic-architectures.html",
+  "level": "Intermediate",
+  "levels": [
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "10.1",
+    "title": "The Four Core Agentic Design Patterns",
+    "url": "/docs/agentic-architectures/10-1-the-four-core-agentic-design-patterns",
+    "summary": "Andrew Ng’s four agentic design patterns (reflection, tool use, planning and multi-agent collaboration), what each one fixes, and why they compound when combined.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-1-four-patterns-compound.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.2",
+    "title": "Reactive vs. Deliberative vs. Hybrid Agent Architectures",
+    "url": "/docs/agentic-architectures/10-2-reactive-vs-deliberative-vs-hybrid-agent-architectures",
+    "summary": "Three ways to structure an agent’s control: reactive (fast rules, no world model), deliberative (model the world and plan) and hybrid (both, in layers). Where the ideas came from in robotics and how they map onto LLM agents.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-10/10-2-reactive-deliberative-hybrid.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.3",
+    "title": "State-Machine & Graph-Based Agent Orchestration",
+    "url": "/docs/agentic-architectures/10-3-state-machine-and-graph-based-agent-orchestration",
+    "summary": "Orchestrating agents as state machines and graphs: nodes, conditional edges, cycles and shared state; checkpointing so a run can pause for a person and resume; and how LangGraph and AWS Step Functions implement the idea.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-3-claims-graph-checkpoint.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.4",
+    "title": "Hybrid Deterministic / Non-Deterministic Orchestration",
+    "url": "/docs/agentic-architectures/10-4-hybrid-deterministic-non-deterministic-orchestration",
+    "summary": "Deciding, step by step, what to hard-code and what to hand to the model: a deterministic scaffold with non-deterministic islands, a checklist for each step, the failure modes at both extremes, and how to test the result.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-10/10-4-hybrid-orchestration.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.5",
+    "title": "Agent Sandboxing & Code Execution Environments",
+    "url": "/docs/agentic-architectures/10-5-agent-sandboxing-and-code-execution-environments",
+    "summary": "Why agents that run code need a sandbox, and four ways to build one: OS containers, gVisor, Firecracker microVMs and WebAssembly. What each boundary stops, where it fails, and how production systems combine them.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-5-sandbox-untrusted-code.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.6",
+    "title": "Human-in-the-Loop Patterns: Approval Gates, Escalation, and Oversight",
+    "url": "/docs/agentic-architectures/10-6-human-in-the-loop-patterns",
+    "summary": "Three ways people stay in control of agents: approval gates (a rule always pauses), escalation (the agent asks when unsure) and oversight (after-the-fact review that tunes the other two). Thresholds, timeouts and what to log.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-6-gates-and-escalation.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.7",
+    "title": "Error Handling, Self-Correction & Guardrails in Agents",
+    "url": "/docs/agentic-architectures/10-7-error-handling-self-correction-and-guardrails-in-agents",
+    "summary": "Keeping failures from reaching users: a taxonomy of agent errors, retries with exponential backoff and jitter, schema validation and constrained decoding, validation-driven self-correction, and guardrail frameworks such as NeMo Guardrails and Llama Guard.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-7-retries-validation-guardrails.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.8",
+    "title": "Agent Autonomy Levels (L0-L5 Framework), Compared",
+    "url": "/docs/agentic-architectures/10-8-agent-autonomy-levels-l0-l5-framework-compared",
+    "summary": "Autonomy levels L0 to L5 for agents, borrowed from SAE J3016 for cars: how much of a task the agent does before a person signs off. The two knobs that set the level, mixed-level systems, and the risks of over- and under-claiming.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-10/10-8-autonomy-levels.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.9",
+    "title": "Cost, Latency & Reliability Engineering for Agents",
+    "url": "/docs/agentic-architectures/10-9-cost-latency-and-reliability-engineering-for-agents",
+    "summary": "Engineering agents to a budget: token and cost accounting across a loop, latency budgets, prompt and semantic caching, model routing and cascades, batching, and reliability with percentiles, SLOs and error budgets.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-9-cost-latency-reliability.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "10.10",
+    "title": "Reference Architectures: RAG Agent, Tool-Using Agent, and Autonomous Research Agent",
+    "url": "/docs/agentic-architectures/10-10-reference-architectures-rag-tool-using-and-autonomous-research-agents",
+    "summary": "Three reference architectures that put Phase 10 together: a RAG agent (retrieve, grade, generate, check), a tool-using agent (route, validate, gate by action class, retry, execute) and an autonomous research agent (plan, search, reflect, report, under a budget).",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-10/10-10-three-reference-agents.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 11,
+  "slug": "multi-agent-systems",
+  "url": "/docs/multi-agent-systems",
+  "title": "Multi-Agent Systems & Orchestration",
+  "intro": "Why and how to decompose work across multiple agents: topologies, communication protocols, coordination, and shared state.",
+  "deck": "decks/phase-11-multi-agent-systems.html",
+  "level": "Advanced",
+  "levels": [
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "11.1",
+    "title": "Why Multi-Agent? Decomposition, Specialization, and Parallelism",
+    "url": "/docs/multi-agent-systems/11-1-why-multi-agent-decomposition-specialization-parallelism",
+    "summary": "When to split one agent into several: the three justifications (decomposition, specialization, parallelism), what splitting costs (coordination, token multiplication, drift), and a decision procedure to check before building.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-11/11-1-one-agent-or-several.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.2",
+    "title": "Multi-Agent Topologies, Compared",
+    "url": "/docs/multi-agent-systems/11-2-multi-agent-topologies-compared",
+    "summary": "Five ways to wire agents together (hierarchical, pipeline, mesh, debate and voting, blackboard), how their communication links grow, how each fails, and how they combine.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-11/11-2-topologies.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.3",
+    "title": "Agent Communication Protocols and Message Passing",
+    "url": "/docs/multi-agent-systems/11-3-agent-communication-protocols-and-message-passing",
+    "summary": "What agents actually send each other: structured versus natural-language payloads, synchronous versus asynchronous timing, message envelopes (correlation IDs, deadlines, idempotency keys), MCP and A2A one level deeper, and common failures.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-11/11-3-messages-and-envelopes.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.4",
+    "title": "Role Design & Prompt Specialization for Sub-Agents",
+    "url": "/docs/multi-agent-systems/11-4-role-design-and-prompt-specialization-for-sub-agents",
+    "summary": "Designing sub-agent roles: the system prompt as the role, its four parts (scope, tools, output format, boundaries), what personas do and don’t achieve, role drift and scope creep, the orchestrator’s different prompt, and scaling effort.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-11/11-4-role-design.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.5",
+    "title": "Coordination, Consensus & Conflict Resolution Among Agents",
+    "url": "/docs/multi-agent-systems/11-5-coordination-consensus-and-conflict-resolution-among-agents",
+    "summary": "Keeping several agents from colliding and resolving their disagreements: locks, leases and turn-taking; voting, quorums and weights; debate and judges; why agreement is not correctness; and escalation rules for splits.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-11/11-5-voting-judges-leases.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.6",
+    "title": "Shared Memory & State Management Across Agents",
+    "url": "/docs/multi-agent-systems/11-6-shared-memory-and-state-management-across-agents",
+    "summary": "When agents share state: the lost-update problem, pessimistic locks, optimistic version checks, merge functions and reducers, when stale reads are fine, and how working memory, shared state and long-term memory differ.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-11/11-6-lost-updates.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.7",
+    "title": "Multi-Agent Orchestration Frameworks, Compared",
+    "url": "/docs/multi-agent-systems/11-7-multi-agent-orchestration-frameworks-compared",
+    "summary": "How LangGraph, CrewAI, Microsoft Agent Framework and the OpenAI Agents SDK handle the five multi-agent dimensions from this phase: topology, communication, roles, consensus and shared state. What each ships and the gaps they share.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-11/11-7-frameworks-five-dimensions.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "11.8",
+    "title": "Multi-Agent Reference Architecture Blueprints",
+    "url": "/docs/multi-agent-systems/11-8-multi-agent-reference-architecture-blueprints",
+    "summary": "Three multi-agent blueprints that combine this phase’s choices: a hierarchical regulatory-filing compiler with a synchronous join, an adverse-media adjudicator using debate and a judge, and a case-capacity ledger handling shared-state contention.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-11/11-8-three-blueprints.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 12,
+  "slug": "agentic-frameworks-protocols-deep-dive",
+  "url": "/docs/agentic-frameworks-protocols-deep-dive",
+  "title": "Agentic AI Tooling, Frameworks & Protocols (Deep Dive)",
+  "intro": "The Phase 9 landscape survey, now with implementation depth: LangGraph, CrewAI, Microsoft Agent Framework, the OpenAI Agents SDK, MCP, A2A, and the wider tool ecosystem.",
+  "deck": "decks/phase-12-frameworks-protocols-deep-dive.html",
+  "level": "Advanced",
+  "levels": [
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "12.1",
+    "title": "Framework Landscape Recap & Selection Criteria",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-1-framework-landscape-recap-and-selection-criteria",
+    "summary": "Choosing an agent framework you can defend: maturity and release-health signals, ecosystem and governance, total cost of ownership, regulated-industry requirements, and a reproducible weighted scorecard.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-1-framework-selection-scorecard.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.2",
+    "title": "LangChain & LangGraph: A Deep Dive",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-2-langchain-and-langgraph-deep-dive",
+    "summary": "LangGraph as a durable agent runtime: typed state and reducers, nodes and conditional edges, checkpointers, interrupts for human approval, and how LangChain 1.0 agents and middleware sit on top.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-2-langgraph-durable-approval.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.3",
+    "title": "CrewAI: A Deep Dive",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-3-crewai-deep-dive",
+    "summary": "CrewAI’s two building blocks: Crews (role-based agents that collaborate on tasks) and Flows (event-driven, stateful control with start, listen and router steps), how they combine, and how to make crews reviewable.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-3-crewai-crews-and-flows.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.4",
+    "title": "Microsoft Agent Framework (AutoGen & Semantic Kernel): A Deep Dive",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-4-microsoft-agent-framework-autogen-semantic-kernel-deep-dive",
+    "summary": "Microsoft Agent Framework, the successor to AutoGen and Semantic Kernel: agents, graph-based workflows with conditional edges, checkpointing, middleware, multi-agent orchestration patterns, declarative YAML, and MCP and A2A support.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-4-agent-framework-workflow.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.5",
+    "title": "OpenAI Agents SDK & Responses API: A Deep Dive",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-5-openai-agents-sdk-and-responses-api-deep-dive",
+    "summary": "OpenAI’s agent stack after the Assistants API: the Responses API, and the Agents SDK’s small set of primitives (agents, tools, handoffs and agents-as-tools, guardrails, sessions, tracing), plus its 2026 harness and sandbox agents.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-5-openai-agents-sdk.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.6",
+    "title": "Model Context Protocol (MCP): Deep Dive & Architecture",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-6-model-context-protocol-mcp-deep-dive-and-architecture",
+    "summary": "MCP in depth: hosts, clients and servers; tools, resources and prompts; transports and authorization; the 2026-07-28 stateless revision; and how to secure and operate MCP servers in an enterprise.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-6-mcp-server-and-client.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.7",
+    "title": "Agent-to-Agent (A2A) Protocols & Interoperability Standards",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-7-agent-to-agent-a2a-protocols-and-interoperability-standards",
+    "summary": "A2A v1.0 in depth: agent cards for discovery and trust, tasks and their states, messages and artifacts, streaming and push notifications, transports and security, and how A2A fits with MCP, payments extensions and the Agentic AI Foundation.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-12/12-7-a2a-task-lifecycle.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.8",
+    "title": "The Wider Tool Ecosystem: Vector Stores, Orchestration, Observability",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-8-the-wider-tool-ecosystem-vector-stores-orchestration-observability",
+    "summary": "The layers around an agent framework: vector stores and retrieval, durable execution and workflow engines, model and MCP gateways, and observability with OpenTelemetry GenAI conventions and tools such as Langfuse, Phoenix and Datadog.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 12,
+    "notebook": "notebooks/phase-12/12-8-otel-genai-traces.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "12.9",
+    "title": "Framework Comparison Matrix",
+    "url": "/docs/agentic-frameworks-protocols-deep-dive/12-9-framework-comparison-matrix",
+    "summary": "One dated matrix for Phase 12: LangGraph, CrewAI, Microsoft Agent Framework and the OpenAI Agents SDK compared on control flow, durability, human approval, MCP and A2A support, tracing, licensing and managed options.",
+    "level": "Advanced",
+    "minutes": 10,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-12/12-9-framework-comparison-matrix.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 13,
+  "slug": "build-your-own-llm-and-slm",
+  "url": "/docs/build-your-own-llm-and-slm",
+  "title": "Building Your Own Language Models: LLMs & SLMs",
+  "intro": "An optional, advanced infrastructure track: pretraining data pipelines, distributed training, synthetic data, inference optimization, and SLMs — for readers who need to build, not just fine-tune, a model.",
+  "deck": "decks/phase-13-build-your-own-llm-slm.html",
+  "level": "Intermediate to Advanced",
+  "levels": [
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "13.1",
+    "title": "Why Build Your Own Model? Build vs Buy vs Fine-Tune",
+    "url": "/docs/build-your-own-llm-and-slm/13-1-why-build-your-own-model-build-vs-buy-vs-fine-tune",
+    "summary": "When training your own language model is worth it, and when buying an API or adapting an open model is better: the deciding questions, a three-year cost comparison, and the ladder from prompting to pretraining.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-1-build-vs-buy-calculator.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.2",
+    "title": "Pretraining Data Pipelines",
+    "url": "/docs/build-your-own-llm-and-slm/13-2-pretraining-data-pipelines",
+    "summary": "How raw text becomes pretraining data: collection and licensing, extraction, deduplication (exact and MinHash), quality filtering, personal-data scrubbing, mixing and provenance, with today’s open datasets as reference points.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-2-pretraining-data-pipeline.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.3",
+    "title": "Tokenizer Design & Training for a New Model",
+    "url": "/docs/build-your-own-llm-and-slm/13-3-tokenizer-design-and-training-for-a-new-model",
+    "summary": "Designing and training a tokenizer for a new model: byte-level BPE, vocabulary size trade-offs, domain fertility, number and whitespace handling, special tokens, and why a tokenizer is effectively permanent once training starts.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-3-train-a-tokenizer.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.4",
+    "title": "Architecture Choices: Dense vs Mixture-of-Experts",
+    "url": "/docs/build-your-own-llm-and-slm/13-4-model-architecture-design-choices-dense-vs-moe",
+    "summary": "The main architecture choices for a new model, focusing on dense versus mixture-of-experts: total versus active parameters, routers and load balancing, memory versus compute, and the attention and normalization choices that come with them.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-4-dense-vs-moe.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.5",
+    "title": "Distributed Training Infrastructure",
+    "url": "/docs/build-your-own-llm-and-slm/13-5-distributed-training-infrastructure",
+    "summary": "How large models are trained across many GPUs: memory per parameter, data parallelism, ZeRO and FSDP sharding, tensor, pipeline and expert parallelism, networking, checkpointing and failure handling.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-5-distributed-training-memory.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.6",
+    "title": "The Pretraining Run: Compute, Hyperparameters & Curriculum",
+    "url": "/docs/build-your-own-llm-and-slm/13-6-the-pretraining-run-curriculum-hyperparameters-compute-budgeting",
+    "summary": "Planning and running pretraining: compute budgets with 6ND, compute-optimal versus over-trained models, learning-rate schedules, batch size, data curricula and annealing, and monitoring a run for divergence and overfitting.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-13/13-6-compute-budget-and-tiny-pretraining.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.7",
+    "title": "Synthetic Data Generation & Data Distillation",
+    "url": "/docs/build-your-own-llm-and-slm/13-7-synthetic-data-generation-and-data-distillation",
+    "summary": "Generating training data with models: teacher-generated examples, verification and filtering, diversity, deduplication and decontamination, data distillation from larger models, licence terms and the risks of training on model output.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-7-synthetic-data-and-decontamination.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.8",
+    "title": "Post-Training Your Base Model: SFT, DPO & Model Cards",
+    "url": "/docs/build-your-own-llm-and-slm/13-8-post-training-your-base-model-sft-rlhf-dpo-recap-and-model-cards",
+    "summary": "Turning a base model into a usable one: supervised fine-tuning, preference optimization (RLHF, DPO and verifier-based reinforcement learning), safety training, and documenting the result in a model card.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-8-post-training-dpo-and-model-card.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.9",
+    "title": "Evaluating a Newly Trained Base Model",
+    "url": "/docs/build-your-own-llm-and-slm/13-9-evaluating-a-newly-trained-base-model",
+    "summary": "How to evaluate a newly trained base model: held-out perplexity, log-likelihood scoring of benchmarks, few-shot evaluation, domain suites, contamination checks, and comparing fairly against open baselines.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-13/13-9-evaluating-a-base-model.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.10",
+    "title": "Inference Optimization & Speculative Decoding",
+    "url": "/docs/build-your-own-llm-and-slm/13-10-inference-optimization-and-speculative-decoding",
+    "summary": "Making a model fast and cheap to serve: the KV cache and its memory, batching and paged attention, quantization to 8 and 4 bits, speculative decoding (draft models, EAGLE-3, multi-token prediction) and the serving engines that implement them.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-10-inference-optimization.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.11",
+    "title": "Small Language Models: What, Why and When",
+    "url": "/docs/build-your-own-llm-and-slm/13-11-small-language-models-slms-what-why-and-when",
+    "summary": "What small language models are, why they matter (cost, latency, privacy, edge), which tasks they handle well, how to route between small and large models, and the 2026 SLM landscape.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-13/13-11-slm-or-llm-router.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.12",
+    "title": "Building SLMs: Distillation, Pruning & Edge Deployment",
+    "url": "/docs/build-your-own-llm-and-slm/13-12-building-slms-distillation-pruning-edge-deployment",
+    "summary": "Three ways to make a small model from a large one, distillation, pruning and quantization, plus how to package and deploy small models to servers, laptops and phones.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-13/13-12-distill-prune-quantize.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.13",
+    "title": "LLM vs SLM: Comparison Table",
+    "url": "/docs/build-your-own-llm-and-slm/13-13-llm-vs-slm-comparison-table",
+    "summary": "One table comparing frontier LLM APIs, self-hosted open LLMs, self-hosted SLMs and on-device SLMs on quality, cost, latency, deployment, control and best uses, with a method to filter and score them for your team.",
+    "level": "Intermediate",
+    "minutes": 8,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-13/13-13-llm-vs-slm-matrix.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "13.14",
+    "title": "Case Study: A Small Domain Model, End to End",
+    "url": "/docs/build-your-own-llm-and-slm/13-14-case-study-blueprint-standing-up-a-small-domain-specific-model-end-to-end",
+    "summary": "A blueprint for standing up a small domain-specific model end to end: framing, data, tokenizer, training, evaluation, post-training, deployment, governance and the gates between them, run in miniature in the notebook.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 25,
+    "notebook": "notebooks/phase-13/13-14-end-to-end-domain-slm.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 14,
+  "slug": "hyperscaler-platforms",
+  "url": "/docs/hyperscaler-platforms",
+  "title": "Hyperscaler AI & Agentic Platforms: High-Level Foundations",
+  "intro": "A breadth-first survey of Google Cloud, AWS, Microsoft, Oracle, and other hyperscaler AI/agentic platforms — before Phase 15's enterprise decisions.",
+  "deck": "decks/phase-14-hyperscaler-platforms.html",
+  "level": "Intermediate",
+  "levels": [
+   "Intermediate"
+  ],
+  "chapters": [
+   {
+    "id": "14.1",
+    "title": "Why Hyperscaler Platforms Matter for Enterprise Agentic AI",
+    "url": "/docs/hyperscaler-platforms/14-1-why-hyperscaler-platforms-matter-for-enterprise-agentic-ai",
+    "summary": "What a cloud AI platform gives an enterprise agent system (models, runtime, tools, memory, retrieval, identity, policy, observability, evaluation, residency and networking), what stays your responsibility, and how the four big platforms are organized.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-14/14-1-platform-layers.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.2",
+    "title": "Google Cloud: AI & Agentic Foundations",
+    "url": "/docs/hyperscaler-platforms/14-2-google-cloud-ai-and-agentic-foundations",
+    "summary": "Google Cloud’s agent stack in 2026: Gemini Enterprise Agent Platform (the evolution of Vertex AI) for building, scaling, governing and optimizing agents, the Agent Development Kit and Agent Studio, agent identity, registry and gateway, and the Gemini Enterprise app for employees.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-2-google-agent-identity-registry-gateway.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.3",
+    "title": "AWS: AI & Agentic Foundations",
+    "url": "/docs/hyperscaler-platforms/14-3-aws-ai-and-agentic-foundations",
+    "summary": "AWS’s agent stack in 2026: Amazon Bedrock for models and guardrails, and Bedrock AgentCore for running agents built with any framework (Runtime and harness, Gateway, Memory, Identity, Policy in Cedar, Observability, Evaluations, Registry), plus regulated-region availability.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-3-aws-policy-for-tool-calls.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.4",
+    "title": "Microsoft: AI & Agentic Foundations",
+    "url": "/docs/hyperscaler-platforms/14-4-microsoft-ai-and-agentic-foundations",
+    "summary": "Microsoft’s agent stack in 2026: Microsoft Foundry (models, Foundry Agent Service, hosted agents, tools and toolboxes, guardrails, evaluations and Insights), Microsoft Entra Agent ID, Microsoft Agent Framework, Copilot Studio and Microsoft 365 Copilot for employees.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-4-microsoft-guardrail-intervention-points.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.5",
+    "title": "Oracle: AI & Agentic Foundations",
+    "url": "/docs/hyperscaler-platforms/14-5-oracle-ai-and-agentic-foundations",
+    "summary": "Oracle’s agent stack in 2026: OCI Enterprise AI and OCI Generative AI for models and agents, and agents built into Oracle AI Database 26ai (Select AI Agent, Private Agent Factory, MCP server, Unified Memory Core) with Deep Data Security enforcing end-user access rules in the database.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-5-oracle-in-database-agent-security.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.6",
+    "title": "Other Notable Platforms",
+    "url": "/docs/hyperscaler-platforms/14-6-other-notable-platforms-brief-pointers",
+    "summary": "Brief pointers to other platforms where enterprise agents run: data platforms (Databricks, Snowflake), application platforms (Salesforce, ServiceNow, SAP) and enterprise specialists (IBM), and how they connect to a main cloud platform.",
+    "level": "Intermediate",
+    "minutes": 8,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-14/14-6-other-platforms-fit.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.7",
+    "title": "Hyperscaler Comparison Matrix",
+    "url": "/docs/hyperscaler-platforms/14-7-hyperscaler-comparison-matrix",
+    "summary": "One dated matrix comparing Google Cloud, AWS, Microsoft and Oracle on agent platform, models, build tools, agent governance, business-user surface and data gravity, with a method to filter by your existing estate.",
+    "level": "Intermediate",
+    "minutes": 10,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-14/14-7-hyperscaler-matrix.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.8",
+    "title": "Multi-Cloud & Portability for Agentic AI",
+    "url": "/docs/hyperscaler-platforms/14-8-multi-cloud-and-portability-considerations-for-agentic-ai",
+    "summary": "Designing agent systems that can move or span clouds: what is portable and what is not, a provider-neutral interface with adapters, open standards (MCP, A2A, OpenTelemetry), data and identity federation, and estimating the cost of leaving.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-8-portability-layer.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "14.9",
+    "title": "Choosing a Hyperscaler: A Decision Framework",
+    "url": "/docs/hyperscaler-platforms/14-9-choosing-a-hyperscaler-a-decision-framework",
+    "summary": "A decision framework for choosing an agent platform: hard gates (residency, certifications, private networking), weighted scoring on estate fit, models, tooling, governance, skills and commercials, sensitivity testing, proofs of concept and a dated decision record.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-14/14-9-choosing-a-hyperscaler.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 15,
+  "slug": "enterprise-agentops-governance",
+  "url": "/docs/enterprise-agentops-governance",
+  "title": "Enterprise Agentic AI: Governance, Security, Evaluation & Operations",
+  "intro": "The AgentOps/LLMOps lifecycle, multi-layered evaluation, security, identity/OAuth, gateway/router patterns, governance, FinOps, and AI product strategy.",
+  "deck": "decks/phase-15-enterprise-agentops-governance.html",
+  "level": "Intermediate to Advanced",
+  "levels": [
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "15.1",
+    "title": "The AgentOps Lifecycle: Dev → Eval → Deploy → Monitor → Improve",
+    "url": "/docs/enterprise-agentops-governance/15-1-the-agentops-llmops-lifecycle-dev-eval-deploy-monitor-improve",
+    "summary": "The AgentOps lifecycle for production agents: versioning everything that changes behavior, offline gates, staged rollout with canaries and automatic rollback, monitoring, incident response, and feeding production failures back into development.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-1-release-pipeline-and-canary.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.2",
+    "title": "Evaluating Agentic Systems: The Testing Pyramid",
+    "url": "/docs/enterprise-agentops-governance/15-2-evaluating-agentic-systems-the-multi-layered-testing-pyramid",
+    "summary": "A layered testing strategy for agents: unit tests for tools, component tests for prompts and parsers, trajectory tests, end-to-end tests with simulated users, red-team suites and online evaluation, with the cost and purpose of each layer.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-2-testing-pyramid-and-user-simulation.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.3",
+    "title": "Observability, SLOs & Tracing for Agents",
+    "url": "/docs/enterprise-agentops-governance/15-3-observability-and-tracing-for-agents",
+    "summary": "Operating agents with observability: what to trace, service-level indicators and objectives for agents, error budgets and burn-rate alerts, input and output drift detection, dashboards, and privacy in traces.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-3-slos-alerts-and-drift.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.4",
+    "title": "Security for Agentic AI",
+    "url": "/docs/enterprise-agentops-governance/15-4-security-for-agentic-ai",
+    "summary": "Securing agents with the OWASP Top 10 for Agentic Applications (2026): goal hijack, tool misuse, identity abuse, supply chain, code execution, memory poisoning, inter-agent communication, cascading failures, human-trust exploitation and rogue agents, with threat modeling and red teaming.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-4-agent-threat-model-and-red-team.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.5",
+    "title": "Identity, Access & Permissions for Agents",
+    "url": "/docs/enterprise-agentops-governance/15-5-identity-access-and-permissions-for-agents",
+    "summary": "Identity and access for agents: agent identities, acting on behalf of a user versus acting autonomously, scoped short-lived tokens, token exchange for downstream services, least privilege, just-in-time access, and auditing who did what.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-5-delegated-tokens-and-least-privilege.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.6",
+    "title": "LLM Gateway & Router Patterns",
+    "url": "/docs/enterprise-agentops-governance/15-6-llm-gateway-and-router-patterns",
+    "summary": "The LLM gateway pattern: one entry point for model traffic that authenticates teams, routes by task and data sensitivity, enforces budgets and rate limits, redacts personal data, caches, falls back across providers and logs everything.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-6-llm-gateway-router.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.7",
+    "title": "Governance, Risk & Compliance: NIST AI RMF, ISO 42001, EU AI Act",
+    "url": "/docs/enterprise-agentops-governance/15-7-governance-risk-and-compliance-nist-ai-rmf-iso-42001-eu-ai-act",
+    "summary": "AI governance for agents: an AI inventory and risk tiering, the NIST AI Risk Management Framework (and its 2026 draft revision), ISO/IEC 42001 management systems, the EU AI Act timeline after the 2026 AI Omnibus, sector rules for finance and health, and one control set mapped to all of them.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-7-risk-tiering-and-control-crosswalk.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.8",
+    "title": "Cost Management & FinOps for Agents",
+    "url": "/docs/enterprise-agentops-governance/15-8-cost-management-and-finops-for-agentic-systems",
+    "summary": "Managing agent costs: cost per completed task as the unit metric, why input tokens dominate agent runs, the main levers (routing, prompt caching, context trimming, retrieval of passages, smaller models for checks), budgets, showback and checking quality after every saving.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-8-agent-finops.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.9",
+    "title": "Responsible AI & Human Oversight for Autonomous Agents",
+    "url": "/docs/enterprise-agentops-governance/15-9-responsible-ai-and-human-oversight-for-autonomous-agents",
+    "summary": "Responsible AI for autonomous agents: autonomy tiers by impact and reversibility, designing meaningful human oversight, fairness monitoring of outcomes, transparency to affected people, contestability, and kill switches.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-9-oversight-fairness-and-kill-switch.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.10",
+    "title": "Enterprise Reference Architecture",
+    "url": "/docs/enterprise-agentops-governance/15-10-enterprise-reference-architecture",
+    "summary": "An enterprise reference architecture for agents: channels, agent runtime, model and MCP gateways, retrieval and memory, identity, policy, observability, evaluation, registry and governance, with conformance rules checked automatically.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-15/15-10-architecture-conformance-check.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "15.11",
+    "title": "AI Product Strategy: Business Case, ROI & Build-Measure-Learn",
+    "url": "/docs/enterprise-agentops-governance/15-11-ai-product-strategy-business-case-roi-modeling-and-build-measure-learn",
+    "summary": "Treating agents as products: framing outcomes, building a business case with adoption curves and sensitivity analysis, defining success metrics, running pilots and A/B tests, and updating the case with evidence in a build-measure-learn loop.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-15/15-11-business-case-and-experiment.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 16,
+  "slug": "domain-deep-dives",
+  "url": "/docs/domain-deep-dives",
+  "title": "Domain Deep Dives",
+  "intro": "Earlier phases show one finance and one healthcare example per chapter. This phase goes deep: the regulatory landscape of each industry, the agents that matter most there, and the patterns that repeat across all three.",
+  "deck": "decks/phase-16-domain-deep-dives.html",
+  "level": "Intermediate to Advanced",
+  "levels": [
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "16.1.1",
+    "title": "Financial Services Regulatory Landscape for Agentic AI",
+    "url": "/docs/domain-deep-dives/finance/16-1-1-financial-services-regulatory-landscape-for-agentic-ai",
+    "summary": "The rules that shape agentic AI in banks, insurers and asset managers in 2026: US model risk guidance (SR 26-2, which replaced SR 11-7), fair lending and conduct rules, the EU AI Act and DORA, and Singapore’s new MAS AI risk guidelines, mapped to one set of controls.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-1-1-finance-obligation-mapper.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.1.2",
+    "title": "Research Copilot Agent",
+    "url": "/docs/domain-deep-dives/finance/16-1-2-research-copilot-agent",
+    "summary": "A research copilot for analysts reads filings, transcripts and research, answers with citations, and checks every number against its source before an analyst sees it.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-1-2-research-copilot-grounding.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.1.3",
+    "title": "Underwriting Agent",
+    "url": "/docs/domain-deep-dives/finance/16-1-3-underwriting-agent",
+    "summary": "An underwriting agent gathers documents, extracts facts and scores applications with transparent factors, produces adverse-action reasons, and sends borderline cases to underwriters, with fairness monitoring throughout.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-1-3-underwriting-with-reasons.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.1.4",
+    "title": "Fraud-Investigation Agent",
+    "url": "/docs/domain-deep-dives/finance/16-1-4-fraud-investigation-agent",
+    "summary": "A fraud-investigation agent links accounts through shared devices, IPs and payees, gathers evidence across systems and drafts a case narrative that cites every fact, while investigators decide and file reports.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-1-4-fraud-investigation-links.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.1.5",
+    "title": "Compliance-Monitoring Agent",
+    "url": "/docs/domain-deep-dives/finance/16-1-5-compliance-monitoring-agent",
+    "summary": "A compliance-monitoring agent reviews communications and activity for conduct risks (off-channel moves, promissory language, concealment, pressure), measured by precision and recall, with reviewers deciding.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-1-5-communications-surveillance.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.1.6",
+    "title": "Quantitative Backtesting & Algorithmic Execution Agent",
+    "url": "/docs/domain-deep-dives/finance/16-1-6-quantitative-backtesting-and-algorithmic-execution-agent",
+    "summary": "Agents can speed up quant research and propose trades, but backtests are easy to fool and markets punish errors in milliseconds. This chapter covers honest backtesting and deterministic pre-trade controls around execution agents.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-1-6-backtest-and-pre-trade-checks.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.2.1",
+    "title": "Healthcare Regulatory Landscape: HIPAA, FDA SaMD & Clinical Safety",
+    "url": "/docs/domain-deep-dives/healthcare/16-2-1-healthcare-regulatory-landscape-hipaa-fda-samd-clinical-safety",
+    "summary": "The rules that shape agentic AI in healthcare: HIPAA privacy and security, FDA regulation of AI-enabled device software (and when clinical decision support is not a device), CMS interoperability rules, the EU AI Act and MDR, and clinical safety practice.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-2-1-deidentify-and-cds-check.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.2.2",
+    "title": "Clinical Documentation Agent",
+    "url": "/docs/domain-deep-dives/healthcare/16-2-2-clinical-documentation-agent",
+    "summary": "Ambient scribes turn a visit conversation into a draft note. The danger is content nobody said. This chapter covers capture, drafting, faithfulness checks against the transcript and clinician sign-off.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-2-2-scribe-faithfulness-check.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.2.3",
+    "title": "Prior-Authorization Agent",
+    "url": "/docs/domain-deep-dives/healthcare/16-2-3-prior-authorization-agent",
+    "summary": "A prior-authorization agent checks a request against a payer’s coverage criteria, assembles the evidence for each criterion, tracks decision deadlines and submits through FHIR APIs, with clinicians confirming medical necessity.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-2-3-prior-auth-packet.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.2.4",
+    "title": "Care-Coordination Agent",
+    "url": "/docs/domain-deep-dives/healthcare/16-2-4-care-coordination-agent",
+    "summary": "Care coordination agents turn care plans into tasks with owners and dates, watch them across teams after discharge, and escalate gaps by risk, so fewer patients fall through the cracks.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-2-4-care-coordination-gaps.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.2.5",
+    "title": "Clinical-Trial-Matching Agent",
+    "url": "/docs/domain-deep-dives/healthcare/16-2-5-clinical-trial-matching-agent",
+    "summary": "A trial-matching agent turns free-text eligibility criteria into checks, screens patients against them and explains which criteria each patient misses, so coordinators can confirm matches faster.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-2-5-trial-matching.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.1",
+    "title": "Network Operations & AIOps Agent",
+    "url": "/docs/domain-deep-dives/telecom/16-3-1-network-operations-and-aiops-agent",
+    "summary": "Network operations agents correlate alarm storms to root causes using topology, propose fixes from runbooks and close the loop automatically only for low-risk, approved actions, the path operators follow toward TM Forum Level 4 autonomous networks.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-3-1-alarm-correlation-closed-loop.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.2",
+    "title": "Customer-Care Agent",
+    "url": "/docs/domain-deep-dives/telecom/16-3-2-customer-care-agent",
+    "summary": "Telecom care agents explain bills, add services and diagnose outages through account and network APIs, verify identity before changes and escalate high-risk requests such as SIM swaps to people.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-3-2-care-agent-containment.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.3",
+    "title": "Churn-Prevention Agent",
+    "url": "/docs/domain-deep-dives/telecom/16-3-3-churn-prevention-agent",
+    "summary": "Churn agents decide who gets a retention offer. Ranking by churn risk wastes money on customers who would leave or stay anyway; ranking by uplift, measured with control groups, targets the persuadable.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-3-3-churn-uplift-targeting.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.4",
+    "title": "Field-Service Dispatch Agent",
+    "url": "/docs/domain-deep-dives/telecom/16-3-4-field-service-dispatch-agent",
+    "summary": "Field-service agents assign jobs to technicians by skill, location and SLA, explain the plan in plain language and let dispatchers override, combining optimizers with local knowledge.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-3-4-field-dispatch.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.5",
+    "title": "TM Forum Open API & CAMARA Integration",
+    "url": "/docs/domain-deep-dives/telecom/16-3-5-tm-forum-open-api-integration",
+    "summary": "TM Forum Open APIs (product catalog, ordering, trouble tickets, service orders) and CAMARA network APIs (such as SIM swap) give agents standard, vendor-neutral tools; wrapped as MCP tools, every call gets identity and an audit trail.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-3-5-tmf-and-camara-tools.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.3.6",
+    "title": "Network Slice Management & SLA Optimization",
+    "url": "/docs/domain-deep-dives/telecom/16-3-6-network-slice-management-and-sla-optimization",
+    "summary": "Network slices give customers dedicated virtual networks with SLAs. An agent forecasts SLA breaches, adds capacity early within guardrails that protect other slices, and escalates when limits are reached.",
+    "level": "Advanced",
+    "minutes": 14,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-16/16-3-6-slice-sla-guard.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "16.4",
+    "title": "Cross-Domain Patterns & Lessons Learned",
+    "url": "/docs/domain-deep-dives/16-4-cross-domain-patterns-and-lessons-learned",
+    "summary": "The 15 domain agents in this phase share a small set of patterns: evidence trails, human review, deterministic limits, standard APIs, monitors and grounded citations. Build them once as platform capabilities and let domain teams focus on domain logic.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-16/16-4-cross-domain-patterns.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 17,
+  "slug": "frontier-topics",
+  "url": "/docs/frontier-topics",
+  "title": "Advanced & Frontier Agentic AI Topics",
+  "intro": "Where agentic AI is heading: long-horizon agents, multimodal/embodied agents, self-improvement, agent economies, and frontier safety.",
+  "deck": "decks/phase-17-frontier-topics.html",
+  "level": "Intermediate to Advanced",
+  "levels": [
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "17.1",
+    "title": "Autonomous, Long-Horizon Agents",
+    "url": "/docs/frontier-topics/17-1-autonomous-long-horizon-agents",
+    "summary": "Agents that work for hours or days: how capability is measured as a time horizon, why reliability compounds over many steps, and the engineering that makes long tasks feasible (checkpoints, verification, memory, budgets and human check-ins).",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-1-time-horizons-and-reliability.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.2",
+    "title": "Multimodal Agents: Vision, Voice, Computer Use & Browser Use",
+    "url": "/docs/frontier-topics/17-2-multi-modal-agents-vision-voice-computer-use-browser-use-agents",
+    "summary": "Agents that see, hear and operate software: vision and document understanding, real-time voice agents, and computer-use and browser-use agents that click and type, with their benchmarks, failure modes and the controls they need.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-2-computer-use-agent-loop.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.3",
+    "title": "Bridge to Embodied AI & Robotics-Adjacent Workflows",
+    "url": "/docs/frontier-topics/17-3-bridge-to-embodied-ai-and-robotics-adjacent-agentic-workflows",
+    "summary": "Where agentic AI meets the physical world: robots and devices directed by language models, vision-language-action models, the sim-to-real gap, and deterministic safety envelopes, with enterprise touchpoints such as warehouses, labs and hospital logistics.",
+    "level": "Intermediate",
+    "minutes": 10,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-3-safety-envelope-for-physical-actions.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.4",
+    "title": "Self-Improving Agents & Automated Prompt Optimization",
+    "url": "/docs/frontier-topics/17-4-self-improving-agents-and-automated-prompt-tool-optimization",
+    "summary": "Agents that improve themselves: automated prompt and tool optimization (for example DSPy and GEPA), learning from production feedback, skill libraries, and the guardrails that keep self-improvement honest: trusted evaluators, held-out tests and human review.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-4-reflective-prompt-optimization.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.5",
+    "title": "Agent Economies & Multi-Agent Marketplaces",
+    "url": "/docs/frontier-topics/17-5-agent-economies-and-multi-agent-marketplaces",
+    "summary": "Agents that buy, sell and hire other agents: marketplaces and discovery, reputation, agent payments and commerce protocols (AP2, ACP, UCP and others), signed mandates that limit spending, and the risks for banks as both providers and gatekeepers.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-5-agent-marketplace-and-mandates.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.6",
+    "title": "Reasoning Models & Test-Time Compute",
+    "url": "/docs/frontier-topics/17-6-reasoning-models-and-test-time-compute-impact-on-agent-design",
+    "summary": "Reasoning models and test-time compute: spending more computation at inference (longer thinking, sampling and voting, search, verification) to get better answers, how accuracy scales and plateaus, and what it means for agent design, cost and latency.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-6-test-time-compute.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.7",
+    "title": "AI Safety & Alignment for Autonomous Agents: A Frontier Risk Primer",
+    "url": "/docs/frontier-topics/17-7-ai-safety-and-alignment-for-autonomous-agentic-systems-frontier-risk-primer",
+    "summary": "A frontier-risk primer for autonomous agents: misalignment and specification gaming, deception and sandbagging, monitoring and control of agent actions, frontier safety frameworks and evaluations, and what enterprises can do today.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-7-monitoring-for-hidden-actions.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.8",
+    "title": "Simulation & Evaluation Environments for Agents",
+    "url": "/docs/frontier-topics/17-8-simulation-and-evaluation-environments-for-agents",
+    "summary": "Environments for testing and training agents: the reset-step-reward interface, sandboxed replicas of enterprise systems, simulated users, benchmark suites, variance across seeds, contamination, and using environments for reinforcement learning.",
+    "level": "Advanced",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-17/17-8-agent-environment-and-variance.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "17.9",
+    "title": "Emerging Standards & the Road Ahead (Living Page)",
+    "url": "/docs/frontier-topics/17-9-emerging-standards-and-the-road-ahead-living-page",
+    "summary": "A living map of the standards shaping agentic AI in December 2026: protocols (MCP, A2A), payments and commerce (AP2, ACP, UCP), observability (OpenTelemetry GenAI), security (OWASP agentic list), governance (NIST AI RMF, ISO/IEC 42001, EU AI Act) and the bodies that steward them, with a method for keeping it current.",
+    "level": "Intermediate",
+    "minutes": 8,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-17/17-9-standards-tracker.ipynb",
+    "quiz": true
+   }
+  ]
+ },
+ {
+  "num": 18,
+  "slug": "capstones-and-contributing",
+  "url": "/docs/capstones-and-contributing",
+  "title": "Capstones, Projects & Contribution Path",
+  "intro": "The last phase ties the course together: what production ready means, how to measure it, the role that delivers it, and then your own end-to-end capstone, how it is assessed, how it maps to certifications, and how to contribute back.",
+  "deck": "decks/phase-18-production-evals-fde.html",
+  "level": "Beginner to Advanced",
+  "levels": [
+   "Beginner",
+   "Intermediate",
+   "Advanced"
+  ],
+  "chapters": [
+   {
+    "id": "18.0",
+    "title": "Foundation to Production Ready: The Complete Journey",
+    "url": "/docs/capstones-and-contributing/18-0-foundations-to-production-the-complete-journey",
+    "summary": "The whole curriculum in one chapter: how data, models, language models, prompting, RAG, fine-tuning and agents fit together, the key decision at each stage, and the checks that make a system production ready.",
+    "level": "Intermediate",
+    "minutes": 25,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-18/18-0-production-readiness-check.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.1",
+    "title": "Evals: Measuring AI Systems You Can Trust",
+    "url": "/docs/capstones-and-contributing/18-1-evals-measuring-ai-systems-you-can-trust",
+    "summary": "How to build evaluations for LLM apps and agents: tasks, trials, graders and transcripts; code-based, model-based and human grading; pass@k and pass^k; calibrating LLM judges; offline and online evals; and gating releases in CI.",
+    "level": "Intermediate",
+    "minutes": 20,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-18/18-1-agent-eval-harness.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.2",
+    "title": "The Forward Deployed Engineer",
+    "url": "/docs/capstones-and-contributing/18-2-the-forward-deployed-engineer",
+    "summary": "The forward deployed engineer (FDE): where the role came from, what FDEs do in an AI deployment from discovery to production, the skills it needs, how it differs from neighboring roles, and how to prepare for it.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-18/18-2-fde-discovery-to-production.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.3",
+    "title": "Capstone Project Briefs: One End-to-End Agent Build per Domain",
+    "url": "/docs/capstones-and-contributing/18-3-capstone-project-briefs",
+    "summary": "Four capstone briefs, one per domain plus a cross-domain copilot, each with the same sections: problem, users, scope, data, tools, controls, evals and milestones. A shared scaffold gets every capstone running on day one.",
+    "level": "Advanced",
+    "minutes": 15,
+    "handsOn": 20,
+    "notebook": "notebooks/phase-18/18-3-capstone-scaffold.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.4",
+    "title": "Build-Along Tutorials",
+    "url": "/docs/capstones-and-contributing/18-4-build-along-tutorials",
+    "summary": "A guided build of a policy assistant in five stages: bare model, retrieval with citations, refusal without a source, tools with confirmation and an injection guard, and a final fix before a release gate. The same eval set is scored after every stage.",
+    "level": "Intermediate",
+    "minutes": 15,
+    "handsOn": 25,
+    "notebook": "notebooks/phase-18/18-4-build-along-staged.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.5",
+    "title": "Portfolio & Assessment Rubric",
+    "url": "/docs/capstones-and-contributing/18-5-portfolio-and-assessment-rubric",
+    "summary": "How capstones are assessed: six weighted criteria with four levels each, four must-pass gates that no score can buy back, feedback that targets the weakest criterion, and reviewer calibration with Cohen’s kappa.",
+    "level": "Intermediate",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-18/18-5-portfolio-rubric-scoring.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.6",
+    "title": "Certification & External Learning-Path Mapping",
+    "url": "/docs/capstones-and-contributing/18-6-certification-and-external-learning-path-mapping",
+    "summary": "How this course maps to current AI certifications from AWS, Microsoft, Google Cloud, Databricks, NVIDIA and IAPP, which ones fit builders, leaders and governance roles, and what retired in 2026.",
+    "level": "Beginner",
+    "minutes": 12,
+    "handsOn": 10,
+    "notebook": "notebooks/phase-18/18-6-certification-planner.ipynb",
+    "quiz": true
+   },
+   {
+    "id": "18.7",
+    "title": "Contribution Guide: How New Chapters and Use Cases Get Added",
+    "url": "/docs/capstones-and-contributing/18-7-contribution-guide",
+    "summary": "How chapters and use cases get added to Regenesis Learn: propose in an issue, write on a branch from the learner-first template, add an executed notebook and deck module, lint and build locally, open a pull request, and pass review. Every merge deploys automatically.",
+    "level": "Beginner",
+    "minutes": 12,
+    "handsOn": 15,
+    "notebook": "notebooks/phase-18/18-7-chapter-linter.ipynb",
+    "quiz": true
+   }
+  ]
+ }
+]

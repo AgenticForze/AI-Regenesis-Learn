@@ -21,7 +21,7 @@ interface ComparisonTableProps {
  */
 export default function ComparisonTable({columns, rows, caption}: ComparisonTableProps): React.JSX.Element {
   return (
-    <figure className={styles.figure}>
+    <figure className={styles.figure} data-scroll-region>
       <table className={styles.table}>
         <thead>
           <tr>

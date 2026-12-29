@@ -2,6 +2,19 @@
 
 This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
 
+Regenesis Learn is a free, open curriculum and in-browser learning app: production AI for regulated industries
+(finance, healthcare and telecom). Live site: https://agenticforze.github.io/AI-Regenesis-Learn/
+
+## What's in the app
+
+- **Courses** (`/courses`): 19 phases as courses, with search and level and track filters.
+- **My learning** (`/dashboard`): learning plan (track and hours per week), progress, quiz scores, continue where you left off, and backup, restore and reset of progress.
+- **Chapters**: every chapter ends with *Mark chapter complete*; passing its quiz also completes it, and completed chapters get a tick in the sidebar.
+- **Search**: local, offline search across all docs (`@easyops-cn/docusaurus-search-local`).
+- **Privacy**: no accounts, analytics or third-party requests. Progress is stored in the browser's localStorage (`src/lib/progress.ts`).
+
+The catalog used by these pages (`src/data/catalog.json`) is generated from the docs on every build by `scripts/sync-lms.mjs`.
+
 ## Installation
 
 ```bash
