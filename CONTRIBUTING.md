@@ -38,7 +38,7 @@ Use the shared components rather than hand-rolled Markdown for these parts:
 | Compare at a glance | `<ComparisonTable />` |
 | Check your understanding | `<Quiz />` |
 
-Before opening a PR, run the chapter linter from the [18.7 notebook](notebooks/phase-18/18-7-chapter-linter.ipynb) against your file and fix every issue it reports.
+Before opening a PR, run `npm run build`, then `python3 tools/checks/lint_chapters.py` and `python3 tools/checks/site_checks.py`, and fix every issue they report (see [tools/checks](tools/checks)). The same linter is taught in the [18.7 notebook](notebooks/phase-18/18-7-chapter-linter.ipynb).
 
 ## 3. Open a PR
 

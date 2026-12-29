@@ -73,10 +73,10 @@ Step through the decision.
   nodes={[
     {id: 't', label: 'Task', x: 80, y: 130, w: 100, kind: 'data'},
     {id: 'd', label: 'Separable parts?', x: 250, y: 130, w: 160, kind: 'decision'},
-    {id: 's', label: 'Specialization or parallelism?', x: 470, y: 60, w: 230, kind: 'decision'},
-    {id: 'v', label: 'Worth the tokens?', x: 470, y: 210, w: 170, kind: 'decision'},
+    {id: 's', label: 'Specialization or parallelism?', x: 500, y: 60, w: 230, kind: 'decision'},
+    {id: 'v', label: 'Worth the tokens?', x: 500, y: 210, w: 170, kind: 'decision'},
     {id: 'one', label: 'Keep one agent', x: 250, y: 230, w: 150, kind: 'output'},
-    {id: 'multi', label: 'Orchestrator + specialists', x: 720, y: 130, w: 170, kind: 'model'},
+    {id: 'multi', label: 'Multi-agent', sub: 'orchestrator + specialists', x: 695, y: 130, w: 190, kind: 'model'},
   ]}
   edges={[
     {from: 't', to: 'd'}, {from: 'd', to: 'one', label: 'no'}, {from: 'd', to: 's', label: 'yes'}, {from: 's', to: 'v', label: 'yes'}, {from: 'v', to: 'multi', label: 'yes'}, {from: 'v', to: 'one', dashed: true, label: 'no'},

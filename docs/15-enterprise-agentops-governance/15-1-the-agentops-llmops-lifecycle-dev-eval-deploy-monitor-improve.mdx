@@ -75,7 +75,7 @@ Step through a release.
     {id: 'c', label: 'Canary', sub: '5% traffic', x: 450, y: 130, w: 130, kind: 'model'},
     {id: 'f', label: 'Full rollout', x: 630, y: 50, w: 140, kind: 'output'},
     {id: 'r', label: 'Rollback', sub: 'automatic', x: 630, y: 210, w: 130, kind: 'risk'},
-    {id: 'm', label: 'Monitor + improve', sub: 'new eval tasks', x: 760, y: 130, w: 120, kind: 'data'},
+    {id: 'm', label: 'Monitor + improve', sub: 'new eval tasks', x: 715, y: 130, w: 150, kind: 'data'},
   ]}
   edges={[
     {from: 'd', to: 'e'}, {from: 'e', to: 'c', label: 'pass'}, {from: 'c', to: 'f', label: 'healthy'}, {from: 'c', to: 'r', label: 'worse'}, {from: 'r', to: 'm', dashed: true}, {from: 'm', to: 'd', dashed: true},

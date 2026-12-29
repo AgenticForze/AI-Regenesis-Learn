@@ -26,3 +26,6 @@ _to_delete/
 Claude outputs/
 *.bak
 __pycache__/
+
+# Scratch output of the Phase 5-12 chapter drafts (tools/content)
+.content-work/

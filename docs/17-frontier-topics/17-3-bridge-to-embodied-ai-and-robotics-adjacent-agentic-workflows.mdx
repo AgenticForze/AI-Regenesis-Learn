@@ -73,10 +73,10 @@ Step through it.
     {id: 'p', label: 'Planner', sub: 'agent', x: 240, y: 130, w: 120, kind: 'model'},
     {id: 'c', label: 'Policy', sub: 'commands', x: 390, y: 130, w: 120, kind: 'model'},
     {id: 'e', label: 'Safety envelope', sub: 'limits, zones, stop', x: 570, y: 130, w: 180, kind: 'risk'},
-    {id: 'h', label: 'Hardware', sub: 'noisy', x: 740, y: 130, w: 120, kind: 'process'},
+    {id: 'h', label: 'Hardware', sub: 'sensors feed back', x: 570, y: 215, w: 150, kind: 'process'},
   ]}
   edges={[
-    {from: 'g', to: 'p'}, {from: 'p', to: 'c'}, {from: 'c', to: 'e'}, {from: 'e', to: 'h'}, {from: 'h', to: 'p', dashed: true, label: 'sensors'},
+    {from: 'g', to: 'p'}, {from: 'p', to: 'c'}, {from: 'c', to: 'e'}, {from: 'e', to: 'h'}, {from: 'h', to: 'p', dashed: true},
   ]}
   steps={[
     {title: 'Plan', text: 'The agent breaks the goal into steps.', nodes: ['g', 'p'], edges: ['g>p']},

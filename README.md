@@ -15,6 +15,16 @@ Regenesis Learn is a free, open curriculum and in-browser learning app: producti
 
 The catalog used by these pages (`src/data/catalog.json`) is generated from the docs on every build by `scripts/sync-lms.mjs`.
 
+## How the content is built and checked
+
+- [`tools/content/`](tools/content): the chapter and notebook generators, and `release_phase.sh`, which rebuilds and verifies one phase end to end.
+- [`tools/decks/`](tools/decks): one slide-deck generator per phase.
+- [`tools/checks/`](tools/checks): the release checks (chapter linter; browser checks for links, layout, diagrams, accessibility and privacy).
+
+```bash
+npm run build && python3 tools/checks/lint_chapters.py && python3 tools/checks/site_checks.py
+```
+
 ## Installation
 
 ```bash
